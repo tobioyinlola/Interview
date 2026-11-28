@@ -6,6 +6,7 @@ the first live run is part of the M2 gate."""
 
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -29,10 +30,29 @@ def make_client(api_key: str) -> AsyncOpenAI:
     return AsyncOpenAI(api_key=api_key, max_retries=1)
 
 
+# After the AI service refuses for being over its limit, calls fail at once for a while instead of
+# each one waiting and retrying: one busy minute must not hold every request open for minutes.
+_busy_until = 0.0
+BUSY_SECONDS = 60.0
+NO_CREDIT_SECONDS = 300.0
+
+
+def _check_busy() -> None:
+    if time.monotonic() < _busy_until:
+        raise ProviderError("The AI service is busy. Try again in a minute.")
+
+
 def _wrap(exc: Exception) -> ProviderError:
     """Translate SDK errors into plain messages. Never include the request or response body."""
-    log.warning("openai call failed", extra={"fields": {"error": type(exc).__name__}})
+    global _busy_until
+    code = str(getattr(exc, "code", "") or "")
+    log.warning("openai call failed", extra={"fields": {"error": type(exc).__name__, "code": code}})
     if isinstance(exc, openai.RateLimitError):
+        # "insufficient_quota": the account is out of credit, which a minute will not fix
+        no_credit = code == "insufficient_quota"
+        _busy_until = time.monotonic() + (NO_CREDIT_SECONDS if no_credit else BUSY_SECONDS)
+        if no_credit:
+            return ProviderError("The AI service account is out of credit.")
         return ProviderError("The AI service is busy. Try again in a minute.")
     if isinstance(exc, openai.APITimeoutError | openai.APIConnectionError):
         return ProviderError("Couldn't reach the AI service.")
@@ -86,6 +106,7 @@ class OpenAILlm:
         self.research_model = research_model
 
     async def generate_json(self, *, system: str, user: str, schema: dict[str, object]) -> str:
+        _check_busy()
         try:
             resp = await self.client.responses.create(
                 model=self.research_model,
@@ -108,6 +129,7 @@ class OpenAILlm:
     async def stream_text(
         self, *, system: str, user: str, model: str | None = None
     ) -> AsyncIterator[LlmDelta]:
+        _check_busy()
         try:
             stream = await self.client.responses.create(
                 model=model or self.answer_model, instructions=system, input=user, stream=True
@@ -136,6 +158,7 @@ class OpenAISearch:
     async def search(
         self, query: str, *, allowed_domains: list[str] | None = None
     ) -> SearchResponse:
+        _check_busy()
         tool: dict[str, Any] = {"type": "web_search"}
         if allowed_domains:
             tool["filters"] = {"allowed_domains": allowed_domains}

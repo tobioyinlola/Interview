@@ -52,8 +52,10 @@ export function FactsEditor({
     >
       {!fromModel && (
         <p className="notice-warn">
-          We could only read your contact details automatically. Please add your
-          work history and skills yourself.
+          Our AI reader is busy right now, so we read what we could: your name,
+          contact details, links and the skills listed under your skills
+          heading. Add your work history yourself, or press “Read my CV again”
+          in a few minutes.
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

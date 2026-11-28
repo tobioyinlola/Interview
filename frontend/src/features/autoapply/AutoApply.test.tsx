@@ -1235,7 +1235,7 @@ describe("setting up: the guided flow", () => {
       await screen.findByRole("button", { name: "Read my CV" }),
     );
     expect(
-      await screen.findByText(/only read your contact details/),
+      await screen.findByText(/AI reader is busy right now/),
     ).toBeInTheDocument();
   });
 

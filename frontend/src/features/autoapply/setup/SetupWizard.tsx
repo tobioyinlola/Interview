@@ -38,7 +38,7 @@ import { StepSchedule } from "./StepSchedule";
 
 const INTRO: Record<StepId, string> = {
   details:
-    "We read your CV so you do not have to type it all. Check it, fix anything, and confirm.",
+    "We read your CV so you do not have to type it all. Check it, fix anything, and confirm. These details only fill in application forms: your CV file is sent exactly as you uploaded it and is never changed.",
   role: "Tell us the job you want and where you can work. This is the heart of your search.",
   preferences:
     "Fine-tune with the things you care about. Skip anything that does not matter.",
