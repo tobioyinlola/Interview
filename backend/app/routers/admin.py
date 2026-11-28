@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, stt_price_per_minute
 from app.db import get_db
 from app.deps import get_notifier, require_admin
 from app.errors import ApiError
@@ -53,7 +53,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 def _cost(settings: Settings, stt_seconds: int, tokens_in: int, tokens_out: int) -> float:
     return (
-        stt_seconds * settings.price_stt_per_minute / 60
+        stt_seconds * stt_price_per_minute(settings) / 60
         + tokens_in * settings.price_llm_input_per_million / 1_000_000
         + tokens_out * settings.price_llm_output_per_million / 1_000_000
     )
@@ -190,7 +190,7 @@ async def usage(
             "research_jobs_daily": settings.cap_research_jobs_daily,
         },
         prices={
-            "stt_per_minute": settings.price_stt_per_minute,
+            "stt_per_minute": stt_price_per_minute(settings),
             "llm_input_per_million": settings.price_llm_input_per_million,
             "llm_output_per_million": settings.price_llm_output_per_million,
         },

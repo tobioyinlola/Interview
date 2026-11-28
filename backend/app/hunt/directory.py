@@ -66,7 +66,7 @@ DEFAULTS: list[tuple[str, str, str]] = [
     ("YC companies hiring", "https://yc-oss.github.io/api/companies/hiring.json", ""),
     ("Peak XV Partners (India and South-East Asia)", "https://www.peakxv.com/our-companies", ""),
     ("Monashees (Brazil)", "https://www.monashees.com/portfolio", ""),
-    ("Norrsken22 (Africa)", "https://www.norrsken22.com/", ""),
+    ("Norrsken22 (Africa)", "https://www.norrsken22.com/", "africa"),
     ("Startmate (Australia)", "https://www.startmate.com/portfolio", ""),
     ("Blackbird (Australia)", "https://www.blackbird.vc/portfolio", ""),
     ("Creative Destruction Lab (Canada)", "https://creativedestructionlab.com/companies/", ""),
@@ -95,6 +95,34 @@ FIXED_URLS = {
 # read finds startups on it (CANDIDATE_MIN), so the list grows with sources that actually work and
 # nothing unreadable clutters the flow. (name, address, region_hint)
 CANDIDATES: list[tuple[str, str, str]] = [
+    # African startups (2026-11-28): Nigerian, Kenyan, Ghanaian, Egyptian and South African
+    # accelerators, investors and startup maps, each organisation's own portfolio page. They could
+    # not be fetched from the build environment, so each earns its place with a trial read.
+    ("Startup List Africa", "https://startuplist.africa/startups", "africa"),
+    ("Ventures Platform (Nigeria)", "https://venturesplatform.com/portfolio", "africa"),
+    ("Future Africa", "https://www.future.africa/portfolio", "africa"),
+    ("TLcom Capital", "https://tlcomcapital.com/portfolio/", "africa"),
+    ("Microtraction (Nigeria)", "https://www.microtraction.com/portfolio", "africa"),
+    ("Ingressive Capital", "https://ingressivecapital.com/portfolio", "africa"),
+    ("CcHub (Nigeria)", "https://cchubnigeria.com/portfolio/", "africa"),
+    ("LoftyInc Capital (Nigeria)", "https://www.loftyinc.vc/portfolio", "africa"),
+    ("Launch Africa Ventures", "https://www.launchafrica.vc/portfolio", "africa"),
+    ("Founders Factory Africa", "https://foundersfactory.africa/portfolio/", "africa"),
+    ("Kepple Africa Ventures", "https://kepple-africa-ventures.com/portfolio/", "africa"),
+    ("Flat6Labs", "https://flat6labs.com/portfolio/", "africa"),
+    ("Catalyst Fund", "https://www.catalyst-fund.org/portfolio", "africa"),
+    ("Partech Africa", "https://partechpartners.com/africa-fund/", "africa"),
+    ("Savannah Fund (Kenya)", "https://www.savannah.vc/portfolio", "africa"),
+    ("Antler East Africa", "https://www.antler.co/location/nairobi", "africa"),
+    ("Techstars Lagos portfolio", "https://www.techstars.com/accelerators/lagos", "africa"),
+    (
+        "Google for Startups Accelerator Africa",
+        "https://startup.google.com/programs/accelerator/africa/",
+        "africa",
+    ),
+    ("MEST Africa", "https://meltwater.org/portfolio/", "africa"),
+    ("Knife Capital (South Africa)", "https://www.knifecap.com/portfolio", "africa"),
+    ("4Di Capital (South Africa)", "https://www.4dicapital.com/portfolio", "africa"),
     ("LocalGlobe", "https://localglobe.vc/portfolio", "uk"),
     ("Google for Startups alumni", "https://startup.google.com/alumni/directory/", ""),
     ("Greylock", "https://greylock.com/portfolio/", "us"),

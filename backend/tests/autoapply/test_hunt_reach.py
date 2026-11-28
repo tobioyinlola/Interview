@@ -12,7 +12,7 @@ from app.adapters.fakes import FakeLlmProvider
 from app.autoapply.adapters import InboundMessage
 from app.hunt import engine, health
 from app.models import HuntSettings, HuntTarget, Startup, StartupContact
-from tests.autoapply.test_hunt import NOW, seed, setup, write_llm  # noqa: F401
+from tests.autoapply.test_hunt import NOW, seed, setup  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
@@ -100,7 +100,7 @@ async def lowfit(maker, name="Quiet"):
         await db.commit()
 
 
-async def test_reach_decides_how_far_down_the_ranking_it_goes(ada, maker, mailbox, write_llm):  # noqa: F811
+async def test_reach_decides_how_far_down_the_ranking_it_goes(ada, maker, mailbox):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 1)  # a strong match: lists the role
     await lowfit(maker)
@@ -113,7 +113,7 @@ async def test_reach_decides_how_far_down_the_ranking_it_goes(ada, maker, mailbo
             json={**(await ada.get("/api/hunt/settings")).json(), "reach": reach},
         )
         async with maker() as db:
-            assert await engine.plan(db, uid, NOW, write_llm) == expect, reach
+            assert await engine.plan(db, uid, NOW) == expect, reach
     async with maker() as db:
         rows = (
             (await db.execute(select(HuntTarget).order_by(HuntTarget.fit.desc()))).scalars().all()
@@ -132,7 +132,6 @@ async def test_an_address_whose_domain_cannot_receive_mail_is_never_written_to(
     ada,
     maker,
     mailbox,
-    write_llm,  # noqa: F811
     monkeypatch,
 ):
     uid = await setup(ada, maker, mailbox)
@@ -143,7 +142,7 @@ async def test_an_address_whose_domain_cannot_receive_mail_is_never_written_to(
 
     monkeypatch.setattr(engine, "RESOLVER", works)
     async with maker() as db:
-        assert await engine.plan(db, uid, NOW, write_llm) == 1
+        assert await engine.plan(db, uid, NOW) == 1
         c = (
             await db.execute(select(StartupContact).where(StartupContact.email == "jobs@acme0.io"))
         ).scalar_one()
@@ -157,7 +156,7 @@ async def test_an_address_whose_domain_cannot_receive_mail_is_never_written_to(
 
     monkeypatch.setattr(engine, "RESOLVER", counting)
     async with maker() as db:
-        await engine.plan(db, uid, NOW + timedelta(days=1), write_llm)
+        await engine.plan(db, uid, NOW + timedelta(days=1))
     assert "acme0.io" not in calls
 
 
@@ -165,7 +164,6 @@ async def test_a_named_person_is_chosen_before_a_general_address_when_both_work(
     ada,
     maker,
     mailbox,
-    write_llm,  # noqa: F811
 ):
     uid = await setup(ada, maker, mailbox)
     (sid,) = await seed(maker, 1)
@@ -173,7 +171,7 @@ async def test_a_named_person_is_chosen_before_a_general_address_when_both_work(
         db.add(StartupContact(startup_id=sid, email="sam@acme0.io", name="Sam Rivera", kind="person",
                               source_url="https://acme0.io/team", found_at=NOW))  # fmt: skip
         await db.commit()
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
         c = await db.get(
             StartupContact, (await db.execute(select(HuntTarget.contact_id))).scalar_one()
         )
@@ -196,12 +194,11 @@ async def test_sending_stops_by_itself_when_too_many_bounce_and_resumes_only_whe
     maker,
     mailbox,
     settings,
-    write_llm,  # noqa: F811
 ):
     uid = await setup(ada, maker, mailbox, auto_send=True, daily_cap=25)
     await seed(maker, 3)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
         # twelve notes already sent, three of which bounced (25%)
         st = (await db.execute(select(HuntSettings))).scalar_one()
         sid = (await db.execute(select(Startup.id))).scalars().first()
@@ -234,7 +231,6 @@ async def test_the_daily_limit_ramps_with_sending_history(
     maker,
     mailbox,
     settings,
-    write_llm,  # noqa: F811
 ):
     uid = await setup(ada, maker, mailbox, auto_send=True, daily_cap=25)
     async with maker() as db:
@@ -242,7 +238,7 @@ async def test_the_daily_limit_ramps_with_sending_history(
         assert await engine.effective_cap(db, uid, st, NOW) == 10  # a new sender
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW - timedelta(days=30), write_llm)
+        await engine.plan(db, uid, NOW - timedelta(days=30))
         t = (await db.execute(select(HuntTarget))).scalar_one()
         t.status, t.sent_at, t.claimed_at = (
             "sent",
@@ -261,12 +257,11 @@ async def test_replies_are_read_and_counted_in_the_results(
     maker,
     mailbox,
     settings,
-    write_llm,  # noqa: F811
 ):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 3)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     for i in range(3):
         assert (
             await engine.send_next(maker, uid, mailbox, settings, NOW + timedelta(minutes=5 * i))
@@ -290,17 +285,19 @@ async def test_replies_are_read_and_counted_in_the_results(
         1,
         1,
     )
-    assert f["by_version"][0] == {"version": "written", "sent": 3, "replied": 2, "positive": 1}
+    by = {v["version"]: v for v in f["by_version"]}
+    assert by["template"] == {"version": "template", "sent": 3, "replied": 2, "positive": 1}
+    assert by["written"]["sent"] == 0  # nothing is written for anyone any more
     listed = (await ada.get("/api/hunt/targets")).json()
     assert {t["reply_kind"] for t in listed} == {"positive", "negative", "optout"}
     assert all(t["replied_at"] for t in listed)
 
 
-async def test_the_funnel_counts_the_whole_path(ada, maker, mailbox, write_llm):  # noqa: F811
+async def test_the_funnel_counts_the_whole_path(ada, maker, mailbox):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 2)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     f = (await ada.get("/api/hunt/funnel")).json()
     assert f["with_contact"] == 2 and f["written"] == 2 and f["waiting_review"] == 2
     assert (

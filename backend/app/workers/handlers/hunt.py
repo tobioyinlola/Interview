@@ -35,5 +35,6 @@ async def reconcile(ctx: WorkerContext, t: BgTask) -> None:
 
 @task("hunt.user_pass", resource="email", priority=NORMAL, timeout_seconds=600)
 async def user_pass(ctx: WorkerContext, t: BgTask) -> None:
-    """Draft one person's next notes and send one if it is due (their own Gmail, their limits)."""
-    await engine.tick_user(ctx.maker, _user(t), ctx.mailbox, ctx.settings, ctx.llm, utcnow())  # type: ignore[arg-type]
+    """Fill in one person's next notes from their own emails and send one if it is due (their own
+    Gmail, their limits)."""
+    await engine.tick_user(ctx.maker, _user(t), ctx.mailbox, ctx.settings, utcnow())  # type: ignore[arg-type]

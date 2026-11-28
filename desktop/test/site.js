@@ -9,6 +9,7 @@ const page = (n) => fs.readFileSync(path.join(__dirname, "fixtures", n), "utf8")
 const ROUTES = {
   "/jobs/1": "greenhouse.html", "/jobs/captcha": "captcha.html", "/jobs/silent": "silent.html",
   "/ashby/jobs/1": "ashby.html", "/jobs/probe": "probe.html", "/ashby/modern": "ashby-modern.html", "/jobs/invisible": "invisible-required.html", "/jobs/submitted": "submitted-text.html", "/jobs/interstitial": "interstitial.html", "/jobs/steps": "steps.html", "/jobs/clearance": "declaration.html",
+  "/jobs/careers": "careers.html", "/jobs/careers/apply": "greenhouse.html", "/jobs/elsewhere": "not-this-job.html",
 };
 
 // Invisible reCAPTCHA as Ashby and many others load it: a small badge in the corner and a hidden

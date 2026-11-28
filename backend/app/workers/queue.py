@@ -35,6 +35,46 @@ class NewTask:
     timeout_seconds: int = 300
 
 
+async def enqueue_many(db: AsyncSession, tasks: list[NewTask], now: datetime) -> int:
+    """Add many keyed tasks in one statement (a key already waiting or running is skipped).
+    Returns how many were added. The caller commits."""
+    if not tasks:
+        return 0
+    rows = [
+        {
+            "id": uuid.uuid4(),
+            "kind": t.kind,
+            "priority": t.priority,
+            "status": "queued",
+            "resource": t.resource,
+            "user_id": t.user_id,
+            "campaign_id": t.campaign_id,
+            "application_id": t.application_id,
+            "idempotency_key": t.key,
+            "payload": t.payload,
+            "run_at": t.run_at or now,
+            "attempts": 0,
+            "max_attempts": t.max_attempts,
+            "timeout_seconds": t.timeout_seconds,
+            "created_at": now,
+        }
+        for t in tasks
+    ]
+    added = 0
+    for i in range(0, len(rows), 500):  # a few hundred rows per statement
+        stmt = (
+            insert(BgTask)
+            .values(rows[i : i + 500])
+            .on_conflict_do_nothing(
+                index_elements=["idempotency_key"],
+                index_where=text("status IN ('queued', 'running')"),
+            )
+            .returning(BgTask.id)
+        )
+        added += len((await db.execute(stmt)).all())
+    return added
+
+
 async def enqueue(db: AsyncSession, task: NewTask, now: datetime) -> uuid.UUID | None:
     """Add a task. With a key that already has a waiting or running task, nothing is added and
     None is returned: asking twice is the same as asking once. The caller commits."""

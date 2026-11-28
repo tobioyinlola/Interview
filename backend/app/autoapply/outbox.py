@@ -18,13 +18,14 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, runlog, switches
+from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, repair, runlog, switches
 from app.autoapply.adapters import (
     AdapterError,
     FormAdapter,
@@ -49,6 +50,7 @@ UNRESOLVED = ("claimed", "dispatched", "ambiguous")
 MAX_TRANSIENT_RETRIES = 5
 RECONCILE_DELAY = timedelta(seconds=60)  # sent mail takes a moment to show up when searched for
 DISPATCH_GRACE = timedelta(minutes=2)  # a 'dispatched' attempt with no result after this is unknown
+REPAIR_DELAY = timedelta(minutes=10)  # a failed one is tried again, once, after its fix
 
 
 @dataclass
@@ -187,6 +189,25 @@ def cv_version(pkg: dict[str, Any]) -> str:
     return f"v{cv.get('facts_version', 0)}-{digest}"
 
 
+async def _site_busy(db: AsyncSession, host: str, now: datetime, per_minute: int) -> bool:
+    """Has this employer site taken its share of applications from the whole platform in the last
+    minute? Keeps any one site from being flooded, however many people apply there."""
+    if per_minute <= 0:
+        return False
+    n = (
+        await db.execute(
+            select(func.count())
+            .select_from(SubmissionAttempt)
+            .where(
+                SubmissionAttempt.host == host,
+                SubmissionAttempt.claimed_at >= now - timedelta(seconds=60),
+                SubmissionAttempt.state != "cancelled",
+            )
+        )
+    ).scalar_one()
+    return int(n) >= per_minute
+
+
 async def claim_next(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -246,6 +267,21 @@ async def claim_next(
             and last_form is not None
             and now - last_form < timedelta(seconds=runlog.gap_seconds(state))
         )
+        # a person's email applications are spaced too (a real mailbox only)
+        last_email = (
+            await db.execute(
+                select(func.max(SubmissionAttempt.claimed_at)).where(
+                    SubmissionAttempt.user_id == user_id,
+                    SubmissionAttempt.channel == "email",
+                    SubmissionAttempt.state != "cancelled",
+                )
+            )
+        ).scalar_one()
+        email_too_soon = (
+            adapters.mailbox.real
+            and last_email is not None
+            and now - last_email < timedelta(seconds=adapters.settings.autoapply_email_gap_seconds)
+        )
         rows = (
             await db.execute(
                 select(Application, JobPosting)
@@ -280,6 +316,16 @@ async def claim_next(
                     wants = "desktop"
             if is_form and (wants != executor or too_soon):
                 continue  # another executor's, or not yet (speed)
+            if not is_form and email_too_soon:
+                continue  # the next email waits a moment
+            host = (urlsplit(posting.application_url or "").hostname or "") if is_form else ""
+            real = executor == "desktop" or adapters.form.real
+            if (
+                host
+                and real
+                and await _site_busy(db, host, now, adapters.settings.autoapply_host_per_minute)
+            ):
+                continue  # this employer site has had its share this minute, from everyone
             blocked = await _precheck(
                 db, adapters.settings, app, posting, camp, prof, adapters, now, off
             )
@@ -306,6 +352,7 @@ async def claim_next(
                 claimed_at=now,
                 executor=executor,
                 executor_id=executor_id,
+                host=host or None,
                 lease_until=now
                 + timedelta(minutes=adapters.settings.autoapply_claim_timeout_minutes),
             )
@@ -624,6 +671,23 @@ async def _transient(
     if len(prior) + 1 >= MAX_TRANSIENT_RETRIES or not exc.transient:
         attempt.state, attempt.finished_at = "failed", now
         attempt.failure_class, attempt.failure_message = exc.code, exc.message
+        # the reason is read and, when something can be done about it, it is tried once more
+        fix = repair.plan(exc.message)
+        if fix and not (app.match or {}).get("repair_tried"):
+            app.match = {**(app.match or {}), "repair_tried": fix, "repair_reason": exc.message}
+            app.status, app.not_before = "queued", now + REPAIR_DELAY
+            await pipeline.log(db, app, "repair", reason=exc.message, fix=fix)
+            await _event(
+                db,
+                attempt,
+                app,
+                "application_retrying",
+                now,
+                reason=f"Trying again: {fix}",
+                failed_because=exc.message[:200],
+            )
+            await db.commit()
+            return "failed"
         metrics.autoapply_dispatch.labels(attempt.channel, "failed").inc()
         app.status = "failed"
         await pipeline.log(db, app, "failed", reason=exc.message)

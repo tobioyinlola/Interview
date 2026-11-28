@@ -1,16 +1,14 @@
 """The candidate's own startup emails: templates with their details filled in, a company name that
 is always the startup being written to, when the first note goes, and the follow-up delay."""
 
-import json
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
-from app.adapters.fakes import FakeLlmProvider
 from app.hunt import engine, template
 from app.models import HuntSettings, HuntTarget, Startup, StartupContact
-from tests.autoapply.test_hunt import NOW, seed, setup, write_llm  # noqa: F401
+from tests.autoapply.test_hunt import NOW, seed, setup  # noqa: F401
 
 FIRST = {
     "first_subject": "Product Manager interested in {{Company}}",
@@ -22,7 +20,6 @@ FIRST = {
     "follow_subject": "Re: Product Manager interested in {{Company}}",
     "follow_body": "Hi {{First name}},\n\nFollowing up. Portfolio: {{portfolio_link}}\n\n{{sender_name}}",
 }
-HOOK = json.dumps({"text": "Marketplace payments is close to my own work."})
 
 
 @pytest.fixture(autouse=True)
@@ -94,10 +91,16 @@ async def test_save_read_and_preview_the_templates(ada, maker, mailbox):
     assert q["missing"] == ["phone"] and "{{phone}}" in q["body"]
 
 
-async def test_cannot_turn_templates_on_without_a_first_email(ada, maker, mailbox):
-    await setup(ada, maker, mailbox)
-    r = await ada.put("/api/hunt/template", json={"use_template": True})
-    assert r.status_code == 422 and r.json()["error"]["code"] == "no_first_email"
+async def test_outreach_cannot_be_switched_on_before_your_own_first_email_is_saved(
+    ada, maker, mailbox
+):
+    await setup(ada, maker, mailbox, own_emails=False, enabled=False)
+    r = await ada.put("/api/hunt/settings", json={
+        "enabled": True, "regions": ["us"], "roles": ["PM"], "pitch": "", "daily_cap": 8,
+        "auto_send": False, "sender_name": "Ada Okoye", "postal_address": "x"})  # fmt: skip
+    assert r.status_code == 409 and "Write your first email" in r.json()["error"]["message"]
+    saved = await ada.put("/api/hunt/template", json=body())
+    assert saved.status_code == 200 and saved.json()["use_template"] is True
     bad = await ada.put("/api/hunt/template", json=body(window_start=17, window_end=9))
     assert bad.status_code == 422
 
@@ -118,12 +121,12 @@ async def test_the_first_email_is_the_template_for_the_startup_it_goes_to(
     await seed(maker, 1)
     await ada.put("/api/hunt/template", json=body())
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) == "sent"
     m = mailbox.sent[0]
     assert m["subject"] == "Product Manager interested in Acme0"  # the startup, not the candidate
     assert "Hi there," in m["body"]  # a jobs@ address has no first name
-    assert "I've been following Acme0. Marketplace payments is close to my own work." in m["body"]
+    assert "I've been following Acme0. Acme0 builds payments for marketplaces." in m["body"]
     assert "https://justus.example/work" in m["body"] and "{{" not in m["body"]
     assert "no thanks" not in m["body"] and "12 Marina" not in m["body"]  # exactly what you wrote
     assert m["body"].rstrip().endswith("Best regards,\nAda Okoye")
@@ -137,7 +140,7 @@ async def test_a_note_with_a_detail_still_to_fill_in_is_held_never_sent(
     await seed(maker, 1)
     await ada.put("/api/hunt/template", json=body(variables={}))  # no portfolio link yet
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
         t = (await db.execute(select(HuntTarget))).scalar_one()
     assert t.status == "drafted" and "portfolio_link" in (t.reason or "")  # even on auto-send
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) is None
@@ -159,7 +162,7 @@ async def test_the_follow_up_comes_after_the_days_you_chose_and_is_your_template
     await seed(maker, 1)
     await ada.put("/api/hunt/template", json=body(follow_up_days=3))
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
     await engine.send_next(maker, uid, mailbox, settings, NOW)
     async with maker() as db:
         assert await engine.plan_followups(db, uid, NOW + timedelta(days=2)) == 0
@@ -176,7 +179,7 @@ async def test_follow_ups_can_be_switched_off(ada, maker, mailbox, settings):
     await seed(maker, 1)
     await ada.put("/api/hunt/template", json=body(follow_up_enabled=False))
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
     await engine.send_next(maker, uid, mailbox, settings, NOW)
     async with maker() as db:
         assert await engine.plan_followups(db, uid, NOW + timedelta(days=30)) == 0
@@ -190,7 +193,7 @@ async def test_nothing_goes_before_the_start_time_or_outside_your_hours(
     start = NOW + timedelta(days=1)  # Tuesday 09:00 UTC
     await ada.put("/api/hunt/template", json=body(send_not_before=start.isoformat()))
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) is None  # too early
     assert await engine.send_next(maker, uid, mailbox, settings, start + timedelta(minutes=1)) == (
         "sent"
@@ -203,25 +206,31 @@ async def test_your_sending_hours_are_used(ada, maker, mailbox, settings):
     # 09:00 UTC is before 14:00 wherever the test candidate is (UTC or Lagos)
     await ada.put("/api/hunt/template", json=body(window_start=14, window_end=16))
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply=HOOK))
+        await engine.plan(db, uid, NOW)
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) is None
     assert await engine.send_next(maker, uid, mailbox, settings, NOW + timedelta(hours=5)) == "sent"
 
 
-async def test_without_templates_the_written_note_is_unchanged(
-    ada,
-    maker,
-    mailbox,
-    settings,
-    write_llm,  # noqa: F811
-):
-    uid = await setup(ada, maker, mailbox)
+async def test_nothing_is_ever_written_for_you(ada, maker, mailbox):
+    uid = await setup(ada, maker, mailbox, own_emails=False, enabled=False)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
-        t = (await db.execute(select(HuntTarget))).scalar_one()
         st = (await db.execute(select(HuntSettings))).scalar_one()
-    assert not st.use_template and "My CV is attached." in t.body and t.status == "drafted"
+        st.enabled = True  # on, but no first email of their own saved
+        await db.commit()
+        assert await engine.plan(db, uid, NOW) == 0
+        assert (await db.execute(select(HuntTarget))).scalars().all() == []
+    await ada.put("/api/hunt/template", json=body())
+    async with maker() as db:
+        assert await engine.plan(db, uid, NOW) == 1
+        t = (await db.execute(select(HuntTarget))).scalar_one()
+    assert t.source == "template" and "builds payments for marketplaces." in t.body
+
+
+def test_the_hook_is_the_startups_own_description_nothing_more():
+    s = Startup(name="Acme {{x}}", one_liner="Payments for marketplaces.")
+    assert template.hook(s) == "Acme x builds payments for marketplaces."
+    assert template.hook(Startup(name="Acme", one_liner="")) == ""
 
 
 async def test_a_company_name_cannot_inject_template_text(ada, maker, mailbox):
@@ -265,14 +274,13 @@ async def test_saving_your_emails_rewrites_every_note_waiting_for_review(
     maker,
     mailbox,
     settings,
-    write_llm,  # noqa: F811
 ):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 2)
     async with (
         maker() as db
     ):  # two written notes waiting for review, from before there was a template
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     before = (await ada.get("/api/hunt/targets")).json()
     assert len(before) == 2 and all("My CV is attached." in t["body"] for t in before)
     first = before[0]["id"]

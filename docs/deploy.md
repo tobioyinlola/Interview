@@ -20,7 +20,8 @@ Variables:
 | `DATABASE_URL` | the database's private URL from step 1 (a plain `postgresql://` address works; the app adds the async driver) |
 | `WEB_ORIGIN` | the web service's public `https://` origin, exactly, no trailing slash |
 | `COOKIE_SECRET` | 32+ random characters (`openssl rand -hex 32`) |
-| `OPENAI_API_KEY` | the project key (required in production) |
+| `OPENAI_API_KEY` | the project key (required in production: it writes the live answers and does the research, and is the backup transcriber) |
+| `DEEPGRAM_API_KEY` | the Deepgram key. With it set, live transcription uses Deepgram first and OpenAI only if Deepgram cannot be reached or drops (`STT_PROVIDER=auto`, the default; `deepgram` or `openai` use just one). See `docs/speech-to-text.md` |
 | `TRUST_PROXY_HEADERS` | leave `false` while testing. Set `true` in production (the app reads the last public address in `X-Forwarded-For`, which the platform edge adds, and ignores any earlier ones a caller makes up): it makes rate limits per client and lets the invite check recognise the same device in another browser (without it, only the device cookie is used) |
 | `METRICS_TOKEN` | random string; the scraper sends it as a bearer token |
 | `ADMIN_EMAILS` | comma-separated staff emails allowed into the back office at `/admin` (own sign-in: emailed link or password, 12-hour session, `STAFF_SESSION_HOURS`) |

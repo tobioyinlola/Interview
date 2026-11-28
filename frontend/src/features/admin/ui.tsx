@@ -61,6 +61,7 @@ const REGION_NAMES: Record<string, string> = {
   us: "United States",
   eu: "Europe",
   uk: "United Kingdom",
+  africa: "Africa",
   uae: "UAE",
   ksa: "Saudi Arabia",
   mena: "MENA",

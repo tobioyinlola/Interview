@@ -33,9 +33,12 @@ can be added to Auto-Apply with one tap, and then goes through the same checks a
    A summary is stored too.
 3. **Fit** (`hunt/fit.py`). Deterministic score from the candidate's roles and verified CV
    facts against the startup's published text; every point has a reason shown to the candidate.
-4. **Draft** (`hunt/draft.py`). Short (under 100 words), and it names the matching opening. The model may use only the candidate's confirmed facts, their own
-   pitch, and the startup's published facts. Numbers must appear in those facts; over-long or
-   ungrounded drafts fall back to a plain template. The disclosure footer is added by code.
+4. **Prepare** (`hunt/engine.py`, `hunt/template.py`). Nothing is written for the candidate: a note
+   is exactly the first email they saved under Startups → Emails, with the startup's name, the
+   contact's first name and their own details filled in. Without a saved first email nothing is
+   prepared, and outreach cannot be switched on. The only text taken from the startup is its own
+   published one-line description (`{{company_hook}}`: "Acme builds payments for marketplaces."),
+   cleaned; no model is involved. The disclosure footer is added by code when the operator turns it on.
 5. **Approve.** By default every note waits for the candidate. They can switch on auto-send.
 6. **Send** (`hunt/engine.py`). One at a time, weekdays 08:00-18:00 in the candidate's timezone,
    at most `daily_cap` (max 25) a day, at least 90 s apart, from their mailbox. Atomic claim,
@@ -71,12 +74,12 @@ allowlist before opening it to anyone.
 ## Your own emails (templates)
 
 Under Startups → **Emails** a candidate writes the first email and the follow-up once, and decides
-when they go. It is off until they turn it on; until then notes are written for each startup as
-before.
+when they go. These are the only emails there are: nothing is ever written for them, and pitches
+only start once the first email is saved.
 
 * **Variables.** `{{company}}` is always the startup being written to, and `{{first_name}}` the
-  person (or "there" for a team address). Also built in: `{{company_hook}}` (one or two sentences
-  about what the startup does, written from what it published and checked like every written note),
+  person (or "there" for a team address). Also built in: `{{company_hook}}` (one plain sentence
+  about what the startup does, taken from what it published; not written by a model),
   `{{role}}` and `{{sender_name}}`. The candidate adds their own details, such as `{{portfolio_link}}`,
   `{{phone}}` or `{{linkedin}}`. Names are forgiving: `{{Portfolio link}}` is `portfolio_link`.
 * **Safety.** Substitution happens once, so a value is never read again as template text. Text that
@@ -134,3 +137,20 @@ rules live in `backend/app/hunt/health.py`.
 
 Endpoints: `GET /api/hunt/funnel`, `POST /api/hunt/resume`; `reach` is part of
 `GET/PUT /api/hunt/settings`.
+
+## Africa (Nigeria, Kenya, Ghana, South Africa and the rest)
+
+Africa is a region a person can choose, beside the US, Europe and the UK. A startup whose country is
+in Africa (from its directory, or from Y Combinator's own data such as "Lagos, Nigeria") is filed
+there; migration 0044 moved the ones already found. The same rules apply as for the EU and UK
+(Nigeria's NDPA, Kenya's DPA, South Africa's POPIA and the like are treated the same way): only a
+company address on the startup's own domain, never a personal mailbox, a first note and one
+follow-up at most, a plain way to say no, and a footer line saying only the address and the reply
+are kept and both are deleted on request. The spam limits across everyone apply too.
+
+African accelerators, investors and startup maps (Startup List Africa, Ventures Platform, Future
+Africa, TLcom, Microtraction, Ingressive Capital, CcHub, LoftyInc, Launch Africa, Founders Factory
+Africa, Kepple, Flat6Labs, Catalyst Fund, Partech Africa, Savannah Fund, Antler East Africa,
+Techstars Lagos, Google for Startups Accelerator Africa, MEST, Knife Capital, 4Di) are first in the
+list of places tried, ten a day; each is kept only if a trial read finds startups on it. Reading
+directory pages and researching startups uses the AI service, so these need it to be working.

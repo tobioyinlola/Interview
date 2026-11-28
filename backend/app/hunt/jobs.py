@@ -87,7 +87,7 @@ async def run(
 
     async def one(uid: uuid.UUID) -> None:
         nonlocal sent
-        out = await engine.tick_user(maker, uid, adapter, settings, llm, now)
+        out = await engine.tick_user(maker, uid, adapter, settings, now)
         sent += 1 if out["sent"] == "sent" else 0
 
     await for_each(

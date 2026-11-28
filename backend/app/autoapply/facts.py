@@ -96,17 +96,102 @@ def clean(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+SKILL_HEADING = re.compile(
+    r"^(core |key |technical |professional )?(skills|competencies|competences|expertise|"
+    r"tools|technologies|tech stack|stack|strengths|skills (and|&) tools)\b",
+    re.I,
+)
+SPLIT = re.compile(r"\s*(?:[,;|•·▪●◦]|\s-\s|\s–\s)\s*")
+BULLET = re.compile(r"^[\s•·▪●◦*\-–]+")
+
+
+def link_key(url: str) -> str:
+    """The same address however it is written: no scheme, no www, no trailing slash."""
+    u = re.sub(r"^https?://", "", url.strip().lower())
+    return re.sub(r"^www\.", "", u).rstrip("/")
+
+
+def tidy_links(links: list[str]) -> list[str]:
+    """One of each address, written in full (https://...)."""
+    out: dict[str, str] = {}
+    for raw in links:
+        u = raw.strip().rstrip(".,;")
+        if not u:
+            continue
+        key = link_key(u)
+        if key and key not in out:
+            out[key] = u if re.match(r"^https?://", u, re.I) else f"https://{u}"
+    return list(out.values())[:10]
+
+
+def _lines(cv_text: str) -> list[str]:
+    return [ln.strip() for ln in cv_text.splitlines() if ln.strip()]
+
+
+def guess_name(cv_text: str) -> str:
+    """The CV's own name: its first line, when that looks like a name (2 to 4 words, letters)."""
+    for ln in _lines(cv_text)[:3]:
+        words = ln.replace(",", " ").split()
+        if 2 <= len(words) <= 4 and all(re.fullmatch(r"[A-Za-z][A-Za-z.'-]*", w) for w in words):
+            return " ".join(w.capitalize() if w.isupper() else w for w in words)
+    return ""
+
+
+def guess_location(cv_text: str) -> str:
+    """'City, Country' from the contact lines at the top of the CV."""
+    for ln in _lines(cv_text)[:6]:
+        for part in re.split(r"\s*[|•·]\s*", ln):
+            p = part.strip()
+            if (
+                "," in p
+                and "@" not in p
+                and not any(c.isdigit() for c in p)
+                and not URL.search(p)
+                and 3 <= len(p) <= 60
+                and all(re.fullmatch(r"[A-Za-z .'-]+", x.strip()) for x in p.split(","))
+            ):
+                return p
+    return ""
+
+
+def guess_skills(cv_text: str) -> list[str]:
+    """The items under the CV's skills heading(s), one per skill, as written."""
+    from app.autoapply.cvfile import is_heading
+
+    out: dict[str, str] = {}
+    lines = _lines(cv_text)
+    i = 0
+    while i < len(lines):
+        if SKILL_HEADING.match(lines[i].rstrip(":")) and len(lines[i]) <= 40:
+            j = i + 1
+            while j < len(lines) and not (
+                is_heading(lines[j]) and not SKILL_HEADING.match(lines[j])
+            ):
+                body = BULLET.sub("", lines[j])
+                if ":" in body and len(body.split(":", 1)[0]) <= 30:
+                    body = body.split(":", 1)[1]  # "Tools: Jira, Figma" -> "Jira, Figma"
+                for item in SPLIT.split(body):
+                    t = item.strip(" .")
+                    if 2 <= len(t) <= 40 and len(t.split()) <= 5 and t.lower() not in out:
+                        out[t.lower()] = t
+                j += 1
+            i = j
+            continue
+        i += 1
+    return list(out.values())[:60]
+
+
 def guess(cv_text: str, email: str, name: str | None) -> dict[str, Any]:
     """The part of a CV a pattern can read without a model: used when no model is reachable."""
     draft = empty()
-    draft["contact"]["name"] = name or ""
+    draft["contact"]["name"] = guess_name(cv_text) or name or ""
     found = EMAIL.search(cv_text)
     draft["contact"]["email"] = found.group(0) if found else email
     phone = PHONE.search(cv_text)
     draft["contact"]["phone"] = phone.group(0).strip() if phone else ""
-    draft["links"] = list(dict.fromkeys(m.group(0).rstrip(".,;") for m in URL.finditer(cv_text)))[
-        :10
-    ]
+    draft["contact"]["location"] = guess_location(cv_text)
+    draft["links"] = tidy_links([m.group(0) for m in URL.finditer(cv_text)])
+    draft["skills"] = guess_skills(cv_text)
     return draft
 
 
@@ -128,6 +213,9 @@ async def extract(
             if read_something:  # an empty reading is not a reading: fall back to patterns
                 if not draft["contact"]["email"]:
                     draft["contact"]["email"] = email
+                draft["links"] = tidy_links(draft["links"])
+                if not draft["skills"]:
+                    draft["skills"] = guess_skills(cv_text)  # what the skills heading lists
                 return draft, True
     except (ProviderError, ValueError, TypeError):
         pass

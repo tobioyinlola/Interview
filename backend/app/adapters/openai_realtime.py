@@ -222,10 +222,13 @@ class OpenAIRealtimeStt:
 
 
 class UnconfiguredStt:
+    def __init__(self, message: str = "The OpenAI key is not configured on the server.") -> None:
+        self.message = message
+
     async def open_stream(self, *, sample_rate: int = 24000, prompt: str = "") -> SttStream:
-        raise ProviderNotConfigured("The OpenAI key is not configured on the server.")
+        raise ProviderNotConfigured(self.message)
 
     async def transcribe_segment(
         self, pcm16: bytes, *, sample_rate: int = 24000, prompt: str = ""
     ) -> str:
-        raise ProviderNotConfigured("The OpenAI key is not configured on the server.")
+        raise ProviderNotConfigured(self.message)

@@ -1,7 +1,6 @@
 """The run loop for startup outreach: plan notes, send them one at a time under every rule,
 follow up once, and read replies, opt-outs and bounces so nobody is written to again."""
 
-import asyncio
 import logging
 import re
 import uuid
@@ -13,12 +12,11 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.adapters.interfaces import LlmProvider
-from app.autoapply import clock, cvfile, mailbox, outbox, switches
+from app.autoapply import clock, cvfile, mailbox, outbox, spam, switches
 from app.autoapply import facts as facts_mod
 from app.autoapply.adapters import AdapterError, InboundMessage, MailAttachment, MailboxAdapter
 from app.config import Settings
-from app.hunt import draft, fit, health, policy, template
+from app.hunt import fit, health, policy, template
 from app.models import (
     HuntSettings,
     HuntTarget,
@@ -161,14 +159,17 @@ async def plan(
     db: AsyncSession,
     user_id: uuid.UUID,
     now: datetime,
-    llm: LlmProvider,
     *,
     limit: int = 8,
     footer: bool = False,
 ) -> int:
-    """Draft notes for the best-fitting researched startups this candidate has not met yet."""
+    """Prepare notes for the best-fitting researched startups this candidate has not met yet. A note
+    is only ever the candidate's own email, filled in with the startup's details: nothing is
+    written for them, so without their first email saved, nothing is prepared."""
     st = await get_settings(db, user_id)
     if st is None or not st.enabled or not st.regions or not st.roles:
+        return 0
+    if not _uses_template(st, "first"):
         return 0
     if await paused(db, user_id):
         return 0
@@ -228,18 +229,10 @@ async def plan(
     made = 0
     for pts, why, s, c in ranked[:room]:
         found = fit.openings_for(st.roles, s)
-        held: list[str] = []
-        if _uses_template(st, "first"):
-            subject, body, held = template.compose(
-                st, s, c, "first", await template.hook(llm, facts, st, s)
-            )
-            if footer:
-                body += "\n\n" + policy.footer(
-                    s.region, st.sender_name, st.postal_address, c.source_url
-                )
-        else:
-            subject, body = await draft.write(
-                llm, facts, st, s, c, region=s.region, openings=found, why=why, footer=footer
+        subject, body, held = template.compose(st, s, c, "first", template.hook(s))
+        if footer:
+            body += "\n\n" + policy.footer(
+                s.region, st.sender_name, st.postal_address, c.source_url
             )
         db.add(
             HuntTarget(
@@ -253,7 +246,7 @@ async def plan(
                 openings=found,
                 subject=subject,
                 body=body,
-                source="template" if _uses_template(st, "first") else "written",
+                source="template",
                 status="approved" if st.auto_send and not held else "drafted",
                 reason=("Fill in: " + ", ".join(held))[:300] if held else None,
                 created_at=now,
@@ -279,17 +272,13 @@ async def _deliverable(
     return None
 
 
-async def redraft(
-    db: AsyncSession, user_id: uuid.UUID, llm: LlmProvider, *, footer: bool = False
-) -> int:
-    """The candidate saved their own emails: every note still waiting for their review is written
+async def redraft(db: AsyncSession, user_id: uuid.UUID, *, footer: bool = False) -> int:
+    """The candidate saved their own emails: every note still waiting for their review is filled in
     again from them, so what they approve is what they just saved. Approved, sent and closed notes
     are never touched."""
     st = await get_settings(db, user_id)
-    if st is None or not st.use_template:
+    if st is None:
         return 0
-    row = await facts_mod.get(db, user_id)
-    facts = row.data if row else None
     waiting = (
         (
             await db.execute(
@@ -301,40 +290,36 @@ async def redraft(
         .scalars()
         .all()
     )
-    jobs: list[tuple[HuntTarget, Startup, StartupContact, str]] = []
+    made = 0
     for t in waiting:
         which = "first" if t.step == 1 else "follow"
         startup = await db.get(Startup, t.startup_id)
         contact = await db.get(StartupContact, t.contact_id)
         if startup is None or contact is None or not _uses_template(st, which):
             continue
-        jobs.append((t, startup, contact, which))
-    gate = asyncio.Semaphore(6)
-
-    async def hook_for(startup: Startup, which: str) -> str:
-        if which != "first":
-            return ""
-        async with gate:
-            return await template.hook(llm, facts, st, startup)
-
-    hooks = await asyncio.gather(*(hook_for(s_, w) for _, s_, _, w in jobs))
-    for (t, startup, contact, which), hook in zip(jobs, hooks, strict=True):
         subject, body, held = template.compose(
-            st, startup, contact, which, hook, first_subject=t.subject if which != "first" else ""
+            st,
+            startup,
+            contact,
+            which,
+            template.hook(startup) if which == "first" else "",
+            first_subject=t.subject if which != "first" else "",
         )
         if footer:
             body += "\n\n" + policy.footer(
                 startup.region, st.sender_name, st.postal_address, contact.source_url
             )
-        t.subject, t.body = subject, body
+        t.subject, t.body, t.source = subject, body, "template"
         t.reason = ("Fill in: " + ", ".join(held))[:300] if held else None
+        made += 1
     await db.commit()
-    return len(jobs)
+    return made
 
 
 def _uses_template(st: HuntSettings, which: str) -> bool:
+    """Whether the candidate saved their own email for this step. It is the only kind there is."""
     t = st.template or {}
-    return bool(st.use_template and str(t.get(f"{which}_body") or "").strip())
+    return bool(str(t.get(f"{which}_body") or "").strip())
 
 
 async def plan_followups(
@@ -686,7 +671,7 @@ async def send_next(
                     .where(HuntTarget.user_id == user_id, HuntTarget.status == "approved")
                     .order_by(HuntTarget.step.desc(), HuntTarget.fit.desc())
                     .with_for_update(skip_locked=True)
-                    .limit(5)
+                    .limit(20)  # room to pass over the ones that wait their turn
                 )
             )
             .scalars()
@@ -714,6 +699,19 @@ async def send_next(
                 continue
             if not outbox.dispatch_allowed(settings, "hunt", adapter.real, contact.email):
                 _log_held(user_id, "recipient_not_allowed_in_this_environment")
+                continue
+            # polite across everyone: an address or startup others just wrote to waits its turn
+            if await spam.crowded(
+                db,
+                email=contact.email,
+                user_id=user_id,
+                now=now,
+                cooldown_days=settings.outreach_address_cooldown_days,
+                startup_id=t.startup_id,
+                startup_weekly_cap=settings.outreach_startup_weekly_cap,
+                first_note=t.step == 1,
+            ):
+                _log_held(user_id, "recipient_resting")
                 continue
             chosen, to = t, contact.email
             break
@@ -889,12 +887,11 @@ async def tick_user(
     user_id: uuid.UUID,
     adapter: MailboxAdapter,
     settings: Settings,
-    llm: LlmProvider,
     now: datetime,
 ) -> dict[str, Any]:
     async with maker() as db:
         footer = settings.startup_outreach_footer
-        drafted = await plan(db, user_id, now, llm, footer=footer)
+        drafted = await plan(db, user_id, now, footer=footer)
         followups = await plan_followups(db, user_id, now, footer=footer)
         await evaluate_pause(db, user_id, now)
     sent = await send_next(maker, user_id, adapter, settings, now)

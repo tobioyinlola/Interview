@@ -1,7 +1,8 @@
 """What may be sent, to whom, and what every note must carry. Pure functions, no I/O.
 
-The rules encode the common floor for the US (CAN-SPAM) and the EU/UK (GDPR/PECR, business
-contacts under legitimate interest): an honest sender, a real postal address, a plain way to say
+The rules encode the common floor for the US (CAN-SPAM), the EU/UK (GDPR/PECR, business contacts
+under legitimate interest) and Africa (Nigeria's NDPA, Kenya's DPA, South Africa's POPIA and the
+like, treated the same way as the EU): an honest sender, a real postal address, a plain way to say
 no, first contact plus one follow-up at most, and nobody who asked us to stop. This is engineering
 policy, not legal advice; each candidate stays responsible for what is sent in their name."""
 
@@ -17,13 +18,25 @@ EU = {
 }  # fmt: skip
 UK = {"united kingdom", "uk", "england", "scotland", "wales", "northern ireland", "great britain"}
 US = {"united states", "usa", "us", "u.s.", "united states of america"}
+# Africa: Nigeria (NDPA 2023), Kenya (DPA 2019), South Africa (POPIA), Ghana, Egypt... Business
+# contacts published for exactly this, honest sender, a plain way out, and data kept to the minimum.
+AFRICA = {
+    "nigeria", "kenya", "ghana", "south africa", "egypt", "rwanda", "uganda", "tanzania",
+    "ethiopia", "senegal", "ivory coast", "cote d'ivoire", "côte d'ivoire", "morocco", "tunisia",
+    "cameroon", "zambia", "zimbabwe", "botswana", "namibia", "malawi", "mozambique", "benin",
+    "togo", "burkina faso", "mali", "sierra leone", "liberia", "gambia", "mauritius",
+    "madagascar", "angola", "algeria", "democratic republic of the congo", "drc", "congo",
+    "somalia", "sudan", "niger", "lesotho", "eswatini", "seychelles", "cape verde",
+    "africa",
+}  # fmt: skip
 GULF = {
     "uae": {"united arab emirates", "uae", "u.a.e.", "emirates", "dubai", "abu dhabi", "sharjah"},
     "ksa": {"saudi arabia", "kingdom of saudi arabia", "ksa", "saudi", "riyadh", "jeddah"},
 }
 # Only these are ever written to. Other places we list (the Gulf, and the rest of the world) can be
-# browsed and their open roles seen, but nobody is emailed there.
-REGIONS = ("us", "eu", "uk")
+# browsed and their open roles seen, but nobody is emailed there. Africa is one region for choosing
+# (Nigeria, Kenya, Ghana, South Africa and the rest); each startup keeps its own country.
+REGIONS = ("us", "eu", "uk", "africa")
 
 FREE_MAIL = {
     "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com",
@@ -72,6 +85,8 @@ def classify_region(country: str | None) -> str:
         return "uk"
     if c in EU:
         return "eu"
+    if c in AFRICA:
+        return "africa"
     for label, names in GULF.items():
         if c in names:
             return label
@@ -127,7 +142,7 @@ def footer(region: str, sender_name: str, postal_address: str, source_url: str) 
         f"I found this address on {host or 'your website'}. If you would rather not hear from "
         "me, reply with 'no thanks' and I will not write again.",
     ]
-    if region in ("eu", "uk"):
+    if region in ("eu", "uk", "africa"):
         lines.append(
             "I am writing about a possible role under legitimate interest and keep only this "
             "address and your reply; tell me and I will delete both."

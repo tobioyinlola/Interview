@@ -8,7 +8,7 @@ const BAND: Record<string, string> = {
   low: "Loose fits",
 };
 const VERSION: Record<string, string> = {
-  written: "Written for each startup",
+  written: "Written for you (earlier)",
   template: "Your own emails",
 };
 const pct = (n: number, of: number) =>
@@ -57,7 +57,7 @@ export function Results() {
       >
         {[
           ["With an address", f.with_contact],
-          ["Written", f.written],
+          ["Prepared", f.written],
           ["Sent", f.sent],
           ["Replied", f.replied],
         ].map(([label, n]) => (

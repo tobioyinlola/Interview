@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from app.adapters.fakes import FakeLlmProvider
 from app.autoapply import switches
 from app.autoapply.adapters import InboundMessage
-from app.hunt import directory, draft, engine, fit, policy, research
+from app.hunt import directory, engine, fit, policy, research
 from app.models import (
     HuntSettings,
     HuntTarget,
@@ -34,7 +34,8 @@ def test_regions_and_addresses():
     assert policy.classify_region("United States") == "us"
     assert policy.classify_region("Germany") == "eu"
     assert policy.classify_region("United Kingdom") == "uk"
-    assert policy.classify_region("Nigeria") == "other"
+    assert policy.classify_region("Nigeria") == "africa"
+    assert policy.classify_region("Brazil") == "other"
     ok = policy.may_write_to
     assert ok("us", "jobs@acme.io", "acme.io") is None
     assert ok("eu", "ada.l@acme.io", "acme.io") is None
@@ -218,17 +219,27 @@ async def test_fit_explains_itself(maker):
         assert none < fit.MIN_FIT
 
 
-def test_draft_must_stay_grounded():
-    allowed = json.dumps(FACTS)
-    assert draft.grounded("I grew revenue 30% at Northwind.", allowed)
-    assert not draft.grounded("I grew revenue 300% at Northwind.", allowed)
-    assert not draft.grounded("word " * 200, allowed)
-
-
 # ------------------------------------------------------------------------------ the whole run
 
 
-async def setup(ada, maker, mailbox, *, roles=("Senior Product Manager",), **over):
+# The person's own emails: the only kind there is (nothing is written for them).
+OWN_EMAILS = {
+    "use_template": True,
+    "first_subject": "{{role}} interested in {{company}}",
+    "first_body": (
+        "Hi {{first_name}},\n\nI've been following {{company}}. {{company_hook}}\n\n"
+        "I'm {{sender_name}}, exploring {{role}} roles. My CV is attached.\n\n"
+        "Best regards,\n{{sender_name}}"
+    ),
+    "follow_subject": "Re: {{role}} interested in {{company}}",
+    "follow_body": (
+        "Hi {{first_name}},\n\nFollowing up on my earlier note about {{role}} roles at "
+        "{{company}}.\n\nBest regards,\n{{sender_name}}"
+    ),
+}
+
+
+async def setup(ada, maker, mailbox, *, roles=("Senior Product Manager",), own_emails=True, **over):
     await ada.put("/api/autoapply/facts", json={"data": FACTS, "verified": True})
     await ada.post("/api/autoapply/mailbox/connect")
     async with maker() as db:  # startup outreach is by invitation: switched on for her
@@ -241,6 +252,9 @@ async def setup(ada, maker, mailbox, *, roles=("Senior Product Manager",), **ove
         "daily_cap": 8, "auto_send": False, "sender_name": "Ada Okoye", "postal_address": "12 Marina, Lagos",
     }  # fmt: skip
     body.update(over)
+    if own_emails:  # outreach cannot be switched on before the person's own first email is saved
+        r = await ada.put("/api/hunt/template", json=OWN_EMAILS)
+        assert r.status_code == 200, r.text
     r = await ada.put("/api/hunt/settings", json=body)
     assert r.status_code == 200, r.text
     async with maker() as db:
@@ -285,31 +299,11 @@ def hunt_on(settings):
     settings.startup_outreach_enabled = True
 
 
-@pytest.fixture
-def write_llm():
-    return FakeLlmProvider(
-        json_reply=json.dumps(
-            {
-                "subject": "Product manager with payments background",
-                "body": (
-                    "I'm a senior product manager, most recently at Northwind, where I led the "
-                    "payments roadmap and grew revenue 30%. Your platform for marketplace payments "
-                    "is close to that work, and the problems you describe are ones I have solved "
-                    "before.\n\nWould you be open to a short call, or could you point me to "
-                    "whoever handles hiring?"
-                ),
-            }
-        )
-    )
-
-
-async def test_notes_wait_for_approval_then_send_once(
-    ada, maker, mailbox, settings, write_llm, clock
-):
+async def test_notes_wait_for_approval_then_send_once(ada, maker, mailbox, settings, clock):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 2)
     async with maker() as db:
-        assert await engine.plan(db, uid, NOW, write_llm) == 2
+        assert await engine.plan(db, uid, NOW) == 2
     listed = (await ada.get("/api/hunt/targets")).json()
     assert {t["status"] for t in listed} == {"drafted"}
     # no disclosure block unless the operator switches it on
@@ -331,21 +325,21 @@ async def test_notes_wait_for_approval_then_send_once(
 
 
 async def test_the_disclosure_block_is_added_only_when_the_operator_turns_it_on(
-    ada, maker, mailbox, write_llm
+    ada, maker, mailbox
 ):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm, footer=True)
+        await engine.plan(db, uid, NOW, footer=True)
     body = (await ada.get("/api/hunt/targets")).json()[0]["body"]
     assert "reply with 'no thanks'" in body and "12 Marina" in body
 
 
-async def test_no_double_planning_and_region_filter(ada, maker, mailbox, write_llm):
+async def test_no_double_planning_and_region_filter(ada, maker, mailbox):
     uid = await setup(ada, maker, mailbox, regions=["uk"])
     await seed(maker, 1)  # a US startup
     async with maker() as db:
-        assert await engine.plan(db, uid, NOW, write_llm) == 0
+        assert await engine.plan(db, uid, NOW) == 0
     await ada.put(
         "/api/hunt/settings",
         json={
@@ -357,8 +351,8 @@ async def test_no_double_planning_and_region_filter(ada, maker, mailbox, write_l
         },
     )
     async with maker() as db:
-        assert await engine.plan(db, uid, NOW, write_llm) == 1
-        assert await engine.plan(db, uid, NOW, write_llm) == 0
+        assert await engine.plan(db, uid, NOW) == 1
+        assert await engine.plan(db, uid, NOW) == 0
 
 
 async def test_cannot_turn_on_until_ready(ada, maker, settings):
@@ -374,11 +368,11 @@ async def test_cannot_turn_on_until_ready(ada, maker, settings):
     assert r.status_code == 422
 
 
-async def test_rules_block_sending(ada, maker, mailbox, settings, write_llm):
+async def test_rules_block_sending(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     sat = datetime(2026, 11, 7, 9, 0, tzinfo=UTC)
     night = datetime(2026, 11, 2, 23, 0, tzinfo=UTC)
     assert await engine.send_next(maker, uid, mailbox, settings, sat) is None  # weekend
@@ -392,13 +386,11 @@ async def test_rules_block_sending(ada, maker, mailbox, settings, write_llm):
     assert len(mailbox.sent) == 1
 
 
-async def test_real_mailbox_stays_off_until_dispatch_is_on(
-    ada, maker, mailbox, settings, write_llm
-):
+async def test_real_mailbox_stays_off_until_dispatch_is_on(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     mailbox.real = True
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) is None  # dispatch off
     settings.startup_outreach_dispatch = True
@@ -407,11 +399,11 @@ async def test_real_mailbox_stays_off_until_dispatch_is_on(
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) == "sent"
 
 
-async def test_daily_cap(ada, maker, mailbox, settings, write_llm):
+async def test_daily_cap(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True, daily_cap=2)
     await seed(maker, 4)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     sent = [
         await engine.send_next(maker, uid, mailbox, settings, NOW + timedelta(minutes=3 * i))
         for i in range(4)
@@ -419,11 +411,11 @@ async def test_daily_cap(ada, maker, mailbox, settings, write_llm):
     assert sent == ["sent", "sent", None, None]
 
 
-async def test_suppressed_address_is_never_written(ada, maker, mailbox, settings, write_llm):
+async def test_suppressed_address_is_never_written(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
         await engine.suppress(db, user_id=None, email="jobs@acme0.io", reason="bounce", now=NOW)
         await db.commit()
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) is None
@@ -432,11 +424,11 @@ async def test_suppressed_address_is_never_written(ada, maker, mailbox, settings
         assert t.status == "skipped" and mailbox.sent == []
 
 
-async def test_reply_optout_and_bounce_are_respected(ada, maker, mailbox, settings, write_llm):
+async def test_reply_optout_and_bounce_are_respected(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 3)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     for i in range(3):
         assert (
             await engine.send_next(maker, uid, mailbox, settings, NOW + timedelta(minutes=3 * i))
@@ -494,11 +486,11 @@ async def test_reply_optout_and_bounce_are_respected(ada, maker, mailbox, settin
         assert other.user_id is None  # a dead address is dead for everyone
 
 
-async def test_one_followup_after_five_quiet_days(ada, maker, mailbox, settings, write_llm):
+async def test_one_followup_after_five_quiet_days(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     await engine.send_next(maker, uid, mailbox, settings, NOW)
     async with maker() as db:
         assert await engine.plan_followups(db, uid, NOW + timedelta(days=4)) == 0
@@ -509,11 +501,11 @@ async def test_one_followup_after_five_quiet_days(ada, maker, mailbox, settings,
     assert mailbox.sent[1]["subject"].startswith("Re: ")
 
 
-async def test_unknown_send_is_settled_not_repeated(ada, maker, mailbox, settings, write_llm):
+async def test_unknown_send_is_settled_not_repeated(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     mailbox.mode = "timeout_after"  # accepted, but we never heard back
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) == "ambiguous"
     mailbox.mode = "ok"
@@ -525,11 +517,11 @@ async def test_unknown_send_is_settled_not_repeated(ada, maker, mailbox, setting
     assert len(mailbox.sent) == 1  # never sent twice
 
 
-async def test_people_only_see_their_own_notes(ada, maker, mailbox, write_llm, new_client, sign_in):
+async def test_people_only_see_their_own_notes(ada, maker, mailbox, new_client, sign_in):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     tid = (await ada.get("/api/hunt/targets")).json()[0]["id"]
     async with new_client() as other:
         await sign_in(other, "mallory@example.com")
@@ -594,9 +586,7 @@ async def test_careers_page_is_found_through_a_job_board_link(maker):
         ]
 
 
-async def test_notes_carry_the_matching_opening_and_stay_short(
-    ada, maker, mailbox, settings, write_llm
-):
+async def test_notes_carry_the_matching_opening_and_stay_short(ada, maker, mailbox, settings):
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 1)
     async with maker() as db:
@@ -607,22 +597,20 @@ async def test_notes_carry_the_matching_opening_and_stay_short(
             "openings": [{"title": "Senior Product Manager", "url": "https://acme0.io/careers/pm"}],
         }
         await db.commit()
-    bad = FakeLlmProvider(
-        json_reply="nope"
-    )  # the model fails: the plain template still mentions it
     async with maker() as db:
-        await engine.plan(db, uid, NOW, bad)
+        await engine.plan(db, uid, NOW)
     t = (await ada.get("/api/hunt/targets")).json()[0]
     assert t["openings"] == [
         {"title": "Senior Product Manager", "url": "https://acme0.io/careers/pm"}
     ]
     assert t["careers_url"] == "https://acme0.io/careers"
-    assert "Senior Product Manager opening" in t["body"]
-    assert len(t["body"].split("--")[0].split()) < 100
+    # the note is exactly the person's own email, nothing added or written for them
+    assert t["body"].startswith("Hi there,\n\nI've been following Acme0.")
+    assert "Senior Product Manager opening" not in t["body"]
 
 
 async def test_pausing_auto_apply_pauses_applications_only_and_outreach_has_its_own_pause(
-    ada, maker, mailbox, settings, write_llm
+    ada, maker, mailbox, settings
 ):
     from tests.autoapply.conftest import PROFILE
 
@@ -630,7 +618,7 @@ async def test_pausing_auto_apply_pauses_applications_only_and_outreach_has_its_
     await ada.put("/api/autoapply/profile", json=PROFILE)
     await seed(maker, 2)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
         prof = (
             await db.execute(select(SearchProfile).where(SearchProfile.user_id == uid))
         ).scalar_one()
@@ -658,14 +646,14 @@ async def test_settings_start_from_the_auto_apply_search(ada, maker):
     assert s["prefilled"] is True and s["enabled"] is False
 
 
-async def test_auto_apply_overview_shows_startup_counts(ada, maker, mailbox, write_llm):
+async def test_auto_apply_overview_shows_startup_counts(ada, maker, mailbox):
     from tests.autoapply.conftest import start
 
     await start(ada)
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 2)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     d = (await ada.get("/api/autoapply/dashboard")).json()
     assert d["startups"]["waiting"] == 2 and d["startups"]["sent"] == 0
 
@@ -673,18 +661,19 @@ async def test_auto_apply_overview_shows_startup_counts(ada, maker, mailbox, wri
 async def test_every_note_goes_with_the_cv_attached_and_reads_like_a_proper_email(
     ada, maker, mailbox, settings, clock
 ):
-    """A fixed template (no model): greeting, who I am, why them, the ask, CV line, sign-off."""
+    """The person's own email, filled in: greeting, the startup's name and what it builds, the CV
+    line and their sign-off. Nothing is written for them."""
     uid = await setup(ada, maker, mailbox)
     await ada.put("/api/notes", json={"role": "PM", "content": "Ada Okoye\nSenior PM at Northwind"})
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, FakeLlmProvider(json_reply="not json"))
+        await engine.plan(db, uid, NOW)
     [t] = (await ada.get("/api/hunt/targets")).json()
     body = t["body"]
-    assert body.startswith(("Hello,", "Hi "))
+    assert body.startswith("Hi there,")
     assert "I'm Ada Okoye" in body and "Acme0" in body
-    assert "short call" in body
-    assert body.index("My CV is attached.") < body.index("Thank you,\nAda Okoye")
+    assert "Acme0 builds payments for marketplaces." in body  # the startup's own description
+    assert body.index("My CV is attached.") < body.index("Best regards,\nAda Okoye")
     assert (await ada.post(f"/api/hunt/targets/{t['id']}/approve")).status_code == 200
     assert await engine.send_next(maker, uid, mailbox, settings, NOW) == "sent"
     [att] = mailbox.sent[0]["attachments"]
@@ -697,16 +686,14 @@ def test_the_cv_file_name_is_clean():
     assert engine.cv_filename("") == "CV.pdf"
 
 
-async def test_the_overview_lists_sent_pitches_with_who_they_went_to(
-    ada, maker, mailbox, settings, write_llm
-):
+async def test_the_overview_lists_sent_pitches_with_who_they_went_to(ada, maker, mailbox, settings):
     from tests.autoapply.conftest import start
 
     await start(ada)
     uid = await setup(ada, maker, mailbox)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
     assert (await ada.get("/api/autoapply/dashboard")).json()["startup_recent"] == []  # not sent
     listed = (await ada.get("/api/hunt/targets")).json()
     assert (await ada.post(f"/api/hunt/targets/{listed[0]['id']}/approve")).status_code == 200
@@ -821,7 +808,15 @@ def test_the_directory_lists_are_sound():
         len(directory.DEFAULTS) >= 40
     )  # the first eleven, the checked ones, and the world and Gulf
     for _name, url, hint in directory.DEFAULTS + directory.CANDIDATES:
-        assert url.startswith("https://") and hint in ("", "us", "eu", "uk", "ksa", "mena")
+        assert url.startswith("https://") and hint in (
+            "",
+            "us",
+            "eu",
+            "uk",
+            "ksa",
+            "mena",
+            "africa",
+        )
 
 
 async def test_the_daily_scout_tries_a_batch_of_new_places_and_keeps_only_those_that_work(maker):
@@ -1246,7 +1241,7 @@ def test_gulf_places_are_labelled_but_never_written_to():
     assert policy.classify_region("Saudi Arabia") == "ksa"
     assert policy.classify_region("Kingdom of Saudi Arabia") == "ksa"
     assert policy.classify_region("Riyadh") == "ksa"
-    assert policy.classify_region("Nigeria") == "other"
+    assert policy.classify_region("Brazil") == "other"
     assert policy.may_write_to(
         "uae", "jobs@acme.io", "acme.io"
     )  # a reason: not a region we write to
@@ -2087,106 +2082,6 @@ async def test_the_operator_sees_requests_and_switches_a_person_on_and_off(
 # ------------------------------------------------------------------ proper emails
 
 
-def _brief_startup(**kw):
-    return Startup(
-        name="Acme", domain="acme.io", website="https://acme.io", directory="YC",
-        directory_url="https://d.test", one_liner="Payments for marketplaces", region="us",
-        research={"summary": "Acme builds payments for online marketplaces.", "roles": ["Senior Product Manager"]},
-        **kw,
-    )  # fmt: skip
-
-
-def _contact(kind="role", name=None):
-    return StartupContact(
-        email="jobs@acme.io", name=name, kind=kind, source_url="https://acme.io/careers"
-    )
-
-
-async def _written(llm, contact=None, openings=None):
-    from app.models import HuntSettings
-
-    st = HuntSettings(
-        roles=["Senior Product Manager"],
-        pitch="",
-        sender_name="Ada Okoye",
-        postal_address="12 Marina",
-    )
-    return await draft.write(
-        llm, FACTS, st, _brief_startup(), contact or _contact(), region="us", openings=openings
-    )
-
-
-class Scripted(FakeLlmProvider):
-    """A model that gives these replies one after another, and keeps what it was asked."""
-
-    def __init__(self, *replies):
-        super().__init__(json_reply="")
-        self.replies, self.asked = list(replies), []
-
-    async def generate_json(self, *, system, user, schema):
-        self.asked.append((system, user))
-        return self.replies.pop(0) if self.replies else "not json"
-
-
-GOOD = {
-    "subject": "Product manager with payments background",
-    "body": (
-        "I'm Ada Okoye, a senior product manager who most recently led the payments roadmap at "
-        "Northwind and grew revenue 30%. Acme's payments for online marketplaces is close to that "
-        "work, and I would like to help make it better.\n\nWould you be open to a short call, or "
-        "could you point me to whoever handles hiring?"
-    ),
-}
-
-
-async def test_the_greeting_is_added_by_code_to_the_person_or_the_team():
-    subject, body = await _written(Scripted(json.dumps(GOOD)))
-    assert subject == "Product manager with payments background"
-    assert body.startswith("Hi Acme team,\n\nI'm Ada Okoye")
-    _, named = await _written(Scripted(json.dumps(GOOD)), _contact("person", "Sam Ade"))
-    assert named.startswith("Hi Sam,\n\n")
-    assert "My CV is attached.\n\nThank you,\nAda Okoye" in body
-
-
-async def test_a_note_with_a_problem_is_sent_back_once_with_what_was_wrong():
-    greeting_first = {**GOOD, "body": "Hi Sam, " + GOOD["body"]}
-    llm = Scripted(json.dumps(greeting_first), json.dumps(GOOD))
-    _, body = await _written(llm)
-    assert "starts with a greeting" in llm.asked[1][0]  # the second try was told why
-    assert "I'm Ada Okoye, a senior product manager" in body and "Hi Sam" not in body
-
-
-@pytest.mark.parametrize(
-    "bad",
-    [
-        {**GOOD, "body": "Short note."},
-        {**GOOD, "body": GOOD["body"] + " I grew it 300% too."},  # a number that is not a fact
-        {**GOOD, "body": GOOD["body"].replace("Acme's", "[Startup]'s")},  # a placeholder
-        {**GOOD, "body": "I hope this finds you well. " + GOOD["body"]},
-    ],
-)
-async def test_a_bad_note_falls_back_to_a_plain_honest_one(bad):
-    _, body = await _written(Scripted(json.dumps(bad), json.dumps(bad)))
-    assert "I'm Ada Okoye, a Senior Product Manager, most recently at Northwind." in body
-    assert "short call" in body and "300%" not in body and "[Startup]" not in body
-
-
-async def test_the_model_is_given_the_candidate_the_startup_and_why_they_fit():
-    llm = Scripted(json.dumps(GOOD))
-    st = __import__("app.models", fromlist=["HuntSettings"]).HuntSettings(
-        roles=["Senior Product Manager"], pitch="", sender_name="Ada Okoye", postal_address="x"
-    )
-    await draft.write(
-        llm, FACTS, st, _brief_startup(), _contact(), region="us",
-        openings=[{"title": "Senior Product Manager", "url": "u"}],
-        why=["They list a Senior Product Manager opening."],
-    )  # fmt: skip
-    brief = json.loads(llm.asked[0][1])
-    assert brief["candidate"]["history"][0]["company"] == "Northwind"
-    assert brief["startup"]["opening"] == "Senior Product Manager"
-    assert brief["why_it_fits"] == ["They list a Senior Product Manager opening."]
-
-
 # ------------------------------------------------------------------ how many companies
 
 
@@ -2209,15 +2104,13 @@ async def test_anyone_signed_in_can_see_how_many_companies_outreach_reaches(ada,
     assert (await ada.get("/api/hunt/reach")).json() == {"companies": 2, "label": "2"}
 
 
-async def test_the_reason_nothing_is_going_out_is_said_in_words(
-    ada, maker, mailbox, settings, write_llm
-):
+async def test_the_reason_nothing_is_going_out_is_said_in_words(ada, maker, mailbox, settings):
     """A note held back used to wait in silence. The same gates the sender applies are listed, in the
     order a person can fix them."""
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
 
     def codes(r):
         return [b["code"] for b in r["blockers"]]
@@ -2248,13 +2141,13 @@ async def test_the_reason_nothing_is_going_out_is_said_in_words(
 
 
 async def test_missing_setup_and_email_are_named_with_where_to_fix_them(
-    ada, maker, mailbox, settings, write_llm
+    ada, maker, mailbox, settings
 ):
     settings.startup_outreach_footer = True
     uid = await setup(ada, maker, mailbox, auto_send=True)
     await seed(maker, 1)
     async with maker() as db:
-        await engine.plan(db, uid, NOW, write_llm)
+        await engine.plan(db, uid, NOW)
         await db.execute(
             update(HuntSettings).where(HuntSettings.user_id == uid).values(postal_address="")
         )

@@ -89,6 +89,28 @@ the person chose "our servers only", it is handed to them as before. A CAPTCHA i
 worked round by the app. Other stops (sign-in wall, closed job) go to the candidate. An unanswered required question is found **before anything is typed**.
 Answers come only from the candidate's saved facts and the frozen package; nothing is invented.
 
+## Finding the right form
+
+Before anything is typed, the page is read to find the application itself (`scan_form.js`, the same
+on the desktop and the server). Every form on the page is scored: a CV upload and the questions an
+application asks (name, email, LinkedIn, work authorisation, cover letter...) count for it; a
+password box, or a small form about search, a newsletter or a coupon, counts against it. The best
+one is filled; when none stands out, the whole page is read without the forms that are plainly
+something else. When the form is behind the page's own **Apply** button, that button is pressed (or
+its link followed), up to twice. A form with no CV upload on a page that never names the role is
+not filled: it is handed back as "does not look like the application for <role>".
+
+## Fixing the cause of a failure
+
+A failure is not simply skipped. On the desktop, fixes happen in place: a box that will not take
+typing is filled another way; an answer that is not one of the form's choices is put into its
+words; a question the page still wants after filling is answered from the CV and filled again; a
+page that is slow to move on is given longer and read again; a link box gets a full address. If the
+application still fails, the server reads the reason (`repair.py`) and, when something can be done
+about it, puts it back in the queue once, ten minutes later, with that fix (the panel shows "Trying
+again after a fix"). The same failure a second time is reported with its reason; it never loops, and
+an application that may have reached the employer is never repeated.
+
 ## How answers are chosen
 
 An application should go through with nobody there. Layers, in order; the first with a real answer

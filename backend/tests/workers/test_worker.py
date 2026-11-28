@@ -291,13 +291,123 @@ async def test_firing_queues_each_person_once_and_never_twice_while_waiting(make
         await db.commit()
     c = WorkerContext(maker=maker, settings=settings)
     added = await schedule.fire(c, "autoapply", T0)
-    assert added == 5  # campaigns, reconcile, observe, and this person's prepare and send
+    # campaigns, reconcile, observe, and this person's job search; no send pass: nothing is due
+    assert added == 4
     assert await schedule.fire(c, "autoapply", T0 + timedelta(minutes=1)) == 0
     async with maker() as db:
         kinds = sorted(
             (await db.execute(select(BgTask.kind).where(BgTask.user_id == uid))).scalars()
         )
-    assert kinds == ["autoapply.prepare", "autoapply.send"]
+    assert kinds == ["autoapply.prepare"]
+
+
+async def _person(maker, email="ada@example.com"):  # type: ignore[no-untyped-def]
+    async with maker() as db:
+        uid = uuid.uuid4()
+        db.add(User(id=uid, email=email))
+        await db.flush()
+        prof = SearchProfile(user_id=uid)
+        db.add(prof)
+        await db.flush()
+        db.add(
+            Campaign(
+                user_id=uid, profile_id=prof.id, timezone="UTC", activated_at=T0,
+                ends_at=T0 + timedelta(days=30), daily_application_cap=10, daily_outreach_cap=5,
+                policy_version="t",
+            )
+        )  # fmt: skip
+        await db.commit()
+    return uid
+
+
+async def _finish_all(maker, at):  # type: ignore[no-untyped-def]
+    async with maker() as db:
+        for t in (await db.execute(select(BgTask))).scalars():
+            t.status, t.finished_at = "done", at
+        await db.commit()
+
+
+async def test_a_job_search_runs_at_most_every_half_hour_per_person(maker, settings):
+    settings.autoapply_enabled = True
+    uid = await _person(maker)
+    c = WorkerContext(maker=maker, settings=settings)
+    await schedule.fire(c, "autoapply", T0)
+    await _finish_all(maker, T0 + timedelta(minutes=1))
+    later = T0 + timedelta(minutes=10)
+    await schedule.fire(c, "autoapply", later)
+    async with maker() as db:
+        waiting = (
+            await db.execute(select(BgTask).where(BgTask.user_id == uid, BgTask.status == "queued"))
+        ).all()
+    assert waiting == []  # searched ten minutes ago: not again yet
+    await schedule.fire(c, "autoapply", T0 + timedelta(minutes=32))
+    async with maker() as db:
+        kinds = (
+            (
+                await db.execute(
+                    select(BgTask.kind).where(BgTask.user_id == uid, BgTask.status == "queued")
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert list(kinds) == ["autoapply.prepare"]
+
+
+async def test_a_send_pass_is_queued_only_for_people_with_something_due(maker, settings):
+    from app.models import Application, JobPosting
+
+    settings.autoapply_enabled = True
+    busy, idle = await _person(maker, "a@x.co"), await _person(maker, "b@x.co")
+    async with maker() as db:
+        p = JobPosting(canonical_key="k1", company="Acme", title="PM", source="t")
+        db.add(p)
+        await db.flush()
+        camp = (await db.execute(select(Campaign).where(Campaign.user_id == busy))).scalar_one()
+        db.add(
+            Application(
+                user_id=busy, posting_id=p.id, campaign_id=camp.id, status="queued", match={},
+                score=1.0, needs_input=[], answers={}, profile_version=1,
+            )
+        )  # fmt: skip
+        await db.commit()
+    c = WorkerContext(maker=maker, settings=settings)
+    await schedule.fire(c, "autoapply", T0)
+    async with maker() as db:
+        senders = (
+            (await db.execute(select(BgTask.user_id).where(BgTask.kind == "autoapply.send")))
+            .scalars()
+            .all()
+        )
+    assert list(senders) == [busy] and idle not in senders
+
+
+async def test_each_tick_queues_at_most_its_share_and_the_rest_come_next(maker, settings):
+    settings.autoapply_enabled, settings.worker_fanout_per_tick = True, 2
+    people = [await _person(maker, f"p{i}@x.co") for i in range(5)]
+    c = WorkerContext(maker=maker, settings=settings)
+    await schedule.fire(c, "autoapply", T0)
+    async with maker() as db:
+        first = set(
+            (
+                await db.execute(select(BgTask.user_id).where(BgTask.kind == "autoapply.prepare"))
+            ).scalars()
+        )
+    assert len(first) == 2
+    await _finish_all(maker, T0 + timedelta(seconds=30))
+    await schedule.fire(c, "autoapply", T0 + timedelta(minutes=1))
+    async with maker() as db:
+        second = set(
+            (
+                await db.execute(
+                    select(BgTask.user_id).where(
+                        BgTask.kind == "autoapply.prepare", BgTask.status == "queued"
+                    )
+                )
+            ).scalars()
+        )
+    assert len(second) == 2 and not (second & first)  # those who waited go next
+    assert first | second <= set(people)
 
 
 async def test_the_real_housekeeping_and_campaign_tasks_run_through_the_worker(maker, settings):

@@ -111,6 +111,26 @@ async def test_search_requests_the_web_search_tool_and_domain_filter():
     assert len(out.results) == 2
 
 
+@pytest.fixture(autouse=True)
+def not_busy(monkeypatch):
+    from app.adapters import openai_provider
+
+    monkeypatch.setattr(openai_provider, "_busy_until", 0.0)
+
+
+async def test_after_a_refusal_for_being_busy_calls_fail_at_once_for_a_while():
+    client = fake_client(error=_status_error(openai.RateLimitError))
+    llm = OpenAILlm(client, answer_model="a", research_model="r")
+    with pytest.raises(ProviderError):
+        await llm.generate_json(system="s", user="u", schema={})
+    calls = len(client.responses.calls) if hasattr(client.responses, "calls") else None
+    with pytest.raises(ProviderError) as e:
+        await llm.generate_json(system="s", user="u", schema={})
+    assert "busy" in e.value.message
+    if calls is not None:
+        assert len(client.responses.calls) == calls  # the service was not asked again
+
+
 def _status_error(cls):
     import httpx
 
