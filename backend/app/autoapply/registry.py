@@ -47,6 +47,26 @@ SETTING_FOR = {
 }
 MIN_EVERY, MAX_EVERY, START_EVERY = 60, 1440, 360  # minutes
 
+# African tech companies whose own boards are on a system we read, checked on 2026-11-28: each was
+# opened through its system's public API and kept only when most of its listings are in Africa
+# (Lagos, Nairobi, Accra, Cape Town...). (kind, board, company). More are added by themselves: an
+# African startup the outreach side researches registers its board here too.
+AFRICA_BOARDS: tuple[tuple[str, str, str], ...] = (
+    ("greenhouse", "moniepoint", "Moniepoint"),  # Lagos and remote, Nigeria
+    ("greenhouse", "jumia", "Jumia"),  # Nigeria, Senegal, Egypt, Kenya, Ghana
+    ("greenhouse", "pawapay", "pawaPay"),  # across West and East Africa
+    ("greenhouse", "luno", "Luno"),  # Cape Town and Johannesburg
+    ("greenhouse", "takealotgroup", "Takealot Group"),  # South Africa
+    ("greenhouse", "ozow", "Ozow"),  # South Africa
+    ("ashby", "m-kopa", "M-KOPA"),  # Kenya and Nigeria
+    ("smartrecruiters", "palmpay", "PalmPay"),  # Lagos
+    ("smartrecruiters", "raenest", "Raenest"),  # Nigeria and remote
+    ("smartrecruiters", "vendease", "Vendease"),  # Lagos, Abuja, Ibadan
+    ("smartrecruiters", "brimore", "Brimore"),  # Egypt
+    ("workable", "renmoney", "Renmoney"),  # Lagos
+    ("workable", "fairmoney", "FairMoney"),  # Lagos
+)
+
 
 def adapter(kind: str, board: str) -> DiscoveryAdapter:
     """The existing reader for one board (or one whole feed)."""
@@ -126,6 +146,9 @@ async def seed(db: AsyncSession, settings: Settings, now: datetime) -> int:
         for board in str(getattr(settings, setting, "")).split(","):
             if board.strip():
                 added += await register(db, kind, board, origin="settings", now=now)
+    if settings.autoapply_africa_boards:
+        for kind, board, company in AFRICA_BOARDS:
+            added += await register(db, kind, board, origin="africa", now=now, company=company)
     rows = (
         await db.execute(
             select(Startup.name, Startup.domain, Startup.research).where(

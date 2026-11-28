@@ -66,6 +66,7 @@ async def test_a_board_is_registered_once_from_the_settings_and_from_researched_
             )  # fmt: skip
         )
         await db.commit()
+        settings.autoapply_africa_boards = False  # only the settings' and the startups' boards here
         assert await registry.seed(db, settings, clock.now) == 5
         await db.commit()
         assert await registry.seed(db, settings, clock.now) == 0  # nothing is registered twice

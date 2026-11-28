@@ -134,3 +134,20 @@ rules live in `backend/app/hunt/health.py`.
 
 Endpoints: `GET /api/hunt/funnel`, `POST /api/hunt/resume`; `reach` is part of
 `GET/PUT /api/hunt/settings`.
+
+## Africa (Nigeria, Kenya, Ghana, South Africa and the rest)
+
+Africa is a region a person can choose, beside the US, Europe and the UK. A startup whose country is
+in Africa (from its directory, or from Y Combinator's own data such as "Lagos, Nigeria") is filed
+there; migration 0044 moved the ones already found. The same rules apply as for the EU and UK
+(Nigeria's NDPA, Kenya's DPA, South Africa's POPIA and the like are treated the same way): only a
+company address on the startup's own domain, never a personal mailbox, a first note and one
+follow-up at most, a plain way to say no, and a footer line saying only the address and the reply
+are kept and both are deleted on request. The spam limits across everyone apply too.
+
+African accelerators, investors and startup maps (Startup List Africa, Ventures Platform, Future
+Africa, TLcom, Microtraction, Ingressive Capital, CcHub, LoftyInc, Launch Africa, Founders Factory
+Africa, Kepple, Flat6Labs, Catalyst Fund, Partech Africa, Savannah Fund, Antler East Africa,
+Techstars Lagos, Google for Startups Accelerator Africa, MEST, Knife Capital, 4Di) are first in the
+list of places tried, ten a day; each is kept only if a trial read finds startups on it. Reading
+directory pages and researching startups uses the AI service, so these need it to be working.

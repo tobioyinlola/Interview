@@ -110,7 +110,7 @@ async def request_access(
 
 class SettingsIn(BaseModel):
     enabled: bool
-    regions: list[str] = Field(default_factory=list, max_length=3)
+    regions: list[str] = Field(default_factory=list, max_length=4)
     roles: list[str] = Field(default_factory=list, max_length=5)
     pitch: str = Field("", max_length=1200)
     daily_cap: int = Field(8, ge=1, le=engine.MAX_DAILY)

@@ -34,7 +34,8 @@ def test_regions_and_addresses():
     assert policy.classify_region("United States") == "us"
     assert policy.classify_region("Germany") == "eu"
     assert policy.classify_region("United Kingdom") == "uk"
-    assert policy.classify_region("Nigeria") == "other"
+    assert policy.classify_region("Nigeria") == "africa"
+    assert policy.classify_region("Brazil") == "other"
     ok = policy.may_write_to
     assert ok("us", "jobs@acme.io", "acme.io") is None
     assert ok("eu", "ada.l@acme.io", "acme.io") is None
@@ -821,7 +822,15 @@ def test_the_directory_lists_are_sound():
         len(directory.DEFAULTS) >= 40
     )  # the first eleven, the checked ones, and the world and Gulf
     for _name, url, hint in directory.DEFAULTS + directory.CANDIDATES:
-        assert url.startswith("https://") and hint in ("", "us", "eu", "uk", "ksa", "mena")
+        assert url.startswith("https://") and hint in (
+            "",
+            "us",
+            "eu",
+            "uk",
+            "ksa",
+            "mena",
+            "africa",
+        )
 
 
 async def test_the_daily_scout_tries_a_batch_of_new_places_and_keeps_only_those_that_work(maker):
@@ -1246,7 +1255,7 @@ def test_gulf_places_are_labelled_but_never_written_to():
     assert policy.classify_region("Saudi Arabia") == "ksa"
     assert policy.classify_region("Kingdom of Saudi Arabia") == "ksa"
     assert policy.classify_region("Riyadh") == "ksa"
-    assert policy.classify_region("Nigeria") == "other"
+    assert policy.classify_region("Brazil") == "other"
     assert policy.may_write_to(
         "uae", "jobs@acme.io", "acme.io"
     )  # a reason: not a region we write to

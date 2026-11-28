@@ -23,7 +23,10 @@ ABSENT = "absent"
 CONTINENT = {
     "africa": [
         "nigeria", "ghana", "kenya", "south africa", "egypt", "ethiopia", "tanzania", "uganda",
-        "rwanda", "senegal", "morocco",
+        "rwanda", "senegal", "morocco", "ivory coast", "cameroon", "zambia", "zimbabwe",
+        "botswana", "namibia", "tunisia", "algeria", "malawi", "mozambique", "benin", "togo",
+        "burkina faso", "mali", "sierra leone", "liberia", "gambia", "mauritius", "madagascar",
+        "angola", "democratic republic of the congo", "sudan", "somalia", "niger",
     ],
     "europe": [
         "united kingdom", "ireland", "germany", "france", "spain", "portugal", "italy",
@@ -35,7 +38,20 @@ CONTINENT = {
         "vietnam",
     ],
 }  # fmt: skip
-COUNTRY_ALIASES = {"uk": "united kingdom", "usa": "united states", "us": "united states"}
+COUNTRY_ALIASES = {
+    "uk": "united kingdom", "usa": "united states", "us": "united states",
+    # African cities and the short codes job boards use for the countries (SmartRecruiters writes
+    # "Lagos ng"), so a Lagos or Nairobi listing is placed in its country
+    "lagos": "nigeria", "abuja": "nigeria", "ibadan": "nigeria", "port harcourt": "nigeria",
+    "ng": "nigeria", "nairobi": "kenya", "mombasa": "kenya", "ke": "kenya",
+    "accra": "ghana", "kumasi": "ghana", "gh": "ghana",
+    "cape town": "south africa", "johannesburg": "south africa", "pretoria": "south africa",
+    "durban": "south africa", "za": "south africa", "cairo": "egypt", "alexandria": "egypt",
+    "kigali": "rwanda", "kampala": "uganda", "dar es salaam": "tanzania",
+    "addis ababa": "ethiopia", "dakar": "senegal", "abidjan": "ivory coast",
+    "cote d ivoire": "ivory coast", "casablanca": "morocco", "lusaka": "zambia",
+    "harare": "zimbabwe", "tunis": "tunisia",
+}  # fmt: skip
 STOP = {"the", "and", "of", "a", "an", "for", "in", "at", "to", "senior", "junior", "lead"}
 # Words that say "some kind of manager" and nothing about which: sharing only them is no match.
 GENERIC = {

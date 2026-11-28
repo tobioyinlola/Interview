@@ -181,3 +181,17 @@ being on `AUTOAPPLY_ALLOWED_RECIPIENTS`. `GET /api/hunt/delivery` lists what is 
 Startups page shows it with where to fix it. A server that is not `ENVIRONMENT=production` writes only
 to its test list; setting `STARTUP_OUTREACH_ANY_RECIPIENT=true` says, on purpose, that it may write to
 real startups (startup notes only).
+
+
+## Jobs in Africa
+
+African tech companies' own boards are read for everyone (`registry.AFRICA_BOARDS`, on by default
+with `AUTOAPPLY_AFRICA_BOARDS`): Moniepoint, Jumia, pawaPay, Luno, Takealot, Ozow (Greenhouse),
+M-KOPA (Ashby), PalmPay, Raenest, Vendease, Brimore (SmartRecruiters), Renmoney and FairMoney
+(Workable). Each was checked through its system's public API on 2026-11-28 and kept only when most
+of its listings are in Africa. More are added by themselves: an African startup the outreach side
+researches registers its careers board. Matching knows African cities and the short codes boards use
+("Lagos ng", "Nairobi", "Cape Town"), so a Lagos job is a Nigeria job and an Africa-wide one.
+
+Forms on SmartRecruiters and Workable are filled in automatically only when `AUTOAPPLY_ATS_ENABLED`
+includes them (or says `all`); otherwise those jobs are prepared and handed to the person to submit.
