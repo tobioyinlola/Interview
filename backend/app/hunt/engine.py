@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.interfaces import LlmProvider
-from app.autoapply import clock, cvfile, mailbox, outbox, switches
+from app.autoapply import clock, cvfile, mailbox, outbox, spam, switches
 from app.autoapply import facts as facts_mod
 from app.autoapply.adapters import AdapterError, InboundMessage, MailAttachment, MailboxAdapter
 from app.config import Settings
@@ -686,7 +686,7 @@ async def send_next(
                     .where(HuntTarget.user_id == user_id, HuntTarget.status == "approved")
                     .order_by(HuntTarget.step.desc(), HuntTarget.fit.desc())
                     .with_for_update(skip_locked=True)
-                    .limit(5)
+                    .limit(20)  # room to pass over the ones that wait their turn
                 )
             )
             .scalars()
@@ -714,6 +714,19 @@ async def send_next(
                 continue
             if not outbox.dispatch_allowed(settings, "hunt", adapter.real, contact.email):
                 _log_held(user_id, "recipient_not_allowed_in_this_environment")
+                continue
+            # polite across everyone: an address or startup others just wrote to waits its turn
+            if await spam.crowded(
+                db,
+                email=contact.email,
+                user_id=user_id,
+                now=now,
+                cooldown_days=settings.outreach_address_cooldown_days,
+                startup_id=t.startup_id,
+                startup_weekly_cap=settings.outreach_startup_weekly_cap,
+                first_note=t.step == 1,
+            ):
+                _log_held(user_id, "recipient_resting")
                 continue
             chosen, to = t, contact.email
             break

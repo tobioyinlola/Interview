@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.autoapply import campaign, clock, cvfile, mailbox, outbox, switches
+from app.autoapply import campaign, clock, cvfile, mailbox, outbox, spam, switches
 from app.autoapply.adapters import AdapterError, MailAttachment
 from app.hunt import engine as hunt_engine
 from app.models import (
@@ -205,7 +205,7 @@ async def send_next(
                     .where(Outreach.user_id == user_id, Outreach.status == "queued")
                     .order_by(Outreach.created_at)
                     .with_for_update(skip_locked=True)
-                    .limit(5)
+                    .limit(20)
                 )
             )
             .scalars()
@@ -219,6 +219,15 @@ async def send_next(
                 continue
             if await _already_emailed(db, user_id, row.recipient):
                 row.status, row.reason = "skipped", "Your application already goes to this address."
+                continue
+            # polite across everyone: an address others just wrote to waits its turn
+            if await spam.crowded(
+                db,
+                email=row.recipient,
+                user_id=user_id,
+                now=now,
+                cooldown_days=settings.outreach_address_cooldown_days,
+            ):
                 continue
             chosen = row
             break

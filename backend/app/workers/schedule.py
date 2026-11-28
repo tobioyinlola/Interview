@@ -5,13 +5,22 @@ key per person, a person whose previous pass is still waiting is not queued twic
 
 import uuid
 from datetime import datetime, timedelta
+from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select, union
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.autoapply.scheduler import in_shard
-from app.models import BgSchedule, Campaign, HuntSettings, MailboxConnection
+from app.models import (
+    Application,
+    BgSchedule,
+    BgTask,
+    Campaign,
+    HuntSettings,
+    MailboxConnection,
+    Outreach,
+)
 from app.workers import queue, registry
 from app.workers.context import WorkerContext
 
@@ -82,6 +91,51 @@ def _new(ctx: WorkerContext, kind: str, *, key: str, user: uuid.UUID | None = No
     )
 
 
+async def _rested(
+    db: AsyncSession, people: Select[Any], kind: str, since: datetime, limit: int
+) -> list[uuid.UUID]:
+    """The people in `people` whose last `kind` task finished before `since` (or never ran), the
+    longest-waiting first, at most `limit`: everyone gets a turn, nobody more often than needed."""
+    last = (
+        select(BgTask.user_id.label("uid"), func.max(BgTask.finished_at).label("at"))
+        .where(BgTask.kind == kind, BgTask.finished_at.is_not(None))
+        .group_by(BgTask.user_id)
+        .subquery()
+    )
+    who = people.subquery()
+    uid = list(who.c)[0]
+    rows = await db.execute(
+        select(uid)
+        .outerjoin(last, last.c.uid == uid)
+        .where(or_(last.c.at.is_(None), last.c.at <= since))
+        .order_by(last.c.at.asc().nulls_first())
+        .limit(max(1, limit))
+    )
+    return list(rows.scalars().all())
+
+
+async def _due_senders(db: AsyncSession, now: datetime, limit: int) -> list[uuid.UUID]:
+    """People with an active search and something due to go: an application ready to send, or a
+    note to a hiring manager waiting."""
+    active = select(Campaign.user_id).where(Campaign.status == "active")
+    apps = (
+        select(Application.user_id)
+        .where(
+            Application.status == "queued",
+            or_(Application.not_before.is_(None), Application.not_before <= now),
+            Application.user_id.in_(active),
+        )
+        .distinct()
+    )
+    notes = (
+        select(Outreach.user_id)
+        .where(Outreach.status == "queued", Outreach.user_id.in_(active))
+        .distinct()
+    )
+    rows = await db.execute(union(apps, notes).limit(max(1, limit)))
+    return list(rows.scalars().all())
+
+
 async def _add(db: AsyncSession, task: queue.NewTask, now: datetime) -> int:
     return 1 if await queue.enqueue(db, task, now) else 0
 
@@ -96,23 +150,27 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
         elif name == "autoapply":
             for kind in ("autoapply.campaigns", "autoapply.reconcile", "autoapply.observe"):
                 added += await _add(db, _new(ctx, kind, key=kind), now)
-            users = (
-                (await db.execute(select(Campaign.user_id).where(Campaign.status == "active")))
-                .scalars()
-                .all()
+            # a job search for each person at most every so often, the longest-waiting first
+            searchers = await _rested(
+                db,
+                select(Campaign.user_id).where(Campaign.status == "active"),
+                "autoapply.prepare",
+                now - timedelta(minutes=s.autoapply_prepare_minutes),
+                s.worker_fanout_per_tick,
             )
+            # a send pass only for people with something due to go
+            senders = await _due_senders(db, now, s.worker_fanout_per_tick)
             send_on = "browser" if getattr(ctx.form, "name", "") == "browser" else "email"
-            for uid in users:
-                if not in_shard(uid, now, s.autoapply_shards):
-                    continue
-                added += await _add(
-                    db, _new(ctx, "autoapply.prepare", key=f"aa.prepare:{uid}", user=uid), now
-                )
-                added += await _add(
-                    db,
-                    _new(ctx, "autoapply.send", key=f"aa.send:{uid}", user=uid, resource=send_on),
-                    now,
-                )
+            batch = [
+                _new(ctx, "autoapply.prepare", key=f"aa.prepare:{uid}", user=uid)
+                for uid in searchers
+                if in_shard(uid, now, s.autoapply_shards)
+            ] + [
+                _new(ctx, "autoapply.send", key=f"aa.send:{uid}", user=uid, resource=send_on)
+                for uid in senders
+                if in_shard(uid, now, s.autoapply_shards)
+            ]
+            added += await queue.enqueue_many(db, batch, now)
             last = MailboxConnection.last_synced_at
             readers = (
                 (
@@ -132,8 +190,9 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
                 .scalars()
                 .all()
             )
-            for uid in readers:
-                added += await _add(db, _new(ctx, "mailbox.sync", key=f"mail:{uid}", user=uid), now)
+            added += await queue.enqueue_many(
+                db, [_new(ctx, "mailbox.sync", key=f"mail:{uid}", user=uid) for uid in readers], now
+            )
         elif name == "discovery.registry":
             added += await _add(db, _new(ctx, "discovery.registry", key="discovery.registry"), now)
         elif name == "discovery":
@@ -146,19 +205,21 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
         elif name == "hunt":
             for kind in ("hunt.reconcile", "hunt.directories", "hunt.research"):
                 added += await _add(db, _new(ctx, kind, key=kind), now)
-            users = (
-                (
-                    await db.execute(
-                        select(HuntSettings.user_id).where(HuntSettings.enabled.is_(True))
-                    )
-                )
-                .scalars()
-                .all()
+            users = await _rested(
+                db,
+                select(HuntSettings.user_id).where(HuntSettings.enabled.is_(True)),
+                "hunt.user_pass",
+                now - timedelta(minutes=s.hunt_pass_minutes),
+                s.worker_fanout_per_tick,
             )
-            for uid in users:
-                if in_shard(uid, now, s.autoapply_shards):
-                    added += await _add(
-                        db, _new(ctx, "hunt.user_pass", key=f"hunt:{uid}", user=uid), now
-                    )
+            added += await queue.enqueue_many(
+                db,
+                [
+                    _new(ctx, "hunt.user_pass", key=f"hunt:{uid}", user=uid)
+                    for uid in users
+                    if in_shard(uid, now, s.autoapply_shards)
+                ],
+                now,
+            )
         await db.commit()
     return added

@@ -746,8 +746,11 @@ class SubmissionAttempt(Base):
     __table_args__ = (
         Index("ix_aa_attempts_user_day", "user_id", "local_day"),
         Index("ix_aa_attempts_state", "state"),
+        Index("ix_aa_attempts_host_claimed", "host", "claimed_at"),
     )
     id: Mapped[uuid.UUID] = _pk()
+    # the employer site a form went to: one site takes only so many a minute from the platform
+    host: Mapped[str | None] = mapped_column(String(253), nullable=True)
     user_id: Mapped[uuid.UUID] = _fk("users.id")
     application_id: Mapped[uuid.UUID] = _fk("aa_applications.id", index=True)
     channel: Mapped[str] = mapped_column(String(8))  # form | email | outreach
@@ -833,7 +836,10 @@ class Outreach(Base):
     """A first-contact note to a hiring contact. At most one per candidate and role."""
 
     __tablename__ = "aa_outreach"
-    __table_args__ = (UniqueConstraint("user_id", "posting_id"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "posting_id"),
+        Index("ix_aa_outreach_recipient_sent", text("lower(recipient)"), "sent_at"),
+    )
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id")
     posting_id: Mapped[uuid.UUID] = _fk("aa_postings.id", index=True)
@@ -1035,6 +1041,8 @@ class HuntTarget(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "contact_id", "step"),
         Index("ix_aa_hunt_targets_user_status", "user_id", "status"),
+        Index("ix_aa_hunt_targets_contact_sent", "contact_id", "sent_at"),
+        Index("ix_aa_hunt_targets_startup_sent", "startup_id", "sent_at"),
     )
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
@@ -1112,6 +1120,8 @@ class BgTask(Base):
             postgresql_where=text("status IN ('queued', 'running')"),
         ),
         Index("ix_bg_tasks_lease", "status", "lease_until"),
+        # when each person's last pass of a kind finished (the scheduler gives everyone a turn)
+        Index("ix_bg_tasks_kind_user_finished", "kind", "user_id", "finished_at"),
     )
     id: Mapped[uuid.UUID] = _pk()
     kind: Mapped[str] = mapped_column(String(60))

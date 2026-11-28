@@ -227,6 +227,20 @@ class Settings(BaseSettings):
     # A mailbox is read for replies this often, and at most this many per pass.
     mailbox_sync_minutes: int = 5
     mailbox_sync_batch: int = 500
+    # Scaling (see docs/scaling.md). A person's job search runs at most this often; a send pass is
+    # queued only for people with something due; each tick queues at most this many people per
+    # kind of work (the ones waiting longest first), so a large crowd is worked through bit by bit.
+    autoapply_prepare_minutes: int = 30
+    hunt_pass_minutes: int = 10
+    worker_fanout_per_tick: int = 1000
+    # Spam and politeness across everyone: one employer site takes at most this many applications a
+    # minute from the whole platform; one address hears from the platform's outreach at most once
+    # per cooldown, one startup at most this many times a week; a person's email applications are
+    # spaced by at least this many seconds.
+    autoapply_host_per_minute: int = 20
+    outreach_address_cooldown_days: int = 14
+    outreach_startup_weekly_cap: int = 3
+    autoapply_email_gap_seconds: int = 60
     mailbox_encryption_key: SecretStr = SecretStr("")  # Fernet key; encrypts mailbox tokens
     gmail_client_id: str = ""
     gmail_client_secret: SecretStr = SecretStr("")
