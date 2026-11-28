@@ -181,6 +181,8 @@ async def _ready(
         missing.append("Choose a region")
     if st is None or not st.sender_name.strip():
         missing.append("Add the name to sign with")
+    if st is None or not str((st.template or {}).get("first_body") or "").strip():
+        missing.append("Write your first email (we never write one for you)")
     if footer and (st is None or not st.postal_address.strip()):
         missing.append("Add a postal address (required on commercial email)")
     return missing
@@ -466,7 +468,7 @@ def _template_out(st: HuntSettings | None) -> TemplateOut:
             if n not in names:
                 names.append(n)
     return TemplateOut(
-        use_template=bool(st and st.use_template),
+        use_template=bool(str(t.get("first_body") or "").strip()),
         first_subject=str(t.get("first_subject") or ""),
         first_body=str(t.get("first_body") or ""),
         follow_subject=str(t.get("follow_subject") or ""),
@@ -497,18 +499,15 @@ async def save_template(
     user: User = Depends(active_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
-    llm: LlmProvider = Depends(get_llm),  # noqa: B008
     config: Settings = Depends(get_settings),  # noqa: B008
 ) -> TemplateOut:
     if body.window_end <= body.window_start:
         raise ApiError(422, "bad_window", "The end hour must be after the start hour.")
-    if body.use_template and not body.first_body.strip():
-        raise ApiError(422, "no_first_email", "Write the first email before turning this on.")
     st = await engine.get_settings(db, user.id)
     if st is None:
         st = HuntSettings(id=uuid.uuid4(), user_id=user.id)
         db.add(st)
-    st.use_template = body.use_template
+    st.use_template = bool(body.first_body.strip())  # your own emails are the only kind there is
     st.template = {
         "first_subject": " ".join(body.first_subject.split()),
         "first_body": body.first_body.strip(),
@@ -523,7 +522,7 @@ async def save_template(
     await db.commit()
     # what is waiting for review is written again from the saved emails
     out = _template_out(st)
-    out.redrafted = await engine.redraft(db, user.id, llm, footer=config.startup_outreach_footer)
+    out.redrafted = await engine.redraft(db, user.id, footer=config.startup_outreach_footer)
     return out
 
 

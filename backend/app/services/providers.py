@@ -2,6 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app import metrics
+from app.adapters.deepgram_stt import DeepgramStt, FallbackStt
 from app.adapters.fakes import ScriptedAnswerLlm, ScriptedStt
 from app.adapters.interfaces import LlmProvider, SttProvider
 from app.adapters.openai_provider import OpenAILlm, OpenAISearch, UnconfiguredProvider, make_client
@@ -54,18 +56,47 @@ FAKE_CAPTIONS = [
 
 
 def build_stt(settings: Settings) -> SttProvider:
+    """Speech to text. Deepgram is the main transcriber and OpenAI the automatic backup; with only
+    one key set, that one is used alone. STT_PROVIDER=deepgram or openai forces one provider."""
     if settings.use_fake_providers:
         return ScriptedStt(FAKE_CAPTIONS, seconds_per_line=2.0, rate=settings.stt_sample_rate)
-    key = settings.openai_api_key.get_secret_value()
-    if not key:
-        return UnconfiguredStt()
-    return OpenAIRealtimeStt(
-        key,
-        model=settings.openai_stt_model,
-        url=settings.openai_realtime_url,
-        protocol=settings.openai_realtime_protocol,
-        fallback_model=settings.openai_stt_fallback_model,
+    mode = (settings.stt_provider or "auto").lower()
+    dg_key = settings.deepgram_api_key.get_secret_value()
+    oa_key = settings.openai_api_key.get_secret_value()
+    deepgram: SttProvider | None = (
+        DeepgramStt(
+            dg_key,
+            model=settings.deepgram_model,
+            language=settings.deepgram_language,
+            url=settings.deepgram_url,
+            api_base=settings.deepgram_api_base,
+            endpointing_ms=settings.deepgram_endpointing_ms,
+        )
+        if dg_key and mode in ("auto", "deepgram")
+        else None
     )
+    openai: SttProvider | None = (
+        OpenAIRealtimeStt(
+            oa_key,
+            model=settings.openai_stt_model,
+            url=settings.openai_realtime_url,
+            protocol=settings.openai_realtime_protocol,
+            fallback_model=settings.openai_stt_fallback_model,
+        )
+        if oa_key and mode in ("auto", "openai")
+        else None
+    )
+    if deepgram is not None and openai is not None:
+        return FallbackStt(
+            deepgram,
+            openai,
+            on_switch=lambda: metrics.provider_calls.labels("stt", "fallback", "openai").inc(),
+        )
+    if deepgram is not None:
+        return deepgram
+    if openai is not None:
+        return openai
+    return UnconfiguredStt("No transcription key (Deepgram or OpenAI) is set on the server.")
 
 
 def build_answer_llm(settings: Settings) -> LlmProvider:

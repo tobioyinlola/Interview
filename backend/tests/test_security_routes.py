@@ -52,23 +52,3 @@ async def test_nothing_but_the_sign_in_routes_answers_a_stranger(app, new_client
                 if r.status_code not in (401, 403, 404, 405, 422, 503):
                     open_routes.append(f"{method.upper()} {path} -> {r.status_code}")
     assert open_routes == []
-
-
-def test_a_written_note_may_not_carry_a_link_address_or_phone_number() -> None:
-    from app.hunt import draft
-
-    facts = "I led a team of 12 and shipped payments."
-    good = " ".join(["I build payment products and I enjoy small teams that ship."] * 8)
-    assert draft.problem(good, facts + " 12") is None or "short" not in (
-        draft.problem(good, facts) or ""
-    )
-    for bad in (
-        "See https://evil.example/apply for details",
-        "Visit www.acme-careers.net now",
-        "Reply to me at jobs@evil.example please",
-        "Join the call on evil-site.io today",
-        "Call +1 415 555 0100 any time",
-    ):
-        text = good + " " + bad
-        assert "link, an email address or a phone number" in (draft.problem(text, facts) or "")
-        assert draft.grounded(text, facts) is False

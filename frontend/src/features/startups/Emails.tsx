@@ -32,7 +32,6 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
   const [auto, setAuto] = useState(s.auto_send);
   const [activated, setActivated] = useState(false);
   const preview = usePreviewTemplate();
-  const [on, setOn] = useState(t.use_template);
   const [first, setFirst] = useState({
     subject: t.first_subject,
     body: t.first_body,
@@ -90,7 +89,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
     setActivated(false);
     save.mutate(
       {
-        use_template: activate ? true : on,
+        use_template: true,
         first_subject: first.subject,
         first_body: first.body,
         follow_subject: follow.subject,
@@ -109,7 +108,6 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
             setEditing(false);
           };
           if (!activate) return finish();
-          setOn(true);
           saveSettings.mutate(
             {
               enabled: true,
@@ -213,7 +211,6 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
         {saved.redrafted > 0
           ? `${saved.redrafted} email${saved.redrafted === 1 ? "" : "s"} waiting for your review ${saved.redrafted === 1 ? "was" : "were"} rewritten from it. `
           : "New emails to startups will use it. "}
-        {on ? "" : "It is saved but not turned on yet. "}
         <Link
           to="/startups?tab=review"
           className="underline"
@@ -242,9 +239,8 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
                 Your emails are saved
               </h2>
               <p className="text-sm text-muted">
-                {on
-                  ? "They are used for every email to a startup."
-                  : "They are saved but not turned on yet."}
+                They are used, exactly as you wrote them, for every email to a
+                startup.
               </p>
             </div>
             <button
@@ -291,12 +287,12 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
             Your own emails
           </h2>
           <p className="text-sm text-muted">
-            Write the first email and the follow-up once. Each one goes to a
-            startup with its name filled in, plus your details. Your opt-out
-            line and postal address are always added at the bottom.
+            Write the first email and the follow-up once. We never write one for
+            you: each goes to a startup exactly as you wrote it, with its name
+            and your details filled in. Pitches only start once your first email
+            is saved.
           </p>
         </div>
-        <Switch checked={on} onChange={setOn} label="Use my own emails" />
       </div>
 
       {!first.body.trim() && (

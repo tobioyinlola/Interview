@@ -445,9 +445,10 @@ describe("Startups inside Auto-Apply", () => {
     const days = screen.getByLabelText("Days before the follow-up");
     await userEvent.clear(days);
     await userEvent.type(days, "7");
-    await userEvent.click(
-      screen.getByRole("switch", { name: "Use my own emails" }),
-    );
+    // there is no switch: your own emails are the only kind there is
+    expect(
+      screen.queryByRole("switch", { name: "Use my own emails" }),
+    ).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     const sent = (save.mock.calls[0][0] as { body: Record<string, unknown> })

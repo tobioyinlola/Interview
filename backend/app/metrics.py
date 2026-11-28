@@ -116,7 +116,9 @@ prices = _Prices()
 
 def configure(settings: object) -> None:
     """Set unit prices from settings so the spend counter matches the owner's cost view."""
-    prices.stt_per_second = float(settings.price_stt_per_minute) / 60  # type: ignore[attr-defined]
+    from app.config import stt_price_per_minute
+
+    prices.stt_per_second = float(stt_price_per_minute(settings)) / 60  # type: ignore[arg-type]
     prices.llm_in = float(settings.price_llm_input_per_million) / 1_000_000  # type: ignore[attr-defined]
     prices.llm_out = float(settings.price_llm_output_per_million) / 1_000_000  # type: ignore[attr-defined]
 

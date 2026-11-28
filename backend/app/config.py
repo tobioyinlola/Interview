@@ -20,6 +20,15 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr = SecretStr("")
     openai_answer_model: str = "gpt-4.1-mini"
+    # Speech to text: "auto" uses Deepgram first and OpenAI behind it (whichever keys are set);
+    # "deepgram" or "openai" use only that one.
+    stt_provider: str = "auto"
+    deepgram_api_key: SecretStr = SecretStr("")
+    deepgram_model: str = "nova-3"
+    deepgram_language: str = "en"
+    deepgram_url: str = "wss://api.deepgram.com/v1/listen"
+    deepgram_api_base: str = "https://api.deepgram.com"
+    deepgram_endpointing_ms: int = 500  # silence that ends a question
     openai_stt_model: str = "gpt-4o-transcribe"
     openai_stt_fallback_model: str = "gpt-4o-mini-transcribe"
     openai_research_model: str = "gpt-4.1-mini"
@@ -124,7 +133,8 @@ class Settings(BaseSettings):
     db_max_overflow: int = 10
 
     # Unit prices for the owner's cost estimate (confirm against OpenAI's pricing page).
-    price_stt_per_minute: float = 0.017
+    price_stt_per_minute: float = 0.017  # OpenAI transcription
+    price_deepgram_per_minute: float = 0.0077  # Deepgram Nova-3 streaming: confirm on their pricing
     price_llm_input_per_million: float = 0.40
     price_llm_output_per_million: float = 1.60
 
@@ -257,6 +267,14 @@ class Settings(BaseSettings):
             if v.startswith(plain):
                 return "postgresql+asyncpg://" + v[len(plain) :]
         return v
+
+
+def stt_price_per_minute(s: "Settings") -> float:
+    """What a minute of transcription costs with the provider that is used first."""
+    deepgram_first = s.stt_provider == "deepgram" or (
+        s.stt_provider == "auto" and bool(s.deepgram_api_key.get_secret_value())
+    )
+    return s.price_deepgram_per_minute if deepgram_first else s.price_stt_per_minute
 
 
 def allowed_origins(s: "Settings") -> list[str]:
