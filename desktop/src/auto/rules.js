@@ -263,7 +263,18 @@ const GENERIC_NEXT = "button:has-text('Next'), button:has-text('Continue'), inpu
 const submitSelector = (s) => [s.submit, GENERIC_SUBMIT].filter(Boolean).join(", ");
 const nextSelector = (s) => [s.next, GENERIC_NEXT].filter(Boolean).join(", ");
 
+const STOP = new Set(["and", "the", "for", "with", "senior", "junior", "lead", "remote", "hybrid", "full", "time", "part", "contract", "role", "job"]);
+/** Does the page name this role? Half the title's own words (the distinctive ones) are enough. */
+function titleOnPage(title, text) {
+  const words = norm(title).split(" ").filter((w) => w.length >= 3 && !STOP.has(w));
+  if (!words.length) return true;
+  const hay = ` ${norm(text)} `;
+  const found = words.filter((w) => hay.includes(` ${w} `) || hay.includes(` ${w}s `)).length;
+  return found * 2 >= words.length;
+}
+
 module.exports = {
+  titleOnPage,
   isConsent, LEGAL,
   MAX_OPTIONS, MAX_STEPS, MAX_DOCUMENT_BYTES, canonical, semantic, declineIndex, heardIndex, resolve, norm, pick, controlsFrom, unanswered, isoDate,
   PROVIDERS, GENERIC, BY_KEY, detect, confirmation, submitSelector, nextSelector,

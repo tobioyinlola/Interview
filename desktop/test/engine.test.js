@@ -179,6 +179,37 @@ test("a cursor is drawn on the page and follows the control being filled", { ski
   await close();
 });
 
+// ------------------------------------------------------------- finding the right form
+
+test("on a careers page it presses Apply, fills the application form, and leaves the newsletter alone", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close, page } = await open("/jobs/careers");
+  const r = run(driver, "/jobs/careers", { job: { title: "Product Manager" } });
+  const out = await r.done;
+  assert.equal(out.status, "confirmed", out.message);
+  assert.equal(server.received.at(-1).first_name, "Ada");
+  assert.ok(!server.received.some((x) => "newsletter_email" in x), "the newsletter was not filled");
+  await close();
+});
+
+test("a form that is not this job's application is handed back, not filled", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close } = await open("/jobs/elsewhere");
+  const r = run(driver, "/jobs/elsewhere", { job: { title: "Senior Product Manager", values: { email: "a@b.co", name: "Ada" } } });
+  const out = await r.done;
+  assert.equal(out.status, "handed_over");
+  assert.match(out.message, /does not look like the application for Senior Product Manager/);
+  assert.equal(r.ctl.authorized, 0);
+  assert.equal(server.received.length, 0);
+  await close();
+});
+
+test("the page check finds the role by its own words", () => {
+  const rules = require("../src/auto/rules");
+  assert.equal(rules.titleOnPage("Senior Product Manager (Payments)", "We are hiring a product manager for payments"), true);
+  assert.equal(rules.titleOnPage("Data Engineer", "Join our talent community newsletter"), false);
+});
+
 // ------------------------------------------------------------- a modern Ashby form (from a real run)
 
 const ASHBY_VALUES = {

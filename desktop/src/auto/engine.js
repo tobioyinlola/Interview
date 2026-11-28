@@ -54,14 +54,29 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     const system0 = rules.detect(job.url);
     let sys = system0.key === "generic" ? rules.detect(job.url, (await page.ev("__im.html()")) || "") : system0;
     provider = sys.key;
-    if (!scan.controls.length) {
-      throw out("failed", CLOSED.test(scan.text) ? "This job is no longer open." : "No application form was found on that page.", { provider });
+    // the form may be behind the page's own Apply button: press it (or follow its link), up to twice
+    for (let hop = 0; hop < 2 && scan.apply && (!scan.controls.length || (!scan.upload && scan.controls.length < 3)); hop++) {
+      await say("step_completed", { step: 0, label: `Opening the application: ${scan.apply.text}` }).catch(() => {});
+      try {
+        if (scan.apply.href && /^https:\/\//i.test(scan.apply.href)) await page.ev(`location.assign(${JSON.stringify(scan.apply.href)})`);
+        else await page.click(scan.apply.selector, "first");
+      } catch { break; }
+      try { scan = await afterCheck(page); } catch { break; }
     }
     if (LOGIN.test(scan.text) || sys.needsAccount) {
       throw out("handed_over", "The employer asks you to sign in to apply.", { provider });
     }
+    if (!scan.controls.length) {
+      throw out("failed", CLOSED.test(scan.text) ? "This job is no longer open." : "No application form was found on that page.", { provider });
+    }
+    // the right page: a form with no CV upload on a page that never names the role is not this
+    // job's application (a newsletter, a search, another job)
+    if (!scan.upload && job.title && !rules.titleOnPage(job.title, `${scan.title || ""} ${scan.text || ""}`)) {
+      throw out("handed_over", `This page does not look like the application for ${job.title}.`, { provider });
+    }
 
     const seen = new Set();
+    let slowRetry = false;
     for (;;) {
       if (scan.captcha) {
         await person("The form asks for a human check (CAPTCHA).");
@@ -69,7 +84,16 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       }
       const controls = rules.controlsFrom(scan);
       const digest = crypto.createHash("sha256").update(JSON.stringify(controls.map((c) => [c.name, c.kind, c.required, c.options]))).digest("hex").slice(0, 16);
-      if (seen.has(digest)) throw out("failed", "The form did not move on to its next step.", { provider });
+      if (seen.has(digest)) {
+        if (!slowRetry) {
+          slowRetry = true; // a slow page: give it longer and read it again once
+          await page.sleep(4000);
+          scan = await page.fnValue(SCAN);
+          seen.delete(digest);
+          continue;
+        }
+        throw out("failed", "The form did not move on to its next step.", { provider });
+      }
       seen.add(digest);
       if (steps === 1) await checkpoint("form_discovered", { fields: controls.length, steps: 1, provider });
       Object.assign(values, rules.resolve(controls, values)); // what can honestly be answered for them
@@ -95,7 +119,18 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
           await checkpoint("field_completed", { field: c.name, label: c.label, field_kind: c.kind });
         }
       }
-      const missing = await page.fnValue(VALIDATE).catch(() => []);
+      let missing = await page.fnValue(VALIDATE).catch(() => []);
+      if (missing.length) {
+        // the page still wants something: answer those questions and fill them again, once
+        const norm = (t) => rules.norm(t);
+        const want = controls.filter((c) => c.kind !== "file" && missing.some((m) => norm(c.label).includes(norm(m)) || norm(m).includes(norm(c.label))));
+        for (const c of want) delete values[c.name];
+        const left = await written(want.map((c) => ({ kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label, options: [...c.options] })));
+        if (!left.length) {
+          for (const c of want) { if (values[c.name] && (await fill(page, c, job, values))) filled.add(c.name); }
+          missing = await page.fnValue(VALIDATE).catch(() => []);
+        }
+      }
       if (missing.length) throw out("failed", `The form still needs '${missing[0]}', which cannot be filled.`, { provider });
       if (steps < rules.MAX_STEPS && (await wantsNext(page, sys))) {
         await checkpoint("step_completed", { step: steps });
@@ -260,7 +295,10 @@ async function fill(page, c, job, values) {
       let v = String(value);
       if (c.itype === "date") { await page.setDate(c.selector, rules.isoDate(v)); return {}; }
       if (c.itype === "number") v = v.replace(/[^0-9.\-]/g, "");
-      await page.type(c.selector, v);
+      // a link box wants a full address
+      if ((c.itype === "url" || /linkedin|github|website|portfolio/i.test(c.name)) && /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(v)) v = `https://${v}`;
+      try { await page.type(c.selector, v); }
+      catch { if (!(await page.call("setValue", c.selector, v))) throw new Error("not filled"); } // another way
     } else if (c.ctl === "select") {
       const i = rules.pick(c.options, value);
       if (i == null) throw bad();

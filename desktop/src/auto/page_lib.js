@@ -71,6 +71,12 @@
     clear: (sel) => { const el = find(sel)[0]; if (!el) return false; el.focus(); if (el.select) el.select();
       if ('value' in el && el.value) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); } return true; },
     value: (sel) => { const el = find(sel)[0]; return el ? String(el.value || '') : null; },
+    // put a value in the way a framework notices it (the native setter, then input and change)
+    setValue: (sel, v) => { const el = find(sel)[0]; if (!el) return false; el.focus();
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('blur', { bubbles: true })); return true; },
     setDate: (sel, v) => { const el = find(sel)[0]; if (!el) return false; el.focus();
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, v);
       el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; },

@@ -1,6 +1,28 @@
 () => {
-  const forms = [...document.querySelectorAll('form')];
-  const root = forms.find(f => f.querySelector('input[type=file]')) || document.body;
+  // Which form is the application? Each <form> is scored: a CV upload and the questions an
+  // application asks count for it; a password box (sign-in), or a small form about search, a
+  // newsletter or a coupon counts against it. The best one is read; when none stands out, the whole
+  // page is read, leaving out the forms that are plainly something else.
+  const WANT = /resume|\bcv\b|curriculum|cover letter|first.?name|last.?name|full.?name|linkedin|phone|apply|application|authori[sz]|sponsor|portfolio|salary/gi;
+  const AVOID = /search|newsletter|subscribe|sign.?in|log.?in|password|coupon|promo|keyword|feedback|unsubscribe/i;
+  const fieldsOf = f => [...f.querySelectorAll('input, select, textarea')].filter(x =>
+    !['hidden', 'submit', 'button', 'image', 'reset'].includes((x.type || '').toLowerCase()));
+  const score = f => {
+    const fields = fieldsOf(f);
+    const hay = ((f.innerText || '').slice(0, 3000) + ' ' +
+      fields.map(x => `${x.name || ''} ${x.id || ''} ${x.placeholder || ''} ${x.getAttribute('aria-label') || ''}`).join(' '));
+    let n = Math.min(fields.length, 15) + Math.min((hay.match(WANT) || []).length * 2, 20);
+    if (f.querySelector('input[type=file]')) n += 10;
+    if (f.querySelector('input[type=password]')) n -= 15;
+    if (fields.length <= 3 && AVOID.test(hay)) n -= 10;
+    return n;
+  };
+  const forms = [...document.querySelectorAll('form')].map(f => ({ f, n: score(f) })).sort((a, b) => b.n - a.n);
+  const best = forms.length && forms[0].n >= 8 ? forms[0] : null;
+  const root = best ? best.f : document.body;
+  const elsewhere = best ? [] : forms.filter(x => x.n < 0).map(x => x.f); // plainly not the application
+  const formScore = best ? best.n : score(document.body);
+  const outside = el => elsewhere.some(f => f.contains(el));
   const shown = el => {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
@@ -37,6 +59,7 @@
     const type = (el.type || '').toLowerCase();
     if (['hidden', 'submit', 'button', 'image', 'reset', 'search'].includes(type) || el.disabled) continue;
     if (!el.id && !el.name) continue;                       // a control we could not point at again
+    if (outside(el)) continue;                               // a search box, a newsletter, a sign-in
     const isFile = type === 'file';
     // hidden fields and honeypots are skipped; but a radio or checkbox drawn as a styled circle has its
     // real input hidden, and is shown by its label or its box
@@ -76,6 +99,7 @@
   let bi = 0;
   const claimed = [];
   for (const box of root.querySelectorAll('div, fieldset, section, ul, [role=group], [role=radiogroup]')) {
+    if (outside(box)) continue;
     if (box.querySelector('input:not([type=hidden]), select, textarea')) continue;
     if (claimed.some(c => c.contains(box) || box.contains(c))) continue;
     const btns = [...box.querySelectorAll(':scope > button, :scope > * > button')].filter(b => (b.getAttribute('type') || 'button') !== 'submit'
@@ -113,6 +137,17 @@
     const s = getComputedStyle(w);
     return s.display !== 'none' && s.visibility !== 'hidden';
   });
+  // The page's own "Apply" button, for when the form is behind it (a link to the form, or a button
+  // that opens it). Marked so it can be pressed; nothing is pressed here.
+  const APPLY = /^\s*(apply|apply now|apply here|apply for (this|the) (job|role|position)|apply to this job|apply online|i'?m interested|start (your )?application|easy apply)\s*[→>]?\s*$/i;
+  let apply = null;
+  for (const el of document.querySelectorAll('a, button, [role=button], input[type=button], input[type=submit]')) {
+    const t = (el.innerText || el.value || el.getAttribute('aria-label') || '').trim();
+    if (!t || t.length > 40 || !APPLY.test(t) || !shown(el) || root.contains(el) && out.length) continue;
+    el.setAttribute('data-im-key', 'apply-0');
+    apply = { selector: '[data-im-key="apply-0"]', href: el.tagName === 'A' ? el.href || '' : '', text: t };
+    break;
+  }
   return { url: location.href, title: document.title, text: (document.body.innerText || '').slice(0, 4000),
-           controls: out, captcha };
+           controls: out, captcha, upload: !!root.querySelector('input[type=file]'), formScore, apply };
 }

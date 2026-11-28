@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, runlog, switches
+from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, repair, runlog, switches
 from app.autoapply.adapters import (
     AdapterError,
     FormAdapter,
@@ -49,6 +49,7 @@ UNRESOLVED = ("claimed", "dispatched", "ambiguous")
 MAX_TRANSIENT_RETRIES = 5
 RECONCILE_DELAY = timedelta(seconds=60)  # sent mail takes a moment to show up when searched for
 DISPATCH_GRACE = timedelta(minutes=2)  # a 'dispatched' attempt with no result after this is unknown
+REPAIR_DELAY = timedelta(minutes=10)  # a failed one is tried again, once, after its fix
 
 
 @dataclass
@@ -624,6 +625,23 @@ async def _transient(
     if len(prior) + 1 >= MAX_TRANSIENT_RETRIES or not exc.transient:
         attempt.state, attempt.finished_at = "failed", now
         attempt.failure_class, attempt.failure_message = exc.code, exc.message
+        # the reason is read and, when something can be done about it, it is tried once more
+        fix = repair.plan(exc.message)
+        if fix and not (app.match or {}).get("repair_tried"):
+            app.match = {**(app.match or {}), "repair_tried": fix, "repair_reason": exc.message}
+            app.status, app.not_before = "queued", now + REPAIR_DELAY
+            await pipeline.log(db, app, "repair", reason=exc.message, fix=fix)
+            await _event(
+                db,
+                attempt,
+                app,
+                "application_retrying",
+                now,
+                reason=f"Trying again: {fix}",
+                failed_because=exc.message[:200],
+            )
+            await db.commit()
+            return "failed"
         metrics.autoapply_dispatch.labels(attempt.channel, "failed").inc()
         app.status = "failed"
         await pipeline.log(db, app, "failed", reason=exc.message)

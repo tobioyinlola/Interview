@@ -491,6 +491,24 @@ class BrowserForm:
                 await page.wait_for_selector("input, select, textarea", timeout=15_000)
             await page.wait_for_timeout(1500)  # forms drawn by script finish filling in
             scan = await page.evaluate(SCAN)
+            # the form may be behind the page's own Apply button: press it (or follow its link)
+            for _hop in range(2):
+                apply = scan.get("apply")
+                few = not scan["controls"] or (not scan.get("upload") and len(scan["controls"]) < 3)
+                if not apply or not few:
+                    break
+                try:
+                    href = str(apply.get("href") or "")
+                    if href.lower().startswith("https://"):
+                        await page.goto(href, wait_until="domcontentloaded", timeout=LOAD_MS)
+                    else:
+                        await page.locator(apply["selector"]).first.click(timeout=8000)
+                    with contextlib.suppress(Exception):
+                        await page.wait_for_selector("input, select, textarea", timeout=15_000)
+                    await page.wait_for_timeout(1500)
+                    scan = await page.evaluate(SCAN)
+                except Exception:  # noqa: BLE001 - the button did not lead anywhere: read what is here
+                    break
             system = ats.detect(url)
             if system.key == "generic":  # a company's own domain: the page may say which system
                 system = ats.detect(url, (await page.content())[:200_000])
@@ -505,14 +523,14 @@ class BrowserForm:
             raise AdapterError(
                 "rejected", "The employer's site asked for a human check we cannot do."
             )
+        if LOGIN_TEXT.search(scan["text"]) or system.needs_account:
+            await close()
+            raise AdapterError("rejected", "The employer asks you to sign in to apply.")
         if not scan["controls"]:
             await close()
             if CLOSED_TEXT.search(scan["text"]):
                 raise AdapterError("rejected", "This job is no longer open.")
             raise AdapterError("rejected", "No application form was found on that page.")
-        if LOGIN_TEXT.search(scan["text"]) or system.needs_account:
-            await close()
-            raise AdapterError("rejected", "The employer asks you to sign in to apply.")
         return page, scan, close, system
 
     # ------------------------------------------------------------------ read, submit, receipts

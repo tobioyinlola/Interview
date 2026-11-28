@@ -41,6 +41,7 @@ KINDS: dict[str, str] = {
     "submission_verified": "Confirmed by the employer",
     "application_failed": "Failed",
     "application_paused": "Paused",
+    "application_retrying": "Trying again after a fix",
     "application_skipped": "Skipped",
     "application_cancelled": "Cancelled",
     "run_started": "Started",
@@ -50,7 +51,10 @@ KINDS: dict[str, str] = {
     "run_settings": "Settings changed",
 }
 # the stages after which an application is no longer in progress
-ENDED = {"Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it"}
+ENDED = {
+    "Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it",
+    "Trying again soon",
+}  # fmt: skip
 STAGE = {
     "application_started": "Starting",
     "form_discovered": "Reading the form",
@@ -122,7 +126,7 @@ def _picture(state: RunState, kind: str, data: dict[str, Any]) -> None:
         state.current_attempt_id = data.get("attempt_id")
     elif kind in ("submission_verified", "application_failed", "application_skipped",
                   "application_cancelled", "review_required",
-                  "application_paused"):  # fmt: skip
+                  "application_paused", "application_retrying"):  # fmt: skip
         cur["stage"] = {
             "submission_verified": "Done",
             "application_failed": "Failed",
@@ -131,6 +135,7 @@ def _picture(state: RunState, kind: str, data: dict[str, Any]) -> None:
             "review_required": "Waiting for you",
             # it may have gone: the candidate is asked to confirm, and the run moves on
             "application_paused": "Sent? Check it",
+            "application_retrying": "Trying again soon",
         }[kind]
         state.current_attempt_id = None
         state.command = None

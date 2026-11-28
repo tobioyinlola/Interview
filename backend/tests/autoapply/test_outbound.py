@@ -484,7 +484,8 @@ async def test_a_refused_application_fails_clearly_and_frees_its_place_in_the_li
 
     form.submit = refuse_the_first
     await tick()
-    assert sorted(await states(ada)) == ["failed", "submitted"]  # the failure did not use the day
+    # the refused one did not use the day: the other one went; the refused one waits for its retry
+    assert sorted(await states(ada)) == ["queued", "submitted"]
 
 
 async def test_a_form_that_now_asks_something_new_waits_for_the_candidate(
@@ -907,6 +908,8 @@ async def test_failed_ones_can_be_tried_again_but_one_that_may_have_gone_never_i
     await start(ada, daily_application_cap=5)
     form.mode = "fail"
     await tick()
+    clock.now += timedelta(minutes=11)  # past the one automatic retry
+    await tick()
     assert (await states(ada)).count("failed") == 2
     form.mode = "ok"
     r = await ada.post("/api/autoapply/applications/retry-failed", json={})
@@ -920,11 +923,13 @@ async def test_failed_ones_can_be_tried_again_but_one_that_may_have_gone_never_i
 
 
 async def test_one_failed_application_can_be_tried_again_from_its_page(
-    ada, discovery_source, form, tick
+    ada, discovery_source, form, tick, clock
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
     form.mode = "fail"
+    await tick()
+    clock.now += timedelta(minutes=11)  # past the one automatic retry
     await tick()
     a = (await apps(ada, "failed"))[0]
     r = await ada.post(f"/api/autoapply/applications/{a['id']}/retry")

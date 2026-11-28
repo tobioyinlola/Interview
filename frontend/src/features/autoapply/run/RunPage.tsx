@@ -34,6 +34,7 @@ const EVENT_TONE: Record<string, string> = {
   application_skipped: "bg-slate-400",
   application_cancelled: "bg-slate-400",
   application_paused: "bg-amber-500",
+  application_retrying: "bg-amber-500",
 };
 
 function when(iso: string) {
@@ -107,6 +108,7 @@ export function RunPage() {
       "Cancelled",
       "Waiting for you",
       "Sent? Check it",
+      "Trying again soon",
     ].includes(cur.stage ?? ""),
   );
   const history = [...r.events].reverse();

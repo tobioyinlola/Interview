@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const set = (id, v) => { $(id).textContent = v == null ? "" : String(v); };
 const bridge = window.workspace;
-const TONE = { submission_verified: "ok", application_failed: "bad", review_required: "warn", application_paused: "warn",
+const TONE = { submission_verified: "ok", application_failed: "bad", review_required: "warn", application_paused: "warn", application_retrying: "warn",
   application_skipped: "mute", application_cancelled: "mute", run_paused: "mute", run_stopped: "mute" };
 
 function ago(iso) {
@@ -39,7 +39,7 @@ function render(snap) {
   };
   const reason = cur && cur.stage === "Failed" ? why(["application_failed"]) : cur && cur.stage === "Waiting for you" ? why(["review_required"]) : "";
   // nothing in progress: say why it is quiet (today's limit, nothing ready, the pause between them)
-  const ended = !cur || ["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it"].includes(cur.stage);
+  const ended = !cur || ["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it", "Trying again soon"].includes(cur.stage);
   if (ended && v.waiting && !snap.person) {
     set("who", cur ? `Last: ${cur.company || ""}${cur.title ? " · " + cur.title : ""}` : "Waiting for the next application");
   }
@@ -72,14 +72,14 @@ function render(snap) {
   toggle.className = paused || v.state === "idle" ? "p" : "";
   if (!$("stop").classList.contains("busy")) $("stop").disabled = v.state === "stopped" || v.state === "idle" || v.state === "ended";
   if (!$("skip").classList.contains("busy")) {
-    $("skip").disabled = !!v.waiting || !cur || ["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it"].includes(cur.stage);
+    $("skip").disabled = !!v.waiting || !cur || ["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it", "Trying again soon"].includes(cur.stage);
   }
   for (const b of document.querySelectorAll("[data-s]")) b.className = b.dataset.s === v.speed ? "on" : "";
 
   // what each control will do right now, in plain words
   set("hint", v.state === "stopped" ? "Stopped. Press Start to carry on from your queue."
     : v.state === "paused" ? "Paused. Press Resume to carry on."
-    : cur && !["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it"].includes(cur.stage)
+    : cur && !["Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it", "Trying again soon"].includes(cur.stage)
       ? "Skip moves on to the next job. Stop ends this one before Submit. Pause lets it finish first."
       : "Pause holds the queue. Skip works while an application is running.");
   const retry = $("retry");
