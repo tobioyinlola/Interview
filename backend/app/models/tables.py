@@ -1243,6 +1243,7 @@ class Announcement(Base):
     dates, and for a number of days after a person first sees it."""
 
     __tablename__ = "announcements"
+    __table_args__ = (Index("ix_announcements_segment", "segment_id"),)
     id: Mapped[uuid.UUID] = _pk()
     title: Mapped[str] = mapped_column(String(100))
     body: Mapped[str] = mapped_column(String(500), default="")
@@ -1270,6 +1271,7 @@ class AnnouncementReceipt(Base):
     closed it or used its button, and on which devices."""
 
     __tablename__ = "announcement_receipts"
+    __table_args__ = (Index("ix_announcement_receipts_user", "user_id"),)
     announcement_id: Mapped[uuid.UUID] = _fk("announcements.id", primary_key=True)
     user_id: Mapped[uuid.UUID] = _fk("users.id", primary_key=True)
     first_seen_at: Mapped[datetime] = mapped_column(_TS, default=_now)
