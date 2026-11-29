@@ -11,7 +11,9 @@
 //! The frontend is the same React app from `frontend/` — only the native bridge changes.
 
 mod audio;
+mod autoapply;
 mod files;
+mod guard;
 mod policy;
 mod stealth;
 mod window;
@@ -280,6 +282,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .manage(audio::AudioState::default())
+        .manage(autoapply::WorkspaceState::default())
         .on_page_load(|webview, payload| {
             let what = match payload.event() {
                 tauri::webview::PageLoadEvent::Started => "started",
@@ -314,6 +317,15 @@ pub fn run() {
             window::privacy_set,
             window::privacy_live,
             files::pick_cv,
+            // Auto-Apply workspace
+            autoapply::aa_open_workspace,
+            autoapply::aa_ws_config,
+            autoapply::aa_ws_attention,
+            autoapply::aa_employer_open,
+            autoapply::aa_employer_close,
+            autoapply::aa_cdp,
+            autoapply::aa_temp_file,
+            autoapply::aa_temp_clear,
             // Audio
             audio::list_audio_devices,
             audio::start_audio_capture,

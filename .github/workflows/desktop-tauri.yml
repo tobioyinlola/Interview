@@ -51,6 +51,14 @@ jobs:
         run: node --check src-tauri/bridge.js
       - name: Rust unit tests (navigation, sign-in link and URL rules)
         run: cargo test --lib --manifest-path src-tauri/Cargo.toml
+      # The Auto-Apply panel page, built as it ships and run in a real browser against fixture
+      # employer sites (fills a form, attaches the CV, submits, checks the hostile-page cases).
+      - name: Install the test tools and a browser
+        run: |
+          npm ci
+          npx playwright-core install --with-deps chromium
+      - name: Auto-Apply panel tests (engine copies, page shims, end to end in a browser)
+        run: npm test
 
   windows:
     runs-on: windows-latest
@@ -85,6 +93,12 @@ jobs:
           node ../scripts/build-app-ui.js dist
         env:
           INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_URL }}
+
+      # The Auto-Apply panel page (the shared engine, bundled for the workspace window).
+      - name: Build the Auto-Apply panel
+        run: |
+          npm run build:workspace
+          test -f dist/workspace/index.html && test -f dist/workspace/workspace.js
 
       # The website build has no Content-Security-Policy meta tag; the app-mode build always does.
       - name: Check the interface is the app-mode build

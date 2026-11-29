@@ -83,6 +83,18 @@
       invoke("pick_cv").then((r) =>
         r ? { name: r.name, ...(r.tooBig ? { tooBig: true } : {}), ...(r.data ? { data: b64ToBytes(r.data) } : {}) } : null,
       ),
+    // Auto-Apply's workspace (a visible window where applications are filled in on this computer).
+    // Windows only for now: elsewhere the interface sees no workspace and runs applications on our
+    // servers. The page hands over its sign-in token and API address; Rust keeps them in memory.
+    ...(PLATFORM === "win32"
+      ? {
+          openWorkspace: (opts) =>
+            invoke("aa_open_workspace", {
+              token: String((opts && opts.token) || ""),
+              base: String((opts && opts.base) || ""),
+            }).then(Boolean),
+        }
+      : {}),
     // Capture protection for private screens. This app's window is always excluded from capture, so
     // these only confirm it is on (see privacy_set / privacy_live in Rust).
     privacy: Object.freeze({
