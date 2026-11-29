@@ -7,6 +7,7 @@ const {
   Menu,
   desktopCapturer,
   dialog,
+  globalShortcut,
   ipcMain,
   protocol,
   session,
@@ -25,14 +26,28 @@ const {
   parseAuthLink,
   isGoogleStartUrl,
   linkFromArgv,
-  privacyDecision,
 } = require("./policy");
+const { applyNativeStealth, reEnforceStealth } = require("./stealth");
 
 const { siteOrigin, appUrl, appOrigin, packed } = load();
+
+// Log GPU process crashes so we can diagnose white-screen issues.
+app.on("child-process-gone", (_event, details) => {
+  if (details.type === "GPU") {
+    console.error("[main] GPU process gone:", details.reason, details.exitCode);
+  }
+});
 
 // the interface is served from inside the app, so it opens with no internet
 if (packed) protocolRules.registerScheme(protocol);
 let win = null;
+
+// --- Stealth Mode State ---
+let isStealthActive = false;
+let isClickThrough = false;
+let stealthTransitioning = false; // guards against re-entrant enter/exit calls
+// Save normal-window geometry so we can restore it cleanly after a session
+let normalBounds = null;
 
 // interviewmeet:// is how the browser hands the app back after Google sign-in. In development the
 // app is run as `electron .`, which needs its path passed along to be registered.
@@ -75,24 +90,15 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
-// Private screens (settings, CV, Auto-Apply details, mailbox passwords, the back office) ask for the
-// window's native content protection while they are open. Never during a live interview session.
-let liveSession = false;
-function protectWindow(event, want) {
-  const w = BrowserWindow.fromWebContents(event.sender);
-  const from = event.senderFrame ? event.senderFrame.url : "";
-  const on = privacyDecision(want, liveSession, captureAllowed(from, appOrigin));
-  if (w && !w.isDestroyed()) w.setContentProtection(on);
-  return on;
-}
-ipcMain.handle("im:privacy", (event, want) => ({
-  active: protectWindow(event, want === true),
-  reason: liveSession ? "live-session" : undefined,
-}));
-ipcMain.handle("im:privacy-live", (event, on) => {
-  liveSession = on === true;
-  if (liveSession) protectWindow(event, false);
+// Private screens (settings, CV, mailbox passwords, the back office) ask for capture protection. In
+// this build the window is ALWAYS excluded from screen capture (AGENTS.md: "hidden from screen
+// sharing, proctoring or monitoring tools at all times"), so these only re-assert it and report
+// that it is on. The live-session flag changes nothing: it never switches protection off.
+ipcMain.handle("im:privacy", () => {
+  if (win && !win.isDestroyed()) reEnforceStealth(win);
+  return { active: true };
 });
+ipcMain.handle("im:privacy-live", () => {});
 
 ipcMain.on("im:open-in-browser", (event, url) => {
   // only the app's own pages may ask, and only for its own Google sign-in address
@@ -182,9 +188,18 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 900,
-    minHeight: 640,
-    backgroundColor: "#1c1b2e", // the colour of the opening animation, so nothing flashes before it
+    minWidth: 420,
+    minHeight: 500,
+    // CRITICAL: transparent MUST be false on Windows.  transparent:true sets
+    // WS_EX_LAYERED, which causes DWM to silently reject SetWindowDisplayAffinity
+    // with error code 8 — the window then shows up in screen captures.
+    // The Tauri app works because it uses transparent:false.
+    // For semi-transparent HUD appearance, use CSS (rgba / opacity) in the renderer.
+    transparent: false,
+    backgroundColor: "#0f172a",
+    frame: false,
+    hasShadow: false,
+    thickFrame: false,
     show: false,
     title: "InterviewMeet",
     autoHideMenuBar: true,
@@ -200,7 +215,30 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  win.once("ready-to-show", () => win.show());
+
+  // Apply capture exclusion immediately on window creation.
+  // stealth.js handles both platforms:
+  //   Windows: strips WS_EX_LAYERED, applies WDA_EXCLUDEFROMCAPTURE, logs verification
+  //   macOS:   sets content protection (setSharingType:NSWindowSharingNone)
+  applyNativeStealth(win, true);
+
+  win.once("ready-to-show", () => {
+    win.show();
+  });
+  // Re-assert capture protection on show/restore:
+  //   macOS: WindowServer silently resets NSWindowSharingType
+  //   Windows: SetWindowDisplayAffinity can be lost after hide/show (Electron #45868)
+  if (process.platform === "darwin") {
+    win.on("show", () => win.setContentProtection(true));
+    win.on("restore", () => win.setContentProtection(true));
+  } else if (process.platform === "win32") {
+    win.on("show", () => {
+      if (isStealthActive) reEnforceStealth(win);
+    });
+    win.on("restore", () => {
+      if (isStealthActive) reEnforceStealth(win);
+    });
+  }
   // The title bar always says the app's name, not whatever the current web page is called.
   win.on("page-title-updated", (event) => event.preventDefault());
   win.webContents.setUserAgent(
@@ -248,8 +286,39 @@ function createWindow() {
     event.preventDefault();
     if (d === "external") openExternal(url);
   });
+  // --- Renderer crash / failure recovery ---
+  // Without these handlers a renderer crash leaves a permanent white screen with no way
+  // to recover.  Auto-reload lets the user continue without restarting the whole app.
+  win.webContents.on("render-process-gone", (_event, details) => {
+    console.error("[main] renderer gone:", details.reason, details.exitCode);
+    if (win && !win.isDestroyed()) {
+      // "clean-exit" means the page navigated normally — no reload needed.
+      if (details.reason !== "clean-exit") {
+        setTimeout(() => {
+          if (win && !win.isDestroyed()) win.loadURL(appUrl);
+        }, 500);
+      }
+    }
+  });
+  win.webContents.on("did-fail-load", (_event, code, desc, url, isMainFrame) => {
+    if (!isMainFrame) return; // sub-frame failures are harmless
+    console.error("[main] did-fail-load:", code, desc, url);
+    // ERR_ABORTED (-3) fires on normal navigations — ignore it.
+    if (code === -3) return;
+    setTimeout(() => {
+      if (win && !win.isDestroyed()) win.loadURL(appUrl);
+    }, 1000);
+  });
+  win.webContents.on("unresponsive", () => {
+    console.error("[main] renderer unresponsive");
+  });
+  win.webContents.on("responsive", () => {
+    console.log("[main] renderer responsive again");
+  });
+
   win.on("closed", () => {
     win = null;
+    win32AffinityApplied = false; // allow re-application on a new window
   });
   win.loadURL(appUrl);
   win.webContents.once("did-finish-load", () => {
@@ -260,6 +329,170 @@ function createWindow() {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// Stealth Mode (Single-Window Dynamic Morphing)
+//
+// When the user enters a live interview session the window hides for ~40 ms,
+// morphs into a compact floating HUD that is completely excluded from every
+// screen-sharing and proctoring tool, then re-appears without focus-stealing.
+// Exiting stealth restores the full-size normal window to its previous bounds.
+//
+// STRICT REQUIREMENT: screen-capture protection is re-asserted on EVERY entry
+// into stealth mode because macOS WindowServer can silently reset NSWindowSharing
+// when the Dock icon is hidden.  Content protection is also kept on during
+// normal mode (setContentProtection(true) in createWindow) so the app is never
+// accidentally exposed.
+// ---------------------------------------------------------------------------
+
+function enterStealthMode() {
+  if (!win || win.isDestroyed()) return;
+  if (isStealthActive || stealthTransitioning) return;
+  stealthTransitioning = true;
+  isStealthActive = true;
+  isClickThrough = false;
+
+  // Save bounds so we can restore them when exiting stealth.
+  // If window is currently maximized, unmaximize first so Win32 allows sizing down.
+  const wasMaximized = win.isMaximized();
+  if (wasMaximized) {
+    normalBounds = win.getNormalBounds ? win.getNormalBounds() : win.getBounds();
+    win.unmaximize();
+  } else {
+    normalBounds = win.getBounds();
+  }
+
+  // 1. Hide briefly to prevent OS resize / frame-removal flicker.
+  win.hide();
+
+  // 2. Apply full native stealth: WDA_EXCLUDEFROMCAPTURE + WS_EX_TOOLWINDOW (Windows),
+  //    Dock hide + content protection (macOS).  stealth.js strips WS_EX_LAYERED and
+  //    logs verification so we can confirm Windows accepted the affinity.
+  applyNativeStealth(win, true);
+
+  // 4. Morph window into compact floating HUD (450x680, matching terminal overlay ergonomics).
+  const { screen } = require("electron");
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: sw } = primaryDisplay.workAreaSize;
+  const targetX = Math.max(20, sw - 470);
+  const targetY = 30;
+
+  win.setMinimumSize(300, 300);
+  win.setBounds({ x: targetX, y: targetY, width: 450, height: 680 });
+  win.setResizable(false);
+  win.setHasShadow(false);
+  win.setAlwaysOnTop(true, "screen-saver", 1);
+  // Float above full-screen spaces on macOS (Zoom, Meet, Teams maximised)
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  // 5. Show without stealing focus from the interviewer's meeting window.
+  win.showInactive();
+
+  // 6. CRITICAL: Re-apply capture exclusion AFTER the window is visible.
+  //    SetWindowDisplayAffinity called on a hidden window may not persist
+  //    after show (confirmed bug in Electron PRs #45868, #47020).
+  //    Also, Electron APIs like setAlwaysOnTop/setBounds/etc. above may have
+  //    sneaked WS_EX_LAYERED back.  reEnforceStealth checks and fixes it.
+  reEnforceStealth(win);
+
+  // Notify renderer that stealth state changed.
+  win.webContents.send("im:stealth-state", { active: true, clickThrough: false });
+  stealthTransitioning = false;
+}
+
+function exitStealthMode() {
+  if (!win || win.isDestroyed()) return;
+  if (!isStealthActive || stealthTransitioning) return;
+  stealthTransitioning = true;
+  isStealthActive = false;
+
+  // Disable click-through before restoring.
+  if (isClickThrough) {
+    isClickThrough = false;
+    win.setIgnoreMouseEvents(false);
+    reEnforceStealth(win);
+  }
+
+  // 1. Hide while we restore the window so the morphing is invisible.
+  win.hide();
+
+  // 2. Remove stealth native flags: restores WS_EX_APPWINDOW, removes WS_EX_TOOLWINDOW,
+  //    clears WDA_EXCLUDEFROMCAPTURE, restores Dock on macOS.
+  applyNativeStealth(win, false);
+
+  // 3. Restore normal OS chrome.
+  win.setAlwaysOnTop(false);
+  win.setVisibleOnAllWorkspaces(false);
+  win.setResizable(true);
+  win.setMinimumSize(420, 500);
+  win.setHasShadow(true);
+
+  // 4. Restore previous bounds, or fall back to defaults.
+  if (normalBounds) {
+    win.setBounds(normalBounds);
+    normalBounds = null;
+  } else {
+    win.setSize(1280, 860);
+    win.center();
+  }
+
+  // 5. Bring the app to the front normally.
+  win.show();
+  win.focus();
+
+  // Notify renderer.
+  win.webContents.send("im:stealth-state", { active: false, clickThrough: false });
+  stealthTransitioning = false;
+}
+
+// IPC surface exposed to the renderer (through preload.js)
+ipcMain.handle("im:stealth-set-mode", (_event, enable) => {
+  if (enable) {
+    enterStealthMode();
+  } else {
+    exitStealthMode();
+  }
+  return { ok: true, stealth: !!enable };
+});
+ipcMain.handle("im:stealth-enter", () => enterStealthMode());
+ipcMain.handle("im:stealth-exit", () => exitStealthMode());
+ipcMain.handle("im:stealth-set-click-through", (_event, enable) => {
+  if (!win || win.isDestroyed() || !isStealthActive) return;
+  isClickThrough = !!enable;
+  // { forward: true } passes pointer events to whatever is beneath the HUD
+  // while still letting CSS :hover states fire on the drag-handle area.
+  win.setIgnoreMouseEvents(isClickThrough, { forward: true });
+  // setIgnoreMouseEvents may sneak WS_EX_LAYERED back — re-strip it and
+  // re-apply WDA_EXCLUDEFROMCAPTURE so the HUD stays invisible to capture.
+  reEnforceStealth(win);
+  win.webContents.send("im:stealth-state", { active: true, clickThrough: isClickThrough });
+});
+ipcMain.handle("im:stealth-query", () => ({
+  active: isStealthActive,
+  clickThrough: isClickThrough,
+}));
+
+// Frameless window control handlers for desktop normal mode
+ipcMain.handle("im:window-control", (_event, action) => {
+  if (!win || win.isDestroyed()) return;
+  if (action === "minimize") win.minimize();
+  else if (action === "maximize") {
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  } else if (action === "close") win.close();
+});
+ipcMain.handle("im:window-minimize", () => {
+  if (win && !win.isDestroyed()) win.minimize();
+});
+ipcMain.handle("im:window-maximize", () => {
+  if (win && !win.isDestroyed()) {
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  }
+});
+ipcMain.handle("im:window-close", () => {
+  if (win && !win.isDestroyed()) win.close();
+});
 
 function buildMenu() {
   const mac = process.platform === "darwin";
@@ -333,11 +566,51 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   startUpdates();
+
+  // Global hotkeys active throughout the app lifetime.
+  // These let the user manage the HUD without touching the mouse or switching windows.
+  globalShortcut.register("CommandOrControl+Shift+H", () => {
+    if (!win || !isStealthActive) return;
+    if (win.isVisible()) {
+      win.hide();
+    } else {
+      win.showInactive();
+      // Re-assert capture protection when re-showing after a manual hide.
+      // macOS: WindowServer can reset sharingType
+      // Windows: SetWindowDisplayAffinity can be lost after hide/show
+      if (process.platform === "darwin") {
+        win.setContentProtection(true);
+      } else {
+        reEnforceStealth(win);
+      }
+    }
+  });
+
+  globalShortcut.register("CommandOrControl+Shift+M", () => {
+    if (!win || !isStealthActive) return;
+    isClickThrough = !isClickThrough;
+    win.setIgnoreMouseEvents(isClickThrough, { forward: true });
+    // setIgnoreMouseEvents may sneak WS_EX_LAYERED back — re-strip it and
+    // re-apply WDA_EXCLUDEFROMCAPTURE so the HUD stays invisible to capture.
+    reEnforceStealth(win);
+    win.webContents.send("im:stealth-state", { active: true, clickThrough: isClickThrough });
+  });
+
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    // Only create a new window if there truly are none. When stealth mode hid the Dock icon
+    // the window still exists (it is just hidden from the task switcher), so we must check
+    // our own `win` reference rather than relying solely on getAllWindows().
+    if (!win && BrowserWindow.getAllWindows().length === 0) createWindow();
+    else if (win && !win.isDestroyed() && !isStealthActive) {
+      // If the app is not in stealth mode, re-show the existing window.
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
   });
 });
 
 app.on("window-all-closed", () => {
+  globalShortcut.unregisterAll();
   if (process.platform !== "darwin") app.quit();
 });

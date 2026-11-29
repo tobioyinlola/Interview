@@ -927,6 +927,297 @@
         "title": "AndroidRelease",
         "type": "object"
       },
+      "AnnouncementIn": {
+        "properties": {
+          "body": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Label"
+          },
+          "cta_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Url"
+          },
+          "dismissible": {
+            "default": true,
+            "title": "Dismissible",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "kind": {
+            "default": "info",
+            "title": "Kind",
+            "type": "string"
+          },
+          "platforms": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "show_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Days"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "title": {
+            "maxLength": 100,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "AnnouncementIn",
+        "type": "object"
+      },
+      "AnnouncementListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AnnouncementListOut",
+        "type": "object"
+      },
+      "AnnouncementOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Label"
+          },
+          "cta_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Url"
+          },
+          "dismissible": {
+            "title": "Dismissible",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "segment_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Name"
+          },
+          "show_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Days"
+          },
+          "starts_at": {
+            "title": "Starts At",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AnnouncementStats"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "kind",
+          "cta_label",
+          "cta_url",
+          "segment_id",
+          "segment_name",
+          "platforms",
+          "starts_at",
+          "ends_at",
+          "show_days",
+          "dismissible",
+          "status",
+          "stats"
+        ],
+        "title": "AnnouncementOut",
+        "type": "object"
+      },
+      "AnnouncementStats": {
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "integer"
+          },
+          "by_platform": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Platform",
+            "type": "object"
+          },
+          "clicked": {
+            "title": "Clicked",
+            "type": "integer"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "integer"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "integer"
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audience",
+          "reached",
+          "views",
+          "dismissed",
+          "clicked",
+          "by_platform"
+        ],
+        "title": "AnnouncementStats",
+        "type": "object"
+      },
       "AnswerApplicationIn": {
         "properties": {
           "field": {
@@ -2010,6 +2301,38 @@
           "not_found"
         ],
         "title": "BriefSection",
+        "type": "object"
+      },
+      "BuilderOut": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOption"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagInfo"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fields",
+          "tags",
+          "platforms"
+        ],
+        "title": "BuilderOut",
         "type": "object"
       },
       "CampaignOut": {
@@ -3677,6 +4000,96 @@
         "title": "FeedbackIn",
         "type": "object"
       },
+      "FieldOp": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "FieldOp",
+        "type": "object"
+      },
+      "FieldOption": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "FieldOption",
+        "type": "object"
+      },
+      "FieldOut": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOp"
+            },
+            "title": "Ops",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "group",
+          "kind",
+          "hint",
+          "unit",
+          "options",
+          "ops"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
       "FitBand": {
         "properties": {
           "band": {
@@ -5033,6 +5446,92 @@
         "title": "NotesOut",
         "type": "object"
       },
+      "NoticeOut": {
+        "description": "What the app shows a person.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Label"
+          },
+          "cta_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Url"
+          },
+          "dismissible": {
+            "title": "Dismissible",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "kind",
+          "cta_label",
+          "cta_url",
+          "dismissible",
+          "ends_at"
+        ],
+        "title": "NoticeOut",
+        "type": "object"
+      },
+      "NoticesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "NoticesOut",
+        "type": "object"
+      },
       "OnboardingAnswers": {
         "properties": {
           "arrangement": {
@@ -5571,6 +6070,36 @@
         "title": "PasteIn",
         "type": "object"
       },
+      "PersonOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name"
+        ],
+        "title": "PersonOut",
+        "type": "object"
+      },
       "PostingOut": {
         "properties": {
           "application_url": {
@@ -6074,6 +6603,17 @@
           "label"
         ],
         "title": "ReachOut",
+        "type": "object"
+      },
+      "ReceiptIn": {
+        "properties": {
+          "platform": {
+            "default": "web",
+            "title": "Platform",
+            "type": "string"
+          }
+        },
+        "title": "ReceiptIn",
         "type": "object"
       },
       "RecheckIn": {
@@ -6642,6 +7182,20 @@
           "left_alone"
         ],
         "title": "RetryFailedOut",
+        "type": "object"
+      },
+      "RulesIn": {
+        "properties": {
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "title": "RulesIn",
         "type": "object"
       },
       "RunCountersOut": {
@@ -7312,6 +7866,54 @@
         "title": "SearchProfileIn",
         "type": "object"
       },
+      "SegmentIn": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "rules"
+        ],
+        "title": "SegmentIn",
+        "type": "object"
+      },
+      "SegmentListOut": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/UserSegmentOut"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "total_people": {
+            "title": "Total People",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_people",
+          "segments"
+        ],
+        "title": "SegmentListOut",
+        "type": "object"
+      },
       "SegmentOut": {
         "properties": {
           "ended_at": {
@@ -7361,6 +7963,37 @@
           "ended_at"
         ],
         "title": "SegmentOut",
+        "type": "object"
+      },
+      "SegmentPreviewOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "Sample",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "total",
+          "summary",
+          "sample"
+        ],
+        "title": "SegmentPreviewOut",
         "type": "object"
       },
       "SeriesPoint": {
@@ -7815,7 +8448,7 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "title": "Regions",
             "type": "array"
           },
@@ -7908,7 +8541,7 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "title": "Regions",
             "type": "array"
           },
@@ -8472,6 +9105,121 @@
           "reason"
         ],
         "title": "SwitchOut",
+        "type": "object"
+      },
+      "TagIn": {
+        "properties": {
+          "tag": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag"
+        ],
+        "title": "TagIn",
+        "type": "object"
+      },
+      "TagInfo": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "label",
+          "group",
+          "description",
+          "source",
+          "people"
+        ],
+        "title": "TagInfo",
+        "type": "object"
+      },
+      "TagOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "label",
+          "source"
+        ],
+        "title": "TagOut",
+        "type": "object"
+      },
+      "TaggedOut": {
+        "properties": {
+          "newly_tagged": {
+            "title": "Newly Tagged",
+            "type": "integer"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "newly_tagged"
+        ],
+        "title": "TaggedOut",
+        "type": "object"
+      },
+      "TagsOut": {
+        "properties": {
+          "people_tagged": {
+            "title": "People Tagged",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagInfo"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags",
+          "people_tagged"
+        ],
+        "title": "TagsOut",
         "type": "object"
       },
       "TargetOut": {
@@ -9594,6 +10342,14 @@
             ],
             "title": "Signup Method"
           },
+          "tags": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TagOut"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
           "utm_source": {
             "anyOf": [
               {
@@ -9625,6 +10381,55 @@
           "is_admin"
         ],
         "title": "UserRow",
+        "type": "object"
+      },
+      "UserSegmentOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "used_by": {
+            "title": "Used By",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "rules",
+          "summary",
+          "people",
+          "used_by",
+          "updated_at"
+        ],
+        "title": "UserSegmentOut",
         "type": "object"
       },
       "Utm": {
@@ -10886,6 +11691,740 @@
           }
         },
         "summary": "Marketing",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/announcements": {
+      "get": {
+        "operationId": "list_announcements_api_admin_marketing_announcements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Announcements",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_announcement_api_admin_marketing_announcements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Announcement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/announcements/{ann_id}": {
+      "delete": {
+        "operationId": "delete_announcement_api_admin_marketing_announcements__ann_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Announcement",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "update_announcement_api_admin_marketing_announcements__ann_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Announcement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/announcements/{ann_id}/pause": {
+      "post": {
+        "operationId": "pause_announcement_api_admin_marketing_announcements__ann_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Announcement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/announcements/{ann_id}/resume": {
+      "post": {
+        "operationId": "resume_announcement_api_admin_marketing_announcements__ann_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Announcement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/builder": {
+      "get": {
+        "operationId": "builder_api_admin_marketing_builder_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Builder",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/segments": {
+      "get": {
+        "operationId": "list_segments_api_admin_marketing_segments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Segments",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_segment_api_admin_marketing_segments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSegmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Segment",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/segments/preview": {
+      "post": {
+        "description": "Who a set of rules would pick right now, before anything is saved.",
+        "operationId": "preview_api_admin_marketing_segments_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/segments/{segment_id}": {
+      "delete": {
+        "description": "Announcements that used it stop being limited to it, so they are paused, not shown to all.",
+        "operationId": "delete_segment_api_admin_marketing_segments__segment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Segment",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "update_segment_api_admin_marketing_segments__segment_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSegmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Segment",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/segments/{segment_id}/people": {
+      "get": {
+        "operationId": "segment_people_api_admin_marketing_segments__segment_id__people_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonOut"
+                  },
+                  "title": "Response Segment People Api Admin Marketing Segments  Segment Id  People Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Segment People",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/segments/{segment_id}/tag": {
+      "post": {
+        "description": "Put a tag on everyone the segment holds right now.",
+        "operationId": "tag_segment_api_admin_marketing_segments__segment_id__tag_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "segment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Segment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaggedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tag Segment",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/tags": {
+      "get": {
+        "operationId": "list_tags_api_admin_marketing_tags_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Tags",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/tags/refresh": {
+      "post": {
+        "description": "Work the automatic tags out again now, instead of waiting for the next pass.",
+        "operationId": "refresh_tags_api_admin_marketing_tags_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Tags",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/tags/{tag}": {
+      "delete": {
+        "description": "Take one of your own tags off everyone.",
+        "operationId": "delete_tag_api_admin_marketing_tags__tag__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tag",
+            "required": true,
+            "schema": {
+              "title": "Tag",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Tag",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/users/{user_id}/tags": {
+      "post": {
+        "operationId": "tag_user_api_admin_marketing_users__user_id__tags_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaggedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tag User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/users/{user_id}/tags/{tag}": {
+      "delete": {
+        "operationId": "untag_user_api_admin_marketing_users__user_id__tags__tag__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tag",
+            "required": true,
+            "schema": {
+              "title": "Tag",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Untag User",
         "tags": [
           "admin"
         ]
@@ -12238,6 +13777,189 @@
         "summary": "Set Preference",
         "tags": [
           "analytics"
+        ]
+      }
+    },
+    "/api/announcements/active": {
+      "get": {
+        "description": "What this person should see now, the same on every device they use.",
+        "operationId": "active_api_announcements_active_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "web",
+              "maxLength": 16,
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/api/announcements/{ann_id}/click": {
+      "post": {
+        "operationId": "click_api_announcements__ann_id__click_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Click",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/api/announcements/{ann_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_api_announcements__ann_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/api/announcements/{ann_id}/seen": {
+      "post": {
+        "operationId": "seen_api_announcements__ann_id__seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ann_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ann Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Seen",
+        "tags": [
+          "announcements"
         ]
       }
     },

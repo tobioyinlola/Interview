@@ -88,3 +88,41 @@ export type AdminSupportDetail = S["AdminTicketDetailOut"];
 export type AutoRun = S["RunViewOut"];
 export type AutoRunEvent = S["RunEventOut"];
 export type AutoRunCurrent = S["RunCurrentOut"];
+
+export type TagInfo = S["TagInfo"];
+export type TagOut = S["TagOut"];
+export type TagsOut = S["TagsOut"];
+export type MarketingBuilder = S["BuilderOut"];
+export type BuilderField = S["FieldOut"];
+export type SegmentOut = S["UserSegmentOut"];
+export type SegmentList = S["SegmentListOut"];
+export type SegmentPreview = S["SegmentPreviewOut"];
+export type AnnouncementOut = S["AnnouncementOut"];
+export type AnnouncementList = S["AnnouncementListOut"];
+export type Notice = S["NoticeOut"];
+export type Notices = S["NoticesOut"];
+/** Rules for a segment: all/any of a few conditions (written by hand: the server accepts any
+ *  object and checks it). */
+export interface Condition {
+  field: string;
+  op: string;
+  value: string | number | boolean;
+}
+export interface Rules {
+  match: "all" | "any";
+  conditions: Condition[];
+}
+/** What the composer sends (the generated type marks defaulted fields as required). */
+export interface AnnouncementDraft {
+  title: string;
+  body: string;
+  kind: string;
+  cta_label: string | null;
+  cta_url: string | null;
+  segment_id: string | null;
+  platforms: string[];
+  starts_at: string | null;
+  ends_at: string | null;
+  show_days: number | null;
+  dismissible: boolean;
+}

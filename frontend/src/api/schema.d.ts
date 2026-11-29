@@ -376,6 +376,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/marketing/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Announcements */
+        get: operations["list_announcements_api_admin_marketing_announcements_get"];
+        put?: never;
+        /** Create Announcement */
+        post: operations["create_announcement_api_admin_marketing_announcements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/announcements/{ann_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Announcement */
+        put: operations["update_announcement_api_admin_marketing_announcements__ann_id__put"];
+        post?: never;
+        /** Delete Announcement */
+        delete: operations["delete_announcement_api_admin_marketing_announcements__ann_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/announcements/{ann_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Announcement */
+        post: operations["pause_announcement_api_admin_marketing_announcements__ann_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/announcements/{ann_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Announcement */
+        post: operations["resume_announcement_api_admin_marketing_announcements__ann_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/builder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Builder */
+        get: operations["builder_api_admin_marketing_builder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Segments */
+        get: operations["list_segments_api_admin_marketing_segments_get"];
+        put?: never;
+        /** Create Segment */
+        post: operations["create_segment_api_admin_marketing_segments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/segments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Who a set of rules would pick right now, before anything is saved.
+         */
+        post: operations["preview_api_admin_marketing_segments_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/segments/{segment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Segment */
+        put: operations["update_segment_api_admin_marketing_segments__segment_id__put"];
+        post?: never;
+        /**
+         * Delete Segment
+         * @description Announcements that used it stop being limited to it, so they are paused, not shown to all.
+         */
+        delete: operations["delete_segment_api_admin_marketing_segments__segment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/segments/{segment_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Segment People */
+        get: operations["segment_people_api_admin_marketing_segments__segment_id__people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/segments/{segment_id}/tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tag Segment
+         * @description Put a tag on everyone the segment holds right now.
+         */
+        post: operations["tag_segment_api_admin_marketing_segments__segment_id__tag_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tags */
+        get: operations["list_tags_api_admin_marketing_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/tags/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Tags
+         * @description Work the automatic tags out again now, instead of waiting for the next pass.
+         */
+        post: operations["refresh_tags_api_admin_marketing_tags_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/tags/{tag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Tag
+         * @description Take one of your own tags off everyone.
+         */
+        delete: operations["delete_tag_api_admin_marketing_tags__tag__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/users/{user_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tag User */
+        post: operations["tag_user_api_admin_marketing_users__user_id__tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/users/{user_id}/tags/{tag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Untag User */
+        delete: operations["untag_user_api_admin_marketing_users__user_id__tags__tag__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/overview": {
         parameters: {
             query?: never;
@@ -884,6 +1158,77 @@ export interface paths {
          */
         put: operations["set_preference_api_analytics_preference_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active
+         * @description What this person should see now, the same on every device they use.
+         */
+        get: operations["active_api_announcements_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements/{ann_id}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Click */
+        post: operations["click_api_announcements__ann_id__click_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements/{ann_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_api_announcements__ann_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/announcements/{ann_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seen */
+        post: operations["seen_api_announcements__ann_id__seen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3357,6 +3702,97 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** AnnouncementIn */
+        AnnouncementIn: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Cta Label */
+            cta_label?: string | null;
+            /** Cta Url */
+            cta_url?: string | null;
+            /**
+             * Dismissible
+             * @default true
+             */
+            dismissible: boolean;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Kind
+             * @default info
+             */
+            kind: string;
+            /**
+             * Platforms
+             * @default []
+             */
+            platforms: string[];
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Show Days */
+            show_days?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** AnnouncementListOut */
+        AnnouncementListOut: {
+            /** Items */
+            items: components["schemas"]["AnnouncementOut"][];
+        };
+        /** AnnouncementOut */
+        AnnouncementOut: {
+            /** Body */
+            body: string;
+            /** Cta Label */
+            cta_label: string | null;
+            /** Cta Url */
+            cta_url: string | null;
+            /** Dismissible */
+            dismissible: boolean;
+            /** Ends At */
+            ends_at: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Platforms */
+            platforms: string[];
+            /** Segment Id */
+            segment_id: string | null;
+            /** Segment Name */
+            segment_name: string | null;
+            /** Show Days */
+            show_days: number | null;
+            /** Starts At */
+            starts_at: string;
+            stats: components["schemas"]["AnnouncementStats"];
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** AnnouncementStats */
+        AnnouncementStats: {
+            /** Audience */
+            audience: number;
+            /** By Platform */
+            by_platform: {
+                [key: string]: number;
+            };
+            /** Clicked */
+            clicked: number;
+            /** Dismissed */
+            dismissed: number;
+            /** Reached */
+            reached: number;
+            /** Views */
+            views: number;
+        };
         /** AnswerApplicationIn */
         AnswerApplicationIn: {
             /** Field */
@@ -3789,6 +4225,15 @@ export interface components {
             not_found: boolean;
             /** Title */
             title: string;
+        };
+        /** BuilderOut */
+        BuilderOut: {
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            /** Platforms */
+            platforms: components["schemas"]["FieldOption"][];
+            /** Tags */
+            tags: components["schemas"]["TagInfo"][];
         };
         /** CampaignOut */
         CampaignOut: {
@@ -4344,6 +4789,39 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** FieldOp */
+        FieldOp: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** FieldOption */
+        FieldOption: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Group */
+            group: string;
+            /** Hint */
+            hint: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Ops */
+            ops: components["schemas"]["FieldOp"][];
+            /** Options */
+            options: components["schemas"]["FieldOption"][];
+            /** Unit */
+            unit: string;
+        };
         /** FitBand */
         FitBand: {
             /** Band */
@@ -4825,6 +5303,33 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * NoticeOut
+         * @description What the app shows a person.
+         */
+        NoticeOut: {
+            /** Body */
+            body: string;
+            /** Cta Label */
+            cta_label: string | null;
+            /** Cta Url */
+            cta_url: string | null;
+            /** Dismissible */
+            dismissible: boolean;
+            /** Ends At */
+            ends_at: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+        };
+        /** NoticesOut */
+        NoticesOut: {
+            /** Items */
+            items: components["schemas"]["NoticeOut"][];
+        };
         /** OnboardingAnswers */
         OnboardingAnswers: {
             /** Arrangement */
@@ -4962,6 +5467,15 @@ export interface components {
              * @default Pasted text
              */
             title: string;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
         };
         /** PostingOut */
         PostingOut: {
@@ -5124,6 +5638,14 @@ export interface components {
             companies: number;
             /** Label */
             label: string;
+        };
+        /** ReceiptIn */
+        ReceiptIn: {
+            /**
+             * Platform
+             * @default web
+             */
+            platform: string;
         };
         /** RecheckIn */
         RecheckIn: {
@@ -5355,6 +5877,13 @@ export interface components {
             queued: number;
             /** Retried */
             retried: number;
+        };
+        /** RulesIn */
+        RulesIn: {
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
         };
         /** RunCountersOut */
         RunCountersOut: {
@@ -5590,6 +6119,27 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** SegmentIn */
+        SegmentIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
+        };
+        /** SegmentListOut */
+        SegmentListOut: {
+            /** Segments */
+            segments: components["schemas"]["UserSegmentOut"][];
+            /** Total People */
+            total_people: number;
+        };
         /** SegmentOut */
         SegmentOut: {
             /** Ended At */
@@ -5600,6 +6150,17 @@ export interface components {
             seq: number | null;
             /** Text */
             text: string;
+        };
+        /** SegmentPreviewOut */
+        SegmentPreviewOut: {
+            /** Count */
+            count: number;
+            /** Sample */
+            sample: components["schemas"]["PersonOut"][];
+            /** Summary */
+            summary: string;
+            /** Total */
+            total: number;
         };
         /** SeriesPoint */
         SeriesPoint: {
@@ -6058,6 +6619,49 @@ export interface components {
             reason: string;
             /** Set At */
             set_at?: string | null;
+        };
+        /** TagIn */
+        TagIn: {
+            /** Tag */
+            tag: string;
+        };
+        /** TagInfo */
+        TagInfo: {
+            /** Description */
+            description: string;
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** People */
+            people: number;
+            /** Source */
+            source: string;
+            /** Tag */
+            tag: string;
+        };
+        /** TagOut */
+        TagOut: {
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Tag */
+            tag: string;
+        };
+        /** TaggedOut */
+        TaggedOut: {
+            /** Newly Tagged */
+            newly_tagged: number;
+            /** Tag */
+            tag: string;
+        };
+        /** TagsOut */
+        TagsOut: {
+            /** People Tagged */
+            people_tagged: number;
+            /** Tags */
+            tags: components["schemas"]["TagInfo"][];
         };
         /** TargetOut */
         TargetOut: {
@@ -6543,8 +7147,34 @@ export interface components {
             sessions: number;
             /** Signup Method */
             signup_method: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: components["schemas"]["TagOut"][];
             /** Utm Source */
             utm_source: string | null;
+        };
+        /** UserSegmentOut */
+        UserSegmentOut: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** People */
+            people: number;
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
+            /** Summary */
+            summary: string;
+            /** Updated At */
+            updated_at: string;
+            /** Used By */
+            used_by: number;
         };
         /**
          * Utm
@@ -7208,6 +7838,557 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MarketingOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_announcements_api_admin_marketing_announcements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementListOut"];
+                };
+            };
+        };
+    };
+    create_announcement_api_admin_marketing_announcements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_announcement_api_admin_marketing_announcements__ann_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_announcement_api_admin_marketing_announcements__ann_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_announcement_api_admin_marketing_announcements__ann_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_announcement_api_admin_marketing_announcements__ann_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_api_admin_marketing_builder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+        };
+    };
+    list_segments_api_admin_marketing_segments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentListOut"];
+                };
+            };
+        };
+    };
+    create_segment_api_admin_marketing_segments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSegmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_admin_marketing_segments_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_segment_api_admin_marketing_segments__segment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSegmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_segment_api_admin_marketing_segments__segment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    segment_people_api_admin_marketing_segments__segment_id__people_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tag_segment_api_admin_marketing_segments__segment_id__tag_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaggedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_admin_marketing_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagsOut"];
+                };
+            };
+        };
+    };
+    refresh_tags_api_admin_marketing_tags_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagsOut"];
+                };
+            };
+        };
+    };
+    delete_tag_api_admin_marketing_tags__tag__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tag_user_api_admin_marketing_users__user_id__tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaggedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    untag_user_api_admin_marketing_users__user_id__tags__tag__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8091,6 +9272,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PreferenceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_api_announcements_active_get: {
+        parameters: {
+            query?: {
+                platform?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    click_api_announcements__ann_id__click_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_api_announcements__ann_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seen_api_announcements__ann_id__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ann_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

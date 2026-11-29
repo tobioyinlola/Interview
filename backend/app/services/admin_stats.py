@@ -46,6 +46,8 @@ from app.schemas.admin import (
     UserListOut,
     UserRow,
 )
+from app.schemas.marketing import TagOut
+from app.services import tags as tag_service
 from app.services.email_templates import CATALOG
 from app.services.events import EVENT_KINDS
 
@@ -342,6 +344,7 @@ def _row(
     held: int,
     last_active: datetime | None,
     is_admin: bool,
+    tags: list[dict[str, str]] | None = None,
 ) -> UserRow:
     a = u.attribution or {}
     return UserRow(
@@ -361,6 +364,7 @@ def _row(
         utm_source=a.get("utm_source"),
         referred=bool(a.get("referred")),
         is_admin=is_admin,
+        tags=[TagOut(**t) for t in tags or []],
     )
 
 
@@ -430,6 +434,7 @@ async def list_users(
     rows = (
         await db.execute(base.where(*where).order_by(order, User.id).limit(limit).offset(offset))
     ).all()
+    labelled = await tag_service.for_users(db, [r[0].id for r in rows])
     return UserListOut(
         total=total,
         items=[
@@ -443,6 +448,7 @@ async def list_users(
                 held=int(rh),
                 last_active=la,
                 is_admin=u.email.lower() in admin_emails,
+                tags=labelled[u.id],
             )
             for u, s, c, cv, cr, rc, rh, la in rows
         ],
@@ -467,6 +473,7 @@ async def user_detail(
         held=int(rh),
         last_active=la,
         is_admin=u.email.lower() in admin_emails,
+        tags=await tag_service.for_user(db, user_id),
     )
     kinds = {
         k: int(n)

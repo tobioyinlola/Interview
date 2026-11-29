@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAdminUsers } from "./api";
+import { TagChips } from "./marketing/TagChips";
 import {
   Avatar,
   Badge,
@@ -128,6 +129,7 @@ export function UsersPage() {
                         </div>
                       )}
                       {u.is_admin && <Badge tone="accent">admin</Badge>}
+                      <TagChips tags={u.tags ?? []} max={3} />
                     </div>
                   </div>
                 </td>

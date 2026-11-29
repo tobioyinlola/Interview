@@ -35,6 +35,7 @@ from app.routers import (
     companies,
     health,
     hunt,
+    marketing,
     metrics_route,
     notes,
     profile,
@@ -168,6 +169,8 @@ def create_app() -> FastAPI:
         app_releases.router,
         support.router,
         support.admin_router,
+        marketing.admin_router,
+        marketing.router,
     ):
         app.include_router(r)
     return app

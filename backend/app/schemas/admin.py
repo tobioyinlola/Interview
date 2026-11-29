@@ -3,6 +3,8 @@ CV, a transcript or an answer."""
 
 from pydantic import BaseModel, Field
 
+from app.schemas.marketing import TagOut
+
 
 class Kpi(BaseModel):
     label: str
@@ -70,6 +72,7 @@ class UserRow(BaseModel):
     utm_source: str | None
     referred: bool
     is_admin: bool
+    tags: list[TagOut] = []
 
 
 class UserListOut(BaseModel):

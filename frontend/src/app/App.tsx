@@ -107,6 +107,18 @@ const EmailsAdminPage = lazyPage(
   () => import("../features/admin/EmailsAdminPage"),
   "EmailsAdminPage",
 );
+const SegmentsPage = lazyPage(
+  () => import("../features/admin/marketing/SegmentsPage"),
+  "SegmentsPage",
+);
+const NotificationsPage = lazyPage(
+  () => import("../features/admin/marketing/NotificationsPage"),
+  "NotificationsPage",
+);
+const TagsPage = lazyPage(
+  () => import("../features/admin/marketing/TagsPage"),
+  "TagsPage",
+);
 const MarketingPage = lazyPage(
   () => import("../features/admin/MarketingPage"),
   "MarketingPage",
@@ -163,7 +175,10 @@ const SessionSetupPage = lazyPage(
 /** The landing page is for signed-out visitors; signed-in users go straight to the dashboard. */
 function Home() {
   const { data: me, isPending } = useMe();
-  if (isPending) return null;
+  // The installed apps say something is happening; an empty screen while the first call is slow
+  // looked like a freeze. (The website keeps showing nothing for the instant before its landing page.)
+  if (isPending)
+    return isNativeApp() ? <Loading label="Opening InterviewMeet" /> : null;
   if (me) return <Navigate to="/dashboard" replace />;
   // The installed apps are not a website: they open straight on sign-in, not the marketing page.
   if (isMobileApp() && !welcomeSeen())
@@ -224,6 +239,12 @@ function AppRoutes() {
           <Route path="activity" element={<ActivityPage />} />
           <Route path="referrals" element={<ReferralsAdminPage />} />
           <Route path="marketing" element={<MarketingPage />} />
+          <Route path="marketing/segments" element={<SegmentsPage />} />
+          <Route
+            path="marketing/notifications"
+            element={<NotificationsPage />}
+          />
+          <Route path="marketing/tags" element={<TagsPage />} />
           <Route path="quality" element={<QualityPage />} />
           <Route path="emails" element={<EmailsAdminPage />} />
           <Route path="auto-apply" element={<AutoApplyAdminPage />} />

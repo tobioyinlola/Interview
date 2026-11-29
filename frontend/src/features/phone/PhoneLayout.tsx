@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
+import { Announcements } from "../../app/Announcements";
 import { UpdateBanner } from "../../app/UpdateBanner";
 import { TourProvider } from "../tour/TourProvider";
 import { Avatar } from "./Avatar";
@@ -17,6 +18,7 @@ export function PhoneLayout() {
     <TourProvider>
       <div className="phone-app min-h-screen bg-canvas [min-height:100dvh]">
         <UpdateBanner />
+        <Announcements />
         {showTop && (
           <header className="sticky top-0 z-30 flex items-center justify-between bg-canvas/90 px-5 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
             <Link

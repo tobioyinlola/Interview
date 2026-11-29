@@ -1208,3 +1208,75 @@ class SupportMessage(Base):
     )
     body: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
+# ------------------------------------------------------------ marketing: tags, segments, notices
+
+
+class UserTag(Base):
+    """A label on a person. `auto` tags are worked out from what they do and are refreshed by the
+    worker (they come and go); `manual` tags are put on by the team and stay until removed."""
+
+    __tablename__ = "user_tags"
+    __table_args__ = (Index("ix_user_tags_tag", "tag"),)
+    user_id: Mapped[uuid.UUID] = _fk("users.id", primary_key=True)
+    tag: Mapped[str] = mapped_column(String(40), primary_key=True)
+    source: Mapped[str] = mapped_column(String(6))  # auto | manual
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
+class Segment(Base):
+    """A saved group of people, described by rules (never a fixed list), so it stays current."""
+
+    __tablename__ = "segments"
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    # {"match": "all" | "any", "conditions": [{"field", "op", "value"}]}
+    rules: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class Announcement(Base):
+    """A message shown inside the app (every device) to everyone or to a segment, between two
+    dates, and for a number of days after a person first sees it."""
+
+    __tablename__ = "announcements"
+    __table_args__ = (Index("ix_announcements_segment", "segment_id"),)
+    id: Mapped[uuid.UUID] = _pk()
+    title: Mapped[str] = mapped_column(String(100))
+    body: Mapped[str] = mapped_column(String(500), default="")
+    kind: Mapped[str] = mapped_column(String(8), default="info")  # info | success | warning | promo
+    cta_label: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    cta_url: Mapped[str | None] = mapped_column(String(300), nullable=True)  # /path or https://...
+    segment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("segments.id", ondelete="SET NULL"), nullable=True
+    )
+    # which devices: empty means all (web, windows, macos, linux, android, ios)
+    platforms: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    starts_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    ends_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # how long it stays for one person once they first see it (days); null: until the end date
+    show_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    dismissible: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # the people it was meant for, at the time of the last look (for the "reached" figure)
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class AnnouncementReceipt(Base):
+    """What one person did with one announcement: when they first saw it, how often, whether they
+    closed it or used its button, and on which devices."""
+
+    __tablename__ = "announcement_receipts"
+    __table_args__ = (Index("ix_announcement_receipts_user", "user_id"),)
+    announcement_id: Mapped[uuid.UUID] = _fk("announcements.id", primary_key=True)
+    user_id: Mapped[uuid.UUID] = _fk("users.id", primary_key=True)
+    first_seen_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    last_seen_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    views: Mapped[int] = mapped_column(Integer, default=1)
+    dismissed_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    clicked_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    platforms: Mapped[list[str]] = mapped_column(JSONB, default=list)

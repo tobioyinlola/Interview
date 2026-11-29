@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { TagEditor } from "./marketing/TagChips";
 import { Link, useParams } from "react-router-dom";
 
 import { useAdminUser, useGrantCredits } from "./api";
@@ -52,6 +53,8 @@ export function UserPage() {
           {u.is_admin && " · admin"}
         </p>
       </div>
+
+      <TagEditor userId={u.id} tags={u.tags ?? []} />
 
       <dl
         className="grid grid-cols-2 gap-3 md:grid-cols-4"
