@@ -1,0 +1,265 @@
+name: desktop-tauri
+
+# Builds the Tauri 2 desktop app on Windows (and optionally Mac).
+#  - Any change to desktop-tauri/ or frontend/: builds a Windows installer you can download
+#    from the run page under "Artifacts".
+#  - Manual trigger with release=true: builds and publishes a GitHub release.
+on:
+  push:
+    branches: [Staging, diesel-tauri]
+    paths: ["desktop-tauri/**", "frontend/**", "scripts/build-app-ui.js", ".github/workflows/desktop-tauri.yml"]
+  pull_request:
+    paths: ["desktop-tauri/**", "frontend/**", "scripts/build-app-ui.js", ".github/workflows/desktop-tauri.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub release when the build passes"
+        type: boolean
+        default: false
+      version:
+        description: "Version number for the release, like 0.1.0"
+        type: string
+        default: "0.1.0"
+      mac:
+        description: "Also build the Mac app"
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    working-directory: desktop-tauri
+
+jobs:
+  # Fast checks that run alongside the Windows build: the rules ported from policy.js, and the bridge.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Linux build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libayatana-appindicator3-dev librsvg2-dev libasound2-dev libxdo-dev libssl-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri/src-tauri
+      - name: Bridge script is valid JavaScript
+        run: node --check src-tauri/bridge.js
+      - name: Rust unit tests (navigation, sign-in link and URL rules)
+        run: cargo test --lib --manifest-path src-tauri/Cargo.toml
+
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || false }}
+      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || format('0.1.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri/src-tauri
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      # Same step the Electron build uses: the interface in "app" mode (bearer-token login, API at
+      # INTERVIEWMEET_URL, no landing page), copied into desktop-tauri/dist for Tauri to embed.
+      - name: Build the interface that goes inside the app
+        run: |
+          npm ci --prefix ../frontend
+          node ../scripts/build-app-ui.js dist
+        env:
+          INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_URL }}
+
+      # The website build has no Content-Security-Policy meta tag; the app-mode build always does.
+      - name: Check the interface is the app-mode build
+        shell: bash
+        run: |
+          grep -q 'Content-Security-Policy' dist/index.html || { echo "dist is NOT the app-mode build"; exit 1; }
+          echo "app-mode interface OK"
+
+      # Optional Windows code signing (removes the SmartScreen "unknown publisher" warning). Runs
+      # only when the certificate secrets exist: WINDOWS_CERTIFICATE (the .pfx file, base64) and
+      # WINDOWS_CERTIFICATE_PASSWORD. Without them the installer is built unsigned, as before.
+      - name: Import code-signing certificate
+        id: codesign
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERTIFICATE)) {
+            Write-Host "No code-signing certificate configured: building an unsigned installer."
+            "thumbprint=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          "thumbprint=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Code-signing certificate imported."
+
+      # The version is set here so the updater can tell a newer build from an older one. The
+      # signed update files (.sig) are produced only when the updater key secret exists.
+      - name: Build Tauri app
+        shell: bash
+        run: |
+          CFG="{\"version\":\"$VERSION\""
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then CFG="$CFG,\"bundle\":{\"createUpdaterArtifacts\":true"; else CFG="$CFG,\"bundle\":{"; fi
+          if [ -n "$THUMBPRINT" ]; then
+            [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && CFG="$CFG,"
+            CFG="$CFG\"windows\":{\"certificateThumbprint\":\"$THUMBPRINT\",\"digestAlgorithm\":\"sha256\",\"timestampUrl\":\"http://timestamp.digicert.com\"}"
+          fi
+          CFG="$CFG}}"
+          echo "config override: $CFG"
+          npx tauri build --config "$CFG"
+        env:
+          INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_URL }}
+          THUMBPRINT: ${{ steps.codesign.outputs.thumbprint }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: List build output
+        shell: bash
+        run: |
+          echo "=== MSI ==="
+          find src-tauri/target/release/bundle/msi -type f 2>/dev/null || echo "no msi"
+          echo "=== NSIS ==="
+          find src-tauri/target/release/bundle/nsis -type f 2>/dev/null || echo "no nsis"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InterviewMeet-Tauri-windows
+          path: |
+            desktop-tauri/src-tauri/target/release/bundle/msi/*.msi
+            desktop-tauri/src-tauri/target/release/bundle/nsis/*.exe
+            desktop-tauri/src-tauri/target/release/bundle/nsis/*.sig
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: env.RELEASE == 'true'
+        shell: bash
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          SIGNED: ${{ steps.codesign.outputs.thumbprint != '' }}
+        run: |
+          B=desktop-tauri/src-tauri/target/release/bundle
+          FILES=""
+          for f in $B/msi/*.msi $B/nsis/*.exe; do
+            [ -f "$f" ] && FILES="$FILES $f"
+          done
+          if [ -z "$FILES" ]; then echo "No installer files found"; exit 1; fi
+          NOTE="Windows installer (Tauri 2)."
+          [ "$SIGNED" = "true" ] || NOTE="$NOTE Not code-signed yet: Windows may show a SmartScreen warning."
+          gh release create "tauri-v$VERSION" $FILES \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "InterviewMeet Tauri $VERSION (Windows)" \
+            --notes "$NOTE"
+
+          # The installed app checks one fixed address for updates: latest.json on the rolling
+          # "tauri-latest" release, which always points at the newest signed installer.
+          if [ "$HAS_UPDATER_KEY" = "true" ]; then
+            EXE=$(ls $B/nsis/*.exe | head -1)
+            SIG="$EXE.sig"
+            [ -f "$SIG" ] || { echo "No .sig next to $EXE"; exit 1; }
+            NAME=$(basename "$EXE")
+            URL="https://github.com/$GITHUB_REPOSITORY/releases/download/tauri-v$VERSION/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$NAME")"
+            python3 - "$VERSION" "$URL" "$SIG" > latest.json <<'PY'
+          import json, sys, datetime
+          version, url, sig = sys.argv[1:4]
+          print(json.dumps({
+              "version": version,
+              "notes": "InterviewMeet " + version,
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": {"windows-x86_64": {"signature": open(sig).read().strip(), "url": url}},
+          }, indent=2))
+          PY
+            cat latest.json
+            gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+                --title "InterviewMeet Tauri (update feed)" \
+                --notes "Update feed read by the installed app. Do not delete."
+            gh release upload tauri-latest latest.json --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "No updater key secret: skipping latest.json (installed apps will not auto-update)."
+          fi
+
+  mac:
+    if: ${{ always() && needs.windows.result == 'success' && ((github.event_name == 'workflow_dispatch' && inputs.mac) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging')) }}
+    needs: windows
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || false }}
+      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || format('0.1.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri/src-tauri
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      # Same step the Electron build uses: the interface in "app" mode (bearer-token login, API at
+      # INTERVIEWMEET_URL, no landing page), copied into desktop-tauri/dist for Tauri to embed.
+      - name: Build the interface that goes inside the app
+        run: |
+          npm ci --prefix ../frontend
+          node ../scripts/build-app-ui.js dist
+        env:
+          INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_URL }}
+
+      - name: Build Tauri app
+        run: npx tauri build
+        env:
+          INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_URL }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InterviewMeet-Tauri-mac
+          path: |
+            desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg
+            desktop-tauri/src-tauri/target/release/bundle/macos/*.app.tar.gz
+          if-no-files-found: warn
+
+      - name: Attach to release
+        if: env.RELEASE == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "tauri-v$VERSION" \
+            desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg \
+            --repo "$GITHUB_REPOSITORY" --clobber

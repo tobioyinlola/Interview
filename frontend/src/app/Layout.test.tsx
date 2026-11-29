@@ -1,5 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
+import { Route, Routes } from "react-router-dom";
 
 import { ME, mockApi, renderApp, stubSupportedBrowser } from "../test-utils";
 import { App } from "./App";
@@ -383,5 +385,105 @@ describe("the phone app's tab bar", () => {
     renderApp(<App />, "/dashboard");
     await screen.findAllByText(/Overview/);
     expect(screen.queryByRole("navigation", { name: "Tabs" })).toBeNull();
+  });
+});
+
+describe("desktop stealth HUD", () => {
+  afterEach(() => {
+    delete (window as unknown as { interviewMeetDesktop?: unknown }).interviewMeetDesktop;
+  });
+
+  // Starting a session turns stealth mode on. The shell used to return early, before its other
+  // hooks, when that happened: React then threw "Rendered fewer hooks than expected" and, with
+  // nothing to catch it, the whole window went blank.
+  it("keeps rendering when stealth mode turns on or off after the shell has mounted", async () => {
+    signedIn();
+    let report: (s: { active: boolean; clickThrough: boolean }) => void = () => {};
+    (window as unknown as { interviewMeetDesktop: unknown }).interviewMeetDesktop = {
+      isDesktop: true,
+      platform: "win32",
+      systemAudio: false,
+      stealth: {
+        enter: async () => {},
+        exit: async () => {},
+        setClickThrough: async () => {},
+        // the shell mounts with stealth off, then the desktop app says it is on
+        query: () => new Promise((resolve) => (report = resolve as typeof report)),
+        onStateChanged: () => () => {},
+      },
+    };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderApp(<App />, "/dashboard");
+    await screen.findByRole("navigation", { name: "Main" });
+
+    report({ active: true, clickThrough: false });
+    await waitFor(() =>
+      expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull(),
+    );
+
+    const hookErrors = errors.mock.calls.filter((c) =>
+      String(c[0] ?? "").concat(String(c[1] ?? "")).match(/fewer hooks|more hooks|Minified React error #3(00|10)/),
+    );
+    expect(hookErrors).toEqual([]);
+    // the page behind the shell is still on screen: not a blank window
+    expect(document.body.textContent?.trim().length).toBeGreaterThan(0);
+  });
+
+  // Exiting the HUD flashed the normal page and then snapped back into the HUD, over and over:
+  // the shell swapped a bare page for the full shell, which remounted the live session page, and
+  // its on-mount effect turned stealth mode straight back on (and its cleanup stopped capture).
+  it("never remounts the page when stealth mode turns on and off", async () => {
+    signedIn();
+    let push: (s: { active: boolean; clickThrough: boolean }) => void = () => {};
+    (window as unknown as { interviewMeetDesktop: unknown }).interviewMeetDesktop = {
+      isDesktop: true,
+      platform: "win32",
+      systemAudio: false,
+      stealth: {
+        enter: async () => {},
+        exit: async () => {},
+        setClickThrough: async () => {},
+        query: async () => ({ active: false, clickThrough: false }),
+        onStateChanged: (cb: typeof push) => {
+          push = cb;
+          return () => {};
+        },
+      },
+    };
+    const mounts = vi.fn();
+    const unmounts = vi.fn();
+    function Probe() {
+      useEffect(() => {
+        mounts();
+        return unmounts;
+      }, []);
+      return <p>live page</p>;
+    }
+    // the stealth hook subscribes once, when its module loads: load it after the stub is in place
+    vi.resetModules();
+    const { Layout: FreshLayout } = await import("./Layout");
+    renderApp(
+      <Routes>
+        <Route element={<FreshLayout />}>
+          <Route path="/live" element={<Probe />} />
+        </Route>
+      </Routes>,
+      "/live",
+    );
+    await screen.findByText("live page");
+    expect(mounts).toHaveBeenCalledTimes(1);
+
+    act(() => push({ active: true, clickThrough: false }));
+    await waitFor(() =>
+      expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull(),
+    );
+    act(() => push({ active: false, clickThrough: false }));
+    await screen.findByRole("navigation", { name: "Main" });
+    act(() => push({ active: true, clickThrough: false }));
+    act(() => push({ active: false, clickThrough: false }));
+
+    expect(screen.getByText("live page")).toBeInTheDocument();
+    expect(mounts).toHaveBeenCalledTimes(1);
+    expect(unmounts).not.toHaveBeenCalled();
   });
 });

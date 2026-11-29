@@ -1,11 +1,12 @@
 [package]
 name = "interviewmeet-desktop"
 version = "0.1.0"
-description = "InterviewMeet desktop (Tauri prototype)"
 edition = "2021"
+description = "InterviewMeet desktop app — stealth HUD with system audio capture"
+rust-version = "1.77"
 
 [lib]
-name = "interviewmeet_lib"
+name = "interviewmeet_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -13,16 +14,40 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-updater = "2"
 tauri-plugin-deep-link = "2"
-tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+log = "0.4"
 url = "2"
-open = "5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.58", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_System_Com",
+  "Win32_Media_MediaFoundation",
+] }
+# WASAPI loopback capture via cpal
+cpal = "0.15"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+cocoa = "0.26"
+objc = "0.2"
+cpal = "0.15"
 
 [profile.release]
-opt-level = "s"
+strip = true
 lto = true
 codegen-units = 1
-strip = true
+opt-level = "s"
+panic = "unwind"
