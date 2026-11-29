@@ -87,7 +87,9 @@ export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  return (await (await request(path, init)).json()) as T;
+  const res = await request(path, init);
+  if (res.status === 204) return undefined as T; // nothing to read: the change was made
+  return (await res.json()) as T;
 }
 
 /** A file from the API (a PDF), with the same sign-in and error handling as any other call. */

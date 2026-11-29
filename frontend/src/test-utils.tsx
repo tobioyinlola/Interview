@@ -18,6 +18,12 @@ export function mockApi(routes: Record<string, Handler>) {
       // usage statistics go out in the background; they are not part of what a screen test is about
       if (path === "/api/analytics/events")
         return new Response('{"accepted":0,"rejected":0}', { status: 202 });
+      // announcements are shown on top of every screen; none unless a test says otherwise
+      if (
+        path === "/api/announcements/active" &&
+        !routes["GET /api/announcements/active"]
+      )
+        return new Response('{"items":[]}', { status: 200 });
       const key = `${(init.method ?? "GET").toUpperCase()} ${path}`;
       const headers = new Headers(init.headers);
       // JSON bodies are parsed for the handler; a file body (a CV upload) is passed through as is

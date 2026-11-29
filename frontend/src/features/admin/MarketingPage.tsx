@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { AdminMarketing } from "../../api/types";
 import { useMarketing } from "./api";
+import { MarketingNav } from "./marketing/MarketingNav";
 import {
   DaysSelect,
   Empty,
@@ -78,6 +79,7 @@ export function MarketingPage() {
         intro="Where people come from and whether they stick. Add campaign tags to your links (for example ?utm_source=linkedin&utm_campaign=launch) and they show up here."
         right={<DaysSelect days={days} onChange={setDays} />}
       />
+      <MarketingNav />
       <dl
         className="grid grid-cols-2 gap-3 md:grid-cols-4"
         aria-label="Acquisition numbers"

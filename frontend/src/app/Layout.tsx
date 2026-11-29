@@ -12,6 +12,7 @@ import { useSignOut } from "../ui/SignOut";
 import { LogoMark } from "../features/landing/Logo";
 import { GlobalSearch } from "../features/search/GlobalSearch";
 import { ProfileMenu } from "./ProfileMenu";
+import { Announcements } from "./Announcements";
 import { UpdateBanner } from "./UpdateBanner";
 import { useUnread } from "../features/support/api";
 import { rememberPage } from "../features/support/lastPage";
@@ -264,6 +265,7 @@ export function Layout() {
 
         <div className="min-w-0 flex-1 bg-canvas lg:min-h-screen lg:rounded-l-[2rem]">
           <UpdateBanner />
+          <Announcements />
           {/* The top bar on every page: search on the left, the person's account on the right. */}
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-canvas/85 px-4 py-3 backdrop-blur sm:px-5 lg:rounded-tl-[2rem] lg:px-5">
             <div className="flex min-w-0 items-center gap-3">

@@ -1,4 +1,6 @@
 from app.models.tables import (
+    Announcement,
+    AnnouncementReceipt,
     Application,
     ApplicationEvent,
     AppLoginCode,
@@ -38,6 +40,7 @@ from app.models.tables import (
     RunState,
     Score,
     SearchProfile,
+    Segment,
     SessionCredit,
     Startup,
     StartupContact,
@@ -49,6 +52,7 @@ from app.models.tables import (
     Usage,
     User,
     UserDevice,
+    UserTag,
     Utterance,
 )
 
@@ -67,6 +71,10 @@ __all__ = [
     "RunState",
     "SupportMessage",
     "SupportTicket",
+    "UserTag",
+    "Segment",
+    "Announcement",
+    "AnnouncementReceipt",
     "Suppression",
     "InterviewLink",
     "RecruitingEvent",

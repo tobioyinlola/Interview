@@ -77,6 +77,18 @@ EVENT_KINDS: dict[str, tuple[str, str]] = {
     "admin.referral_approved": ("admin", "Admin approved a held sign-up"),
     "admin.switch": ("admin", "Admin changed an Auto-Apply switch"),
     "admin.export": ("admin", "Admin exported data"),
+    "admin.segment_created": ("admin", "Admin created a segment"),
+    "admin.segment_updated": ("admin", "Admin changed a segment"),
+    "admin.segment_deleted": ("admin", "Admin deleted a segment"),
+    "admin.tagged_segment": ("admin", "Admin tagged a segment"),
+    "admin.tagged_user": ("admin", "Admin tagged a person"),
+    "admin.untagged_user": ("admin", "Admin removed a tag from a person"),
+    "admin.tag_deleted": ("admin", "Admin deleted a tag"),
+    "admin.announcement_created": ("admin", "Admin created an announcement"),
+    "admin.announcement_updated": ("admin", "Admin changed an announcement"),
+    "admin.announcement_paused": ("admin", "Admin paused an announcement"),
+    "admin.announcement_resumed": ("admin", "Admin resumed an announcement"),
+    "admin.announcement_deleted": ("admin", "Admin deleted an announcement"),
 }
 
 _MAX_TEXT = 200

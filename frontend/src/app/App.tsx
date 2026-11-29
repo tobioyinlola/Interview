@@ -107,6 +107,18 @@ const EmailsAdminPage = lazyPage(
   () => import("../features/admin/EmailsAdminPage"),
   "EmailsAdminPage",
 );
+const SegmentsPage = lazyPage(
+  () => import("../features/admin/marketing/SegmentsPage"),
+  "SegmentsPage",
+);
+const NotificationsPage = lazyPage(
+  () => import("../features/admin/marketing/NotificationsPage"),
+  "NotificationsPage",
+);
+const TagsPage = lazyPage(
+  () => import("../features/admin/marketing/TagsPage"),
+  "TagsPage",
+);
 const MarketingPage = lazyPage(
   () => import("../features/admin/MarketingPage"),
   "MarketingPage",
@@ -224,6 +236,12 @@ function AppRoutes() {
           <Route path="activity" element={<ActivityPage />} />
           <Route path="referrals" element={<ReferralsAdminPage />} />
           <Route path="marketing" element={<MarketingPage />} />
+          <Route path="marketing/segments" element={<SegmentsPage />} />
+          <Route
+            path="marketing/notifications"
+            element={<NotificationsPage />}
+          />
+          <Route path="marketing/tags" element={<TagsPage />} />
           <Route path="quality" element={<QualityPage />} />
           <Route path="emails" element={<EmailsAdminPage />} />
           <Route path="auto-apply" element={<AutoApplyAdminPage />} />

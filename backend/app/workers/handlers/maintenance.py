@@ -19,3 +19,12 @@ async def housekeeping(ctx: WorkerContext, t: BgTask) -> None:
     browser = ctx.extra.get("browser")
     if browser is not None:
         await browser.close_if_idle()
+
+
+@task("marketing.tags", priority=LOW, timeout_seconds=300, max_attempts=2)
+async def refresh_tags(ctx: WorkerContext, t: BgTask) -> None:
+    """Bring the automatic tags on people up to date."""
+    from app.services import tags
+
+    async with ctx.maker() as db:
+        await tags.refresh_auto(db, utcnow())

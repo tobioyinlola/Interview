@@ -28,7 +28,7 @@ from app.workers.context import WorkerContext
 def schedules(ctx: WorkerContext) -> dict[str, int]:
     s = ctx.settings
     tick = max(15, s.autoapply_tick_seconds or 60)
-    out = {"maintenance": 3600}
+    out = {"maintenance": 3600, "marketing.tags": 900}
     if s.autoapply_enabled:
         out["autoapply"] = tick
     if s.startup_outreach_enabled:
@@ -147,6 +147,8 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
     async with ctx.maker() as db:
         if name == "maintenance":
             added += await _add(db, _new(ctx, "maintenance.housekeeping", key="maintenance"), now)
+        elif name == "marketing.tags":
+            added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "autoapply":
             for kind in ("autoapply.campaigns", "autoapply.reconcile", "autoapply.observe"):
                 added += await _add(db, _new(ctx, kind, key=kind), now)
