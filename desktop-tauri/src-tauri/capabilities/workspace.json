@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-utils/schema.json",
+  "identifier": "workspace",
+  "description": "The Auto-Apply panel only. The employer's page (its own webview) is never listed here.",
+  "webviews": ["workspace"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-close"
+  ]
+}

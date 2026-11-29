@@ -2,11 +2,13 @@
   "name": "interviewmeet-desktop-tauri",
   "version": "0.1.0",
   "private": true,
-  "description": "InterviewMeet desktop app built with Tauri 2 — stealth HUD with system audio capture",
+  "description": "InterviewMeet desktop app built with Tauri 2 \u2014 stealth HUD with system audio capture",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:workspace": "node workspace/build.mjs",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
@@ -18,6 +20,8 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.49.0"
   }
 }

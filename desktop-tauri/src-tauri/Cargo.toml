@@ -13,7 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# "unstable": child webviews (the employer's page inside the Auto-Apply workspace window)
+tauri = { version = "2", features = ["unstable"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-deep-link = "2"
@@ -39,6 +40,10 @@ windows = { version = "0.58", features = [
 ] }
 # WASAPI loopback capture via cpal
 cpal = "0.15"
+# The browser debugging protocol on WebView2 (Auto-Apply drives the employer's page with it). Same
+# versions tauri itself uses; the second `windows` is the one webview2-com is built on.
+webview2-com = "0.39"
+windows62 = { package = "windows", version = "0.62" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26"
