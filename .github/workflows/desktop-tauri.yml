@@ -3,7 +3,11 @@ name: desktop-tauri
 # Builds the Tauri 2 desktop app on Windows (and optionally Mac).
 #  - Any change to desktop-tauri/ or frontend/: builds a Windows installer you can download
 #    from the run page under "Artifacts".
-#  - Manual trigger with release=true: builds and publishes a GitHub release.
+#  - A change that lands on Staging, or a manual trigger with release=true: also publishes a GitHub
+#    release (tauri-v0.1.<run number>) and refreshes the update feed the installed Tauri app reads
+#    (the rolling "tauri-latest" release). Every Tauri release is a PRE-release on purpose: GitHub's
+#    "latest release" is what installed Electron apps look at for their updates, and it must stay an
+#    Electron one until the cutover (see docs/desktop-cutover.md).
 on:
   push:
     branches: [Staging, diesel-tauri]
@@ -65,7 +69,7 @@ jobs:
     permissions:
       contents: write
     env:
-      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || false }}
+      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging') }}
       VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || format('0.1.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +189,7 @@ jobs:
           NOTE="Windows installer (Tauri 2)."
           [ "$SIGNED" = "true" ] || NOTE="$NOTE Not code-signed yet: Windows may show a SmartScreen warning."
           gh release create "tauri-v$VERSION" $FILES \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "InterviewMeet Tauri $VERSION (Windows)" \
             --notes "$NOTE"
 
@@ -209,7 +213,7 @@ jobs:
           PY
             cat latest.json
             gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-              gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
                 --title "InterviewMeet Tauri (update feed)" \
                 --notes "Update feed read by the installed app. Do not delete."
             gh release upload tauri-latest latest.json --repo "$GITHUB_REPOSITORY" --clobber
@@ -224,7 +228,7 @@ jobs:
     permissions:
       contents: write
     env:
-      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || false }}
+      RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging') }}
       VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || format('0.1.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
