@@ -93,13 +93,27 @@ class AiGate:
         async with self._sem:
             return await self._inner.generate_json(system=system, user=user, schema=schema)  # type: ignore[attr-defined,no-any-return]
 
-    def stream_text(self, *, system: str, user: str, model: str | None = None):  # type: ignore[no-untyped-def]
+    def stream_text(  # type: ignore[no-untyped-def]
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
+    ):
         inner = self._inner
         sem = self._sem
 
         async def gen() -> AsyncIterator[str]:
             async with sem:
-                async for d in inner.stream_text(system=system, user=user, model=model):  # type: ignore[attr-defined]
+                async for d in inner.stream_text(  # type: ignore[attr-defined]
+                    system=system,
+                    user=user,
+                    model=model,
+                    cache_key=cache_key,
+                    max_tokens=max_tokens,
+                ):
                     yield d
 
         return gen()

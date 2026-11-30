@@ -75,6 +75,7 @@ const template = {
   window_start: 8,
   window_end: 18,
   builtin: { company: "The startup's name", first_name: "First name" },
+  job_builtin: { job_title: "The job's title", job_link: "The job's own link" },
   starter: {
     first_subject: "{{role}} interested in {{company}}",
     first_body: "Hi {{first_name}}, I like {{company}}. {{portfolio_link}}",
@@ -445,6 +446,11 @@ describe("Startups inside Auto-Apply", () => {
     const days = screen.getByLabelText("Days before the follow-up");
     await userEvent.clear(days);
     await userEvent.type(days, "7");
+    // Auto-Apply says the same email for jobs applied for by email, with the job filled in
+    expect(
+      screen.getByText("Auto-Apply uses your first email too."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("{{job_title}}")).toBeInTheDocument();
     // there is no switch: your own emails are the only kind there is
     expect(
       screen.queryByRole("switch", { name: "Use my own emails" }),

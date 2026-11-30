@@ -78,7 +78,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runner = build_runner(settings, get_sessionmaker())
     app.state.research_runner = runner
     app.state.live_hub = hub = LiveHub()
-    scorer = ScoringRunner(build_answer_llm(settings), settings, get_sessionmaker())
+    scorer = ScoringRunner(
+        build_answer_llm(settings, json_model=settings.openai_research_model),
+        settings,
+        get_sessionmaker(),
+    )
     app.state.scoring_runner = scorer
     # the jobs tell people when their brief or review is ready
     notifier = Notifier(get_sessionmaker(), settings, build_email_sender(settings))

@@ -182,7 +182,11 @@ def get_scorer(
 ) -> ScoringRunner:
     runner: ScoringRunner | None = getattr(request.app.state, "scoring_runner", None)
     if runner is None:
-        runner = ScoringRunner(build_answer_llm(settings), settings, get_sessionmaker())
+        runner = ScoringRunner(
+            build_answer_llm(settings, json_model=settings.openai_research_model),
+            settings,
+            get_sessionmaker(),
+        )
         request.app.state.scoring_runner = runner
     return runner
 

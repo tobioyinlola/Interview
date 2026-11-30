@@ -126,3 +126,6 @@ export interface AnnouncementDraft {
   show_days: number | null;
   dismissible: boolean;
 }
+
+export type AAEmail = S["ApplicationEmailOut"];
+export type AAEmailPreview = S["ApplicationEmailPreviewOut"];

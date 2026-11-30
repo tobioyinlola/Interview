@@ -12,13 +12,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.autoapply import campaign, clock, cvfile, mailbox, outbox, spam, switches
+from app.autoapply import campaign, clock, cvfile, mailbox, outbox, package, spam, switches
 from app.autoapply.adapters import AdapterError, MailAttachment
 from app.hunt import engine as hunt_engine
 from app.models import (
     Application,
     Campaign,
     CandidateFacts,
+    HuntSettings,
     JobPosting,
     Outreach,
     SubmissionAttempt,
@@ -103,6 +104,22 @@ async def plan(
         await db.execute(select(CandidateFacts).where(CandidateFacts.user_id == app.user_id))
     ).scalar_one_or_none()
     subject, body = write_note(posting, facts.data if facts else None)
+    hunt = (
+        await db.execute(select(HuntSettings).where(HuntSettings.user_id == app.user_id))
+    ).scalar_one_or_none()
+    own = (
+        {"template": hunt.template, "variables": hunt.variables, "sender_name": hunt.sender_name}
+        if hunt is not None
+        else None
+    )
+    if package.has_email_template(own):
+        # the candidate's own words; if the template needs a detail they have not set, the plain
+        # note below is used instead (a note to a contact is a bonus, never worth holding up)
+        t_subject, t_body, absent = package.email_from_template(
+            own or {}, posting, facts.data if facts else {}, answers=app.answers or {}, saved={}
+        )
+        if not absent and t_body.strip():
+            subject, body = t_subject or subject, t_body
     row = Outreach(
         user_id=app.user_id,
         posting_id=posting.id,

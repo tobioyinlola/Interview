@@ -37,7 +37,7 @@ def build_runner(
             answer_model=settings.openai_answer_model,
             research_model=settings.openai_research_model,
         )
-        search = OpenAISearch(client, model=settings.openai_research_model)
+        search = OpenAISearch(client, model=settings.openai_light_model)  # it only gathers sources
     else:
         llm = search = UnconfiguredProvider()
     return ResearchRunner(
@@ -99,7 +99,9 @@ def build_stt(settings: Settings) -> SttProvider:
     return UnconfiguredStt("No transcription key (Deepgram or OpenAI) is set on the server.")
 
 
-def build_answer_llm(settings: Settings) -> LlmProvider:
+def build_answer_llm(settings: Settings, *, json_model: str | None = None) -> LlmProvider:
+    """The model for live answers (`openai_answer_model`) and for structured background jobs, which
+    use the cheapest model unless `json_model` names another (the end-of-session scoring does)."""
     if settings.use_fake_providers:
         return ScriptedAnswerLlm()
     key = settings.openai_api_key.get_secret_value()
@@ -108,5 +110,5 @@ def build_answer_llm(settings: Settings) -> LlmProvider:
     return OpenAILlm(
         make_client(key),
         answer_model=settings.openai_answer_model,
-        research_model=settings.openai_research_model,
+        research_model=json_model or settings.openai_light_model,
     )

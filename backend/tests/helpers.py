@@ -145,9 +145,23 @@ class AnswerLlm:
         self.finished = 0
 
     async def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
-        self.calls.append({"system": system, "user": user, "model": model})
+        self.calls.append(
+            {
+                "system": system,
+                "user": user,
+                "model": model,
+                "cache_key": cache_key,
+                "max_tokens": max_tokens,
+            }
+        )
         try:
             for step in self.script(model):
                 if isinstance(step, Exception):

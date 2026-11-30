@@ -1536,6 +1536,123 @@
         "title": "ApplicationDetail",
         "type": "object"
       },
+      "ApplicationEmailIn": {
+        "properties": {
+          "body": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Body",
+            "type": "string"
+          },
+          "subject": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Subject",
+            "type": "string"
+          },
+          "variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 30,
+            "title": "Variables",
+            "type": "object"
+          }
+        },
+        "title": "ApplicationEmailIn",
+        "type": "object"
+      },
+      "ApplicationEmailOut": {
+        "properties": {
+          "body": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Body",
+            "type": "string"
+          },
+          "builtin": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Builtin",
+            "type": "object"
+          },
+          "job_builtin": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Job Builtin",
+            "type": "object"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "starter": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Starter",
+            "type": "object"
+          },
+          "subject": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Subject",
+            "type": "string"
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown",
+            "type": "array"
+          },
+          "variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 30,
+            "title": "Variables",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ready",
+          "builtin",
+          "job_builtin",
+          "starter",
+          "unknown"
+        ],
+        "title": "ApplicationEmailOut",
+        "type": "object"
+      },
+      "ApplicationEmailPreviewOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body",
+          "missing"
+        ],
+        "title": "ApplicationEmailPreviewOut",
+        "type": "object"
+      },
       "ApplicationEventOut": {
         "properties": {
           "created_at": {
@@ -9526,6 +9643,14 @@
             "title": "Follow Up Enabled",
             "type": "boolean"
           },
+          "job_builtin": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Job Builtin",
+            "type": "object"
+          },
           "redrafted": {
             "default": 0,
             "title": "Redrafted",
@@ -15735,6 +15860,109 @@
           }
         },
         "summary": "Run Discovery",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/email": {
+      "get": {
+        "operationId": "read_email_api_autoapply_email_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationEmailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Email",
+        "tags": [
+          "autoapply"
+        ]
+      },
+      "put": {
+        "description": "Save the first email. Applications that were waiting for it go on at once.",
+        "operationId": "save_email_api_autoapply_email_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationEmailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Email",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/email/preview": {
+      "post": {
+        "description": "The email for a made-up job, with the person's own details. Nothing is sent.",
+        "operationId": "preview_email_api_autoapply_email_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationEmailPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Email",
         "tags": [
           "autoapply"
         ]

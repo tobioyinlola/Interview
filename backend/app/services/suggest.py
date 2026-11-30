@@ -27,8 +27,8 @@ from app.services import grounding, vocab
 from app.services.breaker import CircuitBreaker
 
 log = logging.getLogger("app.suggest")
-NOTES_CHARS = 16_000
-BRIEF_CHARS = 6_000
+NOTES_CHARS = 12_000  # the CV: a long one is cut here (every question pays for these words)
+BRIEF_CHARS = 4_500
 NO_QUESTION = "NO_QUESTION"
 CONTEXT_CACHE = 256
 
@@ -155,10 +155,10 @@ class SuggestionService:
         utterance beside the caption, so the row may land a few milliseconds later. Wait briefly
         for it rather than losing the link between question and outline."""
         found = await live.recent_utterances(session_id, ids)
-        for _ in range(10):
+        for _ in range(5):
             if len(found) >= min(len(ids), 3):
                 break
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.03)
             found = await live.recent_utterances(session_id, ids)
         return found
 
@@ -232,7 +232,13 @@ class SuggestionService:
             text, first_token_ms, usage, skipped = "", None, (0, 0), False
             is_primary = use_primary and attempt == 0
             used_fallback = used_fallback or attempt > 0
-            stream = self.llm.stream_text(system=system, user=prompt, model=model_name)
+            stream = self.llm.stream_text(
+                system=system,
+                user=prompt,
+                model=model_name,
+                cache_key=f"live-{session_id}",  # one session: the same CV and brief every time
+                max_tokens=cfg.suggest_max_output_tokens,
+            )
             model = model_name or cfg.openai_answer_model
             model_started = time.monotonic()
             try:

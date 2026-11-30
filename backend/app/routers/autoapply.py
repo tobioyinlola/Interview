@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,11 +83,15 @@ from app.config import Settings, get_settings
 from app.db import get_db
 from app.deps import current_user, get_runner
 from app.errors import ApiError
+from app.hunt import engine as hunt_engine
+from app.hunt import template as email_template
 from app.models import (
     Application,
     ApplicationEvent,
     CandidateAnswer,
+    CandidateFacts,
     DiscoveryRun,
+    HuntSettings,
     InterviewLink,
     JobPosting,
     Note,
@@ -1609,3 +1614,129 @@ async def read_dashboard(
         startups=(await _startup_counts(db, settings, user.id)),
         startup_recent=await _startup_recent(db, settings, user.id),
     )
+
+
+# ------------------------------------------------------------------------------ your email
+# The email Auto-Apply sends when a job is applied for by email: the person's own words, with the
+# job filled in. It is the same first email used for startup outreach (one place to write it).
+
+
+class ApplicationEmailIn(BaseModel):
+    subject: str = Field("", max_length=300)
+    body: str = Field("", max_length=email_template.MAX_TEXT)
+    variables: dict[str, str] = Field(default_factory=dict, max_length=30)
+
+
+class ApplicationEmailOut(ApplicationEmailIn):
+    ready: bool  # a first email is written: email applications can go
+    builtin: dict[str, str]
+    job_builtin: dict[str, str]
+    starter: dict[str, str]
+    unknown: list[str]  # names the email uses that have no value yet
+
+
+class ApplicationEmailPreviewOut(BaseModel):
+    subject: str
+    body: str
+    missing: list[str]
+
+
+def _email_out(st: HuntSettings | None) -> ApplicationEmailOut:
+    t = (st.template if st else None) or {}
+    variables = email_template.clean_variables((st.variables if st else None) or {})
+    body = str(t.get("first_body") or "")
+    names = email_template.used(str(t.get("first_subject") or "") + "\n" + body)
+    return ApplicationEmailOut(
+        subject=str(t.get("first_subject") or ""),
+        body=body,
+        variables=variables,
+        ready=bool(body.strip()),
+        builtin=email_template.BUILTIN,
+        job_builtin=email_template.JOB_BUILTIN,
+        starter={
+            "subject": "Application: {{job_title}}",
+            "body": (
+                "Hello,\n\nI would like to apply for the {{job_title}} role at {{company}}. "
+                "My CV is attached, and you can see my work here: {{portfolio_link}}.\n\n"
+                "Thank you for your time.\n\nBest regards,\n{{sender_name}}"
+            ),
+        },
+        unknown=[
+            n
+            for n in names
+            if n not in email_template.BUILTIN
+            and n not in email_template.JOB_BUILTIN
+            and n not in variables
+        ],
+    )
+
+
+@router.get("/email")
+async def read_email(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> ApplicationEmailOut:
+    return _email_out(await hunt_engine.get_settings(db, user.id))
+
+
+@router.put("/email")
+async def save_email(
+    body: ApplicationEmailIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    llm: LlmProvider = Depends(get_llm),  # noqa: B008
+    form: FormAdapter = Depends(get_form),  # noqa: B008
+) -> ApplicationEmailOut:
+    """Save the first email. Applications that were waiting for it go on at once."""
+    st = await hunt_engine.get_settings(db, user.id)
+    if st is None:
+        st = HuntSettings(user_id=user.id)
+        db.add(st)
+    t = dict(st.template or {})  # the follow-up and the rest of startup outreach are left alone
+    t["first_subject"] = " ".join(body.subject.split())
+    t["first_body"] = body.body.strip()
+    st.template = t
+    st.use_template = bool(t["first_body"])
+    st.variables = {**(st.variables or {}), **email_template.clean_variables(body.variables)}
+    st.updated_at = now
+    await db.commit()
+    out = _email_out(st)
+    if out.ready:
+        c = await camp.current(db, user.id)
+        prof = await camp.get_profile(db, user.id)
+        if c is not None and prof is not None and c.status == "active" and c.ends_at > now:
+            ctx = await pipeline.load_context(db, user.id, c, prof, llm=llm, form=form, now=now)
+            names = {
+                "first_email",
+                *email_template.used(t["first_subject"] + "\n" + t["first_body"]),
+            }
+            await pipeline.reevaluate_waiting(db, ctx, fields=names)
+    return out
+
+
+@router.post("/email/preview")
+async def preview_email(
+    body: ApplicationEmailIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> ApplicationEmailPreviewOut:
+    """The email for a made-up job, with the person's own details. Nothing is sent."""
+    st = await hunt_engine.get_settings(db, user.id)
+    facts = (
+        await db.execute(select(CandidateFacts).where(CandidateFacts.user_id == user.id))
+    ).scalar_one_or_none()
+    contact = str(((facts.data if facts else {}) or {}).get("contact", {}).get("name") or "")
+    variables = {**((st.variables if st else None) or {}), **body.variables}
+    vals = email_template.job_values(
+        variables,
+        sender_name=(st.sender_name if st else "") or contact,
+        company="Acme",
+        role="Senior Product Manager",
+        link="https://acme.example/jobs/1",
+        ref="PM-7",
+    )
+    subject, text, missing = email_template.compose_job(
+        {"first_subject": body.subject, "first_body": body.body}, vals
+    )
+    return ApplicationEmailPreviewOut(subject=subject, body=text, missing=missing)

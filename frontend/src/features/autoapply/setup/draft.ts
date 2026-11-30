@@ -140,11 +140,19 @@ export const stepIndex = (id: string) => STEPS.findIndex((s) => s.id === id);
 export const isStep = (id: string | null): id is StepId =>
   !!id && stepIndex(id) >= 0;
 
+export type SetupContext = {
+  factsConfirmed: boolean;
+  hasCv: boolean;
+  mailbox: boolean;
+  /** the person has written their first email (email applications say exactly that) */
+  firstEmail: boolean;
+};
+
 /** What each step needs before Next is allowed. Optional steps have no entry. */
 export function stepProblem(
   id: StepId,
   d: Draft,
-  ctx: { factsConfirmed: boolean; hasCv: boolean; mailbox: boolean },
+  ctx: SetupContext,
 ): string | null {
   switch (id) {
     case "details":
@@ -167,6 +175,8 @@ export function stepProblem(
         return "Choose at least one way to apply.";
       if ((d.channels.email || d.channels.outreach) && !ctx.mailbox)
         return "Connect your email, or switch off the email options.";
+      if (d.channels.email && !ctx.firstEmail)
+        return "Write your first email, or switch off email applications.";
       return null;
     default:
       return null;
@@ -176,7 +186,7 @@ export function stepProblem(
 /** Which steps can be shown as done, for the progress rail. */
 export function doneSteps(
   d: Draft,
-  ctx: { factsConfirmed: boolean; hasCv: boolean; mailbox: boolean },
+  ctx: SetupContext,
   visited: Set<string>,
 ): Set<StepId> {
   const done = new Set<StepId>();
@@ -190,10 +200,7 @@ export function doneSteps(
 }
 
 /** Where to start: the first step that still needs something. */
-export function firstOpen(
-  d: Draft,
-  ctx: { factsConfirmed: boolean; hasCv: boolean; mailbox: boolean },
-): StepId {
+export function firstOpen(d: Draft, ctx: SetupContext): StepId {
   for (const s of STEPS)
     if (s.id !== "review" && stepProblem(s.id, d, ctx) !== null) return s.id;
   return "review";

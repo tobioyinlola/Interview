@@ -439,6 +439,7 @@ class TemplateIn(BaseModel):
 
 class TemplateOut(TemplateIn):
     builtin: dict[str, str]  # variables everyone has, and what they hold
+    job_builtin: dict[str, str] = {}  # extra ones for Auto-Apply emails (about a job)
     starter: dict[str, str]  # a generic starting point to copy from
     unknown: list[str]  # variables the emails use that have no value yet
     redrafted: int = 0  # notes waiting for review that were written again from these emails
@@ -480,8 +481,13 @@ def _template_out(st: HuntSettings | None) -> TemplateOut:
         window_start=st.window_start if st else 8,
         window_end=st.window_end if st else 18,
         builtin=template.BUILTIN,
+        job_builtin=template.JOB_BUILTIN,
         starter=template.STARTER,
-        unknown=[n for n in names if n not in template.BUILTIN and n not in variables],
+        unknown=[
+            n
+            for n in names
+            if n not in template.BUILTIN and n not in template.JOB_BUILTIN and n not in variables
+        ],
     )
 
 

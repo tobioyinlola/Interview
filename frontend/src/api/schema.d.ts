@@ -1978,6 +1978,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Email */
+        get: operations["read_email_api_autoapply_email_get"];
+        /**
+         * Save Email
+         * @description Save the first email. Applications that were waiting for it go on at once.
+         */
+        put: operations["save_email_api_autoapply_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/email/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Email
+         * @description The email for a made-up job, with the person's own details. Nothing is sent.
+         */
+        post: operations["preview_email_api_autoapply_email_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/facts": {
         parameters: {
             query?: never;
@@ -3909,6 +3950,65 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ApplicationEmailIn */
+        ApplicationEmailIn: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Variables */
+            variables?: {
+                [key: string]: string;
+            };
+        };
+        /** ApplicationEmailOut */
+        ApplicationEmailOut: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Builtin */
+            builtin: {
+                [key: string]: string;
+            };
+            /** Job Builtin */
+            job_builtin: {
+                [key: string]: string;
+            };
+            /** Ready */
+            ready: boolean;
+            /** Starter */
+            starter: {
+                [key: string]: string;
+            };
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Unknown */
+            unknown: string[];
+            /** Variables */
+            variables?: {
+                [key: string]: string;
+            };
+        };
+        /** ApplicationEmailPreviewOut */
+        ApplicationEmailPreviewOut: {
+            /** Body */
+            body: string;
+            /** Missing */
+            missing: string[];
+            /** Subject */
+            subject: string;
         };
         /** ApplicationEventOut */
         ApplicationEventOut: {
@@ -6810,6 +6910,13 @@ export interface components {
              * @default true
              */
             follow_up_enabled: boolean;
+            /**
+             * Job Builtin
+             * @default {}
+             */
+            job_builtin: {
+                [key: string]: string;
+            };
             /**
              * Redrafted
              * @default 0
@@ -10622,6 +10729,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunOut"] | null;
+                };
+            };
+        };
+    };
+    read_email_api_autoapply_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationEmailOut"];
+                };
+            };
+        };
+    };
+    save_email_api_autoapply_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationEmailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_email_api_autoapply_email_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationEmailPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

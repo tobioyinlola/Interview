@@ -106,7 +106,13 @@ async def test_search_requests_the_web_search_tool_and_domain_filter():
     client = fake_client(result=result)
     out = await OpenAISearch(client, model="m").search("acme news", allowed_domains=["acme.com"])
     sent = client.responses.kwargs
-    assert sent["tools"] == [{"type": "web_search", "filters": {"allowed_domains": ["acme.com"]}}]
+    assert sent["tools"] == [
+        {
+            "type": "web_search",
+            "search_context_size": "low",  # the cheapest, quickest amount of page text
+            "filters": {"allowed_domains": ["acme.com"]},
+        }
+    ]
     assert "acme news" in sent["input"]
     assert len(out.results) == 2
 
@@ -160,3 +166,39 @@ async def test_unconfigured_provider_fails_clearly():
         await p.generate_json(system="", user="", schema={})
     with pytest.raises(ProviderNotConfigured):
         await p.search("x")
+
+
+class _Stream:
+    def __init__(self):
+        self.events = [
+            SimpleNamespace(type="response.output_text.delta", delta="Hi"),
+            SimpleNamespace(
+                type="response.completed",
+                response=SimpleNamespace(usage=SimpleNamespace(input_tokens=5, output_tokens=2)),
+            ),
+        ]
+
+    def __aiter__(self):
+        async def gen():
+            for e in self.events:
+                yield e
+
+        return gen()
+
+
+async def test_a_live_answer_shares_a_cached_start_and_is_capped_in_length():
+    client = fake_client(result=_Stream())
+    llm = OpenAILlm(client, answer_model="a", research_model="r")
+    got = [
+        d async for d in llm.stream_text(system="s", user="u", cache_key="live-1", max_tokens=450)
+    ]
+    assert [d.text for d in got if d.text] == ["Hi"] and got[-1].done
+    sent = client.responses.kwargs
+    assert sent["prompt_cache_key"] == "live-1" and sent["max_output_tokens"] == 450
+    assert sent["model"] == "a" and sent["stream"] is True
+
+    client = fake_client(result=_Stream())
+    llm = OpenAILlm(client, answer_model="a", research_model="r")
+    [d async for d in llm.stream_text(system="s", user="u")]
+    assert "prompt_cache_key" not in client.responses.kwargs
+    assert "max_output_tokens" not in client.responses.kwargs

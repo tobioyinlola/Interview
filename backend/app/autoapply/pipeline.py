@@ -22,6 +22,7 @@ from app.models import (
     Campaign,
     CandidateAnswer,
     CandidateFacts,
+    HuntSettings,
     JobPosting,
     Note,
     SearchProfile,
@@ -174,7 +175,7 @@ async def retry_failed(
     return True
 
 
-ANSWERABLE = ("answer", "declaration", "unsupported")
+ANSWERABLE = ("answer", "declaration", "unsupported", "first_email")
 WAITING_PER_PASS = 25
 
 
@@ -323,6 +324,9 @@ async def process(
         return app, "eligible"
     route = routing.choose(routes, ctx.profile.channels or {}, posting.application_url or "")
     channel = route.channel if route.channel in ("form", "email") else "manual"
+    hunt = (
+        await db.execute(select(HuntSettings).where(HuntSettings.user_id == app.user_id))
+    ).scalar_one_or_none()
     built, missing = await package.build(
         app=app,
         posting=posting,
@@ -335,6 +339,15 @@ async def process(
         profile_version=ctx.profile.version,
         now=ctx.now,
         criteria=ctx.profile.criteria,
+        email_template=(
+            {
+                "template": hunt.template,
+                "variables": hunt.variables,
+                "sender_name": hunt.sender_name,
+            }
+            if hunt is not None
+            else None
+        ),
     )
     app.channel = channel
     if built is None:
