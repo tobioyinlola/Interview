@@ -9,6 +9,7 @@ from app.autoapply import answers as answers_mod
 from app.autoapply import tailor
 from app.autoapply.browserform import pick
 from app.autoapply.postings import apply_to
+from app.hunt import template
 from app.models import Application, CandidateAnswer, CandidateFacts, JobPosting
 
 # Application states after which the package may never change again.
@@ -162,6 +163,49 @@ def resolve_answers(
     return answers, missing
 
 
+def has_email_template(own: dict[str, Any] | None) -> bool:
+    """Does this candidate have their own first-note email written?"""
+    return bool(str(((own or {}).get("template") or {}).get("first_body") or "").strip())
+
+
+def email_from_template(
+    own: dict[str, Any],
+    posting: JobPosting,
+    facts: dict[str, Any],
+    *,
+    answers: dict[str, Any],
+    saved: dict[str, CandidateAnswer],
+) -> tuple[str, str, list[str]]:
+    """(subject, body, missing) for an email about this job, from the candidate's own template,
+    their own details, and anything they answered for this application or saved. Missing: names
+    that still have no value."""
+    tpl = own.get("template") or {}
+    wanted = template.used(str(tpl.get("first_subject") or "") + "\n" + str(tpl.get("first_body")))
+    have = template.clean_variables(own.get("variables") or {})
+    extra: dict[str, str] = {}
+    for n in wanted:  # what this application or the saved answers already hold
+        if n in have or n in template.BUILTIN or n in template.JOB_BUILTIN:
+            continue
+        v = answers.get(n)
+        if not v and n in saved and saved[n].reusable:
+            v = saved[n].value
+        if v:
+            extra[n] = str(v)
+    sender = str(own.get("sender_name") or "") or str(
+        (facts.get("contact") or {}).get("name") or ""
+    )
+    vals = template.job_values(
+        own.get("variables") or {},
+        sender_name=sender,
+        company=posting.company,
+        role=posting.title,
+        link=posting.application_url or "",
+        ref=posting.requisition_id or "",
+        extra=extra,
+    )
+    return template.compose_job(tpl, vals)
+
+
 async def build(
     *,
     app: Application,
@@ -175,8 +219,13 @@ async def build(
     profile_version: int,
     now: datetime,
     criteria: dict[str, Any] | None = None,
+    email_template: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    """(package, missing). `missing` empty means the package is complete; the caller freezes it."""
+    """(package, missing). `missing` empty means the package is complete; the caller freezes it.
+
+    `email_template` is the candidate's own first-note email (their outreach template, with their
+    own details): when they have one, an email application says exactly that, with the job's
+    details filled in, instead of a written cover note."""
     if app.status in FROZEN:
         raise FrozenError("this application has already gone out")
     if facts_row is None or facts_row.verified_at is None:
@@ -230,7 +279,29 @@ async def build(
     # The CV is sent as the candidate uploaded and confirmed it: no rewording, no reordering. (Only
     # the cover note is written for the role.)
     cv_out, note = cv_text, {"mode": "as_uploaded", "reverted": []}
-    cover = await tailor.cover_note(llm, facts, cv_text, posting)
+    email_note: dict[str, Any] | None = None
+    if channel == "email" and has_email_template(email_template):
+        subject, cover, absent = email_from_template(
+            email_template or {},
+            posting,
+            facts,
+            answers=app.answers or {},
+            saved=saved,
+        )
+        if absent:
+            return None, [
+                {
+                    "kind": "answer",
+                    "field": n,
+                    "question": f"What should {{{{{n}}}}} say in your emails?",
+                    "reason": "Your email template uses it and it has no value yet. You can set "
+                    "it once under Startups, Emails.",
+                }
+                for n in absent
+            ]
+        email_note = {"subject": subject, "source": "your email template"}
+    else:
+        cover = await tailor.cover_note(llm, facts, cv_text, posting)
     if channel == "form":
         destination = {"channel": "form", "url": posting.application_url}
     elif channel == "manual":
@@ -252,6 +323,7 @@ async def build(
         },
         "answers": answers,
         "cover_text": cover,
+        **({"email": email_note} if email_note else {}),
         "match": match,
         "profile_version": profile_version,
         "prepared_at": now.isoformat(),

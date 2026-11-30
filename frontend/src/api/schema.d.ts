@@ -6811,6 +6811,13 @@ export interface components {
              */
             follow_up_enabled: boolean;
             /**
+             * Job Builtin
+             * @default {}
+             */
+            job_builtin: {
+                [key: string]: string;
+            };
+            /**
              * Redrafted
              * @default 0
              */

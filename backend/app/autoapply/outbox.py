@@ -104,13 +104,21 @@ async def used_today(
     )
 
 
-def email_subject(posting: JobPosting) -> str:
-    """The listing's own subject-line instruction when it has one, else a plain default."""
+def listed_subject(posting: JobPosting) -> str:
+    """The listing's own subject-line instruction, or "" when it has none."""
     m = re.search(
         r"subject(?: line)?\s*[:\-]\s*[\"“]?([^\n\"”]{3,150})", posting.apply_instructions, re.I
     )
-    if m:
-        return m.group(1).strip().replace("{title}", posting.title)
+    return m.group(1).strip().replace("{title}", posting.title) if m else ""
+
+
+def email_subject(posting: JobPosting, pkg: dict[str, Any] | None = None) -> str:
+    """The listing's own subject-line instruction when it has one (employers filter on it), else the
+    subject of the candidate's own email template, else a plain default."""
+    if listed := listed_subject(posting):
+        return listed
+    if own := str(((pkg or {}).get("email") or {}).get("subject") or "").strip():
+        return own
     ref = f" ({posting.requisition_id})" if posting.requisition_id else ""
     return f"Application: {posting.title}{ref}"
 
@@ -537,7 +545,7 @@ async def execute(
                 token,
                 sender=sender_addr,
                 to=pkg["destination"]["to"],
-                subject=email_subject(posting),
+                subject=email_subject(posting, pkg),
                 body=pkg.get("cover_text", ""),
                 attachments=[MailAttachment(cv_name, cv_data, cv_mime)],
                 message_id=message_id(key),

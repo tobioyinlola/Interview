@@ -9526,6 +9526,14 @@
             "title": "Follow Up Enabled",
             "type": "boolean"
           },
+          "job_builtin": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Job Builtin",
+            "type": "object"
+          },
           "redrafted": {
             "default": 0,
             "title": "Redrafted",

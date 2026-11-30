@@ -154,6 +154,7 @@ export type HuntTemplate = {
   window_start: number;
   window_end: number;
   builtin: Record<string, string>;
+  job_builtin?: Record<string, string>; // extra names for Auto-Apply emails
   starter: Record<string, string>;
   unknown: string[];
   redrafted?: number;
@@ -177,7 +178,10 @@ export function useSaveTemplate() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (
-      body: Omit<HuntTemplate, "builtin" | "starter" | "unknown" | "redrafted">,
+      body: Omit<
+        HuntTemplate,
+        "builtin" | "job_builtin" | "starter" | "unknown" | "redrafted"
+      >,
     ) =>
       apiFetch<HuntTemplate>(`${P}/template`, {
         method: "PUT",

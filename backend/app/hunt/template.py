@@ -32,6 +32,12 @@ BUILTIN = {
     "role": "The role you are looking for",
     "sender_name": "Your name, as set up",
 }
+# extra details for Auto-Apply emails (a job, not a startup): the same template is used for both
+JOB_BUILTIN = {
+    "job_title": "The job's title (Auto-Apply emails)",
+    "job_link": "The job's own link (Auto-Apply emails)",
+    "job_ref": "The job's reference number, when it has one (Auto-Apply emails)",
+}
 ALIASES = {
     "company_name": "company",
     "startup": "company",
@@ -106,7 +112,7 @@ def clean_variables(raw: dict[str, Any]) -> dict[str, str]:
     for name, value in (raw or {}).items():
         k = key(str(name))
         v = " ".join(str(value).replace("{", "").replace("}", "").split())[:MAX_VALUE]
-        if NAME_OK.match(k) and k not in BUILTIN and v:
+        if NAME_OK.match(k) and k not in BUILTIN and k not in JOB_BUILTIN and v:
             out[k] = as_link(k, v)
     return out
 
@@ -127,9 +133,12 @@ def values(
     }
 
 
-def render(text: str, vals: dict[str, str]) -> tuple[str, list[str]]:
+def render(
+    text: str, vals: dict[str, str], optional: frozenset[str] = frozenset()
+) -> tuple[str, list[str]]:
     """The text with each {{variable}} filled in, and the names that had no value. A missing one is
-    left as it was written so the person sees exactly where."""
+    left as it was written so the person sees exactly where. A name in `optional` with no value
+    is simply left out (it is never reported as missing)."""
     missing: list[str] = []
 
     def sub(m: re.Match[str]) -> str:
@@ -137,6 +146,8 @@ def render(text: str, vals: dict[str, str]) -> tuple[str, list[str]]:
         v = vals.get(k, "")
         if v:
             return v
+        if k in optional:
+            return ""
         if k not in missing:
             missing.append(k)
         return m.group(0)
@@ -175,3 +186,50 @@ def compose(
 
 def has_placeholder(text: str) -> bool:
     return bool(VAR.search(text or ""))
+
+
+def tidy(text: str) -> str:
+    """What is left when an optional detail is left out: no doubled spaces or blank-line runs."""
+    t = re.sub(r"[ \t]*[(\[][ \t]*[)\]]", "", text)  # "()" left by an empty detail
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    t = re.sub(r"[ \t]+([.,;:!?])", r"\1", t)
+    t = re.sub(r" +\n", "\n", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def job_values(
+    variables: dict[str, Any],
+    *,
+    sender_name: str,
+    company: str,
+    role: str,
+    link: str = "",
+    ref: str = "",
+    extra: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """The values for an Auto-Apply email: the candidate's own details first, then anything they
+    answered for this application, with the job's own facts under the built-in names. Nothing is
+    written about the candidate or the company that was not given."""
+    return {
+        **clean_variables(extra or {}),
+        **clean_variables(variables or {}),
+        "company": clean_public(company, 80),
+        "first_name": "there",  # job listings give an address, not a person
+        "role": clean_public(role, 120),
+        "job_title": clean_public(role, 120),
+        "job_link": clean_public(link, 300),
+        "job_ref": clean_public(ref, 60),
+        "sender_name": clean_public(sender_name, 80),
+    }
+
+
+def compose_job(tpl: dict[str, Any], vals: dict[str, str]) -> tuple[str, str, list[str]]:
+    """(subject, body, missing) for an Auto-Apply email from the candidate's own first-note
+    template. `company_hook` (a sentence about a startup) does not exist for a job, and a job may
+    have no link or reference number: those are left out. Any other variable with no value is
+    reported, and the caller asks the candidate."""
+    optional = frozenset({"company_hook", "job_link", "job_ref"})
+    subject, m1 = render(str(tpl.get("first_subject") or ""), vals, optional)
+    body, m2 = render(str(tpl.get("first_body") or ""), vals, optional)
+    subject = " ".join(tidy(subject).split())[:300]  # one line: a break in a header forges mail
+    return subject, tidy(body)[:MAX_TEXT], [*m1, *[m for m in m2 if m not in m1]]

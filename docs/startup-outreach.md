@@ -154,3 +154,27 @@ Africa, Kepple, Flat6Labs, Catalyst Fund, Partech Africa, Savannah Fund, Antler 
 Techstars Lagos, Google for Startups Accelerator Africa, MEST, Knife Capital, 4Di) are first in the
 list of places tried, ten a day; each is kept only if a trial read finds startups on it. Reading
 directory pages and researching startups uses the AI service, so these need it to be working.
+
+
+## Auto-Apply emails use the same template
+
+The first email written under Startups, Emails is also what Auto-Apply says when it applies for a
+job **by email** (the application email, with the CV attached) and in the short note it can send to a
+hiring contact. It is the candidate's own text, filled in for the job:
+
+* `{{company}}` is the employer, `{{role}}` and `{{job_title}}` the job, `{{job_link}}` its link and
+  `{{job_ref}}` its reference number (both left out when a listing has none), `{{first_name}}` is
+  "there" (listings give an address, not a person), `{{sender_name}}` and the candidate's own details
+  (`{{portfolio_link}}`...) are theirs. `{{company_hook}}` is a sentence about a startup, so it is
+  left out for a job.
+* If the listing says what the subject line must be, that wins (employers filter on it); otherwise
+  the template's subject; otherwise "Application: <title>".
+* A detail the template uses that has no value yet is asked for ("What should {{x}} say in your
+  emails?", an ordinary needs-your-input question; the answer can be saved) instead of being sent
+  as braces. The hiring-contact note falls back to its plain wording instead of waiting.
+* Someone with no first email written (or without startup outreach, which is by invitation and is
+  where the template is edited) gets the written cover note as before.
+* The cover note box of a **browser form** is unchanged.
+
+Code: `app/autoapply/package.py` (`email_from_template`), `app/hunt/template.py` (`compose_job`),
+`app/autoapply/outbox.py` (subject), `app/autoapply/outreach.py` (the contact note).
