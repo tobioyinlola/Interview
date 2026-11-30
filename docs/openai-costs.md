@@ -5,9 +5,9 @@
 | Job | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Live answer outlines (streamed during an interview) | `OPENAI_ANSWER_MODEL` | `gpt-4.1-mini` | the one thing people read while talking: it must follow the format and stay grounded |
-| Fallback when the answer model is slow or failing | `OPENAI_ANSWER_FALLBACK_MODEL` | `gpt-4.1-nano` | cheaper and quicker than the old fallback |
+| Fallback when the answer model is slow or failing | `OPENAI_ANSWER_FALLBACK_MODEL` | `gpt-4o-mini` | a different, quick model for when the answer model is slow or failing |
 | Company brief and end-of-session scoring (what people read afterwards) | `OPENAI_RESEARCH_MODEL` | `gpt-4.1-mini` | written for a person, checked against sources |
-| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4.1-nano` | the cheapest model; code checks the result (options must be the form's own, numbers must be in the CV) so a weak answer costs nothing |
+| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4.1-mini` | code checks the result (options must be the form's own, numbers must be in the CV). `gpt-4.1-nano` is cheaper, but **this account answered "model_not_found" for it** on 2026-11-30, so it is not the default |
 | Speech to text | `STT_PROVIDER` | Deepgram, OpenAI as backup | see `speech-to-text.md` |
 
 If the answer quality drops after a change, set the variable back (for example
@@ -46,3 +46,11 @@ From the end of the question to the first word of the answer:
 
 These numbers are the knobs: the timings are in `timing.ts`, the rest are environment variables
 (`SUGGEST_FIRST_TOKEN_TIMEOUT_SECONDS`, `SUGGEST_MAX_OUTPUT_TOKENS`, `DEEPGRAM_ENDPOINTING_MS`).
+
+## A model the account cannot use
+
+If OpenAI answers `model_not_found` for a model (the account does not offer it, or it was retired),
+the app notes it for the life of the process (log line "model not available to this key") and
+retries that call, and every later one, on the main model. So a wrong cheaper-model setting costs
+one failed call, not every job. To use a cheaper model, set it in Railway and watch the logs for
+that line; if it appears, the account does not have it.

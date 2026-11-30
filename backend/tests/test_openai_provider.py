@@ -202,3 +202,64 @@ async def test_a_live_answer_shares_a_cached_start_and_is_capped_in_length():
     [d async for d in llm.stream_text(system="s", user="u")]
     assert "prompt_cache_key" not in client.responses.kwargs
     assert "max_output_tokens" not in client.responses.kwargs
+
+
+def _not_found():
+    req = SimpleNamespace(method="POST", url="https://api.openai.com/v1/responses")
+    resp = SimpleNamespace(status_code=404, request=req, headers={})
+    return openai.NotFoundError(
+        "model", response=resp, body={"code": "model_not_found", "message": "no"}
+    )
+
+
+class _PerModel:
+    """Answers for the models it knows and says 'not found' for the rest."""
+
+    def __init__(self, known, result):
+        self.known, self.result, self.models = known, result, []
+
+    async def create(self, **kwargs):
+        self.models.append(kwargs["model"])
+        if kwargs["model"] not in self.known:
+            raise _not_found()
+        return self.result
+
+
+@pytest.fixture
+def clean_models(monkeypatch):
+    from app.adapters import openai_provider
+
+    monkeypatch.setattr(openai_provider, "_missing_models", set())
+
+
+async def test_a_cheaper_model_the_account_lacks_is_set_aside_and_the_main_one_used(clean_models):
+    result = SimpleNamespace(output_text="{}", usage=SimpleNamespace(total_tokens=1))
+    client = SimpleNamespace(responses=_PerModel({"main"}, result))
+    llm = OpenAILlm(client, answer_model="main", research_model="light-missing")
+    assert await llm.generate_json(system="s", user="u", schema={}) == "{}"
+    assert client.responses.models == ["light-missing", "main"]  # one failed call, then the main
+    await llm.generate_json(system="s", user="u", schema={})
+    assert client.responses.models[2:] == ["main"]  # remembered: no second failed call
+
+
+async def test_a_missing_live_answer_fallback_model_uses_the_answer_model(clean_models):
+    client = SimpleNamespace(responses=_PerModel({"main"}, _Stream()))
+    llm = OpenAILlm(client, answer_model="main", research_model="main")
+    got = [d async for d in llm.stream_text(system="s", user="u", model="fallback-missing")]
+    assert [d.text for d in got if d.text] == ["Hi"]
+    assert client.responses.models == ["fallback-missing", "main"]
+
+
+async def test_the_search_call_also_falls_back(clean_models):
+    result = SimpleNamespace(model_dump_json=lambda: json.dumps(SEARCH_RESPONSE))
+    client = SimpleNamespace(responses=_PerModel({"main"}, result))
+    out = await OpenAISearch(client, model="light-missing", fallback_model="main").search("acme")
+    assert len(out.results) == 2 and client.responses.models == ["light-missing", "main"]
+
+
+async def test_the_main_model_missing_is_a_plain_error_not_a_loop(clean_models):
+    client = SimpleNamespace(responses=_PerModel(set(), None))
+    llm = OpenAILlm(client, answer_model="main", research_model="main")
+    with pytest.raises(ProviderError):
+        await llm.generate_json(system="s", user="u", schema={})
+    assert client.responses.models == ["main"]

@@ -38,10 +38,11 @@ class Settings(BaseSettings):
     openai_stt_model: str = "gpt-4o-transcribe"
     openai_stt_fallback_model: str = "gpt-4o-mini-transcribe"
     openai_research_model: str = "gpt-4.1-mini"
-    # The smallest, cheapest model: background jobs that read or fill in something against a fixed
-    # shape (reading a CV, writing form answers, startup research), where a mistake is checked by
-    # code and costs nothing. Live answers and the company brief keep the better model above.
-    openai_light_model: str = "gpt-4.1-nano"
+    # The model for background jobs that read or fill in something against a fixed shape (reading a
+    # CV, writing form answers, startup research), where code checks the result. Set it to a
+    # smaller model ("gpt-4.1-nano") to spend less once the account is known to offer it. A model
+    # the account cannot use is set aside by itself and the main model is used instead.
+    openai_light_model: str = "gpt-4.1-mini"
 
     # Per-user daily caps (enforced from M3).
     cap_stt_seconds_daily: int = 5400
@@ -84,7 +85,7 @@ class Settings(BaseSettings):
     suggest_max_output_tokens: int = 450
     suggest_total_timeout_seconds: float = 20.0
     suggest_prefilter_min_words: int = 3
-    openai_answer_fallback_model: str = "gpt-4.1-nano"
+    openai_answer_fallback_model: str = "gpt-4o-mini"
     openai_realtime_protocol: str = "ga"  # "ga" verified live 2026-11-17; "beta" kept as a fallback
     openai_realtime_url: str = "wss://api.openai.com/v1/realtime?intent=transcription"
 

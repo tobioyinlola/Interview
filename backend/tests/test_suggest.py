@@ -347,9 +347,9 @@ async def test_each_answer_shares_its_sessions_cached_start_and_is_capped(
     assert call["max_tokens"] == settings.suggest_max_output_tokens
 
 
-def test_the_cheap_models_are_the_defaults_for_the_jobs_that_can_use_them(settings):
-    assert settings.openai_light_model == "gpt-4.1-nano"
-    assert settings.openai_answer_fallback_model == settings.openai_light_model
+def test_the_default_models_are_ones_the_account_is_known_to_have(settings):
+    # the defaults are models this account is known to have (a smaller one is an opt-in)
+    assert settings.openai_light_model == settings.openai_research_model
     assert settings.suggest_max_output_tokens <= 500
     assert settings.suggest_first_token_timeout_seconds <= 4
 
