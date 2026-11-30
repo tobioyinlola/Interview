@@ -4,21 +4,23 @@
 /** How long the interviewer must have been quiet before their turn is taken as finished. The answer
  *  is for the WHOLE turn, so these err on the side of waiting: a question often comes in pieces
  *  ("Tell me about yourself... and why this role?"), or several questions one after another, and an
- *  answer that starts on the first piece is wrong for the rest. */
+ *  answer that starts on the first piece is wrong for the rest. They are as short as that safely
+ *  allows: the speech service already waits for a pause (a third of a second) before it hands a
+ *  piece over, so these add to that, and more speech in the meantime starts the wait over. */
 export const DEFAULT_TIMING = {
   /** The turn so far ends with "?": it may be complete, but a second part often follows. */
-  afterQuestionMs: 1500,
+  afterQuestionMs: 700,
   /** A finished sentence that is not a question ("Walk me through your CV."). */
-  afterStatementMs: 2000,
+  afterStatementMs: 1000,
   /** It stopped mid-thought (ends in "and", "that", a comma...): the rest is coming. */
-  unfinishedMs: 3500,
+  unfinishedMs: 2200,
   /** The interviewer said several questions are coming ("I have a few questions"). */
-  announcedMs: 6000,
+  announcedMs: 4000,
   /** Never answer while sound from the interviewer was heard this recently, whatever the words say:
    *  the transcript runs behind the voice. */
-  quietGuardMs: 700,
+  quietGuardMs: 450,
   /** The most the sound guard may add in total. */
-  guardCapMs: 3500,
+  guardCapMs: 2500,
 };
 export type Timing = typeof DEFAULT_TIMING;
 /** Mutable so a test can speed it up; the app never changes it. */

@@ -32,10 +32,16 @@ class Settings(BaseSettings):
     deepgram_language: str = "en"
     deepgram_url: str = "wss://api.deepgram.com/v1/listen"
     deepgram_api_base: str = "https://api.deepgram.com"
-    deepgram_endpointing_ms: int = 500  # silence that ends a question
+    deepgram_endpointing_ms: int = (
+        350  # silence that ends a spoken piece (the app then waits a bit)
+    )
     openai_stt_model: str = "gpt-4o-transcribe"
     openai_stt_fallback_model: str = "gpt-4o-mini-transcribe"
     openai_research_model: str = "gpt-4.1-mini"
+    # The smallest, cheapest model: background jobs that read or fill in something against a fixed
+    # shape (reading a CV, writing form answers, startup research), where a mistake is checked by
+    # code and costs nothing. Live answers and the company brief keep the better model above.
+    openai_light_model: str = "gpt-4.1-nano"
 
     # Per-user daily caps (enforced from M3).
     cap_stt_seconds_daily: int = 5400
@@ -73,10 +79,12 @@ class Settings(BaseSettings):
     usage_flush_seconds: float = 5.0
 
     # Live answers.
-    suggest_first_token_timeout_seconds: float = 5.0
+    suggest_first_token_timeout_seconds: float = 3.5
+    # A hard cap on one outline (the prompt asks for about 130 words, roughly 250 tokens).
+    suggest_max_output_tokens: int = 450
     suggest_total_timeout_seconds: float = 20.0
     suggest_prefilter_min_words: int = 3
-    openai_answer_fallback_model: str = "gpt-4o-mini"
+    openai_answer_fallback_model: str = "gpt-4.1-nano"
     openai_realtime_protocol: str = "ga"  # "ga" verified live 2026-11-17; "beta" kept as a fallback
     openai_realtime_url: str = "wss://api.openai.com/v1/realtime?intent=transcription"
 

@@ -127,12 +127,27 @@ class OpenAILlm:
         return str(resp.output_text)
 
     async def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
         _check_busy()
+        extra: dict[str, Any] = {}
+        if cache_key:  # the same session's calls share one cached start: cheaper and quicker
+            extra["prompt_cache_key"] = cache_key
+        if max_tokens:
+            extra["max_output_tokens"] = max_tokens
         try:
             stream = await self.client.responses.create(
-                model=model or self.answer_model, instructions=system, input=user, stream=True
+                model=model or self.answer_model,
+                instructions=system,
+                input=user,
+                stream=True,
+                **extra,
             )
             async for event in stream:
                 if event.type == "response.output_text.delta":
@@ -159,7 +174,9 @@ class OpenAISearch:
         self, query: str, *, allowed_domains: list[str] | None = None
     ) -> SearchResponse:
         _check_busy()
-        tool: dict[str, Any] = {"type": "web_search"}
+        # "low": the least page text pulled into the call (cheaper and quicker); the sources are
+        # what is kept, and each is read in full afterwards
+        tool: dict[str, Any] = {"type": "web_search", "search_context_size": "low"}
         if allowed_domains:
             tool["filters"] = {"allowed_domains": allowed_domains}
         try:
@@ -188,7 +205,13 @@ class UnconfiguredProvider:
         return ""
 
     async def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
         await self._fail()
         yield LlmDelta()

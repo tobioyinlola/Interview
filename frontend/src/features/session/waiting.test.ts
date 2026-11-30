@@ -98,10 +98,10 @@ describe("a turn is answered once, after the interviewer has finished", () => {
     const x = setup();
     await x.c.share();
     x.ev().onFinal(final("u1", "Tell me about yourself?"));
-    vi.advanceTimersByTime(1400);
+    vi.advanceTimersByTime(600);
     expect(x.asked).toHaveLength(0); // not yet: more may be coming
     x.ev().onFinal(final("u2", "And what drew you to this role?"));
-    vi.advanceTimersByTime(1499);
+    vi.advanceTimersByTime(699);
     expect(x.asked).toHaveLength(0);
     vi.advanceTimersByTime(1);
     expect(x.asked).toHaveLength(1);
@@ -123,10 +123,10 @@ describe("a turn is answered once, after the interviewer has finished", () => {
     const x = setup();
     await x.c.share();
     x.ev().onFinal(final("u1", "Tell me about a time you worked with someone"));
-    vi.advanceTimersByTime(3400);
+    vi.advanceTimersByTime(2100);
     expect(x.asked).toHaveLength(0);
     x.ev().onFinal(final("u2", "who disagreed with you?"));
-    vi.advanceTimersByTime(1500);
+    vi.advanceTimersByTime(800);
     expect(x.asked).toHaveLength(1);
     expect(x.asked[0]!.question).toContain("who disagreed with you?");
   });
@@ -135,12 +135,12 @@ describe("a turn is answered once, after the interviewer has finished", () => {
     const x = setup();
     await x.c.share();
     x.ev().onFinal(final("u1", "I have a couple of questions for you."));
-    vi.advanceTimersByTime(5900);
+    vi.advanceTimersByTime(3900);
     expect(x.asked).toHaveLength(0);
     x.ev().onFinal(final("u2", "First, why this role?"));
-    vi.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(3500);
     x.ev().onFinal(final("u3", "Second, how do you handle pressure?"));
-    vi.advanceTimersByTime(1500);
+    vi.advanceTimersByTime(800);
     expect(x.asked).toHaveLength(1);
     expect(x.asked[0]!.question).toBe(
       "I have a couple of questions for you. First, why this role? Second, how do you handle pressure?",

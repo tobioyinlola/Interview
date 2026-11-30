@@ -333,6 +333,40 @@ async def test_manual_questions_without_an_utterance_repeat_free_too(alice, answ
     assert len(answer_llm.calls) == 1
 
 
+# --------------------------------------------------------------- cost and speed
+
+
+async def test_each_answer_shares_its_sessions_cached_start_and_is_capped(
+    alice, answer_llm, settings
+):
+    sid = await new_session(alice)
+    await ask(alice, sid)
+    call = answer_llm.calls[0]
+    assert call["cache_key"] == f"live-{sid}"
+    assert call["max_tokens"] == settings.suggest_max_output_tokens
+
+
+def test_the_cheap_models_are_the_defaults_for_the_jobs_that_can_use_them(settings):
+    assert settings.openai_light_model == "gpt-4.1-nano"
+    assert settings.openai_answer_fallback_model == settings.openai_light_model
+    assert settings.suggest_max_output_tokens <= 500
+    assert settings.suggest_first_token_timeout_seconds <= 4
+
+
+def test_background_jobs_use_the_light_model_and_scoring_the_better_one(settings):
+    from pydantic import SecretStr
+
+    from app.services.providers import build_answer_llm
+
+    settings.openai_api_key = SecretStr("sk-test")
+    settings.use_fake_providers = False
+    jobs = build_answer_llm(settings)
+    scoring = build_answer_llm(settings, json_model=settings.openai_research_model)
+    assert jobs.answer_model == settings.openai_answer_model
+    assert jobs.research_model == settings.openai_light_model
+    assert scoring.research_model == settings.openai_research_model
+
+
 # --------------------------------------------------------------- failure handling
 
 

@@ -57,9 +57,17 @@ class LlmDelta:
 
 class LlmProvider(Protocol):
     def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
-        """Stream a text answer token by token (live outlines)."""
+        """Stream a text answer token by token (live outlines). `cache_key` groups calls that
+        share the same start (one session) so the provider can reuse that work; `max_tokens` is a
+        hard cap on the answer's length."""
         ...
 
     async def generate_json(self, *, system: str, user: str, schema: dict[str, object]) -> str:

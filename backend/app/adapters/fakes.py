@@ -65,7 +65,13 @@ class FakeLlmProvider:
         self.calls: list[dict[str, str]] = []
 
     async def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
         self.calls.append({"system": system, "user": user, "model": model or ""})
         for chunk in self.chunks:
@@ -153,7 +159,13 @@ class ScriptedAnswerLlm:
         self.delay = delay
 
     async def stream_text(
-        self, *, system: str, user: str, model: str | None = None
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str | None = None,
+        cache_key: str | None = None,
+        max_tokens: int | None = None,
     ) -> AsyncIterator[LlmDelta]:
         text = (
             "TYPE: behavioral\nANSWER: Here is a project where I took the lead. I led a team to "
