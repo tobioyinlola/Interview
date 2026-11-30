@@ -54,3 +54,18 @@ the app notes it for the life of the process (log line "model not available to t
 retries that call, and every later one, on the main model. So a wrong cheaper-model setting costs
 one failed call, not every job. To use a cheaper model, set it in Railway and watch the logs for
 that line; if it appears, the account does not have it.
+
+## What was removed to cut the bill
+
+| Was | Now | Switch back |
+| --- | --- | --- |
+| A model wrote a cover note for **every** prepared application | None. A form's cover-letter box says the person's own first email (with the job filled in), or, with none written, a short plain note from the verified facts (role, latest job, "my CV is attached") | `AUTOAPPLY_AI_COVER_NOTE=1` |
+| Two web searches for every company brief (each is billed per call) | One (what the company does and its news) | `RESEARCH_SEARCHES=2` |
+| Email applications: a model-written cover note | The person's own first email, no model (they must write it before email applications go) | n/a |
+| Live answers: the whole CV and brief re-sent at full price on every question | Cached per session, trimmed, capped in length | see above |
+
+What still uses a model, and why it is kept: live answers (the product), the company brief and the
+end-of-session scoring (read by the person), writing answers to a form's questions from the CV
+(required and optional, only when a question has no saved answer), reading a CV on upload (once),
+and, in the background, reading startup directories (weekly, a couple of pages per pass) and each
+startup's site (once per startup).

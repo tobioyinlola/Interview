@@ -220,6 +220,7 @@ async def build(
     now: datetime,
     criteria: dict[str, Any] | None = None,
     email_template: dict[str, Any] | None = None,
+    ai_cover: bool = False,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """(package, missing). `missing` empty means the package is complete; the caller freezes it.
 
@@ -312,7 +313,22 @@ async def build(
             }
         ]
     else:
-        cover = await tailor.cover_note(llm, facts, cv_text, posting)
+        # the cover letter box of a form: the person's own first email when they have written
+        # one, else a short plain note from the verified facts. A model writes it only when
+        # AUTOAPPLY_AI_COVER_NOTE is switched on (it is a model call for every application).
+        cover = ""
+        if has_email_template(email_template):
+            _, body, absent = email_from_template(
+                email_template or {}, posting, facts, answers=app.answers or {}, saved=saved
+            )
+            if not absent:
+                cover = body
+        if not cover:
+            cover = (
+                await tailor.cover_note(llm, facts, cv_text, posting)
+                if ai_cover
+                else tailor.plain_cover(facts, posting)
+            )
     if channel == "form":
         destination = {"channel": "form", "url": posting.application_url}
     elif channel == "manual":

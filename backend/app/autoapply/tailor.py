@@ -227,7 +227,13 @@ async def cover_note(
             return text[:1500]
     except (ProviderError, ValueError, TypeError, AttributeError):
         pass
-    name = facts["contact"].get("name") or "the candidate"
+    return plain_cover(facts, posting)
+
+
+def plain_cover(facts: dict[str, Any], posting: JobPosting) -> str:
+    """A short, honest note with no model: the role, the latest job from the verified facts, and a
+    line that the CV is attached. Nothing in it is invented."""
+    name = (facts.get("contact") or {}).get("name") or "the candidate"
     latest = facts["history"][0] if facts.get("history") else None
     background = (
         f" I most recently worked as {latest['title']} at {latest['company']}." if latest else ""

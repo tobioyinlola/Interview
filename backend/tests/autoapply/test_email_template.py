@@ -233,3 +233,59 @@ async def test_the_email_can_be_previewed_for_a_made_up_job_and_does_not_touch_s
     got = (await ada.get("/api/autoapply/email")).json()
     assert got["ready"] is True and got["body"] == "Body {{sender_name}}"
     assert "job_title" in got["job_builtin"]
+
+
+# ------------------------------------------------------------------------------ no model for a cover note
+
+
+def _asked_for_a_cover_note(llm) -> bool:
+    from app.autoapply import tailor
+
+    return any(c["system"] == tailor.COVER_PROMPT for c in llm.calls)
+
+
+async def test_a_forms_cover_note_needs_no_model_by_default(
+    ada, discovery_source, form, tick, cv_llm
+):
+    from tests.autoapply.conftest import job
+
+    discovery_source.postings = [job(1)]
+    await start(ada, email=False)
+    await tick()
+    a = (await apps(ada))[0]
+    pkg = (await ada.get(f"/api/autoapply/applications/{a['id']}")).json()["package"]
+    assert pkg["cover_text"].startswith("Dear hiring team at")
+    assert "My CV is attached" in pkg["cover_text"]
+    assert not _asked_for_a_cover_note(cv_llm), "no model call was spent on a cover note"
+
+
+async def test_a_forms_cover_note_is_the_persons_own_email_when_they_have_one(
+    ada, discovery_source, form, tick, cv_llm
+):
+    from tests.autoapply.conftest import job
+
+    discovery_source.postings = [job(1)]
+    await write_email(
+        ada, body="Hello,\n\nI am applying for {{job_title}} at {{company}}.\n\n{{sender_name}}"
+    )
+    await start(ada, email=False)
+    await tick()
+    a = (await apps(ada))[0]
+    pkg = (await ada.get(f"/api/autoapply/applications/{a['id']}")).json()["package"]
+    assert pkg["cover_text"].startswith("Hello,\n\nI am applying for ")
+    assert not _asked_for_a_cover_note(cv_llm)
+
+
+async def test_a_model_writes_the_cover_note_only_when_switched_on(
+    ada, discovery_source, form, tick, cv_llm, monkeypatch
+):
+    from app.autoapply import pipeline
+    from app.config import get_settings
+    from tests.autoapply.conftest import job
+
+    on = get_settings().model_copy(update={"autoapply_ai_cover_note": True})
+    monkeypatch.setattr(pipeline, "fit_settings", lambda: on)
+    discovery_source.postings = [job(1)]
+    await start(ada, email=False)
+    await tick()
+    assert _asked_for_a_cover_note(cv_llm)

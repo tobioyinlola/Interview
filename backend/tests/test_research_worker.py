@@ -85,7 +85,7 @@ async def test_job_reads_searches_writes_and_saves_a_cited_brief(db, build, comp
 
     await reload(db, job)
     assert job.status == "ready" and job.finished_at and not job.error
-    assert job.search_calls == 2 and len(search.queries) == 2
+    assert job.search_calls == 1 and len(search.queries) == 1  # one search a brief: each is billed
     brief = (await db.execute(select(CompanyBrief))).scalar_one()
     assert brief.is_current and brief.version == 1
     srcs = {str(s.id): s for s in await sources(db, company)}

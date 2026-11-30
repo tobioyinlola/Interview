@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # Research depth defaults (design doc, open question 4).
     research_site_pages: int = 3
     research_extra_links: int = 3
-    research_searches: int = 2
+    research_searches: int = 1  # web searches per company brief (each is billed per call)
     research_max_pages: int = 8
     research_budget_seconds: int = 90
 
@@ -204,6 +204,9 @@ class Settings(BaseSettings):
     autoapply_greenhouse_boards: str = ""  # comma-separated Greenhouse board tokens to read
     # African tech companies' own boards (Nigeria, Kenya, South Africa, ...), read for everyone
     autoapply_africa_boards: bool = True
+    # Have a model write each application's cover note (a model call per application). Off: the
+    # person's own first email is used, or a short plain note from the verified facts.
+    autoapply_ai_cover_note: bool = False
     autoapply_sample_jobs: bool = False  # demo mode: the fixture source offers built-in sample jobs
     autoapply_fixture_jobs_file: str = (
         ""  # JSON list of listings for the fixture source (not production)
