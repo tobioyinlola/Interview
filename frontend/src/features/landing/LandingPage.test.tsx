@@ -12,6 +12,8 @@ import {
   ANDROID_DOWNLOAD_URL,
   MAC_ARM_DOWNLOAD_URL,
   MAC_INTEL_DOWNLOAD_URL,
+  TAURI_MAC_DOWNLOAD_URL,
+  TAURI_WINDOWS_DOWNLOAD_URL,
   WINDOWS_DOWNLOAD_URL,
 } from "./LandingPage";
 import main from "../../main.tsx?raw";
@@ -140,5 +142,23 @@ describe("the desktop download", () => {
     expect(
       screen.getByText(/right-click it and choose Open/),
     ).toBeInTheDocument();
+  });
+
+  it("also offers the new desktop app (beta) from its own fixed release", async () => {
+    stubSupportedBrowser();
+    mockApi({ "GET /api/me": () => UNAUTH });
+    renderApp(<App />, "/");
+    const win = await screen.findByRole("link", { name: "Windows" });
+    expect(win).toHaveAttribute("href", TAURI_WINDOWS_DOWNLOAD_URL);
+    expect(
+      screen.getByRole("link", { name: "Mac (Apple silicon)" }),
+    ).toHaveAttribute("href", TAURI_MAC_DOWNLOAD_URL);
+    // a separate release from the one installed Electron apps and the buttons above use
+    expect(TAURI_WINDOWS_DOWNLOAD_URL).toMatch(
+      /releases\/download\/tauri-latest\/InterviewMeet-Tauri-Setup\.exe$/,
+    );
+    expect(TAURI_MAC_DOWNLOAD_URL).toMatch(
+      /releases\/download\/tauri-latest\/InterviewMeet-Tauri-mac-arm64\.dmg$/,
+    );
   });
 });

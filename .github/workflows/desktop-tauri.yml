@@ -193,6 +193,16 @@ jobs:
             --title "InterviewMeet Tauri $VERSION (Windows)" \
             --notes "$NOTE"
 
+          # The website's "new desktop app" button points at fixed file names on the rolling
+          # "tauri-latest" pre-release, so it never depends on which build is newest.
+          FIXED=$(ls $B/nsis/*.exe | head -1)
+          cp "$FIXED" InterviewMeet-Tauri-Setup.exe
+          gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "InterviewMeet Tauri (downloads and update feed)" \
+              --notes "The newest Tauri installers at fixed addresses (website download buttons) and the update feed read by the installed app. Do not delete."
+          gh release upload tauri-latest InterviewMeet-Tauri-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
+
           # The installed app checks one fixed address for updates: latest.json on the rolling
           # "tauri-latest" release, which always points at the newest signed installer.
           if [ "$HAS_UPDATER_KEY" = "true" ]; then
@@ -281,3 +291,10 @@ jobs:
           gh release upload "tauri-v$VERSION" \
             desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg \
             --repo "$GITHUB_REPOSITORY" --clobber
+          DMG=$(ls desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg | head -1)
+          cp "$DMG" InterviewMeet-Tauri-mac-arm64.dmg
+          gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "InterviewMeet Tauri (downloads and update feed)" \
+              --notes "The newest Tauri installers at fixed addresses (website download buttons) and the update feed read by the installed app. Do not delete."
+          gh release upload tauri-latest InterviewMeet-Tauri-mac-arm64.dmg --repo "$GITHUB_REPOSITORY" --clobber
