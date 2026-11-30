@@ -37,6 +37,32 @@ BUSY_SECONDS = 60.0
 NO_CREDIT_SECONDS = 300.0
 
 
+# A model name the account cannot use ("model_not_found": not offered to this key, or retired) is
+# remembered for the life of the process and the call is retried once on the main model, so a wrong
+# or unavailable cheaper model costs one failed call, not every job.
+_missing_models: set[str] = set()
+
+
+def _is_missing_model(exc: Exception) -> bool:
+    return isinstance(exc, openai.NotFoundError) and (
+        str(getattr(exc, "code", "") or "") == "model_not_found"
+    )
+
+
+def _usable(model: str, instead: str | None) -> str:
+    """The model to call: `model`, unless it is known to be missing and `instead` is given."""
+    return instead if model in _missing_models and instead else model
+
+
+def _note_missing(model: str) -> None:
+    if model not in _missing_models:
+        log.warning(
+            "model not available to this key; using the main model",
+            extra={"fields": {"model": model}},
+        )
+    _missing_models.add(model)
+
+
 def _check_busy() -> None:
     if time.monotonic() < _busy_until:
         raise ProviderError("The AI service is busy. Try again in a minute.")
@@ -107,22 +133,30 @@ class OpenAILlm:
 
     async def generate_json(self, *, system: str, user: str, schema: dict[str, object]) -> str:
         _check_busy()
-        try:
-            resp = await self.client.responses.create(
-                model=self.research_model,
-                instructions=system,
-                input=user,
-                text={
-                    "format": {
-                        "type": "json_schema",
-                        "name": "company_brief",
-                        "schema": schema,
-                        "strict": False,  # we validate the result ourselves
-                    }
-                },
-            )
-        except openai.OpenAIError as exc:
-            raise _wrap(exc) from None
+        main = self.answer_model if self.answer_model != self.research_model else None
+        model = _usable(self.research_model, main)
+        for attempt in range(2):
+            try:
+                resp = await self.client.responses.create(
+                    model=model,
+                    instructions=system,
+                    input=user,
+                    text={
+                        "format": {
+                            "type": "json_schema",
+                            "name": "company_brief",
+                            "schema": schema,
+                            "strict": False,  # we validate the result ourselves
+                        }
+                    },
+                )
+                break
+            except openai.OpenAIError as exc:
+                if attempt == 0 and main and model != main and _is_missing_model(exc):
+                    _note_missing(model)
+                    model = main
+                    continue
+                raise _wrap(exc) from None
         self.last_tokens = resp.usage.total_tokens if getattr(resp, "usage", None) else 0
         return str(resp.output_text)
 
@@ -141,14 +175,24 @@ class OpenAILlm:
             extra["prompt_cache_key"] = cache_key
         if max_tokens:
             extra["max_output_tokens"] = max_tokens
+        chosen = _usable(model or self.answer_model, self.answer_model)
+        for attempt in range(2):
+            try:
+                stream = await self.client.responses.create(
+                    model=chosen,
+                    instructions=system,
+                    input=user,
+                    stream=True,
+                    **extra,
+                )
+                break
+            except openai.OpenAIError as exc:
+                if attempt == 0 and chosen != self.answer_model and _is_missing_model(exc):
+                    _note_missing(chosen)
+                    chosen = self.answer_model
+                    continue
+                raise _wrap(exc) from None
         try:
-            stream = await self.client.responses.create(
-                model=model or self.answer_model,
-                instructions=system,
-                input=user,
-                stream=True,
-                **extra,
-            )
             async for event in stream:
                 if event.type == "response.output_text.delta":
                     yield LlmDelta(text=event.delta)
@@ -166,9 +210,10 @@ class OpenAILlm:
 class OpenAISearch:
     """Web search through the Responses API `web_search` tool, returning URL citations."""
 
-    def __init__(self, client: Any, *, model: str) -> None:
+    def __init__(self, client: Any, *, model: str, fallback_model: str | None = None) -> None:
         self.client = client
         self.model = model
+        self.fallback_model = fallback_model
 
     async def search(
         self, query: str, *, allowed_domains: list[str] | None = None
@@ -179,18 +224,24 @@ class OpenAISearch:
         tool: dict[str, Any] = {"type": "web_search", "search_context_size": "low"}
         if allowed_domains:
             tool["filters"] = {"allowed_domains": allowed_domains}
-        try:
-            resp = await self.client.responses.create(
-                model=self.model,
-                tools=[tool],
-                tool_choice="required",
-                input=(
-                    "Search the web and summarise what public sources say about this. "
-                    f"Cite sources. Query: {query}"
-                ),
-            )
-        except openai.OpenAIError as exc:
-            raise _wrap(exc) from None
+        prompt = (
+            "Search the web and summarise what public sources say about this. "
+            f"Cite sources. Query: {query}"
+        )
+        model = _usable(self.model, self.fallback_model)
+        for attempt in range(2):
+            try:
+                resp = await self.client.responses.create(
+                    model=model, tools=[tool], tool_choice="required", input=prompt
+                )
+                break
+            except openai.OpenAIError as exc:
+                fb = self.fallback_model
+                if attempt == 0 and fb and model != fb and _is_missing_model(exc):
+                    _note_missing(model)
+                    model = fb
+                    continue
+                raise _wrap(exc) from None
         return parse_search_response(json.loads(resp.model_dump_json()))
 
 

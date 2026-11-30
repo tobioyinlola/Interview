@@ -180,6 +180,8 @@ VALIDATE = (Path(__file__).with_name("validate_form.js")).read_text()
 # the whole page for forms drawn without a <form> tag.
 # Reads every control of the application form (the one with a file input, else the whole page).
 SCAN = (Path(__file__).with_name("scan_form.js")).read_text()
+# Where the cookie notice's accept button is (the same script the desktop app uses).
+BANNER = (Path(__file__).with_name("banner.js")).read_text()
 
 
 @dataclass
@@ -491,6 +493,8 @@ class BrowserForm:
                 await page.wait_for_selector("input, select, textarea", timeout=15_000)
             await page.wait_for_timeout(1500)  # forms drawn by script finish filling in
             scan = await page.evaluate(SCAN)
+            if await dismiss_banner(page):  # a cookie notice first, with the mouse
+                scan = await page.evaluate(SCAN)
             # the form may be behind the page's own Apply button: press it (or follow its link)
             for _hop in range(2):
                 apply = scan.get("apply")
@@ -601,6 +605,8 @@ class BrowserForm:
         documents: list[dict[str, Any]] = []
         step, seen = 1, set()
         while True:
+            if step > 1 and await dismiss_banner(page, say):  # one may come up on any step
+                scan = await page.evaluate(SCAN)
             if scan["captcha"]:
                 raise AdapterError("rejected", "The form asks for a human check (CAPTCHA).")
             controls = controls_from(scan)
@@ -620,7 +626,14 @@ class BrowserForm:
                     "needs_input", "The form asks something that has not been answered.", need=need
                 )
             for c in controls:
-                done = await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+                try:
+                    done = await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+                except AdapterError:
+                    # a cookie notice that came up while filling covers the box: accept it with the
+                    # mouse and try this one again
+                    if not await dismiss_banner(page, say):
+                        raise
+                    done = await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
                 if done is None:
                     continue
                 if done.get("document"):
@@ -628,6 +641,13 @@ class BrowserForm:
                     await say("document_uploaded", name=done["document"]["name"], role=c.name)
                 else:
                     await say("field_completed", field=c.name, label=c.label, field_kind=c.kind)
+            if await dismiss_banner(page, say):
+                # it may have swallowed some of the answers: put every one in again (typing
+                # replaces, ticked boxes stay ticked)
+                for c in controls:
+                    if c.kind != "file":
+                        with contextlib.suppress(AdapterError):
+                            await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
             missing = await _required_left_empty(page)
             if missing:
                 raise AdapterError(
@@ -641,6 +661,7 @@ class BrowserForm:
                 continue
             break
         await say("validated", steps=step)
+        await dismiss_banner(page, say)  # one may have come up while the form was being filled
         receipt = await self._press_and_wait(page, key, system, say)
         receipt.provider, receipt.steps, receipt.documents = system.key, step, documents
         return receipt
@@ -721,6 +742,37 @@ class BrowserForm:
                     else "The form refused the application as filled in.",
                 )
         raise AdapterError("ambiguous", "The form did not show a confirmation in time.")
+
+
+async def dismiss_banner(page: Any, say: Callable[..., Awaitable[None]] | None = None) -> int:
+    """Accept a cookie notice over the page, with a real mouse click on its button as a person
+    would, before anything else: it hides buttons and swallows clicks. Up to three in a row (some
+    sites stack two). Returns how many were pressed; never raises, and never touches anything that
+    is not a cookie notice (see banner.js)."""
+    pressed = 0
+    for _ in range(3):
+        try:
+            found = await page.evaluate(BANNER)
+        except Exception:  # noqa: BLE001 - the page is busy or moving: nothing to accept now
+            return pressed
+        if not found:
+            return pressed
+        if say is not None:
+            with contextlib.suppress(Exception):
+                await say(
+                    "step_completed", step=0, label=f"Accepting the cookie notice: {found['text']}"
+                )
+        button = page.locator(found["selector"]).first
+        try:
+            await button.click(timeout=4000)
+        except Exception:  # noqa: BLE001 - covered or moving: press it by script instead
+            try:
+                await button.evaluate("el => el.click()")
+            except Exception:  # noqa: BLE001
+                return pressed
+        pressed += 1
+        await page.wait_for_timeout(700)  # it slides away, or a second one comes up
+    return pressed
 
 
 def _read_error(exc: Exception) -> AdapterError:

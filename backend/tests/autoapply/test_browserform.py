@@ -159,7 +159,43 @@ INVISIBLE_RECAPTCHA = (
     'src="/recaptcha/enterprise/bframe?k=x"></iframe></div>'
 )
 
+# A cookie notice that covers the whole page (a real mouse click on the form lands on it), with
+# "Reject all" and "Cookie settings" beside the accept button.
+COOKIE_NOTICE = """
+<div id="cookie-notice" role="dialog" aria-modal="true" aria-label="Cookie consent"
+ style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end">
+ <div style="background:#fff;padding:18px;width:100%">
+  <p>We use cookies to improve your experience. See our cookie policy.</p>
+  <button id="cookie-settings">Cookie settings</button>
+  <button id="cookie-reject">Reject all</button>
+  <button id="BTN">LABEL</button>
+ </div></div>
+<script>
+ document.getElementById("cookie-reject").onclick = () => { document.title = "rejected"; document.getElementById("cookie-notice").remove(); };
+ document.getElementById("BTN").onclick = () => { document.title = "accepted"; document.getElementById("cookie-notice").remove(); };
+</script>"""
+COOKIES_LATE = (
+    "<script>setTimeout(() => { document.body.insertAdjacentHTML('beforeend', `"
+    + COOKIE_NOTICE.split("<script>")[0].replace("BTN", "agree-1").replace("LABEL", "I agree")
+    + "`); const s = document.createElement('script'); s.textContent = `"
+    + COOKIE_NOTICE.split("<script>")[1].split("</script>")[0].replace("BTN", "agree-1")
+    + "`; document.body.appendChild(s); }, 1800);</script>"
+)
+
 ROUTES = [
+    Route(
+        "/jobs/cookies",
+        lambda r: HTMLResponse(
+            FORM.format(
+                action="/apply",
+                extra=COOKIE_NOTICE.replace("BTN", "cookie-accept").replace("LABEL", "Accept all"),
+            )
+        ),
+    ),
+    Route(
+        "/jobs/cookies-late",
+        lambda r: HTMLResponse(FORM.format(action="/apply", extra=COOKIES_LATE)),
+    ),
     Route("/ashby/jobs/1", lambda r: HTMLResponse(ASHBY)),
     Route("/ashby/apply", ashby_apply, methods=["POST"]),
     Route("/jobs/1", lambda r: HTMLResponse(FORM.format(action="/apply", extra=""))),
@@ -471,3 +507,67 @@ def test_ashby_is_on_the_default_list_and_a_lookalike_is_not():
     )
     assert not f.supports("https://jobs.ashbyhq.com.evil.example/x")
     assert not f.supports("https://ashbyhq.com/x")
+
+
+def test_a_cookie_notice_over_the_form_is_accepted_with_the_mouse_then_the_form_is_filled(
+    form, site
+):
+    receipt = asyncio.run(
+        form.submit(
+            f"{site}/jobs/cookies",
+            idempotency_key="c1",
+            values=GOOD,
+            cv_text="Ada Okoye",
+            cv_filename="CV.pdf",
+        )
+    )
+    assert "Thank you" in receipt.evidence
+    [got] = RECEIVED
+    assert got["first_name"] == "Ada" and got["consent"]  # the notice no longer covered the form
+
+
+def test_a_cookie_notice_that_comes_up_late_is_accepted_too(form, site):
+    steps: list[str] = []
+
+    async def progress(kind: str, **data):
+        steps.append(f"{kind}:{data.get('label', '')}")
+
+    asyncio.run(
+        form.submit(
+            f"{site}/jobs/cookies-late",
+            idempotency_key="c2",
+            values=GOOD,
+            cv_text="Ada Okoye",
+            cv_filename="CV.pdf",
+            progress=progress,
+        )
+    )
+    [got] = RECEIVED
+    assert got["first_name"] == "Ada" and got["consent"] and got["auth"] == "Yes"
+
+
+def test_the_notice_finder_accepts_and_never_rejects_and_ignores_the_form_itself():
+    from playwright.sync_api import sync_playwright
+
+    from app.autoapply.browserform import BANNER
+
+    try:
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(args=["--no-sandbox"])
+            page = b.new_page()
+            page.set_content(
+                FORM.format(
+                    action="/apply",
+                    extra=COOKIE_NOTICE.replace("BTN", "x9").replace("LABEL", "Accept all"),
+                )
+            )
+            found = page.evaluate(BANNER)
+            assert found and found["text"] == "Accept all"
+            assert page.title() == "Apply"  # finding the button presses nothing
+            page.evaluate("document.getElementById('cookie-notice').remove()")
+            assert page.evaluate(BANNER) is None  # the form's own "I agree" box is not a notice
+            b.close()
+    except Exception as exc:  # noqa: BLE001
+        if "Executable doesn't exist" in str(exc) or "playwright" in type(exc).__module__:
+            pytest.skip(f"no browser here: {type(exc).__name__}")
+        raise

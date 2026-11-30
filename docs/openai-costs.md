@@ -5,9 +5,9 @@
 | Job | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Live answer outlines (streamed during an interview) | `OPENAI_ANSWER_MODEL` | `gpt-4.1-mini` | the one thing people read while talking: it must follow the format and stay grounded |
-| Fallback when the answer model is slow or failing | `OPENAI_ANSWER_FALLBACK_MODEL` | `gpt-4.1-nano` | cheaper and quicker than the old fallback |
+| Fallback when the answer model is slow or failing | `OPENAI_ANSWER_FALLBACK_MODEL` | `gpt-4o-mini` | a different, quick model for when the answer model is slow or failing |
 | Company brief and end-of-session scoring (what people read afterwards) | `OPENAI_RESEARCH_MODEL` | `gpt-4.1-mini` | written for a person, checked against sources |
-| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4.1-nano` | the cheapest model; code checks the result (options must be the form's own, numbers must be in the CV) so a weak answer costs nothing |
+| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4o-mini` | code checks the result (options must be the form's own, numbers must be in the CV). `gpt-4.1-nano` is cheaper still, but **this account answered "model_not_found" for it** on 2026-11-30, so it is not the default. If `gpt-4o-mini` is ever refused too, the app uses `gpt-4.1-mini` by itself (see the end of this page) |
 | Speech to text | `STT_PROVIDER` | Deepgram, OpenAI as backup | see `speech-to-text.md` |
 
 If the answer quality drops after a change, set the variable back (for example
@@ -46,3 +46,26 @@ From the end of the question to the first word of the answer:
 
 These numbers are the knobs: the timings are in `timing.ts`, the rest are environment variables
 (`SUGGEST_FIRST_TOKEN_TIMEOUT_SECONDS`, `SUGGEST_MAX_OUTPUT_TOKENS`, `DEEPGRAM_ENDPOINTING_MS`).
+
+## A model the account cannot use
+
+If OpenAI answers `model_not_found` for a model (the account does not offer it, or it was retired),
+the app notes it for the life of the process (log line "model not available to this key") and
+retries that call, and every later one, on the main model. So a wrong cheaper-model setting costs
+one failed call, not every job. To use a cheaper model, set it in Railway and watch the logs for
+that line; if it appears, the account does not have it.
+
+## What was removed to cut the bill
+
+| Was | Now | Switch back |
+| --- | --- | --- |
+| A model wrote a cover note for **every** prepared application | None. A form's cover-letter box says the person's own first email (with the job filled in), or, with none written, a short plain note from the verified facts (role, latest job, "my CV is attached") | `AUTOAPPLY_AI_COVER_NOTE=1` |
+| Two web searches for every company brief (each is billed per call) | One (what the company does and its news) | `RESEARCH_SEARCHES=2` |
+| Email applications: a model-written cover note | The person's own first email, no model (they must write it before email applications go) | n/a |
+| Live answers: the whole CV and brief re-sent at full price on every question | Cached per session, trimmed, capped in length | see above |
+
+What still uses a model, and why it is kept: live answers (the product), the company brief and the
+end-of-session scoring (read by the person), writing answers to a form's questions from the CV
+(required and optional, only when a question has no saved answer), reading a CV on upload (once),
+and, in the background, reading startup directories (weekly, a couple of pages per pass) and each
+startup's site (once per startup).

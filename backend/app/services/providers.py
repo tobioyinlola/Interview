@@ -37,7 +37,11 @@ def build_runner(
             answer_model=settings.openai_answer_model,
             research_model=settings.openai_research_model,
         )
-        search = OpenAISearch(client, model=settings.openai_light_model)  # it only gathers sources
+        search = OpenAISearch(  # it only gathers sources
+            client,
+            model=settings.openai_light_model,
+            fallback_model=settings.openai_research_model,
+        )
     else:
         llm = search = UnconfiguredProvider()
     return ResearchRunner(

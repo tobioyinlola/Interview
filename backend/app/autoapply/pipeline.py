@@ -339,6 +339,7 @@ async def process(
         profile_version=ctx.profile.version,
         now=ctx.now,
         criteria=ctx.profile.criteria,
+        ai_cover=bool(fit_settings().autoapply_ai_cover_note),
         email_template=(
             {
                 "template": hunt.template,

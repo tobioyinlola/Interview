@@ -13,7 +13,7 @@ const same = (a, b) => assert.equal(fs.readFileSync(a, "utf8"), fs.readFileSync(
 const hasElectron = fs.existsSync(path.join(electron, "auto"));
 
 test("the shared engine files are identical to the Electron app's", { skip: !hasElectron && "the Electron app is gone: these are now the only copy" }, () => {
-  for (const f of ["engine", "rules", "driver", "executor", "guard", "page_lib", "scan_form", "validate_form", "apiClient"])
+  for (const f of ["engine", "rules", "driver", "executor", "guard", "page_lib", "scan_form", "validate_form", "banner", "apiClient"])
     same(path.join(root, "workspace", "auto", `${f}.js`), path.join(electron, "auto", `${f}.js`));
   same(path.join(root, "workspace", "panel", "workspace-panel.js"), path.join(electron, "workspace-panel.js"));
 });
@@ -25,5 +25,5 @@ test("the panel page is the Electron one apart from its security policy and scri
 
 test("the form scripts are identical to the server's", () => {
   const backend = path.join(root, "..", "backend", "app", "autoapply");
-  for (const f of ["scan_form", "validate_form"]) same(path.join(root, "workspace", "auto", `${f}.js`), path.join(backend, `${f}.js`));
+  for (const f of ["scan_form", "validate_form", "banner"]) same(path.join(root, "workspace", "auto", `${f}.js`), path.join(backend, `${f}.js`));
 });

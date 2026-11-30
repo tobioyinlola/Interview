@@ -15,7 +15,7 @@ const gen = path.join(here, ".generated");
 // the three scripts the engine reads from disk in Node: built into the page instead
 fs.mkdirSync(gen, { recursive: true });
 const sources = {};
-for (const f of ["scan_form.js", "validate_form.js", "page_lib.js"])
+for (const f of ["scan_form.js", "validate_form.js", "banner.js", "page_lib.js"])
   sources[f] = fs.readFileSync(path.join(here, "auto", f), "utf8");
 fs.writeFileSync(path.join(gen, "sources.js"), `export default ${JSON.stringify(sources)};\n`);
 
