@@ -40,9 +40,11 @@ class Settings(BaseSettings):
     openai_research_model: str = "gpt-4.1-mini"
     # The model for background jobs that read or fill in something against a fixed shape (reading a
     # CV, writing form answers, startup research), where code checks the result. Set it to a
-    # smaller model ("gpt-4.1-nano") to spend less once the account is known to offer it. A model
+    # smaller model ("gpt-4.1-nano") to spend less once the account is known to offer it (it did
+    # not on 2026-11-30: "model_not_found"). The default, gpt-4o-mini, is the cheapest model this
+    # server has been set up to use before, and costs well under half of gpt-4.1-mini. A model
     # the account cannot use is set aside by itself and the main model is used instead.
-    openai_light_model: str = "gpt-4.1-mini"
+    openai_light_model: str = "gpt-4o-mini"
 
     # Per-user daily caps (enforced from M3).
     cap_stt_seconds_daily: int = 5400

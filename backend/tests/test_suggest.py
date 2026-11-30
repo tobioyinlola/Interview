@@ -349,7 +349,7 @@ async def test_each_answer_shares_its_sessions_cached_start_and_is_capped(
 
 def test_the_default_models_are_ones_the_account_is_known_to_have(settings):
     # the defaults are models this account is known to have (a smaller one is an opt-in)
-    assert settings.openai_light_model == settings.openai_research_model
+    assert settings.openai_light_model == settings.openai_answer_fallback_model == "gpt-4o-mini"
     assert settings.suggest_max_output_tokens <= 500
     assert settings.suggest_first_token_timeout_seconds <= 4
 

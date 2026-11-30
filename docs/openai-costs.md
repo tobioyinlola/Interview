@@ -7,7 +7,7 @@
 | Live answer outlines (streamed during an interview) | `OPENAI_ANSWER_MODEL` | `gpt-4.1-mini` | the one thing people read while talking: it must follow the format and stay grounded |
 | Fallback when the answer model is slow or failing | `OPENAI_ANSWER_FALLBACK_MODEL` | `gpt-4o-mini` | a different, quick model for when the answer model is slow or failing |
 | Company brief and end-of-session scoring (what people read afterwards) | `OPENAI_RESEARCH_MODEL` | `gpt-4.1-mini` | written for a person, checked against sources |
-| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4.1-mini` | code checks the result (options must be the form's own, numbers must be in the CV). `gpt-4.1-nano` is cheaper, but **this account answered "model_not_found" for it** on 2026-11-30, so it is not the default |
+| **Background jobs against a fixed shape**: reading a CV, writing answers to form questions, tailoring, startup research, the web-search call | `OPENAI_LIGHT_MODEL` | `gpt-4o-mini` | code checks the result (options must be the form's own, numbers must be in the CV). `gpt-4.1-nano` is cheaper still, but **this account answered "model_not_found" for it** on 2026-11-30, so it is not the default. If `gpt-4o-mini` is ever refused too, the app uses `gpt-4.1-mini` by itself (see the end of this page) |
 | Speech to text | `STT_PROVIDER` | Deepgram, OpenAI as backup | see `speech-to-text.md` |
 
 If the answer quality drops after a change, set the variable back (for example
