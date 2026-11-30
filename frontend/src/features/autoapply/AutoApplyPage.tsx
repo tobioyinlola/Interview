@@ -12,6 +12,7 @@ import {
   useRunDiscovery,
 } from "./api";
 import { isMobileApp } from "../../app/native";
+import { FirstEmailPrompt } from "./FirstEmailPrompt";
 import { DemoNotice, Fail, Pill, STAGE, Section, day, when } from "./ui";
 import type { AAInterview } from "../../api/types";
 
@@ -373,6 +374,8 @@ export function AutoApplyPage() {
       {d.demo && <DemoNotice />}
 
       <Hero d={d} />
+
+      <FirstEmailPrompt />
 
       <dl
         className={`grid gap-3 ${phone ? "grid-cols-2 gap-2" : "grid-cols-2 lg:grid-cols-4"}`}

@@ -172,8 +172,14 @@ hiring contact. It is the candidate's own text, filled in for the job:
 * A detail the template uses that has no value yet is asked for ("What should {{x}} say in your
   emails?", an ordinary needs-your-input question; the answer can be saved) instead of being sent
   as braces. The hiring-contact note falls back to its plain wording instead of waiting.
-* Someone with no first email written (or without startup outreach, which is by invitation and is
-  where the template is edited) gets the written cover note as before.
+* **No first email, no email applications.** Until the person has written their first email, email
+  applications wait (status "Needs your input", one question: "Write your first email") and nothing
+  is sent; saving the email lets them go on at once. The app asks for it where it matters: the
+  setup's "How to apply" step cannot go on while Email applications is on and no email is written,
+  the Auto-Apply page shows a "Write your first email" banner, and a waiting application links to
+  it. It is written at `/auto-apply/email` (API: `GET/PUT /api/autoapply/email`,
+  `POST /api/autoapply/email/preview`) and is the same first email startup outreach uses, so there
+  is one place to write it. No invitation to startup outreach is needed to write it.
 * The cover note box of a **browser form** is unchanged.
 
 Code: `app/autoapply/package.py` (`email_from_template`), `app/hunt/template.py` (`compose_job`),

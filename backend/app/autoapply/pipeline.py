@@ -175,7 +175,7 @@ async def retry_failed(
     return True
 
 
-ANSWERABLE = ("answer", "declaration", "unsupported")
+ANSWERABLE = ("answer", "declaration", "unsupported", "first_email")
 WAITING_PER_PASS = 25
 
 

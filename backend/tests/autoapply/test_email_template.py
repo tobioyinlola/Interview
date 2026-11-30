@@ -2,12 +2,11 @@
 job's details filled in, instead of a written cover note."""
 
 import pytest
-from sqlalchemy import update
 
 from app.autoapply import outbox, package
 from app.hunt import template
-from app.models import CandidateAnswer, JobPosting, User
-from tests.autoapply.conftest import apps, connect_mailbox, email_job, start
+from app.models import CandidateAnswer, JobPosting
+from tests.autoapply.conftest import apps, connect_mailbox, email_job, start, write_email
 
 OWN = {
     "use_template": True,
@@ -26,15 +25,6 @@ OWN = {
 @pytest.fixture(autouse=True)
 def _on(settings):
     settings.startup_outreach_enabled = True
-
-
-async def with_outreach_access(maker):
-    """Writing one's own emails is part of startup outreach, which is by invitation."""
-    async with maker() as db:
-        await db.execute(
-            update(User).where(User.email == "ada@example.com").values(outreach_access="active")
-        )
-        await db.commit()
 
 
 def posting(**over) -> JobPosting:
@@ -150,19 +140,23 @@ def test_the_job_details_are_built_in_names_that_own_details_cannot_override():
 
 
 async def test_an_email_application_says_the_candidates_own_email(
-    ada, discovery_source, mailbox, tick, maker
+    ada, discovery_source, mailbox, tick
 ):
-    await with_outreach_access(maker)
-    assert (await ada.put("/api/hunt/template", json=OWN)).status_code == 200
+    await write_email(
+        ada,
+        subject="{{role}} at {{company}}",
+        body=OWN["first_body"],
+        variables={"Portfolio link": "justus.example/work"},
+    )
     await ada.put("/api/hunt/settings", json={"sender_name": "Ada Okoye", "roles": ["PM"]})
     discovery_source.postings = [email_job(1, apply_instructions="Email your CV to apply.")]
-    await start(ada)
+    await start(ada, email=False)
     await connect_mailbox(ada)
     await tick()
     a = (await apps(ada))[0]
     assert a["status"] == "sent_email"
     m = mailbox.sent[0]
-    assert m["subject"] == "Senior Product Manager at Acme" or m["subject"].endswith("at Acme")
+    assert m["subject"].endswith("at Acme")
     assert "I've been following" in m["body"] and "{{" not in m["body"]
     assert "https://justus.example/work" in m["body"]
     package_ = (await ada.get(f"/api/autoapply/applications/{a['id']}")).json()["package"]
@@ -170,12 +164,11 @@ async def test_an_email_application_says_the_candidates_own_email(
 
 
 async def test_a_template_detail_that_is_not_set_asks_the_candidate(
-    ada, discovery_source, mailbox, tick, maker
+    ada, discovery_source, mailbox, tick
 ):
-    await with_outreach_access(maker)
-    assert (await ada.put("/api/hunt/template", json={**OWN, "variables": {}})).status_code == 200
+    await write_email(ada, subject="", body=OWN["first_body"])
     discovery_source.postings = [email_job(1, apply_instructions="Email your CV to apply.")]
-    await start(ada)
+    await start(ada, email=False)
     await connect_mailbox(ada)
     await tick()
     a = (await apps(ada))[0]
@@ -184,14 +177,59 @@ async def test_a_template_detail_that_is_not_set_asks_the_candidate(
     assert [n["field"] for n in need] == ["portfolio_link"]
 
 
-async def test_without_their_own_email_the_written_cover_note_is_still_used(
+async def test_without_a_first_email_email_applications_wait_and_ask_for_it(
     ada, discovery_source, mailbox, tick
 ):
     discovery_source.postings = [email_job(1)]
-    await start(ada)
+    await start(ada, email=False)
     await connect_mailbox(ada)
+    assert (await ada.get("/api/autoapply/email")).json()["ready"] is False
     await tick()
     a = (await apps(ada))[0]
-    assert a["status"] == "sent_email"
-    package_ = (await ada.get(f"/api/autoapply/applications/{a['id']}")).json()["package"]
-    assert "email" not in package_ and package_["cover_text"]
+    assert a["status"] == "needs_input" and mailbox.sent == []
+    need = (await ada.get(f"/api/autoapply/applications/{a['id']}")).json()["needs_input"]
+    assert [(n["kind"], n["field"]) for n in need] == [("first_email", "first_email")]
+    assert need[0]["question"] == "Write your first email"
+
+
+async def test_writing_the_first_email_lets_the_waiting_applications_go(
+    ada, discovery_source, mailbox, tick
+):
+    discovery_source.postings = [email_job(1), email_job(2)]
+    await start(ada, email=False)
+    await connect_mailbox(ada)
+    await tick()
+    assert sorted(a["status"] for a in await apps(ada)) == ["needs_input", "needs_input"]
+    r = await ada.put(
+        "/api/autoapply/email",
+        json={"subject": "", "body": "Hi,\n\nApplying for {{job_title}}.\n\n{{sender_name}}"},
+    )
+    assert r.status_code == 200 and r.json()["ready"] is True
+    await tick()
+    assert sorted(a["status"] for a in await apps(ada)) == ["sent_email", "sent_email"]
+    assert all("Applying for" in m["body"] for m in mailbox.sent)
+
+
+async def test_the_email_can_be_previewed_for_a_made_up_job_and_does_not_touch_startups(
+    ada,
+):
+    r = await ada.post(
+        "/api/autoapply/email/preview",
+        json={
+            "subject": "{{job_title}} at {{company}}",
+            "body": "Hi {{first_name}}, {{portfolio_link}}",
+        },
+    )
+    assert r.status_code == 200
+    assert r.json() == {
+        "subject": "Senior Product Manager at Acme",
+        "body": "Hi there, {{portfolio_link}}",
+        "missing": ["portfolio_link"],
+    }
+    saved = await ada.put(
+        "/api/autoapply/email", json={"subject": "Hi", "body": "Body {{sender_name}}"}
+    )
+    assert saved.status_code == 200
+    got = (await ada.get("/api/autoapply/email")).json()
+    assert got["ready"] is True and got["body"] == "Body {{sender_name}}"
+    assert "job_title" in got["job_builtin"]

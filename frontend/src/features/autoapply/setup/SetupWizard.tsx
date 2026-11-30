@@ -10,6 +10,7 @@ import {
   useAnswers,
   useDashboard,
   useFacts,
+  useAppEmail,
   useMailbox,
   useSaveAnswer,
   useSaveProfile,
@@ -55,6 +56,7 @@ function SetupWizardInner() {
   const me = useMe();
   const facts = useFacts();
   const box = useMailbox();
+  const email = useAppEmail();
   const dash = useDashboard();
   const answers = useAnswers();
   const [params, setParams] = useSearchParams();
@@ -92,10 +94,17 @@ function SetupWizardInner() {
       factsConfirmed: !!facts.data?.verified_at && !facts.data.cv_changed,
       hasCv: (notes.data?.content ?? "").trim().length > 0,
       mailbox: !!box.data?.connected,
+      // not known yet (or not reachable): do not hold the person back for it
+      firstEmail: email.data ? email.data.ready : true,
     }),
-    [facts.data, notes.data, box.data],
+    [facts.data, notes.data, box.data, email.data],
   );
-  const ready = !!d && !notes.isPending && !facts.isPending && !box.isPending;
+  const ready =
+    !!d &&
+    !notes.isPending &&
+    !facts.isPending &&
+    !box.isPending &&
+    !email.isPending;
 
   const asked = params.get("step");
   const current: StepId = useMemo(() => {

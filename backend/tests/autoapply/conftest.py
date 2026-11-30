@@ -142,8 +142,24 @@ def adapters(app, discovery_source, form):
     app.dependency_overrides[get_form] = lambda: form
 
 
-async def start(c, **over) -> dict:
+EMAIL = {
+    "subject": "",
+    "body": "Hello,\n\nI am applying for the {{job_title}} role at {{company}}. My CV is attached.\n\n"
+    "{{sender_name}}",
+    "variables": {},
+}
+
+
+async def write_email(c, **over) -> None:
+    """The person's own first email (email applications wait until it is written)."""
+    r = await c.put("/api/autoapply/email", json={**EMAIL, **over})
+    assert r.status_code == 200, r.text
+
+
+async def start(c, *, email: bool = True, **over) -> dict:
     """Profile saved (with any overrides), CV facts confirmed, campaign running."""
+    if email:
+        await write_email(c)
     assert (await c.put("/api/autoapply/profile", json={**PROFILE, **over})).status_code == 200
     await c.put("/api/autoapply/facts", json={"data": FACTS, "verified": True})
     r = await c.post(

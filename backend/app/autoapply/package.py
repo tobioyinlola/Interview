@@ -300,6 +300,17 @@ async def build(
                 for n in absent
             ]
         email_note = {"subject": subject, "source": "your email template"}
+    elif channel == "email":
+        # an application by email says what the candidate wrote: it waits until they have written it
+        return None, [
+            {
+                "kind": "first_email",
+                "field": "first_email",
+                "question": "Write your first email",
+                "reason": "Emails to employers say exactly what you write, with the job filled "
+                "in. Write it once and your email applications go out.",
+            }
+        ]
     else:
         cover = await tailor.cover_note(llm, facts, cv_text, posting)
     if channel == "form":

@@ -30,6 +30,21 @@ const campaign = (over: object = {}) => ({
   ...over,
 });
 
+const appEmail = (over: object = {}) => ({
+  ready: true,
+  subject: "Application: {{job_title}}",
+  body: "Hello,\n\nI am applying for {{job_title}}.\n\n{{sender_name}}",
+  variables: {},
+  builtin: { company: "The startup's name" },
+  job_builtin: { job_title: "The job's title", job_link: "The job's link" },
+  starter: {
+    subject: "Application: {{job_title}}",
+    body: "Hello,\n\nI would like to apply for {{job_title}} at {{company}}.",
+  },
+  unknown: [],
+  ...over,
+});
+
 const mailbox = {
   connected: true,
   address: "ada@example.com",
@@ -695,6 +710,30 @@ describe("one application", () => {
     ...over,
   });
 
+  it("an application waiting for the first email points to where it is written", async () => {
+    base({
+      "GET /api/autoapply/applications/a1": () => ({
+        json: detail({
+          needs_input: [
+            {
+              kind: "first_email",
+              field: "first_email",
+              question: "Write your first email",
+              reason: "Emails to employers say exactly what you write.",
+            },
+          ],
+        }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply/applications/a1");
+    expect(
+      await screen.findByRole("link", { name: "Write your first email" }),
+    ).toHaveAttribute("href", "/auto-apply/email");
+    expect(
+      screen.getByText(/Emails to employers say exactly/),
+    ).toBeInTheDocument();
+  });
+
   it("offers the form's own choices as a list when the form gives them", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({
@@ -1082,6 +1121,7 @@ describe("setting up: the guided flow", () => {
       "GET /api/autoapply/dashboard": () => ({
         json: dash({ campaign: { state: "none" } }),
       }),
+      "GET /api/autoapply/email": () => ({ json: appEmail() }),
       ...extra,
     });
   const next = () =>
@@ -1504,6 +1544,133 @@ describe("setting up: the guided flow", () => {
     );
     expect(screen.getByLabelText("Most notes a day")).toBeInTheDocument();
     expect(screen.getByText(/Connected: ada@example.com/)).toBeInTheDocument();
+  });
+
+  it("how to apply: holds the step until the first email is written", async () => {
+    setup({
+      "GET /api/autoapply/mailbox": () => ({
+        json: {
+          connected: true,
+          address: "ada@example.com",
+          status: "connected",
+          can_connect: true,
+        },
+      }),
+      "GET /api/autoapply/profile": () => ({
+        json: profile({
+          channels: { form: true, email: true, outreach: false },
+        }),
+      }),
+      "GET /api/autoapply/email": () => ({
+        json: appEmail({ ready: false, body: "", subject: "" }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply/setup?step=apply");
+    await screen.findByRole("heading", { name: "How to apply" });
+    expect(
+      await screen.findByText(/Write your first email before we go on/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Write it now" })).toHaveAttribute(
+      "href",
+      "/auto-apply/email?next=/auto-apply/setup",
+    );
+  });
+
+  it("how to apply: goes on once the first email is written", async () => {
+    setup({
+      "GET /api/autoapply/mailbox": () => ({
+        json: {
+          connected: true,
+          address: "ada@example.com",
+          status: "connected",
+          can_connect: true,
+        },
+      }),
+      "GET /api/autoapply/profile": () => ({
+        json: profile({
+          channels: { form: true, email: true, outreach: false },
+        }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply/setup?step=apply");
+    await screen.findByRole("heading", { name: "How to apply" });
+    expect(
+      screen.queryByText(/Write your first email before we go on/),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
+  it("the first email: an example to start from, a preview, and saving", async () => {
+    const calls = setup({
+      "GET /api/autoapply/email": () => ({
+        json: appEmail({ ready: false, body: "", subject: "" }),
+      }),
+      "POST /api/autoapply/email/preview": () => ({
+        json: {
+          subject: "Application: Senior PM",
+          body: "Hello,\n\nI would like to apply.",
+          missing: ["portfolio_link"],
+        },
+      }),
+      "PUT /api/autoapply/email": () => ({ json: appEmail() }),
+    });
+    renderApp(<App />, "/auto-apply/email");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Start from an example" }),
+    );
+    expect(screen.getByLabelText("Email")).toHaveValue(
+      "Hello,\n\nI would like to apply for {{job_title}} at {{company}}.",
+    );
+    expect(
+      await screen.findByText("Application: Senior PM"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Not filled in yet:/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "+ Add a detail" }),
+    );
+    await userEvent.type(
+      screen.getByLabelText("Detail name"),
+      "portfolio_link",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Detail value"),
+      "https://me.example",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save my email" }),
+    );
+    expect(
+      await screen.findByText(/Saved\. Email applications that were waiting/),
+    ).toBeInTheDocument();
+    expect(
+      calls.find((c) => c.key === "PUT /api/autoapply/email")?.body,
+    ).toMatchObject({
+      body: "Hello,\n\nI would like to apply for {{job_title}} at {{company}}.",
+      variables: { portfolio_link: "https://me.example" },
+    });
+  });
+
+  it("the dashboard asks for the first email while email applications wait for it", async () => {
+    setup({
+      "GET /api/autoapply/profile": () => ({
+        json: profile({
+          channels: { form: true, email: true, outreach: false },
+        }),
+      }),
+      "GET /api/autoapply/dashboard": () => ({ json: dash() }),
+      "GET /api/autoapply/email": () => ({
+        json: appEmail({ ready: false, body: "", subject: "" }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply");
+    expect(
+      await screen.findByText("Write your first email."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Write it now" })).toHaveAttribute(
+      "href",
+      "/auto-apply/email",
+    );
   });
 
   it("answers: saves only what was written, and reuse is on unless switched off", async () => {

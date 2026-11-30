@@ -13,6 +13,8 @@ import type {
   AAApplication,
   AAApplicationDetail,
   AAApplicationPage,
+  AAEmail,
+  AAEmailPreview,
   AACampaign,
   AADashboard,
   AADisclosure,
@@ -384,3 +386,31 @@ export function useRecruitingActions() {
     }),
   };
 }
+
+/** The first email Auto-Apply says when it applies by email: the person's own words. */
+export const useAppEmail = () =>
+  useQuery<AAEmail>({
+    queryKey: ["aa", "email"],
+    queryFn: () => apiFetch(`${P}/email`),
+  });
+
+export function useSaveAppEmail() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: {
+      subject: string;
+      body: string;
+      variables: Record<string, string>;
+    }) => apiFetch<AAEmail>(`${P}/email`, { method: "PUT", body: json(body) }),
+    onSuccess: refresh,
+  });
+}
+
+export const usePreviewAppEmail = () =>
+  useMutation({
+    mutationFn: (body: {
+      subject: string;
+      body: string;
+      variables: Record<string, string>;
+    }) => post<AAEmailPreview>("/email/preview", body),
+  });

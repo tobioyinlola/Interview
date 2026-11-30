@@ -156,6 +156,11 @@ function NeedForm({ need, id }: { need: Need; id: string }) {
             : "I have checked. Go ahead"}
         </button>
       )}
+      {need.kind === "first_email" && (
+        <Link to="/auto-apply/email" className="btn-primary">
+          Write your first email
+        </Link>
+      )}
       {need.kind === "verify_facts" && (
         <Link to="/auto-apply/setup" className="btn-secondary">
           Check my details

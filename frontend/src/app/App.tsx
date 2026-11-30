@@ -12,6 +12,7 @@ import { CompaniesPage } from "../features/companies/CompaniesPage";
 import { CompanyPage } from "../features/companies/CompanyPage";
 import { ApplicationPage } from "../features/autoapply/ApplicationPage";
 import { ApplicationsPage } from "../features/autoapply/ApplicationsPage";
+import { ApplicationEmailPage } from "../features/autoapply/ApplicationEmailPage";
 import { AutoApplyPage } from "../features/autoapply/AutoApplyPage";
 import { StartupsPage } from "../features/startups/StartupsPage";
 import { SetupPage } from "../features/autoapply/SetupPage";
@@ -300,6 +301,10 @@ function AppRoutes() {
                 element={<ApplicationPage />}
               />
               <Route path="/auto-apply/run" element={<RunPage />} />
+              <Route
+                path="/auto-apply/email"
+                element={<ApplicationEmailPage />}
+              />
               <Route path="/startups" element={<StartupsPage />} />
               <Route
                 path="/auto-apply/startups"
