@@ -195,3 +195,25 @@ researches registers its careers board. Matching knows African cities and the sh
 
 Forms on SmartRecruiters and Workable are filled in automatically only when `AUTOAPPLY_ATS_ENABLED`
 includes them (or says `all`); otherwise those jobs are prepared and handed to the person to submit.
+
+## Cookie notices and optional fields
+
+* **Cookie notices are accepted first, with the mouse.** Before anything else (and again whenever one
+  comes up while a form is being filled, on a later step, or before the submit button is pressed),
+  the engine looks for a cookie notice over the page (`banner.js`, shared byte for byte by the
+  server's browser and the desktop apps) and presses its **accept** button with a real mouse click,
+  as a person would. It knows the common consent tools by their own buttons (OneTrust, Cookiebot,
+  Didomi, TrustArc, Osano, Usercentrics, Quantcast...) and finds others as "an accept/allow/agree/OK
+  button inside something named for cookies or consent, or a dialog or fixed strip that talks about
+  cookies". It never presses reject or settings, never a button that merely sits in a dialog
+  inside the application form, and nothing that is not a cookie notice. If a box could not be filled
+  because a notice covered it, the notice is accepted and that box is tried again; if one came up
+  mid-way, every answer is put in again before the form is checked. A notice drawn inside a
+  different-origin frame (a few consent tools do this) cannot be reached from the page and is not
+  handled.
+* **Every field that can honestly be filled is.** Besides the required questions, the optional text
+  and choice questions on the form (website, how soon can you start, and so on) are put to the same
+  answer-writer: from the person's saved answers, search preferences and verified CV, a legal
+  question only from their own saved answer, an agreement or other box is never ticked for them, and
+  the cover-letter box comes from the package. What nothing can honestly answer stays empty rather
+  than being invented. Voluntary self-identification questions choose "prefer not to say" as before.

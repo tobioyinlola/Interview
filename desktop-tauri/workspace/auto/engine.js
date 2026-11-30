@@ -13,6 +13,7 @@ const path = require("node:path");
 const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const SCAN = read("scan_form.js");
 const VALIDATE = read("validate_form.js");
+const BANNER = read("banner.js");
 
 const CLOSED = /no longer (accepting|available|open)|position (has been |is )?(filled|closed)|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)|page (you are looking for )?(was )?not found|404/i;
 const BLOCK_TITLE = /just a moment|access denied|attention required|are you a robot/i;
@@ -46,6 +47,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
 
   try {
     let scan = await page.fnValue(SCAN);
+    if (await dismissBanner(page, say)) scan = await page.fnValue(SCAN);
     // a "verify you are human" page: the person passes it, and the real form loads in its place
     if (BLOCK_TITLE.test(scan.title || "")) {
       await person("The employer's site asked for a human check.");
@@ -78,6 +80,8 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     const seen = new Set();
     let slowRetry = false;
     for (;;) {
+      // a notice that came up late (or on this step) hides things too
+      if (steps > 1 || seen.size) { if (await dismissBanner(page, say)) scan = await page.fnValue(SCAN); }
       if (scan.captcha) {
         await person("The form asks for a human check (CAPTCHA).");
         scan = await afterCheck(page);
@@ -108,8 +112,21 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       let need = rules.unanswered(controls, values);
       if (need.length) need = await written(need);
       if (need.length) throw out("needs_input", "The form asks something that has not been answered.", { need, provider });
+      // every field the candidate's CV and answers can honestly fill, the optional ones too (never a
+      // legal statement, never a box to tick); what nothing can answer stays empty
+      const open = controls.filter((c) => !c.required && !values[c.name] && c.name !== "cover_letter" && (c.kind === "text" || c.kind === "choice"));
+      if (open.length) {
+        await written(open.map((c) => ({ kind: "answer", field: c.name, question: c.label, options: [...c.options] })));
+      }
       for (const c of controls) {
-        const done = await fill(page, c, job, values);
+        let done;
+        try { done = await fill(page, c, job, values); }
+        catch (e) {
+          // a cookie notice that came up while the form was being filled covers the box: accept it
+          // (with the mouse) and try this one again
+          if (e instanceof Stop && e.outcome.status === "failed" && (await dismissBanner(page, say))) done = await fill(page, c, job, values);
+          else throw e;
+        }
         if (!done) continue;
         filled.add(c.name);
         if (done.document) {
@@ -117,6 +134,14 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
           await checkpoint("document_uploaded", { name: done.document.name, role: c.name });
         } else {
           await checkpoint("field_completed", { field: c.name, label: c.label, field_kind: c.kind });
+        }
+      }
+      // a notice that came up while the form was being filled may have swallowed some of it: accept
+      // it, then put every answer in again (typing replaces, ticked boxes stay ticked)
+      if (await dismissBanner(page, say)) {
+        for (const c of controls) {
+          if (c.kind === "file") continue;
+          try { await fill(page, c, job, values); } catch (e) { if (e instanceof Stop && e.outcome.status !== "failed") throw e; }
         }
       }
       let missing = await page.fnValue(VALIDATE).catch(() => []);
@@ -146,6 +171,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     // the server decides, once more, that this application may go
     const go = await authorize();
     if (!go.ok) throw out("interrupted", go.reason || "Not allowed now", { command: go.reason === "stop" ? "stop" : "skip", released: true });
+    await dismissBanner(page, say); // one may have come up while the form was being filled
     const beforeState = await page.state().catch(() => ({ url: "", text: "" }));
     const before = beforeState.url || (await page.url());
     // the system's own submit button when it is on screen; the general rule only otherwise
@@ -233,6 +259,23 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
 
 /** After the person passed a check: the page may reload or move on. Wait for it to settle, then read
  *  the form again (up to ~20 seconds). */
+/** A cookie notice over the page is accepted first, with the mouse, as a person would: it hides
+ *  buttons and swallows clicks. Up to three in a row (some sites stack two). Returns how many were
+ *  pressed; never throws, and never touches anything that is not a cookie notice (see banner.js). */
+async function dismissBanner(page, say) {
+  let pressed = 0;
+  for (let i = 0; i < 3; i++) {
+    let b = null;
+    try { b = await page.fnValue(BANNER); } catch { return pressed; }
+    if (!b) return pressed;
+    if (say) await say("step_completed", { step: 0, label: `Accepting the cookie notice: ${b.text}` }).catch(() => {});
+    try { await page.click(b.selector, "first"); }
+    catch { try { await page.clickScript(b.selector, 0); } catch { return pressed; } }
+    pressed += 1;
+    await page.sleep(700); // it slides away, or a second one comes up
+  }
+  return pressed;
+}
 async function afterCheck(page) {
   let scan = null;
   for (let i = 0; i < 40; i++) {

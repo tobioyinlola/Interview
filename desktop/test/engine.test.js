@@ -46,6 +46,7 @@ function run(driver, path, over = {}) {
     say: async (kind, data) => { events.push({ kind, ...data }); if (over.onSay) over.onSay(kind, data, ctl); return ctl.command; },
     authorize: async () => { ctl.authorized += 1; return over.deny ? { ok: false, reason: over.deny } : { ok: true }; },
     intervene: async (r) => { ctl.asked.push(r); return over.answer || "skip"; },
+    draft: over.draft,
     limits: { submitMs: 3000 },
   });
   return { done, events, ctl };
@@ -293,7 +294,7 @@ test("a question nothing on file answers is written by the server, and the form 
     limits: { submitMs: 3000 },
   });
   assert.equal(out.status, "confirmed", out.message);
-  assert.deepEqual(asked, ["requires_sponsorship"]);
+  assert.equal(asked[0], "requires_sponsorship", "the required question is asked first");
   assert.equal(server.received.at(-1).visa, "No");
   await close();
 });
@@ -313,7 +314,7 @@ test("a saved answer worded differently from the form's choices is put into its 
     limits: { submitMs: 3000 },
   });
   assert.equal(out.status, "confirmed", out.message);
-  assert.deepEqual(asked, ["requires_sponsorship"]);
+  assert.equal(asked[0], "requires_sponsorship", "the required question is asked first");
   assert.equal(server.received.at(-1).visa, "No");
   await close();
 });
@@ -354,5 +355,70 @@ test("words about what happens after applying, already on the page, are not take
   const { driver, close } = await open("/jobs/submitted?fail=1");
   const out = await run(driver, "/jobs/submitted?fail=1", { job: { values: { first_name: "Ada", email: "a@b.co" } } }).done;
   assert.equal(out.status, "ambiguous", "nothing new appeared: unknown, never success");
+  await close();
+});
+
+test("a cookie notice over the form is accepted with the mouse first, and the form is then filled", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close, page } = await open("/jobs/cookies");
+  const r = run(driver, "/jobs/cookies");
+  const out = await r.done;
+  assert.equal(out.status, "confirmed", out.message);
+  const got = server.received.at(-1);
+  assert.equal(got.first_name, "Ada", "typing reached the form, which the notice covered");
+  assert.ok(r.events.some((e) => /Accepting the cookie notice/.test(e.label || "")));
+  await close();
+});
+
+test("a cookie notice that comes up late is accepted too, with its own wording", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close, page } = await open("/jobs/cookies-late");
+  const r = run(driver, "/jobs/cookies-late", { onSay: () => {} });
+  const out = await r.done;
+  assert.equal(out.status, "confirmed", out.message);
+  assert.equal(server.received.at(-1).first_name, "Ada");
+  await close(); void page;
+});
+
+test("a cookie notice is accepted, never rejected, and nothing else on the form is pressed", { skip: SKIP }, async () => {
+  const { driver, close, page } = await open("/jobs/cookies");
+  const pressed = await driver.fnValue(require("node:fs").readFileSync(require.resolve("../src/auto/banner.js"), "utf8"));
+  assert.equal(pressed.text, "Accept all");
+  assert.equal(await page.evaluate(() => window.__cookies), "none", "finding the button presses nothing");
+  // the form's own "I agree to the privacy policy" box is not a cookie notice
+  await page.evaluate(() => document.getElementById("cookie-notice").remove());
+  assert.equal(await driver.fnValue(require("node:fs").readFileSync(require.resolve("../src/auto/banner.js"), "utf8")), null);
+  await close();
+});
+
+test("optional fields are filled too, from what the CV and answers can honestly say", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close } = await open("/jobs/1");
+  const values = { ...VALUES }; delete values.linkedin; delete values.phone;
+  const asked = [];
+  const r = run(driver, "/jobs/1", {
+    job: { values },
+    draft: async (qs) => { asked.push(...qs.map((q) => q.field)); return { linkedin: "https://linkedin.com/in/ada", phone: "+234 801 000" }; },
+  });
+  const out = await r.done;
+  assert.equal(out.status, "confirmed", out.message);
+  assert.ok(asked.includes("linkedin") && asked.includes("phone"), "the optional questions were put to the server");
+  assert.ok(!asked.includes("question_1") && !asked.includes("resume"), "required and file questions are not asked twice");
+  const got = server.received.at(-1);
+  assert.equal(got.linkedin, "https://linkedin.com/in/ada");
+  assert.equal(got.phone, "+234 801 000");
+  await close();
+});
+
+test("an optional field nothing can answer is left empty, not invented", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close } = await open("/jobs/1");
+  const values = { ...VALUES }; delete values.linkedin; delete values.phone;
+  const r = run(driver, "/jobs/1", { job: { values }, draft: async () => ({}) });
+  const out = await r.done;
+  assert.equal(out.status, "confirmed", out.message);
+  const got = server.received.at(-1);
+  assert.equal(got.linkedin || "", "");
+  assert.equal(got.phone || "", "");
   await close();
 });

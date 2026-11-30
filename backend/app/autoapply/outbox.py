@@ -477,10 +477,13 @@ async def execute(
             known, facts = await answers_mod.on_file(db, app.user_id, now)
             extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
             problem = form_problem(schema, pkg, extra)
-            if problem is not None and adapters.llm is not None:
+            # every field that can honestly be filled is, the optional ones too (nothing is
+            # invented: what the CV and answers cannot support is left empty)
+            optional = optional_open(schema, pkg, extra)
+            if (problem is not None or optional) and adapters.llm is not None:
                 drafted = await answers_mod.draft(
                     adapters.llm,
-                    [p for p in problem if p["kind"] != "unsupported"],
+                    [p for p in (problem or []) if p["kind"] != "unsupported"] + optional,
                     facts=facts,
                     cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
                     saved=known,
@@ -596,6 +599,28 @@ def form_problem(
                 need["options"] = list(f.options)
             missing.append(need)
     return missing or None
+
+
+def optional_open(
+    schema: Any, pkg: dict[str, Any], extra: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Optional text and choice questions the live form asks that nothing on file answers yet. They
+    are put to the model with the required ones so every field that can honestly be filled is (a
+    legal question only from the person's own saved answer; a box to tick is never ticked; the
+    cover letter comes from the package)."""
+    answers = {**pkg.get("answers", {}), **(extra or {})}
+    out: list[dict[str, Any]] = []
+    for f in schema.fields:
+        if f.required or f.kind not in ("text", "choice") or f.name == "cover_letter":
+            continue
+        have = answers.get(f.name)
+        if have and (not f.options or pick(list(f.options), str(have["value"])) is not None):
+            continue
+        item: dict[str, Any] = {"kind": "answer", "field": f.name, "question": f.label}
+        if f.options:
+            item["options"] = list(f.options)
+        out.append(item)
+    return out
 
 
 def _fit_fraction(app: Application) -> float | None:
