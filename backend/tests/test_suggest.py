@@ -174,18 +174,19 @@ async def test_the_prompt_uses_the_notes_from_session_start_not_later_edits(alic
     assert "Led the 2025 launch" in answer_llm.calls[0]["user"]
 
 
-async def test_notes_are_trimmed_to_16000_characters(alice, answer_llm, db):
-    # The API caps notes at 16,000, so oversized text can only come from the database; the prompt
-    # builder still enforces the limit so the first token never slows down.
+async def test_notes_are_trimmed_before_they_reach_the_model(alice, answer_llm, db):
+    # The API accepts notes up to 16,000 characters; only the first NOTES_CHARS go to the model, so
+    # every question costs less and the first word is not slowed down by a long CV.
     from app.models import PracticeSession
+    from app.services.suggest import NOTES_CHARS
 
     sid = await new_session(alice)
     row = await db.get(PracticeSession, uuid.UUID(sid))
-    row.notes_snapshot = "a" * 16_000 + "TAILMARK" + "b" * 500
+    row.notes_snapshot = "a" * NOTES_CHARS + "TAILMARK" + "b" * 500
     await db.commit()
     await ask(alice, sid)
     prompt = answer_llm.calls[0]["user"]
-    assert "TAILMARK" not in prompt and "a" * 16_000 in prompt and "b" * 100 not in prompt
+    assert "TAILMARK" not in prompt and "a" * NOTES_CHARS in prompt and "b" * 100 not in prompt
 
 
 async def _brief_company(db, user_id, facts):
