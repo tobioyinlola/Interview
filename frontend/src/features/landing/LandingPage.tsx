@@ -12,6 +12,12 @@ export const WINDOWS_DOWNLOAD_URL = `${DOWNLOADS}/InterviewMeet-Setup.exe`;
 
 export const MAC_ARM_DOWNLOAD_URL = `${DOWNLOADS}/InterviewMeet-mac-arm64.dmg`;
 export const MAC_INTEL_DOWNLOAD_URL = `${DOWNLOADS}/InterviewMeet-mac-x64.dmg`;
+/** The new desktop app (Tauri) is a beta: it has its own fixed pre-release so it never touches the
+ *  Electron downloads above or what installed apps update from. */
+const TAURI_DOWNLOADS =
+  "https://github.com/tobioyinlola/Interview/releases/download/tauri-latest";
+export const TAURI_WINDOWS_DOWNLOAD_URL = `${TAURI_DOWNLOADS}/InterviewMeet-Tauri-Setup.exe`;
+export const TAURI_MAC_DOWNLOAD_URL = `${TAURI_DOWNLOADS}/InterviewMeet-Tauri-mac-arm64.dmg`;
 /** The Android app lives on its own fixed release so a new desktop release never hides it. */
 export const ANDROID_DOWNLOAD_URL =
   "https://github.com/tobioyinlola/Interview/releases/download/android-latest/InterviewMeet-android.apk";
@@ -273,6 +279,24 @@ export function LandingPage() {
                 <span className="text-xs text-surface/70">
                   Free &middot; about 100 MB
                 </span>
+                <p className="mt-2 text-sm text-surface/80">
+                  New desktop app (beta):{" "}
+                  <a
+                    href={TAURI_WINDOWS_DOWNLOAD_URL}
+                    rel="noopener"
+                    className="underline hover:text-surface"
+                  >
+                    Windows
+                  </a>
+                  {" · "}
+                  <a
+                    href={TAURI_MAC_DOWNLOAD_URL}
+                    rel="noopener"
+                    className="underline hover:text-surface"
+                  >
+                    Mac (Apple silicon)
+                  </a>
+                </p>
               </div>
             </div>
           </div>
