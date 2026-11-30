@@ -25,7 +25,14 @@ async def read_directories(ctx: WorkerContext, t: BgTask) -> None:
 
 @task("hunt.research", resource="http", priority=LOW, timeout_seconds=900, max_attempts=2)
 async def research(ctx: WorkerContext, t: BgTask) -> None:
-    await jobs.research_pending(ctx.maker, _fetcher(ctx), ctx.llm, utcnow())  # type: ignore[arg-type]
+    await jobs.research_pending(
+        ctx.maker,
+        _fetcher(ctx),
+        ctx.llm,  # type: ignore[arg-type]
+        utcnow(),
+        only_wanted=True,  # only for regions somebody writes to, and not at all when nobody does
+        daily_cap=ctx.settings.hunt_research_per_day,
+    )
 
 
 @task("hunt.reconcile", resource="email", priority=CRITICAL, timeout_seconds=300)

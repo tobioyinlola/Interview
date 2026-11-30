@@ -2179,3 +2179,60 @@ def test_a_test_server_writes_to_real_startups_only_when_the_operator_says_so(se
     # it is only for startup notes: applications and notes to hiring contacts stay on the test list
     settings.autoapply_email_dispatch = True
     assert dispatch_allowed(settings, "email", True, "jobs@other.io") is False
+
+
+# ------------------------------------------------------------------ research only for those who use it
+
+
+from app.hunt import jobs  # noqa: E402
+
+
+async def _waiting_startups(maker, n=6, region="us"):
+    async with maker() as db:
+        for i in range(n):
+            await add_startup(db, f"Co{i}", f"co{i}.io", region=region)
+
+
+async def _enable(maker, *regions):
+    from app.models import HuntSettings, User
+
+    async with maker() as db:
+        u = User(email="hunter@example.com")
+        db.add(u)
+        await db.flush()
+        db.add(HuntSettings(user_id=u.id, enabled=True, regions=list(regions), roles=["PM"]))
+        await db.commit()
+
+
+async def test_nobody_using_outreach_means_no_startup_is_researched(maker):
+    await _waiting_startups(maker)
+    n = await jobs.research_pending(
+        maker, Pages({}), FakeLlmProvider(), NOW, only_wanted=True, daily_cap=40
+    )
+    assert n == 0
+
+
+async def test_only_the_regions_somebody_writes_to_are_researched(maker):
+    await _waiting_startups(maker, 3, "us")
+    async with maker() as db:
+        await add_startup(db, "Euro", "euro.io", region="eu")
+    await _enable(maker, "eu")
+    n = await jobs.research_pending(
+        maker, Pages({}), FakeLlmProvider(), NOW, limit=10, only_wanted=True, daily_cap=40
+    )
+    assert n == 1  # the one European startup; the three American ones wait
+
+
+async def test_research_stops_at_the_daily_cap(maker):
+    await _waiting_startups(maker, 6)
+    await _enable(maker, "us")
+    kw = dict(only_wanted=True, daily_cap=3)
+    assert await jobs.research_pending(maker, Pages({}), FakeLlmProvider(), NOW, limit=2, **kw) == 2
+    assert await jobs.research_pending(maker, Pages({}), FakeLlmProvider(), NOW, limit=2, **kw) == 1
+    assert await jobs.research_pending(maker, Pages({}), FakeLlmProvider(), NOW, limit=2, **kw) == 0
+    assert (
+        await jobs.research_pending(
+            maker, Pages({}), FakeLlmProvider(), NOW, daily_cap=0, only_wanted=True
+        )
+        == 0
+    )

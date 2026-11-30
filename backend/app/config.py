@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     # Research depth defaults (design doc, open question 4).
     research_site_pages: int = 3
     research_extra_links: int = 3
+    # Startups whose own site is read by a model (a call each) per day, and only for regions
+    # somebody with startup outreach switched on has chosen. 0 stops it.
+    hunt_research_per_day: int = 40
     research_searches: int = 1  # web searches per company brief (each is billed per call)
     research_max_pages: int = 8
     research_budget_seconds: int = 90
