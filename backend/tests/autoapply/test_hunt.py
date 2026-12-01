@@ -2244,7 +2244,8 @@ async def test_directories_are_not_read_while_nobody_uses_outreach(maker):
 
     async with maker() as db:
         read = (
-            await db.execute(select(Directory).where(Directory.last_run_at.is_not(None)))
-        ).scalars().all()
+            (await db.execute(select(Directory).where(Directory.last_run_at.is_not(None))))
+            .scalars()
+            .all()
+        )
     assert read == []
-
