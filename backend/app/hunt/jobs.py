@@ -21,7 +21,7 @@ RESEARCH_PER_PASS = 4
 async def read_directories(
     maker: async_sessionmaker[AsyncSession], fetcher: Fetcher, llm: LlmProvider, now: datetime
 ) -> None:
-    """Read the directories that are due, and look for new ones."""
+    """Read the directories that are due (each one every two weeks), and look for new ones."""
     async with maker() as db:
         await directory.refresh_due(db, fetcher, llm, now)
         await directory.scout(db, fetcher, llm, now)

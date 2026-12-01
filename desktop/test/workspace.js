@@ -95,11 +95,12 @@ async function main() {
     const wins = app.windows().length;
     check("the workspace window exists beside the app", () => assert.ok(wins >= 2, `windows: ${wins}`));
   } finally {
-    await app.close().catch(() => {});
+    await Promise.race([app.close().catch(() => {}), new Promise((r) => setTimeout(r, 15000))]);
     api.close();
     await employer.close();
   }
   if (failures.length) { console.error("failed:", failures.join(", ")); process.exit(1); }
   console.log("workspace smoke test passed");
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+setTimeout(() => { console.error("timed out after 300s"); process.exit(1); }, 300000).unref();
+main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

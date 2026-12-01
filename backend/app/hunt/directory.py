@@ -2,6 +2,7 @@
 fetched politely (robots.txt respected, one request a second) and a model copies out what the
 page says. A person can also paste companies in. Everything is validated before it is stored."""
 
+import hashlib
 import json
 import random
 import re
@@ -16,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.interfaces import LlmProvider, ProviderError
 from app.hunt import policy
-from app.models import Directory, Startup
+from app.models import Directory, DirectoryPage, Startup
 from app.services.fetcher import Fetcher
 
 # Public directories we start with: (name, address, region_hint). The address of each was found by
@@ -174,7 +175,8 @@ CANDIDATES: list[tuple[str, str, str]] = [
 ]
 CANDIDATE_MIN = 3  # startups a trial read must find before a candidate is switched on
 CANDIDATES_PER_DAY = 10  # tries the whole list within days, not weeks
-REFRESH_AFTER = timedelta(days=7)
+REFRESH_AFTER = timedelta(days=14)  # every directory is checked once every two weeks
+CONTINUE_AFTER = timedelta(hours=12)  # a long directory is read in pieces, twice a day at most
 RETRY_AFTER = timedelta(hours=6)  # a read that failed is tried again sooner than a good one
 
 SCHEMA: dict[str, object] = {
@@ -713,13 +715,14 @@ async def ingest(
     """Read a directory. A paged one ('load more') is read a few pages at a time, from where the
     last read stopped; the address to carry on from comes back as `next`."""
     start = cursor if cursor and policy.domain_of(cursor) == policy.domain_of(url) else url
-    added = found = 0
+    added = found = skipped = 0
     problem: Any = None
     nxt: str | None = None
     more = False
     for _ in range(PAGES_PER_READ):
         out = await _ingest_page(db, fetcher, llm, directory, start, now, hint)
         added, found = added + out["added"], found + out["found"]
+        skipped += 1 if out.get("unchanged") else 0
         problem, more = out["problem"], more or bool(out.get("more"))
         nxt = None if out["problem"] else out.get("next")
         if not nxt:
@@ -731,7 +734,13 @@ async def ingest(
         "problem": None if found else problem,
         "next": nxt,
         "more": more or bool(nxt),
+        "unchanged": skipped,
     }
+
+
+def fingerprint(text: str) -> str:
+    """The same page text always gives the same fingerprint; spacing does not matter."""
+    return hashlib.sha256(" ".join(text.split()).encode()).hexdigest()
 
 
 async def _ingest_page(
@@ -749,10 +758,23 @@ async def _ingest_page(
     if page.text.lstrip().startswith(("<?xml", "<urlset", "<sitemapindex")):
         return await ingest_sitemap(db, fetcher, directory, url, page.text, now, hint)
     left = False  # profile pages still to open on a later read
+    digest = ""
     if page.text.lstrip().startswith(("[", "{")):
         found = parse_feed(page.text, url)
         named: list[Found] = []
     else:
+        digest = fingerprint(page.text)
+        seen = await db.get(DirectoryPage, (directory[:120], url[:500]))
+        if seen and seen.digest == digest:
+            # Nothing on this page has changed since a model read it: its startups are already
+            # saved, so do not pay to read it again. Still follow its 'next page' link.
+            return {
+                "added": 0,
+                "found": 0,
+                "problem": None,
+                "unchanged": True,
+                "next": next_page(page.links, url),
+            }
         every = await extract(llm, page.text, url, page.links)
         found = [f for f in every if f.website]
         named = [f for f in every if not f.website]
@@ -768,6 +790,15 @@ async def _ingest_page(
             ]
             have = {policy.domain_of(f.website) for f in found}
     added = await save(db, directory, url, found, now, hint)
+    if digest and found and not left:  # remember it, so an unchanged page is not read again
+        row = await db.get(DirectoryPage, (directory[:120], url[:500]))
+        if row:
+            row.digest, row.read_at = digest, now
+        else:
+            db.add(
+                DirectoryPage(directory=directory[:120], url=url[:500], digest=digest, read_at=now)
+            )
+        await db.commit()
     if found:
         problem = None
     elif named:
@@ -862,8 +893,10 @@ async def refresh(
     out = await ingest(db, fetcher, llm, d.name, d.url, now, d.region_hint, d.cursor)
     d.cursor = out.get("next")
     d.last_run_at, d.last_found, d.last_added = now, out["found"], out["added"]
-    if out.get("more"):  # a long sitemap is read in pieces: come back soon for the next one
-        d.last_run_at = now - REFRESH_AFTER + timedelta(minutes=10)
+    if out.get("more") and (
+        out["added"] or out.get("unchanged")
+    ):  # a long directory is read in pieces: the next one later
+        d.last_run_at = now - REFRESH_AFTER + CONTINUE_AFTER
     d.last_problem = (out["problem"] or None) and str(out["problem"])[:300]
     await db.commit()
     return out
@@ -872,7 +905,7 @@ async def refresh(
 async def refresh_due(
     db: AsyncSession, fetcher: Fetcher, llm: LlmProvider, now: datetime, limit: int = 2
 ) -> int:
-    """Read the enabled directories that were never read, or not for a week. A couple per pass,
+    """Read the enabled directories that were never read, or not for two weeks. A couple per pass,
     so a fresh install fills in over a few minutes and each site is asked politely."""
     await ensure_defaults(db, now)
     await ensure_seed(db, now)

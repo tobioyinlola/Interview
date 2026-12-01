@@ -787,8 +787,8 @@ async def test_directories_are_read_a_couple_at_a_time_and_then_weekly(maker):
             await directory.refresh_due(db, pages, llm, NOW)
         assert await directory.refresh_due(db, pages, llm, NOW) == 0  # all read: nothing due
         assert (
-            await directory.refresh_due(db, pages, llm, NOW + timedelta(days=8)) == 2
-        )  # a week on
+            await directory.refresh_due(db, pages, llm, NOW + timedelta(days=15)) == 2
+        )  # two weeks on
         assert (
             await db.execute(select(Startup).where(Startup.name == "Acme"))
         ).scalar_one().region == "eu"
@@ -1141,10 +1141,11 @@ async def test_names_without_websites_get_theirs_from_their_profile_pages(maker)
             db, Profiles(pages), llm, "Raed", "https://dir.test/portfolio/", NOW, "ksa"
         )
         assert again["added"] == 0  # already known
-        # the known ones are not opened again: only Ghost's page, which never gave a website
+        # the page has not changed since a model read it, so it is not read again (and no profile
+        # page is opened again): a name that gave no website is tried again when the page changes
         second = Profiles(pages)
         await directory.ingest(db, second, llm, "Raed", "https://dir.test/portfolio/", NOW, "ksa")
-        assert second.fetched == ["https://dir.test/portfolio/", "https://dir.test/portfolio/ghost"]
+        assert second.fetched == ["https://dir.test/portfolio/"]
         assert fetched == 4
 
 
@@ -2236,3 +2237,53 @@ async def test_research_stops_at_the_daily_cap(maker):
         )
         == 0
     )
+
+
+async def test_a_directory_is_read_again_only_after_two_weeks(maker):
+    llm = listing(("Acme", "https://acme.io", "France"))
+    pages = OnePage()
+    async with maker() as db:
+        for _ in range(len(directory.DEFAULTS)):
+            await directory.refresh_due(db, pages, llm, NOW)
+        assert await directory.refresh_due(db, pages, llm, NOW + timedelta(days=8)) == 0
+        assert await directory.refresh_due(db, pages, llm, NOW + timedelta(days=15)) == 2
+
+
+class CountingLlm:
+    """Counts the pages a model was asked to read."""
+
+    def __init__(self, inner):
+        self.inner, self.reads = inner, 0
+
+    async def generate_json(self, **kw):
+        self.reads += 1
+        return await self.inner.generate_json(**kw)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
+async def test_an_unchanged_directory_page_is_not_sent_to_the_model_again(maker):
+    llm = CountingLlm(listing(("Acme", "https://acme.io", "France")))
+    pages = OnePage("Directory of startups listed here. " * 5)
+    url = "https://dir.example/startups"
+    async with maker() as db:
+        first = await directory.ingest(db, pages, llm, "Dir", url, NOW)
+        assert first["added"] == 1 and llm.reads == 1
+        again = await directory.ingest(db, pages, llm, "Dir", url, NOW + timedelta(days=15))
+        assert llm.reads == 1  # the page said the same: no model call, nothing to add
+        assert again["added"] == 0 and again["unchanged"] == 1 and again["problem"] is None
+        pages.text = "Directory of startups listed here. " * 5 + "A new batch joined."
+        await directory.ingest(db, pages, llm, "Dir", url, NOW + timedelta(days=30))
+        assert llm.reads == 2  # the page changed, so it is read again
+
+
+async def test_spacing_alone_does_not_make_a_page_look_changed(maker):
+    llm = CountingLlm(listing(("Acme", "https://acme.io", "France")))
+    pages = OnePage("Directory   of startups\n listed here. " * 5)
+    async with maker() as db:
+        await directory.ingest(db, pages, llm, "Dir", "https://dir.example/", NOW)
+        pages.text = "Directory of startups listed here. " * 5
+        pages.text = " ".join(pages.text.split())
+        await directory.ingest(db, pages, llm, "Dir", "https://dir.example/", NOW)
+    assert llm.reads == 1
