@@ -1316,19 +1316,13 @@ async def test_a_directory_that_failed_is_tried_again_after_hours_not_after_a_we
         assert "Blocked" in later and "Fine" not in later  # a good read waits its week
 
 
-async def test_an_old_size_error_is_cleared_so_the_directory_is_read_again(maker):
+async def test_a_directory_with_a_problem_is_not_reset_on_every_pass(maker):
+    """A read that ends with 'companies were listed but none gave a website' must not make the
+    directory due again on the next pass (it was: it was read, and paid for, every minute)."""
     from app.models import Directory
 
     async with maker() as db:
         await directory.ensure_defaults(db, NOW)
-        a16z = (
-            await db.execute(select(Directory).where(Directory.name == "Andreessen Horowitz"))
-        ).scalar_one()
-        a16z.last_run_at, a16z.last_problem = NOW, "The page is larger than 2 MB."
-        other = (
-            await db.execute(select(Directory).where(Directory.name == "Seedcamp"))
-        ).scalar_one()
-        other.last_run_at, other.last_problem = NOW, "The site blocked the request."
         raed = (
             await db.execute(select(Directory).where(Directory.name.like("Raed%")))
         ).scalar_one()
@@ -1336,12 +1330,35 @@ async def test_an_old_size_error_is_cleared_so_the_directory_is_read_again(maker
         raed.last_problem = "53 companies were listed but none gave a website we could find (x)."
         await db.commit()
         await directory.ensure_defaults(db, NOW)
-        await db.refresh(a16z)
         await db.refresh(raed)
-        await db.refresh(other)
-    assert raed.last_run_at is None and raed.last_problem is None
-    assert a16z.last_run_at is None and a16z.last_problem is None
-    assert other.last_problem == "The site blocked the request."  # other problems are left alone
+    assert raed.last_run_at == NOW and raed.last_problem
+
+
+async def test_a_page_that_gave_no_websites_is_not_read_again_while_unchanged(maker):
+    llm = CountingLlm(
+        FakeLlmProvider(
+            json_reply=json.dumps(
+                {
+                    "startups": [
+                        {
+                            "name": "Solo",
+                            "website": "",
+                            "one_liner": "x",
+                            "country": "",
+                            "batch": "",
+                            "sector": "",
+                        }
+                    ]
+                }
+            )
+        )
+    )
+    pages = OnePage("Names only here. " * 6)
+    async with maker() as db:
+        first = await directory.ingest(db, pages, llm, "Names", "https://n.example/", NOW)
+        assert first["found"] == 0 and first["problem"]
+        again = await directory.ingest(db, pages, llm, "Names", "https://n.example/", NOW)
+    assert llm.reads == 1 and again["unchanged"] == 1
 
 
 def test_a_website_that_is_only_a_logo_link_is_found_on_the_profile_page():
