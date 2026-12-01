@@ -38,6 +38,7 @@ defaults:
 
 jobs:
   windows:
+    timeout-minutes: 45
     runs-on: windows-latest
     permissions:
       contents: write   # needed to create the release and its tag
@@ -130,6 +131,7 @@ jobs:
             --notes "The newest installers, at fixed addresses for the website. Windows: $VERSION. Not code-signed yet."
 
   mac:
+    timeout-minutes: 45
     # Mac installers: on request ("Also build the Mac app"), for every automatic release on Staging, and
     # for tagged releases.
     if: ${{ always() && needs.windows.result == 'success' && ((github.event_name == 'workflow_dispatch' && inputs.mac) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging') || startsWith(github.ref, 'refs/tags/desktop-v')) }}

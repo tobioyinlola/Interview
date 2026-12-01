@@ -22,6 +22,13 @@ window.__r = {};
 })();
 </script>`;
 
+// A hung step must fail the build, not sit for six hours holding the release.
+const watchdog = setTimeout(() => {
+  console.error("SMOKE ERROR timed out after 120s");
+  process.exit(1);
+}, 120000);
+watchdog.unref();
+
 async function main() {
   const srv = http.createServer((_q, r) => {
     r.setHeader("content-type", "text/html");
@@ -65,7 +72,7 @@ async function main() {
     await new Promise((res) => setTimeout(res, 2000));
     if (!w.url().startsWith("http://localhost:5199")) failures.push("window left the app: " + w.url());
   } finally {
-    await app.close();
+    await Promise.race([app.close().catch(() => {}), new Promise((res) => setTimeout(res, 15000))]);
     srv.close();
   }
   if (failures.length) {
@@ -73,6 +80,7 @@ async function main() {
     process.exit(1);
   }
   console.log("smoke ok");
+  process.exit(0);
 }
 main().catch((e) => {
   console.error("SMOKE ERROR", e.message);
