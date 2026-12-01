@@ -21,11 +21,8 @@ RESEARCH_PER_PASS = 4
 async def read_directories(
     maker: async_sessionmaker[AsyncSession], fetcher: Fetcher, llm: LlmProvider, now: datetime
 ) -> None:
-    """Read the directories that are due, and look for new ones. Each read is model calls, so it
-    only happens while somebody has startup outreach switched on."""
+    """Read the directories that are due (each one every two weeks), and look for new ones."""
     async with maker() as db:
-        if not await wanted_regions(db):
-            return
         await directory.refresh_due(db, fetcher, llm, now)
         await directory.scout(db, fetcher, llm, now)
 

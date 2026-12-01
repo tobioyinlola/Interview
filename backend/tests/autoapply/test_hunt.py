@@ -787,8 +787,8 @@ async def test_directories_are_read_a_couple_at_a_time_and_then_weekly(maker):
             await directory.refresh_due(db, pages, llm, NOW)
         assert await directory.refresh_due(db, pages, llm, NOW) == 0  # all read: nothing due
         assert (
-            await directory.refresh_due(db, pages, llm, NOW + timedelta(days=8)) == 2
-        )  # a week on
+            await directory.refresh_due(db, pages, llm, NOW + timedelta(days=15)) == 2
+        )  # two weeks on
         assert (
             await db.execute(select(Startup).where(Startup.name == "Acme"))
         ).scalar_one().region == "eu"
@@ -2238,14 +2238,11 @@ async def test_research_stops_at_the_daily_cap(maker):
     )
 
 
-async def test_directories_are_not_read_while_nobody_uses_outreach(maker):
-    await jobs.read_directories(maker, Pages({}), FakeLlmProvider(), NOW)
-    from app.models import Directory
-
+async def test_a_directory_is_read_again_only_after_two_weeks(maker):
+    llm = listing(("Acme", "https://acme.io", "France"))
+    pages = OnePage()
     async with maker() as db:
-        read = (
-            (await db.execute(select(Directory).where(Directory.last_run_at.is_not(None))))
-            .scalars()
-            .all()
-        )
-    assert read == []
+        for _ in range(len(directory.DEFAULTS)):
+            await directory.refresh_due(db, pages, llm, NOW)
+        assert await directory.refresh_due(db, pages, llm, NOW + timedelta(days=8)) == 0
+        assert await directory.refresh_due(db, pages, llm, NOW + timedelta(days=15)) == 2

@@ -15,7 +15,7 @@ can be added to Auto-Apply with one tap, and then goes through the same checks a
 
 1. **Directories.** 11 accelerators' public portfolio pages are built in (Y Combinator, Techstars,
    Seedcamp, Antler, Alchemist, 500 Global, Startupbootcamp, Station F, Wayra UK, Village Global,
-   Capital Factory). Each is read a couple at a time and again every week by the scheduler. The
+   Capital Factory). Each is read a couple at a time and again every two weeks by the scheduler. The
    back office (Startups page, `/api/admin/startups`) turns each on or off, reads one now, adds
    more, and takes pasted companies for pages that only show in a browser. A model
    copies out name, website, one-liner, country; websites are validated and de-duplicated by
