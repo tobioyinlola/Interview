@@ -175,7 +175,7 @@ CANDIDATES: list[tuple[str, str, str]] = [
 CANDIDATE_MIN = 3  # startups a trial read must find before a candidate is switched on
 CANDIDATES_PER_DAY = 10  # tries the whole list within days, not weeks
 REFRESH_AFTER = timedelta(days=7)
-CONTINUE_AFTER = timedelta(hours=12)  # a long directory read in pieces: the next piece, twice a day at most
+CONTINUE_AFTER = timedelta(hours=12)  # a long directory is read in pieces, twice a day at most
 RETRY_AFTER = timedelta(hours=6)  # a read that failed is tried again sooner than a good one
 
 SCHEMA: dict[str, object] = {
