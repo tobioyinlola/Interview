@@ -175,6 +175,7 @@ CANDIDATES: list[tuple[str, str, str]] = [
 CANDIDATE_MIN = 3  # startups a trial read must find before a candidate is switched on
 CANDIDATES_PER_DAY = 10  # tries the whole list within days, not weeks
 REFRESH_AFTER = timedelta(days=7)
+CONTINUE_AFTER = timedelta(hours=12)  # a long directory read in pieces: the next piece, twice a day at most
 RETRY_AFTER = timedelta(hours=6)  # a read that failed is tried again sooner than a good one
 
 SCHEMA: dict[str, object] = {
@@ -862,8 +863,8 @@ async def refresh(
     out = await ingest(db, fetcher, llm, d.name, d.url, now, d.region_hint, d.cursor)
     d.cursor = out.get("next")
     d.last_run_at, d.last_found, d.last_added = now, out["found"], out["added"]
-    if out.get("more"):  # a long sitemap is read in pieces: come back soon for the next one
-        d.last_run_at = now - REFRESH_AFTER + timedelta(minutes=10)
+    if out.get("more"):  # a long directory is read in pieces: the next one later
+        d.last_run_at = now - REFRESH_AFTER + CONTINUE_AFTER
     d.last_problem = (out["problem"] or None) and str(out["problem"])[:300]
     await db.commit()
     return out

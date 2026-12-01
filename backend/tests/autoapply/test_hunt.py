@@ -2236,3 +2236,15 @@ async def test_research_stops_at_the_daily_cap(maker):
         )
         == 0
     )
+
+
+async def test_directories_are_not_read_while_nobody_uses_outreach(maker):
+    await jobs.read_directories(maker, Pages({}), FakeLlmProvider(), NOW)
+    from app.models import Directory
+
+    async with maker() as db:
+        read = (
+            await db.execute(select(Directory).where(Directory.last_run_at.is_not(None)))
+        ).scalars().all()
+    assert read == []
+
