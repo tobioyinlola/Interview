@@ -1101,6 +1101,17 @@ class Directory(Base):
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
 
+class DirectoryPage(Base):
+    """What a directory page said the last time a model read it: a fingerprint of its text. A page
+    whose text has not changed is not sent to the model again."""
+
+    __tablename__ = "aa_directory_pages"
+    directory: Mapped[str] = mapped_column(String(120), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    read_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
 # ------------------------------------------------------------------------------ background work
 # One durable queue for everything the background worker does. A task is claimed in a short
 # transaction (FOR UPDATE SKIP LOCKED) and then run outside it; its lease is renewed while it runs,
