@@ -79,7 +79,11 @@ def validate_settings(s: Settings) -> list[str]:
         problems.append("DEV_LOG_EMAIL_LINKS must be off in production (it prints sign-in links).")
     if not s.dev_log_email_links and (not s.resend_api_key.get_secret_value() or not s.email_from):
         problems.append("RESEND_API_KEY and EMAIL_FROM must be set (sign-in links are emailed).")
-    if s.environment == "production" and not s.openai_api_key.get_secret_value():
+    if (
+        s.environment == "production"
+        and not s.openai_disabled
+        and not s.openai_api_key.get_secret_value()
+    ):
         problems.append("OPENAI_API_KEY is not set (research, transcription and answers need it).")
     problems += _autoapply_problems(s)
     return problems
