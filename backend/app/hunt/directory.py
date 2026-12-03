@@ -790,7 +790,7 @@ async def _ingest_page(
             ]
             have = {policy.domain_of(f.website) for f in found}
     added = await save(db, directory, url, found, now, hint)
-    if digest and found and not left:  # remember it, so an unchanged page is not read again
+    if digest and not left:  # remember it, so an unchanged page is not read again
         row = await db.get(DirectoryPage, (directory[:120], url[:500]))
         if row:
             row.digest, row.read_at = digest, now
@@ -852,22 +852,6 @@ async def ensure_defaults(db: AsyncSession, now: datetime) -> int:
             await db.delete(d)
         elif d.name in FIXED_URLS and d.url != FIXED_URLS[d.name]:
             d.url, d.last_run_at, d.last_problem = FIXED_URLS[d.name], None, None
-    stale = (
-        (
-            await db.execute(
-                select(Directory).where(
-                    (Directory.last_problem == "The page is larger than 2 MB.")
-                    | Directory.last_problem.like("%companies were listed but none gave a website%")
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    # Problems that came from the reader before it was fixed (directory pages could only be 2 MB,
-    # and logo links were dropped, so a company's website was missed): read again now, once.
-    for d in stale:
-        d.last_run_at, d.last_problem = None, None
     await db.commit()
     return added
 

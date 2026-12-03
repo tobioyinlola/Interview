@@ -1316,19 +1316,13 @@ async def test_a_directory_that_failed_is_tried_again_after_hours_not_after_a_we
         assert "Blocked" in later and "Fine" not in later  # a good read waits its week
 
 
-async def test_an_old_size_error_is_cleared_so_the_directory_is_read_again(maker):
+async def test_a_directory_with_a_problem_is_not_reset_on_every_pass(maker):
+    """A read that ends with 'companies were listed but none gave a website' must not make the
+    directory due again on the next pass (it was: it was read, and paid for, every minute)."""
     from app.models import Directory
 
     async with maker() as db:
         await directory.ensure_defaults(db, NOW)
-        a16z = (
-            await db.execute(select(Directory).where(Directory.name == "Andreessen Horowitz"))
-        ).scalar_one()
-        a16z.last_run_at, a16z.last_problem = NOW, "The page is larger than 2 MB."
-        other = (
-            await db.execute(select(Directory).where(Directory.name == "Seedcamp"))
-        ).scalar_one()
-        other.last_run_at, other.last_problem = NOW, "The site blocked the request."
         raed = (
             await db.execute(select(Directory).where(Directory.name.like("Raed%")))
         ).scalar_one()
@@ -1336,12 +1330,35 @@ async def test_an_old_size_error_is_cleared_so_the_directory_is_read_again(maker
         raed.last_problem = "53 companies were listed but none gave a website we could find (x)."
         await db.commit()
         await directory.ensure_defaults(db, NOW)
-        await db.refresh(a16z)
         await db.refresh(raed)
-        await db.refresh(other)
-    assert raed.last_run_at is None and raed.last_problem is None
-    assert a16z.last_run_at is None and a16z.last_problem is None
-    assert other.last_problem == "The site blocked the request."  # other problems are left alone
+    assert raed.last_run_at == NOW and raed.last_problem
+
+
+async def test_a_page_that_gave_no_websites_is_not_read_again_while_unchanged(maker):
+    llm = CountingLlm(
+        FakeLlmProvider(
+            json_reply=json.dumps(
+                {
+                    "startups": [
+                        {
+                            "name": "Solo",
+                            "website": "",
+                            "one_liner": "x",
+                            "country": "",
+                            "batch": "",
+                            "sector": "",
+                        }
+                    ]
+                }
+            )
+        )
+    )
+    pages = OnePage("Names only here. " * 6)
+    async with maker() as db:
+        first = await directory.ingest(db, pages, llm, "Names", "https://n.example/", NOW)
+        assert first["found"] == 0 and first["problem"]
+        again = await directory.ingest(db, pages, llm, "Names", "https://n.example/", NOW)
+    assert llm.reads == 1 and again["unchanged"] == 1
 
 
 def test_a_website_that_is_only_a_logo_link_is_found_on_the_profile_page():
@@ -2287,3 +2304,44 @@ async def test_spacing_alone_does_not_make_a_page_look_changed(maker):
         pages.text = " ".join(pages.text.split())
         await directory.ingest(db, pages, llm, "Dir", "https://dir.example/", NOW)
     assert llm.reads == 1
+
+
+def test_any_address_allows_other_domains_and_personal_mail_but_not_the_rest():
+    ok = policy.may_write_to
+    assert ok("us", "ade@gmail.com", "acme.io")  # by default: refused
+    assert ok("us", "ade@other.com", "acme.io")
+    assert ok("us", "ade@gmail.com", "acme.io", any_address=True) is None
+    assert ok("us", "ade@other.com", "acme.io", any_address=True) is None
+    assert ok("us", "noreply@acme.io", "acme.io", any_address=True)  # still never
+    assert ok("us", "privacy@gmail.com", "acme.io", any_address=True)
+    assert ok("us", "not-an-address", "acme.io", any_address=True)
+    assert ok("ksa", "jobs@acme.io", "acme.io", any_address=True)  # still no writing to the Gulf
+
+
+async def test_notes_skipped_for_a_personal_or_other_domain_address_come_back(maker):
+    from app.models import HuntSettings, HuntTarget, User
+
+    [sid] = await seed(maker, 1)
+    async with maker() as db:
+        u = User(email="hunter2@example.com")
+        db.add(u)
+        await db.flush()
+        db.add(HuntSettings(user_id=u.id, enabled=True, regions=["us"], roles=["PM"]))
+        contact = (await db.execute(select(StartupContact))).scalars().first()
+        rows = []
+        for why in (
+            "A personal mailbox, not a company address.",
+            "The address is not on the startup's own domain.",
+            "This address asked not to be written to.",
+        ):
+            t = HuntTarget(
+                user_id=u.id, startup_id=sid, contact_id=contact.id, step=len(rows) + 1,
+                fit=50, subject="s", body="b", status="skipped", reason=why, created_at=NOW,
+            )  # fmt: skip
+            db.add(t)
+            rows.append(t)
+        await db.commit()
+        assert await engine.reopen_skipped(db, u.id) == 2
+        for t in rows:
+            await db.refresh(t)
+    assert [t.status for t in rows] == ["drafted", "drafted", "skipped"]  # an opt-out stays skipped

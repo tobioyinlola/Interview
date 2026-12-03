@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     github_repo: str = "tobioyinlola/Interview"  # where the downloadable apps are published
 
     openai_api_key: SecretStr = SecretStr("")
+    # A deliberate off switch: no call to OpenAI is made even if a key is set, and the server still
+    # starts without one (research, answers and OpenAI transcription are unavailable).
+    openai_disabled: bool = False
     openai_answer_model: str = "gpt-4.1-mini"
     # Speech to text: "auto" uses Deepgram first and OpenAI behind it (whichever keys are set);
     # "deepgram" or "openai" use only that one.
@@ -186,6 +189,10 @@ class Settings(BaseSettings):
     # server can never reach a real startup. Turn this on to say, deliberately, that THIS server may
     # write to real startups (the operator's decision; production does not need it).
     startup_outreach_any_recipient: bool = False
+    # Startup outreach also writes to addresses on another domain than the startup's site, and to
+    # personal mailboxes (Gmail and the like). Never to no-reply, abuse or privacy addresses, to
+    # anyone who asked us to stop, or to places we do not write to at all.
+    outreach_any_address: bool = False
     autoapply_mailbox_provider: str = "fixture"  # fixture | gmail
     # Let people connect Gmail, Outlook or Yahoo with an app password. Off by default: it makes
     # sending real, so it also needs MAILBOX_ENCRYPTION_KEY and the dispatch switches, like any
@@ -279,6 +286,12 @@ class Settings(BaseSettings):
     gmail_client_secret: SecretStr = SecretStr("")
 
     log_level: str = "INFO"
+
+    @model_validator(mode="after")
+    def _openai_off(self) -> "Settings":
+        if self.openai_disabled:
+            self.openai_api_key = SecretStr("")
+        return self
 
     @field_validator("database_url")
     @classmethod

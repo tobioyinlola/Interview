@@ -328,3 +328,18 @@ async def test_a_runaway_query_is_cancelled_by_the_statement_timeout(monkeypatch
             assert "statement timeout" in str(e.value).lower()
     finally:
         await engine.dispose()
+
+
+def test_openai_can_be_switched_off_on_purpose():
+    from app.config import Settings
+    from app.hardening import validate_settings
+
+    base = {"environment": "production", "openai_api_key": ""}
+    s = Settings(**base, openai_disabled=True)
+    assert not any("OPENAI_API_KEY" in p for p in validate_settings(s))
+    assert any("OPENAI_API_KEY" in p for p in validate_settings(Settings(**base)))
+    # a key left in place is ignored while the switch is on
+    assert (
+        Settings(openai_api_key="sk-x", openai_disabled=True).openai_api_key.get_secret_value()
+        == ""
+    )
