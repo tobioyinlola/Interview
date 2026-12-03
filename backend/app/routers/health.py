@@ -23,8 +23,11 @@ async def readyz(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> JSONResponse:
-    """Readiness: database reachable and provider key present."""
-    checks = {"database": False, "openai_key": bool(settings.openai_api_key.get_secret_value())}
+    """Readiness: database reachable and provider key present (unless OpenAI is off on purpose)."""
+    checks = {
+        "database": False,
+        "openai_key": settings.openai_disabled or bool(settings.openai_api_key.get_secret_value()),
+    }
     try:
         await db.execute(text("SELECT 1"))
         checks["database"] = True
