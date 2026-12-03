@@ -106,3 +106,16 @@ async def test_readyz_not_ready_without_database_or_key(client):
     body = r.json()
     assert body["status"] == "not_ready"
     assert body["checks"]["openai_key"] is False
+
+
+async def test_readyz_does_not_ask_for_a_key_when_openai_is_off_on_purpose():
+    from app.config import get_settings
+
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: get_settings().model_copy(
+        update={"openai_disabled": True}
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        body = (await c.get("/readyz")).json()
+    assert body["checks"]["openai_key"] is True
