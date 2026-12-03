@@ -117,15 +117,26 @@ def contact_kind(email: str) -> str | None:
     return "person"
 
 
-def may_write_to(region: str, email: str, startup_domain: str) -> str | None:
-    """None when allowed, else the plain reason it is not."""
+REOPENABLE = (
+    "A personal mailbox, not a company address.",
+    "The address is not on the startup's own domain.",
+)  # reasons a note was skipped that "write to any address" no longer applies
+
+
+def may_write_to(
+    region: str, email: str, startup_domain: str, *, any_address: bool = False
+) -> str | None:
+    """None when allowed, else the plain reason it is not. With `any_address`, an address on
+    another domain, or a personal mailbox, is allowed too; a no-reply, abuse or privacy address,
+    an invalid one and a place we do not write to still are not."""
     if not EMAIL.match(email):
         return "That is not a valid address."
     dom = domain_of(email)
-    if dom in FREE_MAIL:
-        return "A personal mailbox, not a company address."
-    if dom != startup_domain and not dom.endswith("." + startup_domain):
-        return "The address is not on the startup's own domain."
+    if not any_address:
+        if dom in FREE_MAIL:
+            return "A personal mailbox, not a company address."
+        if dom != startup_domain and not dom.endswith("." + startup_domain):
+            return "The address is not on the startup's own domain."
     if contact_kind(email) is None:
         return "That address is not for hiring conversations."
     if region not in REGIONS:

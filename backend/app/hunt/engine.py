@@ -162,6 +162,7 @@ async def plan(
     *,
     limit: int = 8,
     footer: bool = False,
+    any_address: bool = False,
 ) -> int:
     """Prepare notes for the best-fitting researched startups this candidate has not met yet. A note
     is only ever the candidate's own email, filled in with the startup's details: nothing is
@@ -211,7 +212,7 @@ async def plan(
         usable = [
             c
             for c in contacts
-            if policy.may_write_to(s.region, c.email, s.domain) is None
+            if policy.may_write_to(s.region, c.email, s.domain, any_address=any_address) is None
             and await suppressed(db, user_id, c.email) is None
         ]
         if not usable:
@@ -688,7 +689,12 @@ async def send_next(
             if template.has_placeholder(t.subject) or template.has_placeholder(t.body):
                 t.status, t.reason = "drafted", "It still has a {{variable}} to fill in."
                 continue
-            why = policy.may_write_to(startup.region, contact.email, startup.domain)
+            why = policy.may_write_to(
+                startup.region,
+                contact.email,
+                startup.domain,
+                any_address=settings.outreach_any_address,
+            )
             why = why or (
                 "This address asked not to be written to."
                 if await suppressed(db, user_id, contact.email)
@@ -882,6 +888,31 @@ async def on_inbound(
     return "declined" if optout else "replied"
 
 
+async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID) -> int:
+    """Notes skipped only because the address was a personal mailbox or on another domain are put
+    back (waiting for approval, or approved when they send without asking)."""
+    st = await get_settings(db, user_id)
+    if st is None or not st.enabled:
+        return 0
+    rows = (
+        (
+            await db.execute(
+                select(HuntTarget).where(
+                    HuntTarget.user_id == user_id,
+                    HuntTarget.status == "skipped",
+                    HuntTarget.reason.in_(policy.REOPENABLE),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for t in rows:
+        t.status, t.reason = ("approved" if st.auto_send else "drafted"), None
+    await db.commit()
+    return len(rows)
+
+
 async def tick_user(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -891,7 +922,11 @@ async def tick_user(
 ) -> dict[str, Any]:
     async with maker() as db:
         footer = settings.startup_outreach_footer
-        drafted = await plan(db, user_id, now, footer=footer)
+        if settings.outreach_any_address:
+            await reopen_skipped(db, user_id)
+        drafted = await plan(
+            db, user_id, now, footer=footer, any_address=settings.outreach_any_address
+        )
         followups = await plan_followups(db, user_id, now, footer=footer)
         await evaluate_pause(db, user_id, now)
     sent = await send_next(maker, user_id, adapter, settings, now)

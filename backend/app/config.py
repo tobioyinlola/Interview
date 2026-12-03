@@ -189,6 +189,10 @@ class Settings(BaseSettings):
     # server can never reach a real startup. Turn this on to say, deliberately, that THIS server may
     # write to real startups (the operator's decision; production does not need it).
     startup_outreach_any_recipient: bool = False
+    # Startup outreach also writes to addresses on another domain than the startup's site, and to
+    # personal mailboxes (Gmail and the like). Never to no-reply, abuse or privacy addresses, to
+    # anyone who asked us to stop, or to places we do not write to at all.
+    outreach_any_address: bool = False
     autoapply_mailbox_provider: str = "fixture"  # fixture | gmail
     # Let people connect Gmail, Outlook or Yahoo with an app password. Off by default: it makes
     # sending real, so it also needs MAILBOX_ENCRYPTION_KEY and the dispatch switches, like any

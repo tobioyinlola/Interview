@@ -2304,3 +2304,44 @@ async def test_spacing_alone_does_not_make_a_page_look_changed(maker):
         pages.text = " ".join(pages.text.split())
         await directory.ingest(db, pages, llm, "Dir", "https://dir.example/", NOW)
     assert llm.reads == 1
+
+
+def test_any_address_allows_other_domains_and_personal_mail_but_not_the_rest():
+    ok = policy.may_write_to
+    assert ok("us", "ade@gmail.com", "acme.io")  # by default: refused
+    assert ok("us", "ade@other.com", "acme.io")
+    assert ok("us", "ade@gmail.com", "acme.io", any_address=True) is None
+    assert ok("us", "ade@other.com", "acme.io", any_address=True) is None
+    assert ok("us", "noreply@acme.io", "acme.io", any_address=True)  # still never
+    assert ok("us", "privacy@gmail.com", "acme.io", any_address=True)
+    assert ok("us", "not-an-address", "acme.io", any_address=True)
+    assert ok("ksa", "jobs@acme.io", "acme.io", any_address=True)  # still no writing to the Gulf
+
+
+async def test_notes_skipped_for_a_personal_or_other_domain_address_come_back(maker):
+    from app.models import HuntSettings, HuntTarget, User
+
+    [sid] = await seed(maker, 1)
+    async with maker() as db:
+        u = User(email="hunter2@example.com")
+        db.add(u)
+        await db.flush()
+        db.add(HuntSettings(user_id=u.id, enabled=True, regions=["us"], roles=["PM"]))
+        contact = (await db.execute(select(StartupContact))).scalars().first()
+        rows = []
+        for why in (
+            "A personal mailbox, not a company address.",
+            "The address is not on the startup's own domain.",
+            "This address asked not to be written to.",
+        ):
+            t = HuntTarget(
+                user_id=u.id, startup_id=sid, contact_id=contact.id, step=len(rows) + 1,
+                fit=50, subject="s", body="b", status="skipped", reason=why, created_at=NOW,
+            )  # fmt: skip
+            db.add(t)
+            rows.append(t)
+        await db.commit()
+        assert await engine.reopen_skipped(db, u.id) == 2
+        for t in rows:
+            await db.refresh(t)
+    assert [t.status for t in rows] == ["drafted", "drafted", "skipped"]  # an opt-out stays skipped
