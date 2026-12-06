@@ -2345,3 +2345,33 @@ async def test_notes_skipped_for_a_personal_or_other_domain_address_come_back(ma
         for t in rows:
             await db.refresh(t)
     assert [t.status for t in rows] == ["drafted", "drafted", "skipped"]  # an opt-out stays skipped
+
+
+async def test_reopen_everything_skipped_keeps_replies_and_opt_outs_closed(maker):
+    from app.models import HuntSettings, HuntTarget, User
+
+    [sid] = await seed(maker, 1)
+    async with maker() as db:
+        u = User(email="hunter3@example.com")
+        db.add(u)
+        await db.flush()
+        db.add(HuntSettings(user_id=u.id, enabled=True, regions=["us"], roles=["PM"]))
+        contact = (await db.execute(select(StartupContact))).scalars().first()
+        rows = []
+        for why in (
+            "You chose not to send it.",
+            "Outside the regions you chose.",
+            "They already replied.",
+            "This address asked not to be written to.",
+        ):
+            t = HuntTarget(
+                user_id=u.id, startup_id=sid, contact_id=contact.id, step=len(rows) + 1,
+                fit=50, subject="s", body="b", status="skipped", reason=why, created_at=NOW,
+            )  # fmt: skip
+            db.add(t)
+            rows.append(t)
+        await db.commit()
+        assert await engine.reopen_skipped(db, u.id, everything=True) == 2
+        for t in rows:
+            await db.refresh(t)
+    assert [t.status for t in rows] == ["drafted", "drafted", "skipped", "skipped"]

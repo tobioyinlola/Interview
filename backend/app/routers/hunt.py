@@ -701,6 +701,15 @@ async def approve(
     return await _target_out(db, t)
 
 
+@router.post("/targets/reopen-skipped")
+async def reopen_skipped(
+    user: User = Depends(active_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, int]:
+    """Put every skipped note back in the queue, except where someone replied or opted out."""
+    return {"reopened": await engine.reopen_skipped(db, user.id, everything=True)}
+
+
 @router.post("/targets/{tid}/skip")
 async def skip(
     tid: uuid.UUID,

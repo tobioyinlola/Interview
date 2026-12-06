@@ -892,19 +892,32 @@ async def on_inbound(
     return "declined" if optout else "replied"
 
 
-async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID) -> int:
+NEVER_REOPEN = (
+    "They already replied.",
+    "This address asked not to be written to.",
+    "That is not a valid address.",
+    "The contact no longer exists.",
+)  # skipped for good: a person answered, opted out, or there is nowhere to write
+
+
+async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID, everything: bool = False) -> int:
     """Notes skipped only because the address was a personal mailbox or on another domain are put
-    back (waiting for approval, or approved when they send without asking)."""
+    back (waiting for approval, or approved when they send without asking). With `everything`
+    (the person asked), every skipped note comes back except those where someone replied or opted
+    out; one that still cannot be sent is skipped again with its reason when its turn comes."""
     st = await get_settings(db, user_id)
     if st is None or not st.enabled:
         return 0
+    only = (
+        HuntTarget.reason.is_(None) | HuntTarget.reason.not_in(NEVER_REOPEN)
+        if everything
+        else HuntTarget.reason.in_(policy.REOPENABLE)
+    )
     rows = (
         (
             await db.execute(
                 select(HuntTarget).where(
-                    HuntTarget.user_id == user_id,
-                    HuntTarget.status == "skipped",
-                    HuntTarget.reason.in_(policy.REOPENABLE),
+                    HuntTarget.user_id == user_id, HuntTarget.status == "skipped", only
                 )
             )
         )
