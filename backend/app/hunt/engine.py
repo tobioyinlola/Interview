@@ -163,6 +163,7 @@ async def plan(
     limit: int = 8,
     footer: bool = False,
     any_address: bool = False,
+    ignore_fit: bool = False,
 ) -> int:
     """Prepare notes for the best-fitting researched startups this candidate has not met yet. A note
     is only ever the candidate's own email, filled in with the startup's details: nothing is
@@ -218,7 +219,7 @@ async def plan(
         if not usable:
             continue
         pts, why = fit.score(st.roles, facts, s)
-        floor = health.reach_floor(st.reach)
+        floor = 0 if ignore_fit else health.reach_floor(st.reach)
         if pts >= floor or fit.openings_for(st.roles, s):
             best = await _deliverable(db, usable, now)
             if best is None:
@@ -604,7 +605,11 @@ async def delivery_blockers(
 
 
 def _log_held(user_id: uuid.UUID, why: str) -> None:
-    log.info("startup note held back", extra={"user_id": str(user_id), "why": why})
+    log.info(
+        "startup note held back: %s",
+        why,
+        extra={"user_id": str(user_id), "why": why},
+    )
 
 
 async def _has_approved(db: AsyncSession, user_id: uuid.UUID) -> bool:
@@ -888,19 +893,32 @@ async def on_inbound(
     return "declined" if optout else "replied"
 
 
-async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID) -> int:
+NEVER_REOPEN = (
+    "They already replied.",
+    "This address asked not to be written to.",
+    "That is not a valid address.",
+    "The contact no longer exists.",
+)  # skipped for good: a person answered, opted out, or there is nowhere to write
+
+
+async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID, everything: bool = False) -> int:
     """Notes skipped only because the address was a personal mailbox or on another domain are put
-    back (waiting for approval, or approved when they send without asking)."""
+    back (waiting for approval, or approved when they send without asking). With `everything`
+    (the person asked), every skipped note comes back except those where someone replied or opted
+    out; one that still cannot be sent is skipped again with its reason when its turn comes."""
     st = await get_settings(db, user_id)
     if st is None or not st.enabled:
         return 0
+    only = (
+        HuntTarget.reason.is_(None) | HuntTarget.reason.not_in(NEVER_REOPEN)
+        if everything
+        else HuntTarget.reason.in_(policy.REOPENABLE)
+    )
     rows = (
         (
             await db.execute(
                 select(HuntTarget).where(
-                    HuntTarget.user_id == user_id,
-                    HuntTarget.status == "skipped",
-                    HuntTarget.reason.in_(policy.REOPENABLE),
+                    HuntTarget.user_id == user_id, HuntTarget.status == "skipped", only
                 )
             )
         )
@@ -925,7 +943,12 @@ async def tick_user(
         if settings.outreach_any_address:
             await reopen_skipped(db, user_id)
         drafted = await plan(
-            db, user_id, now, footer=footer, any_address=settings.outreach_any_address
+            db,
+            user_id,
+            now,
+            footer=footer,
+            any_address=settings.outreach_any_address,
+            ignore_fit=settings.outreach_ignore_fit,
         )
         followups = await plan_followups(db, user_id, now, footer=footer)
         await evaluate_pause(db, user_id, now)

@@ -13,6 +13,7 @@ import {
   type HuntTarget,
   useHuntTargets,
   useOutreachPause,
+  useReopenSkipped,
   useRequestOutreachAccess,
 } from "./api";
 import { OutreachRow, StartupCard } from "./Cards";
@@ -102,6 +103,7 @@ function WhyWaiting({ onSetup }: { onSetup: () => void }) {
 function StartupsBoard() {
   const settings = useHuntSettings();
   const pause = useOutreachPause();
+  const reopen = useReopenSkipped();
   const template = useHuntTemplate();
   const targets = useHuntTargets();
   const [params] = useSearchParams();
@@ -121,6 +123,7 @@ function StartupsBoard() {
   const s = settings.data;
   const list = targets.data ?? [];
   const waiting = list.filter((t) => t.status === "drafted");
+  const skipped = list.filter((t) => t.status === "skipped");
   const done = list.filter((t) => t.status !== "drafted");
   const sent = list.filter((t) =>
     ["sent", "replied", "declined"].includes(t.status),
@@ -190,6 +193,22 @@ function StartupsBoard() {
           value={list.filter((t) => t.status === "replied").length}
         />
       </dl>
+
+      {skipped.length > 0 && (
+        <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+          <span>
+            {skipped.length} note{skipped.length === 1 ? "" : "s"} skipped.
+          </span>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={reopen.isPending}
+            onClick={() => reopen.mutate()}
+          >
+            Send the skipped ones
+          </button>
+        </div>
+      )}
 
       <Segmented<Tab>
         label="Startups"

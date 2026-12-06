@@ -119,6 +119,15 @@ export function useTargetActions() {
   };
 }
 
+/** Put every skipped note back in the queue (not where someone replied or opted out). */
+export function useReopenSkipped() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: () => post<{ reopened: number }>("/targets/reopen-skipped"),
+    onSuccess: refresh,
+  });
+}
+
 /** Startup outreach is by invitation: ask to be let in. */
 export function useRequestOutreachAccess() {
   const qc = useQueryClient();
