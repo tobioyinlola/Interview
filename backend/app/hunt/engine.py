@@ -604,7 +604,11 @@ async def delivery_blockers(
 
 
 def _log_held(user_id: uuid.UUID, why: str) -> None:
-    log.info("startup note held back", extra={"user_id": str(user_id), "why": why})
+    log.info(
+        "startup note held back: %s",
+        why,
+        extra={"user_id": str(user_id), "why": why},
+    )
 
 
 async def _has_approved(db: AsyncSession, user_id: uuid.UUID) -> bool:
