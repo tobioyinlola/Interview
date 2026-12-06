@@ -2375,3 +2375,11 @@ async def test_reopen_everything_skipped_keeps_replies_and_opt_outs_closed(maker
         for t in rows:
             await db.refresh(t)
     assert [t.status for t in rows] == ["drafted", "drafted", "skipped", "skipped"]
+
+
+async def test_ignore_fit_writes_to_startups_below_the_reach_floor(ada, maker, mailbox):
+    uid = await setup(ada, maker, mailbox, roles=("Marine Biologist",), reach="best")
+    await seed(maker, 2)
+    async with maker() as db:
+        assert await engine.plan(db, uid, NOW) == 0  # no fit: left alone by default
+        assert await engine.plan(db, uid, NOW, ignore_fit=True) == 2

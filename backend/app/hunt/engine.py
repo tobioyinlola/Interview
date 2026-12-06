@@ -163,6 +163,7 @@ async def plan(
     limit: int = 8,
     footer: bool = False,
     any_address: bool = False,
+    ignore_fit: bool = False,
 ) -> int:
     """Prepare notes for the best-fitting researched startups this candidate has not met yet. A note
     is only ever the candidate's own email, filled in with the startup's details: nothing is
@@ -218,7 +219,7 @@ async def plan(
         if not usable:
             continue
         pts, why = fit.score(st.roles, facts, s)
-        floor = health.reach_floor(st.reach)
+        floor = 0 if ignore_fit else health.reach_floor(st.reach)
         if pts >= floor or fit.openings_for(st.roles, s):
             best = await _deliverable(db, usable, now)
             if best is None:
@@ -942,7 +943,12 @@ async def tick_user(
         if settings.outreach_any_address:
             await reopen_skipped(db, user_id)
         drafted = await plan(
-            db, user_id, now, footer=footer, any_address=settings.outreach_any_address
+            db,
+            user_id,
+            now,
+            footer=footer,
+            any_address=settings.outreach_any_address,
+            ignore_fit=settings.outreach_ignore_fit,
         )
         followups = await plan_followups(db, user_id, now, footer=footer)
         await evaluate_pause(db, user_id, now)

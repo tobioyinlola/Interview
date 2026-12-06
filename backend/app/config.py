@@ -193,6 +193,7 @@ class Settings(BaseSettings):
     # personal mailboxes (Gmail and the like). Never to no-reply, abuse or privacy addresses, to
     # anyone who asked us to stop, or to places we do not write to at all.
     outreach_any_address: bool = False
+    outreach_ignore_fit: bool = False  # write to any researched startup, however weak the match
     autoapply_mailbox_provider: str = "fixture"  # fixture | gmail
     # Let people connect Gmail, Outlook or Yahoo with an app password. Off by default: it makes
     # sending real, so it also needs MAILBOX_ENCRYPTION_KEY and the dispatch switches, like any
