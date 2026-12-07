@@ -179,6 +179,8 @@ export function StartupsAdminPage() {
     region_hint: "",
     text: "",
   });
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   if (q.isPending) return <Loading what="startups" />;
   if (q.isError) return <Failed what="startups" />;
   const d = q.data;
@@ -208,8 +210,6 @@ export function StartupsAdminPage() {
       </p>
     ) : null;
 
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
   const download = async () => {
     setExporting(true);
     setExportError(null);
