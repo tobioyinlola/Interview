@@ -2383,3 +2383,18 @@ async def test_ignore_fit_writes_to_startups_below_the_reach_floor(ada, maker, m
     async with maker() as db:
         assert await engine.plan(db, uid, NOW) == 0  # no fit: left alone by default
         assert await engine.plan(db, uid, NOW, ignore_fit=True) == 2
+
+
+async def test_the_back_office_exports_every_startup_and_address_as_a_csv(boss, maker, ada):
+    import csv as csvlib
+    import io
+
+    await _with_roles(maker)
+    r = await boss.get("/api/admin/startups/export.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    rows = list(csvlib.DictReader(io.StringIO(r.text)))
+    assert len(rows) == 4  # Lumen has one address, the other three have none
+    lumen = next(x for x in rows if x["startup"] == "Lumen")
+    assert lumen["email"] == "jobs@lumen.io" and lumen["contact_kind"] == "role"
+    assert next(x for x in rows if x["startup"] == "Fresh")["email"] == ""
+    assert (await ada.get("/api/admin/startups/export.csv")).status_code in (401, 403)

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { apiBlob } from "../../api/client";
+
 import {
   useOutreachAccess,
   useSetOutreachAccess,
@@ -206,6 +208,26 @@ export function StartupsAdminPage() {
       </p>
     ) : null;
 
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const download = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const blob = await apiBlob("/api/admin/startups/export.csv");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "startups.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "The export failed.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHead
@@ -213,6 +235,21 @@ export function StartupsAdminPage() {
         intro="The accelerator directories we read, and what they have given us. Each is read again every week. Contacts are only addresses a startup publishes on its own site."
       />
       <OutreachAccess />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={exporting}
+          onClick={() => void download()}
+        >
+          {exporting ? "Preparing…" : "Download all startups and emails (CSV)"}
+        </button>
+        {exportError && (
+          <p role="alert" className="notice-error">
+            {exportError}
+          </p>
+        )}
+      </div>
       <dl
         className="grid grid-cols-2 gap-3 md:grid-cols-4"
         aria-label="Startup totals"
