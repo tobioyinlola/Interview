@@ -1,11 +1,14 @@
 """Startup outreach: a candidate's settings and notes to review, and the operator's tools for
 loading accelerator directories. The flag STARTUP_OUTREACH_ENABLED turns it all off (404)."""
 
+import csv
+import io
 import uuid
 from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1010,6 +1013,56 @@ async def admin_startup_list(
             by_startup.setdefault(c.startup_id, []).append(c)
     return AdminStartupsOut(
         total=total, items=[_startup_out(s, by_startup.get(s.id, [])) for s in rows]
+    )
+
+
+def _cell(v: object) -> str:
+    """One CSV cell. A value a spreadsheet would run as a formula is made plain text."""
+    t = "" if v is None else str(v).replace("\r", " ").replace("\n", " ")
+    return "'" + t if t[:1] in ("=", "+", "-", "@", "\t") else t
+
+
+@admin_router.get("/export.csv")
+async def admin_startup_export(
+    _: User = Depends(require_admin),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> Response:
+    """Every startup with each address it published, one row per address (a startup with none has
+    one row with the address empty), as a spreadsheet file."""
+    rows = (
+        await db.execute(
+            select(Startup, StartupContact)
+            .outerjoin(StartupContact, StartupContact.startup_id == Startup.id)
+            .order_by(Startup.directory, Startup.name, StartupContact.email)
+        )
+    ).all()
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(
+        [
+            "accelerator", "batch", "startup", "website", "domain", "one_liner", "sector",
+            "region", "country", "status", "email", "contact_name", "contact_title",
+            "contact_kind", "email_source_page", "mail_server_ok", "directory_page",
+        ]
+    )  # fmt: skip
+    for s, c in rows:
+        w.writerow(
+            [
+                _cell(v)
+                for v in (
+                    s.directory, s.batch, s.name, s.website, s.domain, s.one_liner, s.sector,
+                    s.region, s.country, s.status,
+                    c.email if c else "", c.name if c else "", c.title if c else "",
+                    c.kind if c else "", c.source_url if c else "",
+                    "" if c is None or c.mx_ok is None else ("yes" if c.mx_ok else "no"),
+                    s.directory_url,
+                )
+            ]
+        )  # fmt: skip
+    return Response(
+        out.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="startups.csv"'},
     )
 
 
