@@ -462,7 +462,7 @@ export function useCreateSession() {
     onSuccess: (_created, v) =>
       trackFeature("interview_start", {
         mode: v.mode ?? "mock",
-        kind: v.kind ?? "general",
+        detail: v.kind ?? "general",
       }),
   });
 }

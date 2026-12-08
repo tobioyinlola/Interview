@@ -4,7 +4,7 @@ import { CaptureError } from "./captureTab";
 
 describe("captureNative", () => {
   beforeEach(() => {
-    delete (window as any).Capacitor;
+    delete (window as unknown as { Capacitor?: unknown }).Capacitor;
   });
 
   it("checkDualCaptureSupport returns false when not running in native app", async () => {
@@ -13,11 +13,13 @@ describe("captureNative", () => {
   });
 
   it("checkDualCaptureSupport returns true when native plugin reports supported", async () => {
-    (window as any).Capacitor = {
+    (window as unknown as { Capacitor?: unknown }).Capacitor = {
       isNativePlatform: () => true,
       Plugins: {
         DualAudioCapture: {
-          checkSupport: vi.fn().mockResolvedValue({ supported: true, minSdk: 29 }),
+          checkSupport: vi
+            .fn()
+            .mockResolvedValue({ supported: true, minSdk: 29 }),
         },
       },
     };
@@ -26,7 +28,7 @@ describe("captureNative", () => {
   });
 
   it("throws unsupported if native plugin is missing", async () => {
-    (window as any).Capacitor = {
+    (window as unknown as { Capacitor?: unknown }).Capacitor = {
       isNativePlatform: () => true,
       Plugins: {},
     };
@@ -39,7 +41,7 @@ describe("captureNative", () => {
   });
 
   it("requests capture permission for dual and device modes", async () => {
-    let capturedListener: any = null;
+    let capturedListener = null as ((data: unknown) => void) | null;
     const requestCapture = vi.fn().mockResolvedValue({ granted: true });
     const startCapture = vi.fn().mockResolvedValue({ started: true });
     const stopCapture = vi.fn().mockResolvedValue({ stopped: true });
@@ -48,7 +50,7 @@ describe("captureNative", () => {
       return Promise.resolve({ remove: vi.fn() });
     });
 
-    (window as any).Capacitor = {
+    (window as unknown as { Capacitor?: unknown }).Capacitor = {
       isNativePlatform: () => true,
       Plugins: {
         DualAudioCapture: {
@@ -72,7 +74,10 @@ describe("captureNative", () => {
     });
 
     expect(requestCapture).toHaveBeenCalledTimes(1);
-    expect(startCapture).toHaveBeenCalledWith({ mode: "dual", sampleRate: 24000 });
+    expect(startCapture).toHaveBeenCalledWith({
+      mode: "dual",
+      sampleRate: 24000,
+    });
 
     // Send a frame from interviewer
     const sampleBytes = new Uint8Array([0, 0, 10, 0]); // 2 16-bit samples
@@ -92,11 +97,13 @@ describe("captureNative", () => {
   });
 
   it("throws cancelled when user denies permission", async () => {
-    (window as any).Capacitor = {
+    (window as unknown as { Capacitor?: unknown }).Capacitor = {
       isNativePlatform: () => true,
       Plugins: {
         DualAudioCapture: {
-          requestCapture: vi.fn().mockResolvedValue({ granted: false, reason: "User cancelled" }),
+          requestCapture: vi
+            .fn()
+            .mockResolvedValue({ granted: false, reason: "User cancelled" }),
           startCapture: vi.fn(),
           stopCapture: vi.fn(),
           addListener: vi.fn(),

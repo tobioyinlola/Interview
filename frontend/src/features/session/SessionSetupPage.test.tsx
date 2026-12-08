@@ -384,7 +384,9 @@ describe("SessionSetupPage: session credits", () => {
   });
 
   it("shows audio recording options on mobile", async () => {
-    (window as any).Capacitor = { isNativePlatform: () => true };
+    (window as unknown as { Capacitor?: unknown }).Capacitor = {
+      isNativePlatform: () => true,
+    };
     mockApi(base());
     open();
     await screen.findByRole("heading", { name: "Start an interview" });
@@ -392,7 +394,7 @@ describe("SessionSetupPage: session credits", () => {
       screen.getByRole("heading", { name: "Audio recording" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Device audio and microphone/)).toBeChecked();
-    delete (window as any).Capacitor;
+    delete (window as unknown as { Capacitor?: unknown }).Capacitor;
   });
 });
 

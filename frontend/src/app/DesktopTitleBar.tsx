@@ -1,4 +1,9 @@
-import { isDesktopApp, minimizeDesktopWindow, maximizeDesktopWindow, closeDesktopWindow } from "./desktop";
+import {
+  isDesktopApp,
+  minimizeDesktopWindow,
+  maximizeDesktopWindow,
+  closeDesktopWindow,
+} from "./desktop";
 import { useStealthHud } from "../features/session/useStealthHud";
 import { LogoMark } from "../features/landing/Logo";
 
@@ -10,7 +15,9 @@ export function DesktopTitleBar() {
   return (
     <header
       className="flex h-8 w-full select-none items-center justify-between bg-ink px-3 text-surface text-xs"
-      style={{ WebkitAppRegion: "drag" as React.CSSProperties["WebkitAppRegion"] }}
+      style={{
+        WebkitAppRegion: "drag" as React.CSSProperties["WebkitAppRegion"],
+      }}
     >
       <div className="flex items-center gap-2">
         <LogoMark className="h-4 w-4" />
@@ -19,7 +26,9 @@ export function DesktopTitleBar() {
 
       <div
         className="flex items-center gap-1"
-        style={{ WebkitAppRegion: "no-drag" as React.CSSProperties["WebkitAppRegion"] }}
+        style={{
+          WebkitAppRegion: "no-drag" as React.CSSProperties["WebkitAppRegion"],
+        }}
       >
         <button
           type="button"

@@ -390,7 +390,8 @@ describe("the phone app's tab bar", () => {
 
 describe("desktop stealth HUD", () => {
   afterEach(() => {
-    delete (window as unknown as { interviewMeetDesktop?: unknown }).interviewMeetDesktop;
+    delete (window as unknown as { interviewMeetDesktop?: unknown })
+      .interviewMeetDesktop;
   });
 
   // Starting a session turns stealth mode on. The shell used to return early, before its other
@@ -398,8 +399,13 @@ describe("desktop stealth HUD", () => {
   // nothing to catch it, the whole window went blank.
   it("keeps rendering when stealth mode turns on or off after the shell has mounted", async () => {
     signedIn();
-    let report: (s: { active: boolean; clickThrough: boolean }) => void = () => {};
-    (window as unknown as { interviewMeetDesktop: unknown }).interviewMeetDesktop = {
+    let report: (s: {
+      active: boolean;
+      clickThrough: boolean;
+    }) => void = () => {};
+    (
+      window as unknown as { interviewMeetDesktop: unknown }
+    ).interviewMeetDesktop = {
       isDesktop: true,
       platform: "win32",
       systemAudio: false,
@@ -408,7 +414,8 @@ describe("desktop stealth HUD", () => {
         exit: async () => {},
         setClickThrough: async () => {},
         // the shell mounts with stealth off, then the desktop app says it is on
-        query: () => new Promise((resolve) => (report = resolve as typeof report)),
+        query: () =>
+          new Promise((resolve) => (report = resolve as typeof report)),
         onStateChanged: () => () => {},
       },
     };
@@ -422,7 +429,9 @@ describe("desktop stealth HUD", () => {
     );
 
     const hookErrors = errors.mock.calls.filter((c) =>
-      String(c[0] ?? "").concat(String(c[1] ?? "")).match(/fewer hooks|more hooks|Minified React error #3(00|10)/),
+      String(c[0] ?? "")
+        .concat(String(c[1] ?? ""))
+        .match(/fewer hooks|more hooks|Minified React error #3(00|10)/),
     );
     expect(hookErrors).toEqual([]);
     // the page behind the shell is still on screen: not a blank window
@@ -434,8 +443,13 @@ describe("desktop stealth HUD", () => {
   // its on-mount effect turned stealth mode straight back on (and its cleanup stopped capture).
   it("never remounts the page when stealth mode turns on and off", async () => {
     signedIn();
-    let push: (s: { active: boolean; clickThrough: boolean }) => void = () => {};
-    (window as unknown as { interviewMeetDesktop: unknown }).interviewMeetDesktop = {
+    let push: (s: {
+      active: boolean;
+      clickThrough: boolean;
+    }) => void = () => {};
+    (
+      window as unknown as { interviewMeetDesktop: unknown }
+    ).interviewMeetDesktop = {
       isDesktop: true,
       platform: "win32",
       systemAudio: false,
