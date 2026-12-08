@@ -32,7 +32,9 @@ beforeEach(() => {
 describe("floating HUD: what it says about listening", () => {
   it("says it is not listening, and offers to start, when nothing has started", async () => {
     renderHud();
-    expect(screen.queryByText(/Listening for interviewer questions/)).toBeNull();
+    expect(
+      screen.queryByText(/Listening for interviewer questions/),
+    ).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Start listening" }),
     );
@@ -41,7 +43,10 @@ describe("floating HUD: what it says about listening", () => {
 
   it("shows the reason capture failed and lets the person try again", async () => {
     renderHud();
-    set({ status: "error", problem: "The browser couldn't start audio capture." });
+    set({
+      status: "error",
+      problem: "The browser couldn't start audio capture.",
+    });
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The browser couldn't start audio capture.",
     );
@@ -63,7 +68,9 @@ describe("floating HUD: what it says about listening", () => {
     renderHud();
     set({ status: "starting" });
     expect(screen.getByText(/Starting/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Start listening" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Start listening" }),
+    ).toBeNull();
   });
 
   it("says it is listening only once it really is, and shows passing notices", () => {
@@ -73,6 +80,8 @@ describe("floating HUD: what it says about listening", () => {
       screen.getByText(/Listening for interviewer questions/),
     ).toBeInTheDocument();
     expect(screen.getByText("No sound heard for 10 s.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Start listening" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Start listening" }),
+    ).toBeNull();
   });
 });

@@ -118,7 +118,14 @@ describe("LiveSessionController: starting", () => {
   // button (or a remount) can arrive while the first start is still waiting for the capture.
   it("a second share while the first is still starting opens only one capture", async () => {
     const captures = vi.fn();
-    const sock = { started: 0, start() { this.started += 1; }, stop() {}, sendAudio() {} };
+    const sock = {
+      started: 0,
+      start() {
+        this.started += 1;
+      },
+      stop() {},
+      sendAudio() {},
+    };
     const c = new LiveSessionController({
       sessionId: "s1",
       sampleRate: 24000,

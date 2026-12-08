@@ -15,19 +15,27 @@ export interface NativeCaptureCallbacks {
 }
 
 interface DualAudioPluginInterface {
-  checkSupport: () => Promise<{ supported: boolean; minSdk?: number; currentSdk?: number }>;
+  checkSupport: () => Promise<{
+    supported: boolean;
+    minSdk?: number;
+    currentSdk?: number;
+  }>;
   requestCapture: () => Promise<{ granted: boolean; reason?: string }>;
-  startCapture: (options: { mode: MobileAudioMode; sampleRate: number }) => Promise<{ started: boolean }>;
+  startCapture: (options: {
+    mode: MobileAudioMode;
+    sampleRate: number;
+  }) => Promise<{ started: boolean }>;
   stopCapture: () => Promise<{ stopped: boolean }>;
-  addListener: (
+  addListener: <T = unknown>(
     eventName: string,
-    listenerFunc: (data: any) => void,
+    listenerFunc: (data: T) => void,
   ) => Promise<{ remove: () => Promise<void> }>;
   removeAllListeners?: () => Promise<void>;
 }
 
 function getDualAudioPlugin(): DualAudioPluginInterface | undefined {
-  return window.Capacitor?.Plugins?.DualAudioCapture as DualAudioPluginInterface | undefined;
+  return window.Capacitor?.Plugins?.DualAudioCapture as
+    DualAudioPluginInterface | undefined;
 }
 
 /** Check whether native dual-stream audio capture is supported on this device. */
@@ -64,7 +72,10 @@ export async function startNativeCapture(
 ): Promise<TabCapture> {
   const plugin = getDualAudioPlugin();
   if (!plugin) {
-    throw new CaptureError("unsupported", "Native audio capture plugin not available.");
+    throw new CaptureError(
+      "unsupported",
+      "Native audio capture plugin not available.",
+    );
   }
 
   // If capturing device audio, ensure permission is granted
@@ -74,12 +85,16 @@ export async function startNativeCapture(
       if (!perm.granted) {
         throw new CaptureError(
           "cancelled",
-          perm.reason || "Permission to capture device audio was denied or cancelled.",
+          perm.reason ||
+            "Permission to capture device audio was denied or cancelled.",
         );
       }
     } catch (e) {
       if (e instanceof CaptureError) throw e;
-      throw new CaptureError("failed", "Could not request audio capture permission.");
+      throw new CaptureError(
+        "failed",
+        "Could not request audio capture permission.",
+      );
     }
   }
 
@@ -87,25 +102,31 @@ export async function startNativeCapture(
   let warnSub: { remove: () => Promise<void> } | null = null;
 
   try {
-    frameSub = await plugin.addListener("audioFrame", (event: { speaker: string; data: string }) => {
-      try {
-        const pcm = base64ToInt16Array(event.data);
-        if (event.speaker === "you") {
-          callbacks.onCandidateFrame?.(pcm);
-        } else {
-          callbacks.onInterviewerFrame(pcm);
+    frameSub = await plugin.addListener(
+      "audioFrame",
+      (event: { speaker: string; data: string }) => {
+        try {
+          const pcm = base64ToInt16Array(event.data);
+          if (event.speaker === "you") {
+            callbacks.onCandidateFrame?.(pcm);
+          } else {
+            callbacks.onInterviewerFrame(pcm);
+          }
+        } catch {
+          // drop malformed frame
         }
-      } catch {
-        // drop malformed frame
-      }
-    });
+      },
+    );
 
-    warnSub = await plugin.addListener("audioWarning", (event: { code: string; message: string }) => {
-      callbacks.onWarning?.(event.message);
-    });
+    warnSub = await plugin.addListener(
+      "audioWarning",
+      (event: { code: string; message: string }) => {
+        callbacks.onWarning?.(event.message);
+      },
+    );
 
     await plugin.startCapture({ mode, sampleRate });
-  } catch (e) {
+  } catch {
     frameSub?.remove();
     warnSub?.remove();
     throw new CaptureError("failed", "Failed to start native audio capture.");

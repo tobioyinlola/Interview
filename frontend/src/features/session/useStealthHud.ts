@@ -31,12 +31,16 @@ if (typeof window !== "undefined") {
     globalStealthState = s;
     listeners.forEach((l) => l(s));
   });
-  void (window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth)?.query().then((s: StealthState) => {
-    if (s) {
-      globalStealthState = s;
-      listeners.forEach((l) => l(s));
-    }
-  });
+  void (
+    window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth
+  )
+    ?.query()
+    .then((s: StealthState) => {
+      if (s) {
+        globalStealthState = s;
+        listeners.forEach((l) => l(s));
+      }
+    });
 }
 
 /** Hook for the live interview page to control the Electron stealth HUD.
@@ -55,12 +59,16 @@ export function useStealthHud(): StealthHudControls {
     setState(globalStealthState);
 
     // Check initial state from main process on mount
-    void (window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth)?.query().then((s: StealthState) => {
-      if (s) {
-        globalStealthState = s;
-        setState(s);
-      }
-    });
+    void (
+      window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth
+    )
+      ?.query()
+      .then((s: StealthState) => {
+        if (s) {
+          globalStealthState = s;
+          setState(s);
+        }
+      });
 
     return () => {
       listeners.delete(setState);

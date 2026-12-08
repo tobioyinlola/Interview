@@ -194,7 +194,8 @@ export class LiveSessionController {
         );
       } else {
         this.capture = await (
-          this.d.capture ?? (this.d.source === "mic" ? startMicCapture : startTabCapture)
+          this.d.capture ??
+          (this.d.source === "mic" ? startMicCapture : startTabCapture)
         )(this.d.sampleRate, {
           onFrame: (pcm) => this.onFrame(pcm),
           onEnded: () => this.onShareEnded(),
@@ -234,7 +235,7 @@ export class LiveSessionController {
           ? "No sound heard for 10 s. Move the phone closer to the speaker, or type the question instead."
           : "No sound from the Meet tab for 10 s. Check Meet is unmuted, you are wearing headphones, and the tab was shared with audio."
       : hidden
-        ? (mic || native)
+        ? mic || native
           ? "Keep InterviewMeet open on screen while it listens: the phone stops background capture."
           : "This tab is in the background and Chrome may slow it down. Bring it forward or keep it visible."
         : null;
@@ -387,7 +388,9 @@ export class LiveSessionController {
       partial: "",
       notice: null,
       problem:
-        (this.d.source === "mic" || this.d.source === "dual" || this.d.source === "device")
+        this.d.source === "mic" ||
+        this.d.source === "dual" ||
+        this.d.source === "device"
           ? "Listening stopped."
           : "Sharing stopped.",
     });

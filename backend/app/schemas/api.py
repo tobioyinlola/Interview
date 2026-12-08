@@ -172,6 +172,13 @@ class SessionCreateIn(BaseModel):
     interview_id: uuid.UUID | None = None
     # mock (default) | assisted | standard. See PracticeSession.mode.
     mode: Literal["mock", "assisted", "standard"] = "mock"
+    # general (default) | technical: coding, SQL and design questions are answered with working
+    # code in `code_language`.
+    kind: Literal["general", "technical"] = "general"
+    code_language: Literal[
+        "python", "javascript", "typescript", "java", "csharp", "cpp", "go", "rust", "sql",
+        "kotlin", "swift", "php", "ruby",
+    ] = "python"  # fmt: skip
     # For "assisted": the person confirms the interviewer or organisation authorised real-time
     # assistance, and says who did.
     assist_authorized: bool = False
@@ -183,6 +190,8 @@ class SessionCreateOut(BaseModel):
     status: str
     consent_confirmed_at: datetime
     mode: str = "mock"
+    kind: str = "general"
+    code_language: str = "python"
     # Single-use, 60 s. Sent as the first WebSocket message. Absent on an idempotent replay
     # (ask /audio-token for a fresh one).
     audio_token: str | None = None
@@ -253,6 +262,8 @@ class SessionDetailOut(BaseModel):
     ended_at: datetime | None
     consent_confirmed_at: datetime
     mode: str = "mock"
+    kind: str = "general"
+    code_language: str = "python"
     assist_authorized_by: str | None = None
     utterances: list[UtteranceOut]
     suggestions: list[SuggestionOut]
@@ -294,7 +305,7 @@ class SegmentOut(BaseModel):
 
 
 class SuggestIn(BaseModel):
-    question_text: str = Field(min_length=1, max_length=2000)
+    question_text: str = Field(min_length=1, max_length=6000)
     utterance_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5)
     regenerate: bool = False
 

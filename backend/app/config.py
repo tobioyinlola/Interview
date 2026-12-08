@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     suggest_first_token_timeout_seconds: float = 3.5
     # A hard cap on one outline (the prompt asks for about 130 words, roughly 250 tokens).
     suggest_max_output_tokens: int = 450
+    suggest_code_max_output_tokens: int = 1800  # a technical answer holds the code itself
+    suggest_code_total_timeout_seconds: float = 60.0
     suggest_total_timeout_seconds: float = 20.0
     suggest_prefilter_min_words: int = 3
     openai_answer_fallback_model: str = "gpt-4o-mini"

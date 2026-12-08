@@ -3,7 +3,7 @@ import { isDesktopApp } from "./desktop";
 export interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
-  Plugins?: Record<string, any>;
+  Plugins?: Record<string, unknown>;
 }
 
 declare global {

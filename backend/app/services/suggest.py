@@ -23,7 +23,7 @@ from app.models import CompanyBrief, CompanySource, PracticeSession, Suggestion,
 from app.prompts import load_prompt
 from app.repositories import LiveRepo, UsageMeterRepo
 from app.schemas.brief import BriefContent
-from app.services import grounding, vocab
+from app.services import grounding, technical, vocab
 from app.services.breaker import CircuitBreaker
 
 log = logging.getLogger("app.suggest")
@@ -45,6 +45,8 @@ class Context:
     company: str = ""
     seniority: str = vocab.DEFAULT_LEVEL
     terms: str = ""  # role vocabulary to draw on
+    kind: str = "general"  # general | technical
+    language: str = "python"  # the language code answers are written in
 
 
 def render_brief(
@@ -119,6 +121,8 @@ class SuggestionService:
             company=vocab.clean(await vocab.session_company(db, session), 80),
             seniority=await vocab.user_level(db, session.user_id),
             terms=vocab.role_terms(session.role),
+            kind=session.kind,
+            language=session.code_language,
             notes=notes,
             brief=brief_text,
             allowed=[notes, brief_text, titles_text, session.role],
@@ -139,6 +143,7 @@ class SuggestionService:
             f"Target role: {ctx.role or 'not specified'}\n"
             f"Company interviewing the candidate: {ctx.company or 'not specified'}\n"
             f"Seniority: {ctx.seniority}\n"
+            f"Code language: {technical.LANGUAGES.get(ctx.language, ctx.language)}\n"
             f"<vocabulary>\n{ctx.terms or 'Use the standard terminology of the target role.'}"
             f"\n</vocabulary>\n\n"
             f"<notes>\n{ctx.notes or 'The candidate has not written any notes.'}\n</notes>\n\n"
@@ -215,7 +220,16 @@ class SuggestionService:
             ctx = await self.context(db, session)
             history = [f"{u.speaker}: {u.text}" for u in utts[:-1]]
             prompt = self.build_prompt(ctx, history, question)
-            system = load_prompt("suggestion")
+            coding = technical.wants_code(question, ctx.kind)
+            system = load_prompt("coding" if coding else "suggestion")
+            max_tokens = (
+                cfg.suggest_code_max_output_tokens if coding else cfg.suggest_max_output_tokens
+            )
+            total_timeout = (
+                cfg.suggest_code_total_timeout_seconds
+                if coding
+                else cfg.suggest_total_timeout_seconds
+            )
             metrics.answer_stage.labels("context").observe(time.monotonic() - ctx_started)
 
         text, first_token_ms, usage, model = "", None, (0, 0), ""
@@ -237,12 +251,12 @@ class SuggestionService:
                 user=prompt,
                 model=model_name,
                 cache_key=f"live-{session_id}",  # one session: the same CV and brief every time
-                max_tokens=cfg.suggest_max_output_tokens,
+                max_tokens=max_tokens,
             )
             model = model_name or cfg.openai_answer_model
             model_started = time.monotonic()
             try:
-                async for kind, payload in self._consume(stream, started):
+                async for kind, payload in self._consume(stream, started, total_timeout):
                     if kind == "delta":
                         text += payload
                         if first_token_ms is None:
@@ -293,7 +307,12 @@ class SuggestionService:
         if first_token_ms is not None:
             metrics.answer_first_token.observe(first_token_ms / 1000)
         metrics.answer_total.observe(total_ms / 1000)
-        flags = grounding.check_outline(text, [*ctx.allowed, question, *[u.text for u in utts]])
+        # code is not a claim about the candidate: it is not checked against the CV
+        flags = (
+            []
+            if coding
+            else grounding.check_outline(text, [*ctx.allowed, question, *[u.text for u in utts]])
+        )
         async with self.sf() as db:
             row = Suggestion(
                 session_id=session_id,
@@ -314,7 +333,7 @@ class SuggestionService:
         yield _done(row, first_token_ms or 0)
 
     async def _consume(
-        self, stream: AsyncIterator[Any], started: float
+        self, stream: AsyncIterator[Any], started: float, total_timeout: float | None = None
     ) -> AsyncIterator[tuple[str, Any]]:
         """Reads model output, deciding NO_QUESTION from the first few characters so nothing of a
         non-answer is ever shown, and enforcing the first-token and total deadlines."""
@@ -325,7 +344,9 @@ class SuggestionService:
         it = stream.__aiter__()
         first = True
         while True:
-            remaining = cfg.suggest_total_timeout_seconds - (time.monotonic() - started)
+            remaining = (total_timeout or cfg.suggest_total_timeout_seconds) - (
+                time.monotonic() - started
+            )
             if remaining <= 0:
                 raise TimeoutError
             limit = min(remaining, cfg.suggest_first_token_timeout_seconds) if first else remaining

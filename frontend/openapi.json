@@ -8160,6 +8160,26 @@
             ],
             "title": "Assist Authorized By"
           },
+          "code_language": {
+            "default": "python",
+            "enum": [
+              "python",
+              "javascript",
+              "typescript",
+              "java",
+              "csharp",
+              "cpp",
+              "go",
+              "rust",
+              "sql",
+              "kotlin",
+              "swift",
+              "php",
+              "ruby"
+            ],
+            "title": "Code Language",
+            "type": "string"
+          },
           "company_id": {
             "anyOf": [
               {
@@ -8194,6 +8214,15 @@
               }
             ],
             "title": "Interview Id"
+          },
+          "kind": {
+            "default": "general",
+            "enum": [
+              "general",
+              "technical"
+            ],
+            "title": "Kind",
+            "type": "string"
           },
           "mode": {
             "default": "mock",
@@ -8234,9 +8263,19 @@
             ],
             "title": "Audio Token"
           },
+          "code_language": {
+            "default": "python",
+            "title": "Code Language",
+            "type": "string"
+          },
           "consent_confirmed_at": {
             "format": "date-time",
             "title": "Consent Confirmed At",
+            "type": "string"
+          },
+          "kind": {
+            "default": "general",
+            "title": "Kind",
             "type": "string"
           },
           "mode": {
@@ -8280,6 +8319,11 @@
             ],
             "title": "Assist Authorized By"
           },
+          "code_language": {
+            "default": "python",
+            "title": "Code Language",
+            "type": "string"
+          },
           "company_id": {
             "anyOf": [
               {
@@ -8319,6 +8363,11 @@
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "general",
+            "title": "Kind",
             "type": "string"
           },
           "mode": {
@@ -9052,7 +9101,7 @@
       "SuggestIn": {
         "properties": {
           "question_text": {
-            "maxLength": 2000,
+            "maxLength": 6000,
             "minLength": 1,
             "title": "Question Text",
             "type": "string"
@@ -13001,6 +13050,26 @@
           }
         },
         "summary": "Refresh Directory",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/startups/export.csv": {
+      "get": {
+        "description": "Every startup with each address it published, one row per address (a startup with none has\none row with the address empty), as a spreadsheet file.",
+        "operationId": "admin_startup_export_api_admin_startups_export_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Startup Export",
         "tags": [
           "admin"
         ]
@@ -17641,6 +17710,32 @@
         ]
       }
     },
+    "/api/hunt/targets/reopen-skipped": {
+      "post": {
+        "description": "Put every skipped note back in the queue, except where someone replied or opted out.",
+        "operationId": "reopen_skipped_api_hunt_targets_reopen_skipped_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Reopen Skipped Api Hunt Targets Reopen Skipped Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reopen Skipped",
+        "tags": [
+          "hunt"
+        ]
+      }
+    },
     "/api/hunt/targets/{tid}": {
       "put": {
         "operationId": "edit_target_api_hunt_targets__tid__put",
@@ -19056,7 +19151,7 @@
     },
     "/readyz": {
       "get": {
-        "description": "Readiness: database reachable and provider key present.",
+        "description": "Readiness: database reachable and provider key present (unless OpenAI is off on purpose).",
         "operationId": "readyz_readyz_get",
         "responses": {
           "200": {

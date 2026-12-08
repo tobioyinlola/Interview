@@ -9,7 +9,13 @@ import {
   useNotes,
 } from "../../api/hooks";
 import { isActive } from "../../api/polling";
-import { type InterviewMode, MODES } from "./modes";
+import {
+  CODE_LANGUAGES,
+  type InterviewKind,
+  type InterviewMode,
+  KINDS,
+  MODES,
+} from "./modes";
 import { isMobileApp } from "../../app/native";
 import { daysSince } from "../companies/ResearchStatus";
 
@@ -148,6 +154,8 @@ export function SessionSetupPage() {
   const interviewId = useSearchParams()[0].get("interview") ?? undefined;
   const [choice, setChoice] = useState(interviewId ? NONE : "");
   const [mode, setMode] = useState<InterviewMode>("mock");
+  const [kind, setKind] = useState<InterviewKind>("general");
+  const [codeLanguage, setCodeLanguage] = useState("python");
   const [authorized, setAuthorized] = useState(false);
   const [authorizedBy, setAuthorizedBy] = useState("");
   const authOk =
@@ -177,6 +185,8 @@ export function SessionSetupPage() {
         key: key.current,
         interviewId,
         mode,
+        kind,
+        codeLanguage,
         authorizedBy: authorizedBy.trim(),
       },
       {
@@ -226,9 +236,12 @@ export function SessionSetupPage() {
                 className="mt-1"
               />
               <div>
-                <span className="text-sm font-medium">Device audio and microphone</span>
+                <span className="text-sm font-medium">
+                  Device audio and microphone
+                </span>
                 <p className="text-xs text-muted">
-                  Captures internal meeting audio (interviewer) and your microphone (you) as separate streams.
+                  Captures internal meeting audio (interviewer) and your
+                  microphone (you) as separate streams.
                 </p>
               </div>
             </label>
@@ -245,7 +258,8 @@ export function SessionSetupPage() {
               <div>
                 <span className="text-sm font-medium">Device audio</span>
                 <p className="text-xs text-muted">
-                  Captures only the interviewer voice directly from your meeting app (Zoom, Google Meet, Teams).
+                  Captures only the interviewer voice directly from your meeting
+                  app (Zoom, Google Meet, Teams).
                 </p>
               </div>
             </label>
@@ -260,9 +274,12 @@ export function SessionSetupPage() {
                 className="mt-1"
               />
               <div>
-                <span className="text-sm font-medium">Microphone only (Speakerphone)</span>
+                <span className="text-sm font-medium">
+                  Microphone only (Speakerphone)
+                </span>
                 <p className="text-xs text-muted">
-                  Single microphone fallback for cellular phone calls or when meeting apps restrict audio capture.
+                  Single microphone fallback for cellular phone calls or when
+                  meeting apps restrict audio capture.
                 </p>
               </div>
             </label>
@@ -326,6 +343,57 @@ export function SessionSetupPage() {
           )}
         </section>
       )}
+
+      <section aria-labelledby="kind-h" className="card space-y-3">
+        <h2 id="kind-h" className="text-lg font-semibold">
+          What are the questions like?
+        </h2>
+        <div
+          role="radiogroup"
+          aria-labelledby="kind-h"
+          className="grid gap-2 sm:grid-cols-2"
+        >
+          {KINDS.map((k) => (
+            <label
+              key={k.id}
+              className={`flex cursor-pointer flex-col gap-1 rounded-xl p-3 text-sm ${
+                kind === k.id
+                  ? "bg-accent-soft ring-2 ring-accent"
+                  : "bg-canvas"
+              }`}
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <input
+                  type="radio"
+                  name="kind"
+                  value={k.id}
+                  checked={kind === k.id}
+                  onChange={() => setKind(k.id)}
+                  className="accent-accent"
+                />
+                {k.title}
+              </span>
+              <span className="text-muted">{k.line}</span>
+            </label>
+          ))}
+        </div>
+        {kind === "technical" && (
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium">Write code in</span>
+            <select
+              value={codeLanguage}
+              onChange={(e) => setCodeLanguage(e.target.value)}
+              className="rounded-lg bg-canvas px-3 py-2"
+            >
+              {CODE_LANGUAGES.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </section>
 
       <section aria-labelledby="mode-h" className="card space-y-3">
         <h2 id="mode-h" className="text-lg font-semibold">

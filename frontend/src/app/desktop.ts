@@ -39,7 +39,9 @@ interface DesktopBridge {
     set: (on: boolean) => Promise<{ active: boolean; reason?: string }>;
     setLive: (on: boolean) => Promise<void>;
   };
-  setStealthMode?: (enable: boolean) => Promise<{ ok: boolean; stealth: boolean }>;
+  setStealthMode?: (
+    enable: boolean,
+  ) => Promise<{ ok: boolean; stealth: boolean }>;
   windowControl?: (action: "minimize" | "maximize" | "close") => Promise<void>;
   windowControls?: DesktopWindowControls;
   stealth?: DesktopStealth;
@@ -61,7 +63,10 @@ declare module "react" {
 /** True when running inside the InterviewMeet desktop app. */
 export const isDesktopApp = (): boolean =>
   typeof window !== "undefined" &&
-  Boolean(window.interviewDesktop?.isDesktop ?? window.interviewMeetDesktop?.isDesktop);
+  Boolean(
+    window.interviewDesktop?.isDesktop ??
+    window.interviewMeetDesktop?.isDesktop,
+  );
 
 export async function setDesktopStealthMode(enable: boolean): Promise<void> {
   if (window.interviewDesktop?.setStealthMode) {
@@ -81,8 +86,8 @@ export function hasStealthSupport(): boolean {
     isDesktopApp() &&
     Boolean(
       window.interviewDesktop?.setStealthMode ||
-        window.interviewDesktop?.stealth ||
-        window.interviewMeetDesktop?.stealth,
+      window.interviewDesktop?.stealth ||
+      window.interviewMeetDesktop?.stealth,
     )
   );
 }
@@ -99,7 +104,8 @@ export async function exitStealth(): Promise<void> {
 
 /** Toggle pointer-event passthrough on the HUD. */
 export async function setStealthClickThrough(enable: boolean): Promise<void> {
-  const stealth = window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth;
+  const stealth =
+    window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth;
   await stealth?.setClickThrough(enable);
 }
 
@@ -108,7 +114,8 @@ export async function setStealthClickThrough(enable: boolean): Promise<void> {
 export function onStealthStateChanged(
   cb: (state: StealthState) => void,
 ): () => void {
-  const stealth = window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth;
+  const stealth =
+    window.interviewDesktop?.stealth ?? window.interviewMeetDesktop?.stealth;
   return stealth?.onStateChanged(cb) ?? (() => {});
 }
 
@@ -118,7 +125,8 @@ export function minimizeDesktopWindow(): void {
     void window.interviewDesktop.windowControl("minimize");
   } else {
     void (
-      window.interviewDesktop?.windowControls ?? window.interviewMeetDesktop?.windowControls
+      window.interviewDesktop?.windowControls ??
+      window.interviewMeetDesktop?.windowControls
     )?.minimize();
   }
 }
@@ -129,7 +137,8 @@ export function maximizeDesktopWindow(): void {
     void window.interviewDesktop.windowControl("maximize");
   } else {
     void (
-      window.interviewDesktop?.windowControls ?? window.interviewMeetDesktop?.windowControls
+      window.interviewDesktop?.windowControls ??
+      window.interviewMeetDesktop?.windowControls
     )?.maximize();
   }
 }
@@ -140,7 +149,8 @@ export function closeDesktopWindow(): void {
     void window.interviewDesktop.windowControl("close");
   } else {
     void (
-      window.interviewDesktop?.windowControls ?? window.interviewMeetDesktop?.windowControls
+      window.interviewDesktop?.windowControls ??
+      window.interviewMeetDesktop?.windowControls
     )?.close();
   }
 }

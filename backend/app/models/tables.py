@@ -314,6 +314,11 @@ class PracticeSession(Base):
     assist_authorized_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     assist_authorized_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     role: Mapped[str] = mapped_column(String(200), default="")
+    # general: a conversation. technical: coding, SQL and design questions too, answered with code.
+    kind: Mapped[str] = mapped_column(String(10), default="general", server_default="general")
+    code_language: Mapped[str] = mapped_column(
+        String(20), default="python", server_default="python"
+    )
     notes_snapshot: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(10), default="active")  # active | ended | errored
     # Answer scoring job: none | running | ready | failed

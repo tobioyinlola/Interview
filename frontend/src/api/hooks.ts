@@ -431,6 +431,8 @@ export function useCreateSession() {
       interviewId,
       mode = "mock",
       authorizedBy,
+      kind = "general",
+      codeLanguage = "python",
     }: {
       companyId: string | null;
       role?: string;
@@ -438,6 +440,8 @@ export function useCreateSession() {
       interviewId?: string;
       mode?: "mock" | "assisted" | "standard";
       authorizedBy?: string;
+      kind?: "general" | "technical";
+      codeLanguage?: string;
     }) =>
       apiFetch<SessionCreated>("/api/sessions", {
         method: "POST",
@@ -447,6 +451,8 @@ export function useCreateSession() {
             ? { interview_id: interviewId }
             : { company_id: companyId, role }),
           mode,
+          kind,
+          ...(kind === "technical" ? { code_language: codeLanguage } : {}),
           ...(mode === "assisted"
             ? { assist_authorized: true, assist_authorized_by: authorizedBy }
             : {}),
@@ -454,7 +460,10 @@ export function useCreateSession() {
         headers: { "idempotency-key": key },
       }),
     onSuccess: (_created, v) =>
-      trackFeature("interview_start", { mode: v.mode ?? "mock" }),
+      trackFeature("interview_start", {
+        mode: v.mode ?? "mock",
+        detail: v.kind ?? "general",
+      }),
   });
 }
 
