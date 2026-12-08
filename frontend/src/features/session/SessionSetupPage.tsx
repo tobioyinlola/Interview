@@ -13,8 +13,11 @@ import {
   CODE_LANGUAGES,
   type InterviewKind,
   type InterviewMode,
+  FRAMEWORK_GROUPS,
   KINDS,
+  MAX_STACK,
   MODES,
+  TECH_LEVELS,
 } from "./modes";
 import { isMobileApp } from "../../app/native";
 import { daysSince } from "../companies/ResearchStatus";
@@ -156,6 +159,16 @@ export function SessionSetupPage() {
   const [mode, setMode] = useState<InterviewMode>("mock");
   const [kind, setKind] = useState<InterviewKind>("general");
   const [codeLanguage, setCodeLanguage] = useState("python");
+  const [techLevel, setTechLevel] = useState("");
+  const [techStack, setTechStack] = useState<string[]>([]);
+  const toggleStack = (id: string) =>
+    setTechStack((cur) =>
+      cur.includes(id)
+        ? cur.filter((x) => x !== id)
+        : cur.length < MAX_STACK
+          ? [...cur, id]
+          : cur,
+    );
   const [authorized, setAuthorized] = useState(false);
   const [authorizedBy, setAuthorizedBy] = useState("");
   const authOk =
@@ -187,6 +200,8 @@ export function SessionSetupPage() {
         mode,
         kind,
         codeLanguage,
+        techStack,
+        techLevel,
         authorizedBy: authorizedBy.trim(),
       },
       {
@@ -378,20 +393,73 @@ export function SessionSetupPage() {
           ))}
         </div>
         {kind === "technical" && (
-          <label className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-medium">Write code in</span>
-            <select
-              value={codeLanguage}
-              onChange={(e) => setCodeLanguage(e.target.value)}
-              className="rounded-lg bg-canvas px-3 py-2"
-            >
-              {CODE_LANGUAGES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">Write code in</span>
+                <select
+                  value={codeLanguage}
+                  onChange={(e) => setCodeLanguage(e.target.value)}
+                  className="rounded-lg bg-canvas px-3 py-2"
+                >
+                  {CODE_LANGUAGES.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">Pitch answers at</span>
+                <select
+                  value={techLevel}
+                  onChange={(e) => setTechLevel(e.target.value)}
+                  className="rounded-lg bg-canvas px-3 py-2"
+                >
+                  {TECH_LEVELS.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">
+                Frameworks and tools in this interview (up to {MAX_STACK},
+                optional)
+              </legend>
+              {FRAMEWORK_GROUPS.map((g) => (
+                <div
+                  key={g.group}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="w-28 shrink-0 text-xs text-muted">
+                    {g.group}
+                  </span>
+                  {g.items.map((f) => {
+                    const on = techStack.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={!on && techStack.length >= MAX_STACK}
+                        onClick={() => toggleStack(f.id)}
+                        className={`rounded-full px-3 py-1 text-sm ${
+                          on
+                            ? "bg-accent text-white"
+                            : "bg-canvas text-ink disabled:opacity-40"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
               ))}
-            </select>
-          </label>
+            </fieldset>
+          </div>
         )}
       </section>
 

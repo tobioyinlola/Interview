@@ -23,6 +23,84 @@ export const CODE_LANGUAGES: { id: string; label: string }[] = [
   { id: "sql", label: "SQL" },
 ];
 
+export const TECH_LEVELS: { id: string; label: string }[] = [
+  { id: "", label: "From my profile" },
+  { id: "junior", label: "Junior" },
+  { id: "mid", label: "Mid-level" },
+  { id: "senior", label: "Senior" },
+  { id: "staff", label: "Staff or principal" },
+];
+
+/** The frameworks and tools offered, by group. The ids match the server's list. */
+export const FRAMEWORK_GROUPS: {
+  group: string;
+  items: { id: string; label: string }[];
+}[] = [
+  {
+    group: "Frontend",
+    items: [
+      { id: "react", label: "React" },
+      { id: "nextjs", label: "Next.js" },
+      { id: "vue", label: "Vue" },
+      { id: "angular", label: "Angular" },
+      { id: "svelte", label: "Svelte" },
+      { id: "html_css", label: "HTML and CSS" },
+    ],
+  },
+  {
+    group: "Backend",
+    items: [
+      { id: "node", label: "Node.js and Express" },
+      { id: "nestjs", label: "NestJS" },
+      { id: "django", label: "Django" },
+      { id: "fastapi", label: "FastAPI and Flask" },
+      { id: "spring", label: "Spring Boot" },
+      { id: "dotnet", label: ".NET and ASP.NET Core" },
+      { id: "rails", label: "Ruby on Rails" },
+      { id: "laravel", label: "Laravel" },
+      { id: "graphql", label: "GraphQL" },
+    ],
+  },
+  {
+    group: "Mobile",
+    items: [
+      { id: "react_native", label: "React Native" },
+      { id: "flutter", label: "Flutter" },
+      { id: "android", label: "Android (Kotlin)" },
+      { id: "ios", label: "iOS (SwiftUI)" },
+    ],
+  },
+  {
+    group: "Data",
+    items: [
+      { id: "postgres", label: "PostgreSQL" },
+      { id: "mongodb", label: "MongoDB" },
+      { id: "redis", label: "Redis" },
+      { id: "kafka", label: "Kafka" },
+      { id: "spark", label: "Spark and data pipelines" },
+      { id: "pandas", label: "Pandas and NumPy" },
+      { id: "pytorch", label: "PyTorch and ML" },
+    ],
+  },
+  {
+    group: "DevOps and cloud",
+    items: [
+      { id: "docker", label: "Docker" },
+      { id: "kubernetes", label: "Kubernetes" },
+      { id: "aws", label: "AWS" },
+      { id: "gcp_azure", label: "GCP and Azure" },
+      { id: "terraform", label: "Terraform" },
+      { id: "cicd", label: "CI/CD" },
+    ],
+  },
+  {
+    group: "Quality",
+    items: [{ id: "testing", label: "Testing (Jest, pytest, JUnit)" }],
+  },
+];
+
+export const MAX_STACK = 6;
+
 export const KINDS: { id: InterviewKind; title: string; line: string }[] = [
   {
     id: "general",
@@ -32,7 +110,7 @@ export const KINDS: { id: InterviewKind; title: string; line: string }[] = [
   {
     id: "technical",
     title: "Technical",
-    line: "Coding, functions, SQL, logic and design questions. Working code, complexity and tests.",
+    line: "Coding, data structures and algorithms, SQL, frameworks, debugging, logic and design. Working code, complexity and tests, pitched at your level.",
   },
 ];
 

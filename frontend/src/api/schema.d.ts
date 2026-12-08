@@ -6358,6 +6358,14 @@ export interface components {
             mode: "mock" | "assisted" | "standard";
             /** Role */
             role?: string | null;
+            /**
+             * Tech Level
+             * @default
+             * @enum {string}
+             */
+            tech_level: "" | "junior" | "mid" | "senior" | "staff";
+            /** Tech Stack */
+            tech_stack?: string[];
         };
         /** SessionCreateOut */
         SessionCreateOut: {
@@ -6395,6 +6403,13 @@ export interface components {
             session_id: string;
             /** Status */
             status: string;
+            /**
+             * Tech Level
+             * @default
+             */
+            tech_level: string;
+            /** Tech Stack */
+            tech_stack?: string[];
         };
         /** SessionDetailOut */
         SessionDetailOut: {
@@ -6448,6 +6463,13 @@ export interface components {
             status: string;
             /** Suggestions */
             suggestions: components["schemas"]["SuggestionOut"][];
+            /**
+             * Tech Level
+             * @default
+             */
+            tech_level: string;
+            /** Tech Stack */
+            tech_stack?: string[];
             /** Utterances */
             utterances: components["schemas"]["UtteranceOut"][];
         };

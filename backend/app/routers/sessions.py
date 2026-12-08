@@ -46,6 +46,7 @@ from app.schemas.api import (
     SuggestionOut,
     UtteranceOut,
 )
+from app.services import technical
 from app.services.events import record_from
 from app.services.gaps import find_gaps
 from app.services.live import LiveHub
@@ -68,6 +69,10 @@ async def _own_session(db: AsyncSession, user: User, session_id: uuid.UUID) -> P
     if row is None:
         raise ApiError(404, "session_not_found", "Session not found.")
     return row
+
+
+def _stack(row: PracticeSession) -> list[str]:
+    return [s for s in row.tech_stack.split(",") if s]
 
 
 @router.post("/sessions", status_code=201)
@@ -158,6 +163,8 @@ async def create_session(
         mode=body.mode,
         kind=body.kind,
         code_language=body.code_language,
+        tech_stack=technical.clean_stack(body.tech_stack) if body.kind == "technical" else "",
+        tech_level=body.tech_level if body.kind == "technical" else "",
         assist_authorized_by=authorized_by if body.mode == "assisted" else None,
         assist_authorized_at=datetime.now(UTC) if body.mode == "assisted" else None,
     )
@@ -170,6 +177,8 @@ async def create_session(
         mode=row.mode,
         kind=row.kind,
         code_language=row.code_language,
+        tech_stack=_stack(row),
+        tech_level=row.tech_level,
     )
     if idempotency_key:
         payload: dict[str, Any] = out.model_dump(mode="json")
@@ -364,6 +373,8 @@ async def get_session(
         mode=row.mode,
         kind=row.kind,
         code_language=row.code_language,
+        tech_stack=_stack(row),
+        tech_level=row.tech_level,
         assist_authorized_by=row.assist_authorized_by,
         utterances=[
             UtteranceOut.model_validate(u, from_attributes=True)

@@ -89,3 +89,89 @@ async def test_a_session_remembers_its_kind_and_language(alice):
 async def test_an_unknown_language_is_refused(alice):
     r = await alice.post("/api/sessions", json={"kind": "technical", "code_language": "cobol"})
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("q", "cat"),
+    [
+        ("Given an array of integers, find two that add up to a target.", "dsa"),
+        ("Reverse a linked list in place.", "dsa"),
+        ("Find the longest substring without repeating characters.", "dsa"),
+        ("Implement an LRU cache with O(1) get and put.", "dsa"),
+        ("Count the islands in a grid using BFS.", "dsa"),
+        ("Write a query for the second highest salary.", "sql"),
+        ("Explain the difference between INNER JOIN and LEFT JOIN with an example query.", "sql"),
+        ("Design a URL shortener. How would it scale?", "design"),
+        ("How would you design a rate limiter?", "design"),
+        ("When would you use useMemo in React?", "frontend"),
+        ("Build a debounced search component in Vue.", "frontend"),
+        ("How do you secure a REST API with JWT in Django?", "backend"),
+        ("What is wrong with this code? It prints the wrong total.", "debugging"),
+        ("What will this print: for var i in a closure loop?", "debugging"),
+        ("Write the if else logic for a leap year.", "logic"),
+        ("What is the difference between a process and a thread?", "concept"),
+    ],
+)
+def test_each_question_gets_the_module_for_its_kind(q, cat):
+    assert technical.category(q) == cat
+    assert technical.wants_code(q, "technical")
+
+
+def test_the_system_prompt_is_the_base_plus_the_modules_instructions():
+    dsa = technical.system_for("Given an array, find the longest increasing subsequence.")
+    assert "TECHNICAL interview" in dsa and "Module: data structures and algorithms" in dsa
+    assert "Brute force:" in dsa and "Pattern:" in dsa
+    assert "Module: system and software design" in technical.system_for("Design a chat system.")
+    assert "Module: SQL" in technical.system_for("Write a SQL query with a window function.")
+
+
+def test_stacks_are_cleaned_and_labelled():
+    assert technical.clean_stack(["react", "nope", "react", "django"]) == "react,django"
+    assert len(technical.clean_stack(list(technical.FRAMEWORKS)).split(",")) == 6
+    assert technical.stack_labels("react,django,zzz") == "React, Django"
+
+
+async def test_the_level_and_stack_reach_the_prompt(alice, answer_llm):
+    answer_llm.script = lambda m: [CODE_ANSWER]
+    sid = await new_session(
+        alice,
+        kind="technical",
+        code_language="typescript",
+        tech_stack=["react", "nextjs"],
+        tech_level="junior",
+    )
+    got = (await alice.get(f"/api/sessions/{sid}")).json()
+    assert got["tech_stack"] == ["react", "nextjs"] and got["tech_level"] == "junior"
+    await ask(alice, sid, "Build a counter component that saves to localStorage.")
+    user = answer_llm.calls[-1]["user"]
+    assert "Stack: React, Next.js" in user and "Interview level: Junior" in user
+    assert "Module: frontend" in answer_llm.calls[-1]["system"]
+
+
+async def test_an_unknown_level_or_too_many_frameworks_is_refused(alice):
+    r = await alice.post("/api/sessions", json={"kind": "technical", "tech_level": "wizard"})
+    assert r.status_code == 422
+    r = await alice.post("/api/sessions", json={"kind": "technical", "tech_stack": ["react"] * 7})
+    assert r.status_code == 422
+
+
+async def test_a_follow_up_sees_the_previous_code(alice, answer_llm):
+    answer_llm.script = lambda m: [CODE_ANSWER]
+    sid = await new_session(alice, kind="technical")
+    await ask(alice, sid, "Write a function that finds two numbers that add up to a target.")
+    first = answer_llm.calls[-1]["user"]
+    assert "<previous_answer>" not in first
+    await ask(alice, sid, "Can you make it use less memory? What if the list is sorted?")
+    second = answer_llm.calls[-1]["user"]
+    assert "<previous_answer>" in second and "def two_sum(nums, target):" in second
+    assert "SOURCES" not in second.split("<previous_answer>")[1].split("</previous_answer>")[0]
+
+
+async def test_a_stronger_model_can_be_named_for_technical_answers(alice, answer_llm, settings):
+    settings.openai_code_model = "gpt-code-test"
+    answer_llm.script = lambda m: [CODE_ANSWER]
+    sid = await new_session(alice, kind="technical")
+    await ask(alice, sid, "Write a function that reverses a string.")
+    assert answer_llm.calls[-1]["model"] == "gpt-code-test"
+    await ask(alice, sid, "Tell me about a time you led a team?")  # not technical: the usual model
+    assert answer_llm.calls[-1]["model"] is None

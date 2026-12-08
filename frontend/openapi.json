@@ -8245,6 +8245,26 @@
               }
             ],
             "title": "Role"
+          },
+          "tech_level": {
+            "default": "",
+            "enum": [
+              "",
+              "junior",
+              "mid",
+              "senior",
+              "staff"
+            ],
+            "title": "Tech Level",
+            "type": "string"
+          },
+          "tech_stack": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Tech Stack",
+            "type": "array"
           }
         },
         "title": "SessionCreateIn",
@@ -8296,6 +8316,18 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "tech_level": {
+            "default": "",
+            "title": "Tech Level",
+            "type": "string"
+          },
+          "tech_stack": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tech Stack",
+            "type": "array"
           }
         },
         "required": [
@@ -8415,6 +8447,18 @@
               "$ref": "#/components/schemas/SuggestionOut"
             },
             "title": "Suggestions",
+            "type": "array"
+          },
+          "tech_level": {
+            "default": "",
+            "title": "Tech Level",
+            "type": "string"
+          },
+          "tech_stack": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tech Stack",
             "type": "array"
           },
           "utterances": {

@@ -319,6 +319,9 @@ class PracticeSession(Base):
     code_language: Mapped[str] = mapped_column(
         String(20), default="python", server_default="python"
     )
+    # Comma-separated framework ids (services/technical.py) and the level answers are pitched at.
+    tech_stack: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    tech_level: Mapped[str] = mapped_column(String(10), default="", server_default="")
     notes_snapshot: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(10), default="active")  # active | ended | errored
     # Answer scoring job: none | running | ready | failed
