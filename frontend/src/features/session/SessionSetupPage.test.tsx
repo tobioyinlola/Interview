@@ -478,7 +478,76 @@ describe("SessionSetupPage: technical interviews", () => {
         mode: "mock",
         kind: "technical",
         code_language: "go",
+        tech_stack: [],
+        tech_level: "",
       }),
     );
+  });
+
+  it("sends the level and the frameworks chosen for a technical interview", async () => {
+    const calls = mockApi(
+      base({
+        "POST /api/sessions": () => ({
+          status: 201,
+          json: {
+            session_id: "s9",
+            status: "active",
+            consent_confirmed_at: "x",
+            mode: "mock",
+            kind: "technical",
+            code_language: "python",
+            audio_token: "t",
+            sample_rate: 24000,
+          },
+        }),
+      }),
+    );
+    open();
+    await screen.findByRole("option", { name: "Acme" });
+    await userEvent.selectOptions(screen.getByLabelText(/Which company/), "c1");
+    await userEvent.click(screen.getByRole("radio", { name: /Technical/ }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Pitch answers at"),
+      "senior",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "React" }));
+    await userEvent.click(screen.getByRole("button", { name: "PostgreSQL" }));
+    await userEvent.click(start());
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.key === "POST /api/sessions")?.body,
+      ).toMatchObject({
+        kind: "technical",
+        tech_level: "senior",
+        tech_stack: ["react", "postgres"],
+      }),
+    );
+  });
+
+  it("stops at six frameworks", async () => {
+    mockApi(
+      base({
+        "POST /api/sessions": () => ({
+          status: 201,
+          json: {
+            session_id: "s9",
+            status: "active",
+            consent_confirmed_at: "x",
+            mode: "mock",
+            kind: "technical",
+            code_language: "python",
+            audio_token: "t",
+            sample_rate: 24000,
+          },
+        }),
+      }),
+    );
+    open();
+    await screen.findByRole("option", { name: "Acme" });
+    await userEvent.selectOptions(screen.getByLabelText(/Which company/), "c1");
+    await userEvent.click(screen.getByRole("radio", { name: /Technical/ }));
+    for (const n of ["React", "Next.js", "Vue", "Angular", "Svelte", "Django"])
+      await userEvent.click(screen.getByRole("button", { name: n }));
+    expect(screen.getByRole("button", { name: "Docker" })).toBeDisabled();
   });
 });

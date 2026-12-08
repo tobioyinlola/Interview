@@ -179,6 +179,10 @@ class SessionCreateIn(BaseModel):
         "python", "javascript", "typescript", "java", "csharp", "cpp", "go", "rust", "sql",
         "kotlin", "swift", "php", "ruby",
     ] = "python"  # fmt: skip
+    # Frameworks and tools the interview is about (see services/technical.FRAMEWORKS), and the level
+    # it is pitched at. A blank level uses the one from the person's profile.
+    tech_stack: list[str] = Field(default_factory=list, max_length=6)
+    tech_level: Literal["", "junior", "mid", "senior", "staff"] = ""
     # For "assisted": the person confirms the interviewer or organisation authorised real-time
     # assistance, and says who did.
     assist_authorized: bool = False
@@ -192,6 +196,8 @@ class SessionCreateOut(BaseModel):
     mode: str = "mock"
     kind: str = "general"
     code_language: str = "python"
+    tech_stack: list[str] = Field(default_factory=list)
+    tech_level: str = ""
     # Single-use, 60 s. Sent as the first WebSocket message. Absent on an idempotent replay
     # (ask /audio-token for a fresh one).
     audio_token: str | None = None
@@ -264,6 +270,8 @@ class SessionDetailOut(BaseModel):
     mode: str = "mock"
     kind: str = "general"
     code_language: str = "python"
+    tech_stack: list[str] = Field(default_factory=list)
+    tech_level: str = ""
     assist_authorized_by: str | None = None
     utterances: list[UtteranceOut]
     suggestions: list[SuggestionOut]

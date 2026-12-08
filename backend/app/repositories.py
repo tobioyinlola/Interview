@@ -663,6 +663,8 @@ class SessionsRepo:
         mode: str = "mock",
         kind: str = "general",
         code_language: str = "python",
+        tech_stack: str = "",
+        tech_level: str = "",
         assist_authorized_by: str | None = None,
         assist_authorized_at: datetime | None = None,
     ) -> PracticeSession:
@@ -677,6 +679,8 @@ class SessionsRepo:
             mode=mode,
             kind=kind,
             code_language=code_language,
+            tech_stack=tech_stack,
+            tech_level=tech_level,
             assist_authorized_by=assist_authorized_by,
             assist_authorized_at=assist_authorized_at,
         )
@@ -832,6 +836,18 @@ class LiveRepo:
             .order_by(Suggestion.created_at)
         )
         return list((await self.db.execute(stmt)).scalars().all())
+
+    async def last_technical_answer(self, session_id: uuid.UUID) -> Suggestion | None:
+        """The latest answer that holds code, so a follow-up ("make it faster") can change it."""
+        if await SessionsRepo(self.db, self.user_id).get(session_id) is None:
+            return None
+        stmt = (
+            select(Suggestion)
+            .where(Suggestion.session_id == session_id, Suggestion.output_text.contains("```"))
+            .order_by(Suggestion.created_at.desc())
+            .limit(1)
+        )
+        return (await self.db.execute(stmt)).scalar_one_or_none()
 
     async def saved_suggestion(
         self, session_id: uuid.UUID, utterance_id: uuid.UUID | None, question: str

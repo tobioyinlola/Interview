@@ -433,6 +433,8 @@ export function useCreateSession() {
       authorizedBy,
       kind = "general",
       codeLanguage = "python",
+      techStack = [],
+      techLevel = "",
     }: {
       companyId: string | null;
       role?: string;
@@ -442,6 +444,8 @@ export function useCreateSession() {
       authorizedBy?: string;
       kind?: "general" | "technical";
       codeLanguage?: string;
+      techStack?: string[];
+      techLevel?: string;
     }) =>
       apiFetch<SessionCreated>("/api/sessions", {
         method: "POST",
@@ -452,7 +456,13 @@ export function useCreateSession() {
             : { company_id: companyId, role }),
           mode,
           kind,
-          ...(kind === "technical" ? { code_language: codeLanguage } : {}),
+          ...(kind === "technical"
+            ? {
+                code_language: codeLanguage,
+                tech_stack: techStack,
+                tech_level: techLevel,
+              }
+            : {}),
           ...(mode === "assisted"
             ? { assist_authorized: true, assist_authorized_by: authorizedBy }
             : {}),

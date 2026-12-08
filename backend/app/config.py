@@ -96,6 +96,9 @@ class Settings(BaseSettings):
     suggest_total_timeout_seconds: float = 20.0
     suggest_prefilter_min_words: int = 3
     openai_answer_fallback_model: str = "gpt-4o-mini"
+    # Technical answers (code, DSA, design) are harder to get right: a stronger model can be named
+    # here. Blank: the usual answer model.
+    openai_code_model: str = ""
     openai_realtime_protocol: str = "ga"  # "ga" verified live 2026-11-17; "beta" kept as a fallback
     openai_realtime_url: str = "wss://api.openai.com/v1/realtime?intent=transcription"
 

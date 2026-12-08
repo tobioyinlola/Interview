@@ -451,7 +451,7 @@ async def test_suggest_requires_sign_in_and_validates_input(alice, new_client):
     for body in (
         {},
         {"question_text": ""},
-        {"question_text": "x" * 2001},
+        {"question_text": "x" * 6001},
         {"question_text": "ok?", "utterance_ids": ["nope"]},
     ):
         assert (await alice.post(f"/api/sessions/{sid}/suggest", json=body)).status_code == 422

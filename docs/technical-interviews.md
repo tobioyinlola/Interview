@@ -18,6 +18,23 @@ A session has a **kind**: `general` (the default, short speaking notes) or `tech
 - The live page and the review page show code in a box with a **Copy** button. A problem can be
   typed or pasted (up to 6,000 characters) into the question box; Shift+Enter makes a new line.
 
+## Level, frameworks and question types
+
+- **Level** (setup page, "Pitch answers at"): junior, mid-level, senior, staff or principal. Empty
+  means "from my profile". It changes the depth: juniors get a plain explanation and the standard
+  approach; seniors get trade-offs, failure modes and what they would change at scale.
+- **Frameworks and tools** (up to six, optional): React, Next.js, Vue, Angular, Django, Spring Boot,
+  .NET, Kubernetes, AWS, PostgreSQL and more (`FRAMEWORKS` in `app/services/technical.py`, mirrored
+  in `frontend/src/features/session/modes.tsx`). They are stored on the session (`tech_stack`,
+  `tech_level`, migration 0049) and given to every answer, so idioms and APIs match the stack.
+- **Per-type modules** (`app/prompts/coding_<type>.md`): each question is sorted by pattern into
+  data structures and algorithms, SQL, system design, frontend, backend, debugging, logic or
+  concept, and gets the matching instructions on top of the base prompt. DSA answers name the
+  pattern, give the brute force, then the better solution with complexity.
+- **Follow-ups** ("make it iterative", "what if the input is huge?") are answered against the
+  previous code answer in the session, which is passed to the model.
+- `OPENAI_CODE_MODEL` (optional) sets a stronger model for code turns only.
+
 ## Limits
 
 - The answer is written by the model and is **not run**. The Test lines are examples to check by

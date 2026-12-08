@@ -47,6 +47,8 @@ class Context:
     terms: str = ""  # role vocabulary to draw on
     kind: str = "general"  # general | technical
     language: str = "python"  # the language code answers are written in
+    stack: str = ""  # labels of the frameworks the interview is about
+    level: str = ""  # the level a technical answer is pitched at
 
 
 def render_brief(
@@ -71,6 +73,11 @@ def render_brief(
         out.append(line)
         size += len(line) + 1
     return "\n".join(out)
+
+
+def grounding_free(answer: str, limit: int = 3500) -> str:
+    """The earlier answer without its sources list, kept to a fixed length for the prompt."""
+    return answer.split("\nSOURCES:")[0].strip()[:limit]
 
 
 def is_prefiltered(question: str, min_words: int) -> bool:
@@ -123,6 +130,8 @@ class SuggestionService:
             terms=vocab.role_terms(session.role),
             kind=session.kind,
             language=session.code_language,
+            stack=technical.stack_labels(session.tech_stack),
+            level=technical.LEVELS.get(session.tech_level, ""),
             notes=notes,
             brief=brief_text,
             allowed=[notes, brief_text, titles_text, session.role],
@@ -136,7 +145,7 @@ class SuggestionService:
         self._ctx.pop(session_id, None)
 
     @staticmethod
-    def build_prompt(ctx: Context, history: list[str], question: str) -> str:
+    def build_prompt(ctx: Context, history: list[str], question: str, previous: str = "") -> str:
         brief = ctx.brief or "No company brief is available."
         convo = "\n".join(history) if history else "(nothing earlier)"
         return (
@@ -144,12 +153,15 @@ class SuggestionService:
             f"Company interviewing the candidate: {ctx.company or 'not specified'}\n"
             f"Seniority: {ctx.seniority}\n"
             f"Code language: {technical.LANGUAGES.get(ctx.language, ctx.language)}\n"
-            f"<vocabulary>\n{ctx.terms or 'Use the standard terminology of the target role.'}"
+            + (f"Stack: {ctx.stack}\n" if ctx.stack else "")
+            + (f"Interview level: {ctx.level}\n" if ctx.level else "")
+            + f"<vocabulary>\n{ctx.terms or 'Use the standard terminology of the target role.'}"
             f"\n</vocabulary>\n\n"
             f"<notes>\n{ctx.notes or 'The candidate has not written any notes.'}\n</notes>\n\n"
             f"<brief>\n{brief}\n</brief>\n\n"
             f"<conversation>\n{convo}\n</conversation>\n\n"
-            f"Latest interviewer turn:\n{question}"
+            + (f"<previous_answer>\n{previous}\n</previous_answer>\n\n" if previous else "")
+            + f"Latest interviewer turn:\n{question}"
         )
 
     @staticmethod
@@ -219,9 +231,13 @@ class SuggestionService:
             ctx_started = time.monotonic()
             ctx = await self.context(db, session)
             history = [f"{u.speaker}: {u.text}" for u in utts[:-1]]
-            prompt = self.build_prompt(ctx, history, question)
             coding = technical.wants_code(question, ctx.kind)
-            system = load_prompt("coding" if coding else "suggestion")
+            previous = ""
+            if coding:  # a follow-up ("make it faster") changes the answer given before
+                last = await live.last_technical_answer(session_id)
+                previous = grounding_free(last.output_text) if last is not None else ""
+            prompt = self.build_prompt(ctx, history, question, previous)
+            system = technical.system_for(question) if coding else load_prompt("suggestion")
             max_tokens = (
                 cfg.suggest_code_max_output_tokens if coding else cfg.suggest_max_output_tokens
             )
@@ -236,8 +252,9 @@ class SuggestionService:
         skipped = False
         # A sick primary model is bypassed while its breaker is open.
         use_primary = self.breaker.allow()
+        primary = (cfg.openai_code_model or None) if coding else None
         models: list[str | None] = (
-            [None, cfg.openai_answer_fallback_model]
+            [primary, cfg.openai_answer_fallback_model]
             if use_primary
             else [cfg.openai_answer_fallback_model]
         )
