@@ -819,6 +819,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/startups/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Startup Export
+         * @description Every startup with each address it published, one row per address (a startup with none has
+         *     one row with the address empty), as a spreadsheet file.
+         */
+        get: operations["admin_startup_export_api_admin_startups_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/startups/import": {
         parameters: {
             query?: never;
@@ -2798,6 +2819,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hunt/targets/reopen-skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen Skipped
+         * @description Put every skipped note back in the queue, except where someone replied or opted out.
+         */
+        post: operations["reopen_skipped_api_hunt_targets_reopen_skipped_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hunt/targets/{tid}": {
         parameters: {
             query?: never;
@@ -3373,7 +3414,7 @@ export interface paths {
         };
         /**
          * Readyz
-         * @description Readiness: database reachable and provider key present.
+         * @description Readiness: database reachable and provider key present (unless OpenAI is off on purpose).
          */
         get: operations["readyz_readyz_get"];
         put?: never;
@@ -6291,12 +6332,24 @@ export interface components {
             assist_authorized: boolean;
             /** Assist Authorized By */
             assist_authorized_by?: string | null;
+            /**
+             * Code Language
+             * @default python
+             * @enum {string}
+             */
+            code_language: "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "go" | "rust" | "sql" | "kotlin" | "swift" | "php" | "ruby";
             /** Company Id */
             company_id?: string | null;
             /** Consent */
             consent?: boolean | null;
             /** Interview Id */
             interview_id?: string | null;
+            /**
+             * Kind
+             * @default general
+             * @enum {string}
+             */
+            kind: "general" | "technical";
             /**
              * Mode
              * @default mock
@@ -6311,10 +6364,20 @@ export interface components {
             /** Audio Token */
             audio_token?: string | null;
             /**
+             * Code Language
+             * @default python
+             */
+            code_language: string;
+            /**
              * Consent Confirmed At
              * Format: date-time
              */
             consent_confirmed_at: string;
+            /**
+             * Kind
+             * @default general
+             */
+            kind: string;
             /**
              * Mode
              * @default mock
@@ -6337,6 +6400,11 @@ export interface components {
         SessionDetailOut: {
             /** Assist Authorized By */
             assist_authorized_by?: string | null;
+            /**
+             * Code Language
+             * @default python
+             */
+            code_language: string;
             /** Company Id */
             company_id: string | null;
             /**
@@ -6353,6 +6421,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Kind
+             * @default general
+             */
+            kind: string;
             /**
              * Mode
              * @default mock
@@ -8822,6 +8895,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_startup_export_api_admin_startups_export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -12065,6 +12158,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_skipped_api_hunt_targets_reopen_skipped_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
                 };
             };
         };

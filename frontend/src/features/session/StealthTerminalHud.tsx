@@ -126,7 +126,9 @@ export function StealthTerminalHud({
     notice,
   } = useLiveStore();
 
-  const [activeTab, setActiveTab] = useState<"copilot" | "transcript">("copilot");
+  const [activeTab, setActiveTab] = useState<"copilot" | "transcript">(
+    "copilot",
+  );
   const [opacity, setOpacity] = useState(92);
   const [fontSize, setFontSize] = useState(13);
   const [showPreferences, setShowPreferences] = useState(false);
@@ -134,7 +136,9 @@ export function StealthTerminalHud({
 
   const feedRef = useRef<HTMLDivElement>(null);
 
-  const currentAnswerText = outline ? answerOf(outline.text, outline.state === "streaming") : "";
+  const currentAnswerText = outline
+    ? answerOf(outline.text, outline.state === "streaming")
+    : "";
 
   // Auto-scroll feed on new tokens or speech
   useEffect(() => {
@@ -155,7 +159,8 @@ export function StealthTerminalHud({
   };
 
   // Find the active or most recent question asked
-  const recentPartnerQuestion = outline?.question ||
+  const recentPartnerQuestion =
+    outline?.question ||
     lines
       .slice(turnStart)
       .filter((l) => l.speaker === "partner" || l.speaker === "typed")
@@ -233,7 +238,8 @@ export function StealthTerminalHud({
             display: "flex",
             alignItems: "center",
             gap: "6px",
-            WebkitAppRegion: "no-drag" as React.CSSProperties["WebkitAppRegion"],
+            WebkitAppRegion:
+              "no-drag" as React.CSSProperties["WebkitAppRegion"],
           }}
         >
           {/* Click-Through Toggle Button */}
@@ -249,7 +255,9 @@ export function StealthTerminalHud({
               padding: "4px 9px",
               fontSize: "10px",
               fontWeight: 600,
-              backgroundColor: stealthState.clickThrough ? "#7b47f3" : "rgba(255, 255, 255, 0.08)",
+              backgroundColor: stealthState.clickThrough
+                ? "#7b47f3"
+                : "rgba(255, 255, 255, 0.08)",
               color: stealthState.clickThrough ? "#ffffff" : "#cbd5e1",
               border: `1px solid ${stealthState.clickThrough ? "#9061f9" : "rgba(255, 255, 255, 0.12)"}`,
               borderRadius: "6px",
@@ -302,8 +310,14 @@ export function StealthTerminalHud({
               fontSize: "11px",
               fontWeight: 600,
               borderRadius: "6px",
-              border: activeTab === "copilot" ? "1px solid rgba(123, 71, 243, 0.5)" : "1px solid transparent",
-              backgroundColor: activeTab === "copilot" ? "rgba(123, 71, 243, 0.25)" : "transparent",
+              border:
+                activeTab === "copilot"
+                  ? "1px solid rgba(123, 71, 243, 0.5)"
+                  : "1px solid transparent",
+              backgroundColor:
+                activeTab === "copilot"
+                  ? "rgba(123, 71, 243, 0.25)"
+                  : "transparent",
               color: activeTab === "copilot" ? "#c4b5fd" : "#94a3b8",
               cursor: "pointer",
             }}
@@ -319,8 +333,14 @@ export function StealthTerminalHud({
               fontSize: "11px",
               fontWeight: 600,
               borderRadius: "6px",
-              border: activeTab === "transcript" ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
-              backgroundColor: activeTab === "transcript" ? "rgba(56, 189, 248, 0.15)" : "transparent",
+              border:
+                activeTab === "transcript"
+                  ? "1px solid rgba(56, 189, 248, 0.4)"
+                  : "1px solid transparent",
+              backgroundColor:
+                activeTab === "transcript"
+                  ? "rgba(56, 189, 248, 0.15)"
+                  : "transparent",
               color: activeTab === "transcript" ? "#38bdf8" : "#94a3b8",
               cursor: "pointer",
             }}
@@ -431,7 +451,12 @@ export function StealthTerminalHud({
               <span>Interviewer Question</span>
             </div>
             <div style={{ color: "#f8fafc", fontWeight: 500 }}>
-              {recentPartnerQuestion || (partial ? <span className="italic text-muted">{partial}…</span> : "")}
+              {recentPartnerQuestion ||
+                (partial ? (
+                  <span className="italic text-muted">{partial}…</span>
+                ) : (
+                  ""
+                ))}
             </div>
           </div>
         )}
@@ -467,12 +492,23 @@ export function StealthTerminalHud({
                     justifyContent: "space-between",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
                     <span>●</span>
-                    <span>AI Answer Outline {outline.state === "streaming" ? "(Thinking…)" : ""}</span>
+                    <span>
+                      AI Answer Outline{" "}
+                      {outline.state === "streaming" ? "(Thinking…)" : ""}
+                    </span>
                   </div>
                   {outline.firstWordsMs !== undefined && (
-                    <span style={{ opacity: 0.6 }}>{(outline.firstWordsMs / 1000).toFixed(1)}s</span>
+                    <span style={{ opacity: 0.6 }}>
+                      {(outline.firstWordsMs / 1000).toFixed(1)}s
+                    </span>
                   )}
                 </div>
 
@@ -491,7 +527,13 @@ export function StealthTerminalHud({
                     }}
                   >
                     Check these points (not in CV):
-                    <ul style={{ listStyleType: "disc", paddingLeft: "16px", margin: "4px 0 0" }}>
+                    <ul
+                      style={{
+                        listStyleType: "disc",
+                        paddingLeft: "16px",
+                        margin: "4px 0 0",
+                      }}
+                    >
                       {outline.flags.map((f) => (
                         <li key={f}>{f}</li>
                       ))}
@@ -545,16 +587,28 @@ export function StealthTerminalHud({
               >
                 <div style={{ marginBottom: "6px", fontSize: "18px" }}>🎙️</div>
                 {status === "listening" || status === "reconnecting" ? (
-                  <span>Listening for interviewer questions... Outlines will appear here automatically.</span>
+                  <span>
+                    Listening for interviewer questions... Outlines will appear
+                    here automatically.
+                  </span>
                 ) : status === "starting" ? (
                   <span>Starting…</span>
                 ) : status === "ended" ? (
                   <span>Session ended.</span>
                 ) : (
                   // idle, stopped or failed: say so, with the reason, and let the person start again
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
                     {problem ? (
-                      <span role="alert" style={{ color: "#fca5a5" }}>{problem}</span>
+                      <span role="alert" style={{ color: "#fca5a5" }}>
+                        {problem}
+                      </span>
                     ) : (
                       <span>Not listening yet.</span>
                     )}
@@ -576,9 +630,12 @@ export function StealthTerminalHud({
                     </button>
                   </div>
                 )}
-                {notice && (status === "listening" || status === "reconnecting") && (
-                  <div style={{ marginTop: "8px", color: "#fcd34d" }}>{notice}</div>
-                )}
+                {notice &&
+                  (status === "listening" || status === "reconnecting") && (
+                    <div style={{ marginTop: "8px", color: "#fcd34d" }}>
+                      {notice}
+                    </div>
+                  )}
               </div>
             )}
 
@@ -591,7 +648,9 @@ export function StealthTerminalHud({
                   key={item.key}
                   style={{
                     padding: "8px 12px",
-                    backgroundColor: isYou ? "rgba(123, 71, 243, 0.12)" : "rgba(30, 41, 59, 0.5)",
+                    backgroundColor: isYou
+                      ? "rgba(123, 71, 243, 0.12)"
+                      : "rgba(30, 41, 59, 0.5)",
                     border: `1px solid ${isYou ? "rgba(123, 71, 243, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
                     borderLeft: `4px solid ${isYou ? "#a78bfa" : "#64748b"}`,
                     borderRadius: "8px",
@@ -619,7 +678,14 @@ export function StealthTerminalHud({
             {lines.map((l) => {
               if (l.speaker === "gap") {
                 return (
-                  <div key={l.key} style={{ fontSize: "11px", color: "#64748b", fontStyle: "italic" }}>
+                  <div
+                    key={l.key}
+                    style={{
+                      fontSize: "11px",
+                      color: "#64748b",
+                      fontStyle: "italic",
+                    }}
+                  >
                     {l.text}
                   </div>
                 );
@@ -630,7 +696,9 @@ export function StealthTerminalHud({
                   key={l.key}
                   style={{
                     padding: "8px 12px",
-                    backgroundColor: isYou ? "rgba(123, 71, 243, 0.12)" : "rgba(30, 41, 59, 0.4)",
+                    backgroundColor: isYou
+                      ? "rgba(123, 71, 243, 0.12)"
+                      : "rgba(30, 41, 59, 0.4)",
                     border: `1px solid ${isYou ? "rgba(123, 71, 243, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
                     borderRadius: "8px",
                   }}
@@ -659,7 +727,8 @@ export function StealthTerminalHud({
                   borderRadius: "8px",
                 }}
               >
-                <strong style={{ color: "#cbd5e1" }}>Partner:</strong> {partial}…
+                <strong style={{ color: "#cbd5e1" }}>Partner:</strong> {partial}
+                …
               </div>
             )}
           </div>
@@ -680,9 +749,18 @@ export function StealthTerminalHud({
           }}
         >
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", color: "#94a3b8", marginBottom: "4px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                color: "#94a3b8",
+                marginBottom: "4px",
+              }}
+            >
               <span>Glassmorphism Opacity</span>
-              <span style={{ color: "#c4b5fd", fontWeight: 600 }}>{opacity}%</span>
+              <span style={{ color: "#c4b5fd", fontWeight: 600 }}>
+                {opacity}%
+              </span>
             </div>
             <input
               type="range"
@@ -690,11 +768,21 @@ export function StealthTerminalHud({
               max="100"
               value={opacity}
               onChange={(e) => setOpacity(Number(e.target.value))}
-              style={{ width: "100%", accentColor: "#7b47f3", cursor: "pointer" }}
+              style={{
+                width: "100%",
+                accentColor: "#7b47f3",
+                cursor: "pointer",
+              }}
             />
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
             <span style={{ color: "#94a3b8" }}>Font Size</span>
             <div style={{ display: "flex", gap: "6px" }}>
               {[11, 13, 15].map((s) => (
@@ -705,7 +793,10 @@ export function StealthTerminalHud({
                   style={{
                     padding: "3px 8px",
                     borderRadius: "4px",
-                    border: fontSize === s ? "1px solid #7b47f3" : "1px solid rgba(255, 255, 255, 0.12)",
+                    border:
+                      fontSize === s
+                        ? "1px solid #7b47f3"
+                        : "1px solid rgba(255, 255, 255, 0.12)",
                     backgroundColor: fontSize === s ? "#7b47f3" : "transparent",
                     color: "#ffffff",
                     fontSize: "10px",
@@ -753,7 +844,10 @@ export function StealthTerminalHud({
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           {/* Audio levels */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }} title="Interviewer sound level">
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "6px" }}
+            title="Interviewer sound level"
+          >
             <span style={{ color: "#64748b", fontSize: "10px" }}>TAB</span>
             <div
               style={{
@@ -776,7 +870,10 @@ export function StealthTerminalHud({
           </div>
 
           {mic === "on" && (
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }} title="Your microphone level">
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "6px" }}
+              title="Your microphone level"
+            >
               <span style={{ color: "#64748b", fontSize: "10px" }}>MIC</span>
               <div
                 style={{

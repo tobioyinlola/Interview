@@ -166,6 +166,7 @@ describe("SessionSetupPage", () => {
       company_id: "c1",
       role: "Product Manager",
       mode: "mock",
+      kind: "general",
     });
     expect(post.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(post.headers.get("x-requested-with")).toBe("meet-practice");
@@ -387,7 +388,9 @@ describe("SessionSetupPage: session credits", () => {
     mockApi(base());
     open();
     await screen.findByRole("heading", { name: "Start an interview" });
-    expect(screen.getByRole("heading", { name: "Audio recording" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Audio recording" }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/Device audio and microphone/)).toBeChecked();
     delete (window as any).Capacitor;
   });
@@ -432,8 +435,47 @@ describe("SessionSetupPage: interview modes", () => {
         company_id: "c1",
         role: "Product Manager",
         mode: "assisted",
+        kind: "general",
         assist_authorized: true,
         assist_authorized_by: "Jo, recruiter at Acme, by email",
+      }),
+    );
+  });
+});
+
+describe("SessionSetupPage: technical interviews", () => {
+  it("offers a language for a technical interview and sends it with the kind", async () => {
+    const calls = mockApi(
+      base({
+        "POST /api/sessions": () => ({
+          status: 201,
+          json: {
+            session_id: "s9",
+            status: "active",
+            consent_confirmed_at: "x",
+            mode: "mock",
+            kind: "technical",
+            code_language: "go",
+            audio_token: "t",
+            sample_rate: 24000,
+          },
+        }),
+      }),
+    );
+    open();
+    await screen.findByRole("option", { name: "Acme" });
+    expect(screen.queryByLabelText("Write code in")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText(/Which company/), "c1");
+    await userEvent.click(screen.getByRole("radio", { name: /Technical/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Write code in"), "go");
+    await userEvent.click(start());
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === "POST /api/sessions")?.body).toEqual({
+        company_id: "c1",
+        role: "Product Manager",
+        mode: "mock",
+        kind: "technical",
+        code_language: "go",
       }),
     );
   });

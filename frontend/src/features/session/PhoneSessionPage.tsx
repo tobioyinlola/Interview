@@ -37,7 +37,9 @@ export function PhoneSessionPage() {
   const initialMode =
     (location.state as { audioMode?: "dual" | "device" | "mic" } | null)
       ?.audioMode ?? "mic";
-  const [audioMode, setAudioMode] = useState<"dual" | "device" | "mic">(initialMode);
+  const [audioMode, setAudioMode] = useState<"dual" | "device" | "mic">(
+    initialMode,
+  );
   const { status, problem, notice, level, micLevel } = useLiveStore();
 
   const session = useSessionMode(id);
@@ -186,7 +188,9 @@ export function PhoneSessionPage() {
         {status === "idle" && (
           <div className="space-y-2 pt-2 border-t border-line">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted">Audio Mode:</span>
+              <span className="text-xs font-medium text-muted">
+                Audio Mode:
+              </span>
               <div className="flex gap-1 text-xs">
                 <button
                   type="button"

@@ -661,6 +661,8 @@ class SessionsRepo:
         role: str,
         notes_snapshot: str,
         mode: str = "mock",
+        kind: str = "general",
+        code_language: str = "python",
         assist_authorized_by: str | None = None,
         assist_authorized_at: datetime | None = None,
     ) -> PracticeSession:
@@ -673,6 +675,8 @@ class SessionsRepo:
             notes_snapshot=notes_snapshot,
             status="active",
             mode=mode,
+            kind=kind,
+            code_language=code_language,
             assist_authorized_by=assist_authorized_by,
             assist_authorized_at=assist_authorized_at,
         )

@@ -1,4 +1,8 @@
-import { exitStealth, isDesktopApp, setDesktopStealthMode } from "../../app/desktop";
+import {
+  exitStealth,
+  isDesktopApp,
+  setDesktopStealthMode,
+} from "../../app/desktop";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -6,6 +10,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { TranscriptLink } from "./TranscriptLink";
 import { endSessionApi, fetchAudioToken, sendFeedback } from "../../api/hooks";
 import { FeatureBoundary } from "../../ui/FeatureBoundary";
+import { AnswerBody } from "./AnswerBody";
 import { answerOf } from "./answerText";
 import { LiveSessionController } from "./controller";
 import { privacy } from "../../app/privacy";
@@ -237,12 +242,13 @@ function QuestionAnswer({ outline }: { outline: Outline }) {
           className={`mt-1 whitespace-pre-wrap card !p-4 ${hidden ? "cursor-pointer select-none blur-sm" : ""}`}
           data-testid="outline"
         >
-          {answer ||
-            (outline.state === "streaming" ? (
-              <span className="text-muted">Thinking…</span>
-            ) : (
-              ""
-            ))}
+          {answer ? (
+            <AnswerBody text={answer} />
+          ) : outline.state === "streaming" ? (
+            <span className="text-muted">Thinking…</span>
+          ) : (
+            ""
+          )}
         </div>
       </div>
       {hidden && (
@@ -413,17 +419,29 @@ export function ManualQuestion({
     setText("");
   };
   return (
-    <form onSubmit={submit} className="flex gap-2" aria-label="Question entry">
+    <form
+      onSubmit={submit}
+      className="flex items-end gap-2"
+      aria-label="Question entry"
+    >
       <label htmlFor="manual" className="sr-only">
         Type a question
       </label>
-      <input
+      <textarea
         id="manual"
         value={text}
-        maxLength={2000}
+        maxLength={6000}
+        rows={text.includes("\n") || text.length > 80 ? 4 : 1}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Type a question and press Enter (to try it alone)"
-        className="input w-full"
+        onKeyDown={(e) => {
+          // Enter asks; Shift+Enter starts a new line (a pasted problem keeps its code and lines)
+          if (e.key === "Enter" && !e.shiftKey && text.trim()) {
+            e.preventDefault();
+            submit(e as unknown as FormEvent);
+          }
+        }}
+        placeholder="Type or paste a question or a coding problem, then press Enter"
+        className="input w-full resize-y font-[inherit]"
       />
       <button type="submit" className="btn-secondary" disabled={!text.trim()}>
         Ask
@@ -533,7 +551,8 @@ export function LiveSessionPage() {
                   </h3>
                 </div>
                 <p className="text-xs text-muted">
-                  Morph into a compact floating terminal HUD, completely hidden from screen sharing, Meet, Zoom, Teams, and proctoring tools.
+                  Morph into a compact floating terminal HUD, completely hidden
+                  from screen sharing, Meet, Zoom, Teams, and proctoring tools.
                 </p>
               </div>
               <button

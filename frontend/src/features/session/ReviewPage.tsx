@@ -11,6 +11,7 @@ import {
 import { GapList } from "../review/GapList";
 import { ScoreCards } from "../review/ScoreCards";
 import { formatWhen } from "../review/format";
+import { AnswerBody } from "./AnswerBody";
 import { answerOf } from "./answerText";
 import { Loading } from "../../ui/Loading";
 
@@ -37,9 +38,13 @@ function SavedAnswer({ text }: { text: string }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Suggested answer
       </p>
-      <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">
-        {answer || "No answer was written for this."}
-      </p>
+      <div className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">
+        {answer ? (
+          <AnswerBody text={answer} />
+        ) : (
+          "No answer was written for this."
+        )}
+      </div>
       {sources.length > 0 && (
         <ul aria-label="Sources" className="mt-2 flex flex-wrap gap-1.5">
           {sources.map((src) => (

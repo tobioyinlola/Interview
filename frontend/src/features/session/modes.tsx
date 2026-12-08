@@ -5,6 +5,37 @@ import { apiFetch } from "../../api/client";
 
 export type InterviewMode = "mock" | "assisted" | "standard";
 
+export type InterviewKind = "general" | "technical";
+
+export const CODE_LANGUAGES: { id: string; label: string }[] = [
+  { id: "python", label: "Python" },
+  { id: "javascript", label: "JavaScript" },
+  { id: "typescript", label: "TypeScript" },
+  { id: "java", label: "Java" },
+  { id: "csharp", label: "C#" },
+  { id: "cpp", label: "C++" },
+  { id: "go", label: "Go" },
+  { id: "rust", label: "Rust" },
+  { id: "kotlin", label: "Kotlin" },
+  { id: "swift", label: "Swift" },
+  { id: "php", label: "PHP" },
+  { id: "ruby", label: "Ruby" },
+  { id: "sql", label: "SQL" },
+];
+
+export const KINDS: { id: InterviewKind; title: string; line: string }[] = [
+  {
+    id: "general",
+    title: "Conversation",
+    line: "Behavioural and role questions. Short notes to speak from.",
+  },
+  {
+    id: "technical",
+    title: "Technical",
+    line: "Coding, functions, SQL, logic and design questions. Working code, complexity and tests.",
+  },
+];
+
 export const MODES: {
   id: InterviewMode;
   title: string;

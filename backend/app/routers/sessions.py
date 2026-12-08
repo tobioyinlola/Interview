@@ -156,13 +156,20 @@ async def create_session(
         if handoff_notes is not None
         else (note.content if note else ""),
         mode=body.mode,
+        kind=body.kind,
+        code_language=body.code_language,
         assist_authorized_by=authorized_by if body.mode == "assisted" else None,
         assist_authorized_at=datetime.now(UTC) if body.mode == "assisted" else None,
     )
     if credit is not None:
         credit.session_id = row.id
     out = SessionCreateOut(
-        session_id=row.id, status=row.status, consent_confirmed_at=confirmed_at, mode=row.mode
+        session_id=row.id,
+        status=row.status,
+        consent_confirmed_at=confirmed_at,
+        mode=row.mode,
+        kind=row.kind,
+        code_language=row.code_language,
     )
     if idempotency_key:
         payload: dict[str, Any] = out.model_dump(mode="json")
@@ -355,6 +362,8 @@ async def get_session(
         ended_at=row.ended_at,
         consent_confirmed_at=row.consent_confirmed_at,
         mode=row.mode,
+        kind=row.kind,
+        code_language=row.code_language,
         assist_authorized_by=row.assist_authorized_by,
         utterances=[
             UtteranceOut.model_validate(u, from_attributes=True)

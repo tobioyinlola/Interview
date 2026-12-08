@@ -1857,6 +1857,7 @@ describe("starting an interview from Auto-Apply", () => {
       expect(calls.find((c) => c.key === "POST /api/sessions")?.body).toEqual({
         interview_id: "i1",
         mode: "mock",
+        kind: "general",
       }),
     );
   });
