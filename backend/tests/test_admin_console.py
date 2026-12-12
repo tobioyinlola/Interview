@@ -502,12 +502,15 @@ async def test_you_cannot_give_a_gift_to_nobody(boss):
 
 
 async def seed_events(db, uid_a, uid_b):
+    # taken now, not at import: the suite can run long enough for a sign-in made during the test
+    # to be newer than times fixed when the file was loaded
+    base = datetime.now(UTC) + timedelta(minutes=1)
     for i in range(5):
         db.add(
             Event(
                 kind="company.added",
                 user_id=uid_a,
-                created_at=NOW + timedelta(minutes=i),
+                created_at=base + timedelta(minutes=i),
                 data={"name": f"Co{i}"},
             )
         )
@@ -515,7 +518,7 @@ async def seed_events(db, uid_a, uid_b):
         Event(
             kind="session.started",
             user_id=uid_b,
-            created_at=NOW + timedelta(minutes=10),
+            created_at=base + timedelta(minutes=10),
             data={"credit": "trial"},
         )
     )
@@ -524,7 +527,7 @@ async def seed_events(db, uid_a, uid_b):
             kind="admin.export",
             user_id=None,
             actor_id=uid_b,
-            created_at=NOW + timedelta(minutes=11),
+            created_at=base + timedelta(minutes=11),
             data={"rows": 3},
         )
     )
