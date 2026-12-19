@@ -20,6 +20,7 @@ from app.autoapply import (
     clock,
     cvfile,
     dashboard,
+    delivery,
     discovery,
     facts,
     interviews,
@@ -462,6 +463,18 @@ async def delete_answer(
 # --------------------------------------------------------- authorisation and the campaign
 
 
+@router.get("/digest")
+async def daily_digest(
+    hours: int = 24,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    """What Auto-Apply sent, skipped and why, over the last day (up to a week)."""
+    from app.autoapply import digest
+
+    return await digest.build(db, user.id, get_now(), max(1, min(hours, 168)))
+
+
 @router.get("/authorization")
 async def disclosure(
     user: User = Depends(current_user),  # noqa: B008
@@ -747,6 +760,7 @@ async def application_detail(
             for t in attempts
         ],
         outreach=_outreach_out(note, p) if note else None,
+        proof=delivery.proof(a, list(attempts)),
         match=a.match,
         package=a.package,
         package_frozen_at=a.package_frozen_at,

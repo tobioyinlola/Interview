@@ -385,6 +385,7 @@ QUESTIONS = [
 ]
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_missing_answers_are_named_exactly_and_nothing_is_made_up(ada, discovery_source):
     discovery_source.postings = [job(1, questions=QUESTIONS)]
     await start(ada)
@@ -398,6 +399,7 @@ async def test_missing_answers_are_named_exactly_and_nothing_is_made_up(ada, dis
     assert detail["package"] is None  # nothing is frozen until it is complete
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_answering_prepares_the_application_again_until_it_is_queued(ada, discovery_source):
     discovery_source.postings = [job(1, questions=QUESTIONS)]
     await start(ada)
@@ -431,6 +433,7 @@ async def test_answering_prepares_the_application_again_until_it_is_queued(ada, 
     assert "Two weeks" not in str(d["history"])  # the history never holds what was written
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_an_answer_is_saved_for_reuse_only_when_the_candidate_ticks_it(ada, discovery_source):
     discovery_source.postings = [job(1, questions=QUESTIONS[:1]), job(2, questions=QUESTIONS[:1])]
     await start(ada)
@@ -450,6 +453,7 @@ async def test_an_answer_is_saved_for_reuse_only_when_the_candidate_ticks_it(ada
     assert saved[0]["field"] == "notice_period" and saved[0]["reusable"] is True
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_saved_answers_fill_later_questions_and_a_legal_one_only_from_the_candidate(
     ada, discovery_source
 ):
@@ -469,6 +473,7 @@ async def test_saved_answers_fill_later_questions_and_a_legal_one_only_from_the_
     assert not left, left[0]["needs_input"]
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_unsupported_steps_and_captchas_go_to_the_candidate(ada, discovery_source):
     qs = [{"field": "cap", "label": "Prove you are human", "required": True, "kind": "captcha"}]
     discovery_source.postings = [job(1, questions=qs)]
@@ -593,7 +598,7 @@ async def test_confirming_facts_unblocks_waiting_applications(
             await db.commit()
         await c.put("/api/autoapply/profile", json=PROFILE)
         await c.post(
-            "/api/autoapply/campaign/enable", json={"policy_version": "2026-11", "accept": True}
+            "/api/autoapply/campaign/enable", json={"policy_version": "2026-12", "accept": True}
         )
         discovery_source.postings = [job(1)]
         await run(c)

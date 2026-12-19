@@ -1100,7 +1100,7 @@ describe("setting up: the guided flow", () => {
     from_model: true,
   };
   const disclosure = (over: object = {}) => ({
-    policy_version: "2026-11",
+    policy_version: "2026-12",
     shared: ["your CV"],
     channels: { form: true, email: false, outreach: false },
     daily_application_cap: 5,
@@ -1739,7 +1739,7 @@ describe("setting up: the guided flow", () => {
       expect(
         calls.find((c) => c.key === "POST /api/autoapply/campaign/enable")
           ?.body,
-      ).toEqual({ policy_version: "2026-11", accept: true }),
+      ).toEqual({ policy_version: "2026-12", accept: true }),
     );
   });
 

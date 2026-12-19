@@ -194,6 +194,32 @@ function NeedForm({ need, id }: { need: Need; id: string }) {
   );
 }
 
+type Proof = {
+  level: string;
+  summary: string;
+  evidence?: string;
+  reference?: string | null;
+  at?: string | null;
+};
+
+/** What shows this application really arrived (and, when it cannot be shown, nothing). */
+function DeliveryProof({ proof }: { proof: Proof | null | undefined }) {
+  if (!proof) return null;
+  return (
+    <Section id="proof-h" title="Proof it was delivered">
+      <p className="text-sm font-medium">{proof.summary}</p>
+      {proof.evidence && (
+        <p className="text-sm text-muted">&ldquo;{proof.evidence}&rdquo;</p>
+      )}
+      <p className="text-xs text-muted">
+        {proof.reference ? `Reference ${proof.reference}` : ""}
+        {proof.reference && proof.at ? " · " : ""}
+        {proof.at ? when(proof.at) : ""}
+      </p>
+    </Section>
+  );
+}
+
 export function ApplicationPage() {
   const { id = "" } = useParams();
   const q = useApplication(id);
@@ -440,6 +466,8 @@ export function ApplicationPage() {
           )}
         </Section>
       )}
+
+      <DeliveryProof proof={a.proof as Proof | null | undefined} />
 
       {a.attempts.length > 0 && (
         <Section id="att-h" title="Sending">

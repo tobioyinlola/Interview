@@ -9,7 +9,7 @@ from app.autoapply import clock as ck
 from app.models import Campaign, Event
 from tests.autoapply.conftest import FACTS, PROFILE
 
-POLICY = "2026-11"
+POLICY = "2026-12"
 
 
 async def enable(c, **over):

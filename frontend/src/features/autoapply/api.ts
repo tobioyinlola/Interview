@@ -52,6 +52,34 @@ export const useDashboard = (enabled = true) =>
     enabled,
   });
 
+export interface AADigestItem {
+  company: string;
+  title: string;
+  reason?: string;
+}
+export interface AADigest {
+  hours: number;
+  sent: number;
+  proven: number;
+  skipped: number;
+  failed: number;
+  waiting: number;
+  for_you: number;
+  sent_items: AADigestItem[];
+  skipped_items: AADigestItem[];
+  failed_items: AADigestItem[];
+}
+
+/** What Auto-Apply did in the last day: sent, skipped (and why), failed. */
+export const useDigest = (enabled = true) =>
+  useQuery<AADigest>({
+    queryKey: ["aa", "digest"],
+    queryFn: () => apiFetch(`${P}/digest`),
+    refetchInterval: 300_000,
+    enabled,
+    retry: false,
+  });
+
 export const useAAProfile = () =>
   useQuery<AAProfile>({
     queryKey: ["aa", "profile"],

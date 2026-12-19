@@ -12,6 +12,7 @@ import {
   useRunDiscovery,
 } from "./api";
 import { isMobileApp } from "../../app/native";
+import { DigestCard } from "./DigestCard";
 import { FirstEmailPrompt } from "./FirstEmailPrompt";
 import { DemoNotice, Fail, Pill, STAGE, Section, day, when } from "./ui";
 import type { AAInterview } from "../../api/types";
@@ -614,6 +615,7 @@ export function AutoApplyPage() {
         <aside aria-label="Search and status" className="min-w-0 space-y-5">
           {show("search") && (
             <>
+              <DigestCard />
               <Section id="today-h" title="Today">
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
                   {d.usage && (

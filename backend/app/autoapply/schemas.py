@@ -121,6 +121,7 @@ class ApplicationDetail(ApplicationOut):
     package: dict[str, Any] | None  # the exact package: what was or will be sent
     package_frozen_at: datetime | None
     history: list[ApplicationEventOut]
+    proof: dict[str, Any] | None = None  # see autoapply.delivery
 
 
 class ApplicationPage(BaseModel):

@@ -4,6 +4,7 @@ was submitted can always be shown exactly, whatever the candidate edits afterwar
 from datetime import datetime
 from typing import Any
 
+from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
 from app.autoapply import tailor
@@ -107,6 +108,22 @@ def resolve_answers(
         if extra and field in extra and (not opts or pick(opts, extra[field]["value"]) is not None):
             # a saved answer (under any of its names), a search preference or a CV fact
             answers[field] = dict(extra[field])
+            metrics.autoapply_answers.labels("profile").inc()
+            continue
+        # the same question in other words ("When can you start?" is the notice period), and the
+        # voluntary diversity questions, answered by decline: no model needed for either
+        alias = answers_mod.field_for_label(label)
+        if extra and alias and alias in extra and kind != "declaration":
+            if not opts or pick(opts, extra[alias]["value"]) is not None:
+                answers[field] = {**extra[alias], "source": extra[alias]["source"]}
+                metrics.autoapply_answers.labels("wording").inc()
+                continue
+        if opts and answers_mod.is_eeo(label) and answers_mod.decline_option(opts):
+            answers[field] = {
+                "value": answers_mod.decline_option(opts),
+                "source": "left undisclosed, as is your default",
+            }
+            metrics.autoapply_answers.labels("decline").inc()
             continue
         if kind == "declaration" and answers_mod.consent(label):
             answers[field] = {"value": "Yes", "source": "you turned on Auto-Apply"}
@@ -221,6 +238,7 @@ async def build(
     criteria: dict[str, Any] | None = None,
     email_template: dict[str, Any] | None = None,
     ai_cover: bool = False,
+    autonomous: bool = False,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """(package, missing). `missing` empty means the package is complete; the caller freezes it.
 
@@ -256,6 +274,7 @@ async def build(
             facts=facts,
             cv_text=cv_text,
             saved=extra,
+            autonomous=autonomous,
             job={
                 "title": posting.title,
                 "company": posting.company,
@@ -264,7 +283,10 @@ async def build(
         )
         for field, value in drafted.items():
             answers[field] = {"value": value, "source": "written from your CV"}
+            metrics.autoapply_answers.labels("model").inc()
         missing = [m for m in missing if m["field"] not in drafted]
+        for _ in missing:
+            metrics.autoapply_answers.labels("skipped").inc()
     if missing:
         return None, missing
     # everything else already known travels too, for questions only the live form asks
@@ -301,6 +323,10 @@ async def build(
                 for n in absent
             ]
         email_note = {"subject": subject, "source": "your email template"}
+    elif channel == "email" and autonomous:
+        # no template written yet: a short plain note from the verified facts (nothing invented)
+        # goes out instead of waiting for the person, who never has to approve a job
+        cover = tailor.plain_cover(facts, posting)
     elif channel == "email":
         # an application by email says what the candidate wrote: it waits until they have written it
         return None, [

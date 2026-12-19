@@ -199,6 +199,27 @@ autoapply_form_changed = Counter(
     "Sends stopped because the employer's form changed",
     registry=REGISTRY,
 )
+# What one application costs: how each form question was answered (from the profile, by wording
+# rules, by the "prefer not to say" default, by a model, or not at all), the model calls made, and
+# the seconds a browser was held. Divide by applications sent to get cost per application.
+autoapply_answers = Counter(
+    "autoapply_answers_total",
+    "Form questions by how they were answered",
+    ["source"],  # profile | wording | decline | model | skipped
+    registry=REGISTRY,
+)
+autoapply_model_calls = Counter(
+    "autoapply_model_calls_total",
+    "Model calls made for applications",
+    ["purpose"],  # answers | facts | cover_note
+    registry=REGISTRY,
+)
+autoapply_browser_seconds = Counter(
+    "autoapply_browser_seconds_total",
+    "Seconds a browser was held to submit applications",
+    ["executor"],  # cloud | desktop
+    registry=REGISTRY,
+)
 autoapply_duplicates = Counter(
     "autoapply_duplicates_prevented_total",
     "Repeat sightings that did not become a new application",

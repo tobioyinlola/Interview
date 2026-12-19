@@ -167,7 +167,7 @@ class Settings(BaseSettings):
     # Auto-Apply. Everything is off by default. Real submissions need the environment to be
     # production AND the matching flag; development and staging only ever use the fixture adapters.
     autoapply_enabled: bool = False  # the feature flag: routes answer 404 and no job runs
-    autoapply_policy_version: str = "2026-11"  # recorded with every authorisation
+    autoapply_policy_version: str = "2026-12"  # recorded with every authorisation
     autoapply_form_dispatch: bool = False  # kill switch: employer form submissions
     # Which employer-form filler is used: "fixture" (touches nobody) or "browser" (fills in the
     # employer's own application form in a real browser; needs the browser extra and a Chromium).
@@ -223,6 +223,10 @@ class Settings(BaseSettings):
     # Have a model write each application's cover note (a model call per application). Off: the
     # person's own first email is used, or a short plain note from the verified facts.
     autoapply_ai_cover_note: bool = False
+    # Auto-Apply v2: no per-job approval. A question the profile cannot answer is answered by a
+    # model from the CV when it is confident; otherwise the role is skipped and reported in the
+    # daily digest, never parked waiting for the person.
+    autoapply_autonomous: bool = True
     autoapply_sample_jobs: bool = False  # demo mode: the fixture source offers built-in sample jobs
     autoapply_fixture_jobs_file: str = (
         ""  # JSON list of listings for the fixture source (not production)

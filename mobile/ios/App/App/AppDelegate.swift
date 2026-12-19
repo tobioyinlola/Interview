@@ -83,6 +83,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(PrivacyPlugin())
+        bridge?.registerPluginInstance(NativeChromePlugin())
     }
 }
 
@@ -139,5 +140,102 @@ public class PrivacyPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func didBecomeActive() {
         cover?.removeFromSuperview()
         cover = nil
+    }
+}
+
+// MARK: - Native tab bar
+
+
+/// The phone app's tab bar, drawn by iOS itself (a real UITabBar) instead of by the web page. The page
+/// says which tabs to show and which is selected; iOS tells it when one is tapped, and how much room
+/// the bar takes (the `layout` event, in CSS pixels) so the page's content never sits underneath.
+/// Screen protection is unchanged: the bar is part of the same app window.
+@objc(NativeChromePlugin)
+public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
+    public let identifier = "NativeChromePlugin"
+    public let jsName = "NativeChrome"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "select", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise)
+    ]
+
+    private var bar: UITabBar?
+    private var ids: [String] = []
+    private let symbols: [String: String] = [
+        "home": "house", "apply": "paperplane.circle", "send": "paperplane", "history": "clock"
+    ]
+
+    @objc func show(_ call: CAPPluginCall) {
+        guard let tabs = call.getArray("tabs") as? [[String: Any]], tabs.count >= 2, tabs.count <= 5 else {
+            call.reject("two to five tabs are needed")
+            return
+        }
+        let selected = call.getString("selected") ?? ""
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController?.view else {
+                call.reject("no window")
+                return
+            }
+            let bar = self.bar ?? UITabBar()
+            if self.bar == nil {
+                bar.translatesAutoresizingMaskIntoConstraints = false
+                bar.delegate = self
+                bar.tintColor = UIColor(red: 0.482, green: 0.278, blue: 0.953, alpha: 1)
+                host.addSubview(bar)
+                NSLayoutConstraint.activate([
+                    bar.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                    bar.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                    bar.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+                ])
+                self.bar = bar
+            }
+            self.ids = tabs.compactMap { $0["id"] as? String }
+            bar.items = tabs.enumerated().map { (i, t) in
+                let name = (t["icon"] as? String) ?? (t["id"] as? String) ?? "home"
+                let image = UIImage(systemName: self.symbols[name] ?? "circle")
+                let item = UITabBarItem(title: t["label"] as? String, image: image, tag: i)
+                item.accessibilityLabel = t["label"] as? String
+                return item
+            }
+            self.choose(selected)
+            bar.isHidden = false
+            host.layoutIfNeeded()
+            self.report()
+            call.resolve()
+        }
+    }
+
+    @objc func select(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        DispatchQueue.main.async {
+            self.choose(id)
+            call.resolve()
+        }
+    }
+
+    @objc func hide(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.bar?.isHidden = true
+            self.notifyListeners("layout", data: ["padding": 0])
+            call.resolve()
+        }
+    }
+
+    private func choose(_ id: String) {
+        guard let bar = bar, let i = ids.firstIndex(of: id), let items = bar.items, i < items.count else { return }
+        bar.selectedItem = items[i]
+    }
+
+    /// How far the page content must stop short of the bottom, in CSS pixels (points).
+    private func report() {
+        guard let bar = bar, !bar.isHidden else { return }
+        notifyListeners("layout", data: ["padding": Double(bar.frame.height)])
+    }
+
+    public func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard item.tag >= 0, item.tag < ids.count else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        notifyListeners("tabSelected", data: ["id": ids[item.tag]])
     }
 }
