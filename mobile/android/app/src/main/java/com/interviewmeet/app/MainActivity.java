@@ -16,6 +16,8 @@ public class MainActivity extends BridgeActivity {
         // private screens: keeps them out of screenshots, recordings and recent apps (see PrivacyPlugin)
         registerPlugin(PrivacyPlugin.class);
         registerPlugin(DualAudioCapturePlugin.class);
+        // the tab bar drawn by Android instead of by the page (see NativeChromePlugin)
+        registerPlugin(NativeChromePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

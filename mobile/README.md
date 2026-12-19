@@ -37,6 +37,23 @@ The phone app is not the website squeezed down. When the page runs inside this a
   (To do / Sent / Search) instead of one long page.
 * Icons come from Lucide. The website and the desktop app are unchanged.
 
+## What is native
+
+The goal is for the app to feel like an iPhone or Android app, not a website in a frame, one piece at a
+time and without changing what any screen does. Native today:
+
+* **The tab bar.** Android draws a Material 3 bottom navigation bar and the iPhone a real `UITabBar`
+  (`NativeChromePlugin`, in `AppDelegate.swift` on iOS). The page tells the plugin the tabs and the selected
+  one (`frontend/src/features/phone/useNativeTabs.ts`), the system tells the page when one is tapped, and the
+  page leaves room for the bar (`--native-tab-padding`). Tapping gives a light haptic tick; tapping the
+  current tab scrolls to the top. On an older installed app, or the website, the plugin is absent and the page
+  draws its own floating bar as before, so a new interface never needs a new app to keep working.
+* The splash (Android 12 splash screen API, iOS launch screen), status and navigation bars, the secure
+  window, the app installer and the audio capture plugins.
+
+Next, in this order: native top bar and profile menu, sign-in, Home, Settings. Each is replaced only when its
+native version does everything the web one does; the web screens (Auto-Apply, Startups) stay until then.
+
 ## Updates
 
 Nobody should ever have to delete the app and install it again. Two kinds of update, both inside the app:

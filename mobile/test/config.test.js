@@ -94,3 +94,21 @@ test("mobile apps strictly enforce screen capture and proctoring protection", ()
   assert.match(appDelegate, /capturedDidChangeNotification/);
   assert.match(appDelegate, /showPrivacyShield/);
 });
+
+test("the tab bar is drawn by the phone's own system on both platforms, inside the protected window", () => {
+  const java = read("android/app/src/main/java/com/interviewmeet/app/NativeChromePlugin.java");
+  assert.match(java, /@CapacitorPlugin\(name = "NativeChrome"\)/);
+  assert.match(java, /BottomNavigationView/);
+  assert.match(read("android/app/src/main/java/com/interviewmeet/app/MainActivity.java"), /registerPlugin\(NativeChromePlugin\.class\)/);
+  assert.match(read("android/app/build.gradle"), /com\.google\.android\.material:material/);
+  for (const icon of ["home", "apply", "send", "history"]) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", `android/app/src/main/res/drawable/ic_tab_${icon}.xml`)), icon);
+  }
+  const swift = read("ios/App/App/AppDelegate.swift");
+  assert.match(swift, /class NativeChromePlugin: CAPPlugin/);
+  assert.match(swift, /UITabBar/);
+  assert.match(swift, /registerPluginInstance\(NativeChromePlugin\(\)\)/);
+  // the bar must never weaken screen protection
+  assert.match(read("android/app/src/main/java/com/interviewmeet/app/MainActivity.java"), /FLAG_SECURE/);
+  assert.doesNotMatch(java, /clearFlags|FLAG_SECURE/);
+});
