@@ -488,7 +488,7 @@ async def test_a_refused_application_fails_clearly_and_frees_its_place_in_the_li
     assert sorted(await states(ada)) == ["queued", "submitted"]
 
 
-async def test_a_form_that_now_asks_something_new_waits_for_the_candidate(
+async def test_a_form_that_now_asks_something_nothing_can_answer_is_skipped_and_named(
     ada, discovery_source, form, tick
 ):
     from app.autoapply.adapters import FormField, FormSchema
@@ -505,11 +505,9 @@ async def test_a_form_that_now_asks_something_new_waits_for_the_candidate(
     )
     await tick()
     a = (await apps(ada))[0]
-    assert a["status"] == "needs_input" and form.calls == 0
-    assert (
-        a["needs_input"][0]["field"] == "visa"
-        and a["needs_input"][0]["question"] == "Do you need a visa?"
-    )
+    # no per-job approval: nothing was sent, and the reason names the question for the digest
+    assert a["status"] == "skipped" and form.calls == 0 and not a["needs_input"]
+    assert "Do you need a visa?" in a["skip_reason"]
 
 
 async def test_a_captcha_waits_for_the_candidates_computer_and_nothing_is_sent(

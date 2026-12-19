@@ -151,3 +151,18 @@ Planning model *(assumed)*: 5,000 people, 15 applications a day each = 75,000 a 
 * **Cost counters** (Prometheus): `autoapply_answers_total{source}` (profile/wording/decline/model/
   skipped), `autoapply_model_calls_total{purpose}`, `autoapply_browser_seconds_total{executor}`. Cost per
   application = these divided by `autoapply_dispatch_total{outcome="confirmed"}`.
+
+## Built: AI-assisted answering of live forms, and the answer bank
+
+* The browser path already read each live form and had a model write answers for questions the person
+  had not answered; it now uses the same confidence gate as set-up (`AUTOAPPLY_AUTONOMOUS`), and a live
+  question nothing can answer with confidence **skips the role** (named in the digest) instead of
+  parking it as "needs your input".
+* **Answer bank** (`answers.remember`, `bank_key`): a model answer that stays true from job to job (a
+  choice or a short fact; never legal, diversity or free text written for one employer) is kept for that
+  person, so the same question on the next form needs no model call (`autoapply_answers_total{source=
+  "remembered"}`). It is the person's own data, hidden from the quick-answers list, never shared.
+* Checked for real: the browser form tests run against Chromium and a local employer-shaped site
+  (Ashby-shaped, cookie notices, CAPTCHA hand-off): 19 pass. Not done: submissions to real employers,
+  and a model that drives an unknown form step by step (a form the scripts cannot read still goes to the
+  person to apply by hand).

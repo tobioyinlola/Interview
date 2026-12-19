@@ -227,3 +227,18 @@ def test_wording_rules_and_decline_option():
     assert answers.field_for_label("Why this company?") == ""
     assert answers.decline_option(["Yes", "I do not wish to answer"]) == "I do not wish to answer"
     assert answers.decline_option(["Yes", "No"]) == ""
+
+
+def test_a_question_answered_once_is_remembered_and_needs_no_second_model_call():
+    from app.autoapply.package import resolve_answers
+
+    label = "Are you comfortable working in an agile team?"
+    assert answers.bankable(label, "Yes", ["Yes", "No"])
+    assert not answers.bankable("Are you legally authorized to work here?", "Yes", ["Yes", "No"])
+    assert not answers.bankable("Gender", "Female", ["Female", "Male"])
+    assert not answers.bankable("Why us?", "x" * 200, [])
+    key = answers.bank_key(label)
+    assert key == answers.bank_key("are you comfortable working in an AGILE team")
+    qs = [{"field": "q9", "label": label, "kind": "choice", "options": ["Yes", "No"]}]
+    got, missing = resolve_answers(qs, FACTS, {}, {}, {key: {"value": "Yes", "source": "saved"}})
+    assert not missing and got["q9"] == {"value": "Yes", "source": "your earlier answer"}
