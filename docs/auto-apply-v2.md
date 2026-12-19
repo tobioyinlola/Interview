@@ -166,3 +166,25 @@ Planning model *(assumed)*: 5,000 people, 15 applications a day each = 75,000 a 
   (Ashby-shaped, cookie notices, CAPTCHA hand-off): 19 pass. Not done: submissions to real employers,
   and a model that drives an unknown form step by step (a form the scripts cannot read still goes to the
   person to apply by hand).
+
+## Built: testimonials, set-up copy, cost lines
+
+* **Testimonials**: after a first interview (an application reaching `invited` or `interview_scheduled`)
+  the dashboard asks once for a sentence or two and whether it may be shown publicly. Stored in
+  `testimonials` (migration 0050). Admin endpoints list and approve them; an answer the person kept
+  private cannot be approved for display. There is deliberately **no public endpoint** yet (the public
+  route list is curated); the website can read approved quotes through a route we add when it has a place
+  to show them.
+* The quick-answers step now says what really happens (answered from the CV when clearly supported,
+  otherwise the role is skipped and listed in the daily summary).
+* The back-office Auto-Apply page shows the server's browser seconds per confirmed form and the share
+  done on the person's own computer.
+
+## Not built (and why)
+
+* A model that drives an unreadable form step by step: needs failures from real submissions first.
+* Employer-granted API adapters (Greenhouse/Lever): only possible with keys from employers or a partnership.
+* Queue-driven browser scaling: infrastructure; the desktop-first rule (a desktop that checked in within
+  90 s does the form, else the cloud worker) already exists.
+* Phone app stages after the tab bar, and iOS `DualAudioCapturePlugin.swift` (not in the Xcode project, so
+  never compiled): need a device or Xcode to check.

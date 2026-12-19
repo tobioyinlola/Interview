@@ -46,6 +46,11 @@ export const QUICK: { field: string; question: string; placeholder: string }[] =
       placeholder: "e.g. 6",
     },
     {
+      field: "willing_to_travel",
+      question: "Are you willing to travel for work?",
+      placeholder: "e.g. Up to 20%",
+    },
+    {
       field: "relocation",
       question: "Are you willing to relocate?",
       placeholder: "e.g. Within Nigeria only",
@@ -96,10 +101,12 @@ export function StepAnswers({
   return (
     <div className="space-y-4">
       <p className="rounded-2xl bg-accent-soft p-4 text-sm">
-        Answer once and we reuse it on every application form, including right
-        to work, visa sponsorship, citizenship, security clearance and criminal
-        record questions. Anything you leave blank is asked when a job needs it;
-        a question like these is never answered for you.
+        Answer once and we use it on every application form, with no need to
+        approve each job. A blank answer is not a blocker: when a form asks
+        something your answers do not cover, we answer from your CV only if it
+        clearly supports the answer, and otherwise skip that role and tell you
+        why in your daily summary. Answering these here means fewer roles are
+        skipped.
       </p>
       {QUICK.map((q) => {
         const a = drafts[q.field] ?? { value: "", reusable: true };

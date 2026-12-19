@@ -541,6 +541,21 @@ class SearchProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
 
 
+class Testimonial(Base):
+    """What a person says about Auto-Apply after their first interview. Shown publicly only when
+    they said it may be, and an admin approved it."""
+
+    __tablename__ = "testimonials"
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id", unique=True)
+    quote: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str] = mapped_column(String(80), default="")
+    allow_public: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending|approved|hidden
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
 class Campaign(Base):
     """One 30-day run. Day 1 is the activation date in the candidate's timezone; outbound work
     closes at the start of day 31. Renewing means a new activation, so a new row."""

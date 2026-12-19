@@ -1938,9 +1938,31 @@
             "title": "Campaigns Started",
             "type": "integer"
           },
+          "cloud_seconds_per_application": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Seconds Per Application"
+          },
           "cohort_size": {
             "title": "Cohort Size",
             "type": "integer"
+          },
+          "desktop_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desktop Share"
           },
           "discovery_runs": {
             "additionalProperties": {
@@ -9135,25 +9157,6 @@
         "title": "StartupSentOut",
         "type": "object"
       },
-      "StatusIn": {
-        "properties": {
-          "status": {
-            "enum": [
-              "open",
-              "answered",
-              "resolved",
-              "closed"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "title": "StatusIn",
-        "type": "object"
-      },
       "SuggestIn": {
         "properties": {
           "question_text": {
@@ -9849,6 +9852,84 @@
           "text"
         ],
         "title": "TemplatePreview",
+        "type": "object"
+      },
+      "TestimonialIn": {
+        "properties": {
+          "allow_public": {
+            "default": false,
+            "title": "Allow Public",
+            "type": "boolean"
+          },
+          "display_name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "quote": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Quote",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote"
+        ],
+        "title": "TestimonialIn",
+        "type": "object"
+      },
+      "TestimonialOut": {
+        "properties": {
+          "allow_public": {
+            "title": "Allow Public",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote",
+          "display_name",
+          "allow_public",
+          "status"
+        ],
+        "title": "TestimonialOut",
+        "type": "object"
+      },
+      "TestimonialState": {
+        "properties": {
+          "ask": {
+            "title": "Ask",
+            "type": "boolean"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestimonialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ask",
+          "mine"
+        ],
+        "title": "TestimonialState",
         "type": "object"
       },
       "TicketContext": {
@@ -11001,6 +11082,20 @@
         "title": "VersionRow",
         "type": "object"
       },
+      "app__routers__testimonials__StatusIn": {
+        "properties": {
+          "status": {
+            "pattern": "^(approved|hidden|pending)$",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn",
+        "type": "object"
+      },
       "app__schemas__api__StatusOut": {
         "properties": {
           "status": {
@@ -11035,6 +11130,25 @@
           "devices"
         ],
         "title": "VersionRow",
+        "type": "object"
+      },
+      "app__schemas__support__StatusIn": {
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "answered",
+              "resolved",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn",
         "type": "object"
       }
     }
@@ -13620,7 +13734,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StatusIn"
+                "$ref": "#/components/schemas/app__schemas__support__StatusIn"
               }
             }
           },
@@ -13651,6 +13765,88 @@
         "summary": "Admin Status",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/admin/testimonials": {
+      "get": {
+        "operationId": "admin_list_api_admin_testimonials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Admin List Api Admin Testimonials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List",
+        "tags": [
+          "testimonials"
+        ]
+      }
+    },
+    "/api/admin/testimonials/{testimonial_id}": {
+      "put": {
+        "operationId": "admin_set_api_admin_testimonials__testimonial_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "testimonial_id",
+            "required": true,
+            "schema": {
+              "title": "Testimonial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routers__testimonials__StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Admin Set Api Admin Testimonials  Testimonial Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Set",
+        "tags": [
+          "testimonials"
         ]
       }
     },
@@ -16999,6 +17195,66 @@
         "summary": "Status",
         "tags": [
           "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/testimonial": {
+      "get": {
+        "operationId": "state_api_autoapply_testimonial_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "State",
+        "tags": [
+          "testimonials"
+        ]
+      },
+      "put": {
+        "operationId": "save_api_autoapply_testimonial_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestimonialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "testimonials"
         ]
       }
     },

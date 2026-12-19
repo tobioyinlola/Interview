@@ -368,7 +368,7 @@ def _row(
     )
 
 
-def _user_query() -> tuple[Select[Any], dict[str, Any]]:
+def _user_query() -> tuple[Any, dict[str, Any]]:
     def grouped(col: Any, *where: Any) -> Any:
         q = select(col.label("uid"), func.count().label("n")).group_by(col)
         return (q.where(*where) if where else q).subquery()

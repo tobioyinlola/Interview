@@ -140,7 +140,12 @@ async def overview(
             .order_by(SubmissionAttempt.executor, SubmissionAttempt.channel)
         )
     ).all()
+    cloud_ok = sum(int(ok) for ex, ch, _n, ok, *_ in week if ex == "cloud" and ch == "form")
+    cloud_ms = sum(float(t) for ex, ch, *_, t in week if ex == "cloud" and ch == "form")
+    desk_ok = sum(int(ok) for ex, ch, _n, ok, *_ in week if ex == "desktop" and ch == "form")
     return AutoApplyAdminOut(
+        cloud_seconds_per_application=round(cloud_ms / 1000 / cloud_ok, 1) if cloud_ok else None,
+        desktop_share=round(desk_ok / (desk_ok + cloud_ok), 3) if desk_ok + cloud_ok else None,
         executors=[
             ExecutorRow(
                 executor=ex,
