@@ -387,7 +387,10 @@ async def list_answers(
         (
             await db.execute(
                 select(CandidateAnswer)
-                .where(CandidateAnswer.user_id == user.id)
+                .where(
+                    CandidateAnswer.user_id == user.id,
+                    ~CandidateAnswer.field.like("qa\\_%", escape="\\"),
+                )
                 .order_by(CandidateAnswer.field)
             )
         )

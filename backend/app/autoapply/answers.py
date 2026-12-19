@@ -122,6 +122,49 @@ def decline_option(options: list[str]) -> str:
     return ""
 
 
+def bank_key(label: str) -> str:
+    """The name under which an answer to this exact question is remembered for the person."""
+    import hashlib
+
+    return "qa_" + hashlib.sha1(_norm(label).encode()).hexdigest()[:16]  # noqa: S324 - a name
+
+
+def bankable(label: str, value: str, options: list[str]) -> bool:
+    """Only an answer that stays true from job to job is remembered: a choice or a short fact, never
+    a legal statement and never free text written for one employer."""
+    if not label or not value or is_legal(bank_key(label), label) or is_eeo(label):
+        return False
+    return bool(options) or len(value) <= 60
+
+
+async def remember(
+    db: Any,
+    user_id: Any,
+    saved: dict[str, CandidateAnswer],
+    items: list[tuple[str, str, list[str]]],
+) -> int:
+    """Keep model-written answers so the same question on the next form needs no model call.
+    Returns how many were new. The person sees and can change them under their quick answers."""
+    n = 0
+    for label, value, options in items:
+        key = bank_key(label)
+        if key in saved or not bankable(label, value, options):
+            continue
+        row = CandidateAnswer(
+            user_id=user_id,
+            field=key,
+            question=label[:300],
+            value=value,
+            normalized=_norm(value)[:200],
+            provenance="model",
+            reusable=True,
+        )
+        db.add(row)
+        saved[key] = row
+        n += 1
+    return n
+
+
 def canonical(field: str) -> str:
     return ALIASES.get(field, field)
 

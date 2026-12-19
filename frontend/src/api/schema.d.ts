@@ -1020,6 +1020,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/testimonials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin List */
+        get: operations["admin_list_api_admin_testimonials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/testimonials/{testimonial_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Admin Set */
+        put: operations["admin_set_api_admin_testimonials__testimonial_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/usage": {
         parameters: {
             query?: never;
@@ -2467,6 +2501,24 @@ export interface paths {
         /** Status */
         get: operations["status_api_autoapply_status_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/testimonial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State */
+        get: operations["state_api_autoapply_testimonial_get"];
+        /** Save */
+        put: operations["save_api_autoapply_testimonial_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4178,8 +4230,12 @@ export interface components {
             campaigns_paused: number;
             /** Campaigns Started */
             campaigns_started: number;
+            /** Cloud Seconds Per Application */
+            cloud_seconds_per_application?: number | null;
             /** Cohort Size */
             cohort_size: number;
+            /** Desktop Share */
+            desktop_share?: number | null;
             /** Discovery Runs */
             discovery_runs: {
                 [key: string]: number;
@@ -6769,14 +6825,6 @@ export interface components {
              */
             to_name: string;
         };
-        /** StatusIn */
-        StatusIn: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "answered" | "resolved" | "closed";
-        };
         /** SuggestIn */
         SuggestIn: {
             /** Question Text */
@@ -7079,6 +7127,38 @@ export interface components {
             subject: string;
             /** Text */
             text: string;
+        };
+        /** TestimonialIn */
+        TestimonialIn: {
+            /**
+             * Allow Public
+             * @default false
+             */
+            allow_public: boolean;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /** Quote */
+            quote: string;
+        };
+        /** TestimonialOut */
+        TestimonialOut: {
+            /** Allow Public */
+            allow_public: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Quote */
+            quote: string;
+            /** Status */
+            status: string;
+        };
+        /** TestimonialState */
+        TestimonialState: {
+            /** Ask */
+            ask: boolean;
+            mine: components["schemas"]["TestimonialOut"] | null;
         };
         /**
          * TicketContext
@@ -7518,6 +7598,11 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** StatusIn */
+        app__routers__testimonials__StatusIn: {
+            /** Status */
+            status: string;
+        };
         /** StatusOut */
         app__schemas__api__StatusOut: {
             /** Status */
@@ -7531,6 +7616,14 @@ export interface components {
             devices: number;
             /** Platform */
             platform: string;
+        };
+        /** StatusIn */
+        app__schemas__support__StatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "answered" | "resolved" | "closed";
         };
     };
     responses: never;
@@ -9256,7 +9349,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StatusIn"];
+                "application/json": components["schemas"]["app__schemas__support__StatusIn"];
             };
         };
         responses: {
@@ -9267,6 +9360,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTicketDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_api_admin_testimonials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    admin_set_api_admin_testimonials__testimonial_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                testimonial_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__testimonials__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11631,6 +11783,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__autoapply__schemas__StatusOut"];
+                };
+            };
+        };
+    };
+    state_api_autoapply_testimonial_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestimonialState"];
+                };
+            };
+        };
+    };
+    save_api_autoapply_testimonial_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestimonialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestimonialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

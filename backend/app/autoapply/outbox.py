@@ -487,6 +487,7 @@ async def execute(
                     facts=facts,
                     cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
                     saved=known,
+                    autonomous=bool(settings.autoapply_autonomous),
                     job={
                         "title": posting.title,
                         "company": posting.company,
@@ -495,6 +496,7 @@ async def execute(
                 )
                 for field, value in drafted.items():
                     extra[field] = {"value": value, "source": "written from your CV"}
+                    metrics.autoapply_answers.labels("model").inc()
                 problem = form_problem(schema, pkg, extra)
             if any(f.kind == "captcha" for f in schema.fields):
                 return await _to_desktop(db, attempt, app, state_mode, now)
@@ -508,8 +510,18 @@ async def execute(
                 await _release(
                     db, attempt, app, action="recheck", reason="the form changed", now=now
                 )
-                app.status, app.needs_input = "needs_input", problem
-                await pipeline.log(db, app, "needs_input", reason="the form changed")
+                if settings.autoapply_autonomous and adapters.llm is not None:
+                    # no per-job approval: what the live form asks and nothing could answer with
+                    # confidence is skipped, and the daily digest names the question
+                    asked = "; ".join(str(p.get("question") or p.get("field")) for p in problem)
+                    app.status, app.needs_input = "skipped", []
+                    app.skip_reason = (
+                        f"The form asks something your profile cannot answer: {asked}"[:300]
+                    )
+                    await pipeline.log(db, app, "skipped", reason=app.skip_reason)
+                else:
+                    app.status, app.needs_input = "needs_input", problem
+                    await pipeline.log(db, app, "needs_input", reason="the form changed")
                 await db.commit()
                 return "cancelled"
         attempt.state, attempt.dispatched_at = "dispatched", now

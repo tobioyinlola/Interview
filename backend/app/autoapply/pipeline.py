@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider
+from app.autoapply import answers as answers_mod
 from app.autoapply import matching, package, routing
 from app.autoapply.adapters import FormAdapter
 from app.autoapply.postings import is_expired
@@ -366,6 +367,21 @@ async def process(
         app.status, app.needs_input = "needs_input", missing
         await log(db, app, "needs_input", missing=[m["field"] or m["kind"] for m in missing])
         return app, "needs_input"
+    labels = {str(q.get("field")): q for q in posting.questions or []}
+    await answers_mod.remember(
+        db,
+        app.user_id,
+        ctx.saved,
+        [
+            (
+                str(labels[f].get("label") or f),
+                str(a["value"]),
+                [str(o) for o in labels[f].get("options") or []],
+            )
+            for f, a in (built.get("answers") or {}).items()
+            if a.get("source") == "written from your CV" and f in labels
+        ],
+    )
     package.freeze(app, built, ctx.now)
     if ctx.prepare_room is not None:
         ctx.prepare_room -= 1

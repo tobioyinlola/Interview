@@ -118,6 +118,11 @@ def resolve_answers(
                 answers[field] = {**extra[alias], "source": extra[alias]["source"]}
                 metrics.autoapply_answers.labels("wording").inc()
                 continue
+        bank = (extra or {}).get(answers_mod.bank_key(label))
+        if bank and kind != "declaration" and (not opts or pick(opts, bank["value"]) is not None):
+            answers[field] = {"value": bank["value"], "source": "your earlier answer"}
+            metrics.autoapply_answers.labels("remembered").inc()
+            continue
         if opts and answers_mod.is_eeo(label) and answers_mod.decline_option(opts):
             answers[field] = {
                 "value": answers_mod.decline_option(opts),

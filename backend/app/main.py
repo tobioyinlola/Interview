@@ -42,6 +42,7 @@ from app.routers import (
     sessions,
     staff_auth,
     support,
+    testimonials,
 )
 from app.routers import (
     analytics as analytics_router,
@@ -175,6 +176,7 @@ def create_app() -> FastAPI:
         support.admin_router,
         marketing.admin_router,
         marketing.router,
+        testimonials.router,
     ):
         app.include_router(r)
     return app

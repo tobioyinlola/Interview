@@ -52,6 +52,36 @@ export const useDashboard = (enabled = true) =>
     enabled,
   });
 
+export interface AATestimonialState {
+  ask: boolean;
+  mine: {
+    quote: string;
+    display_name: string;
+    allow_public: boolean;
+    status: string;
+  } | null;
+}
+
+export const useTestimonial = (enabled = true) =>
+  useQuery<AATestimonialState>({
+    queryKey: ["aa", "testimonial"],
+    queryFn: () => apiFetch(`${P}/testimonial`),
+    enabled,
+    retry: false,
+  });
+
+export function useSaveTestimonial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      quote: string;
+      display_name: string;
+      allow_public: boolean;
+    }) => apiFetch(`${P}/testimonial`, { method: "PUT", body: json(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["aa", "testimonial"] }),
+  });
+}
+
 export interface AADigestItem {
   company: string;
   title: string;

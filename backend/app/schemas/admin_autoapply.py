@@ -58,6 +58,8 @@ class AutoApplyAdminOut(BaseModel):
     attempts_unresolved: int
     attempts_failed: int
     executors: list[ExecutorRow] = []
+    cloud_seconds_per_application: float | None = None  # server browser time per confirmed form
+    desktop_share: float | None = None  # share of confirmed forms done on the person's computer
     unresolved: list[UnresolvedRow]
     mailboxes: dict[str, int]
     discovery_runs: dict[str, int]

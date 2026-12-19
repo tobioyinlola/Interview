@@ -101,6 +101,14 @@ export function AutoApplyAdminPage() {
             The candidate&apos;s own computer costs us nothing. Cloud time is
             the one background worker&apos;s browser.
           </p>
+          {d.cloud_seconds_per_application != null && (
+            <p className="text-sm">
+              Our server&apos;s browser time per confirmed form:{" "}
+              <strong>{d.cloud_seconds_per_application} s</strong>
+              {d.desktop_share != null &&
+                ` · ${Math.round(d.desktop_share * 100)}% were done on the person's own computer`}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table
               aria-label="Where applications ran"
