@@ -119,7 +119,7 @@ Planning model *(assumed)*: 5,000 people, 15 applications a day each = 75,000 a 
 
 | Phase | What | Result |
 | --- | --- | --- |
-| 1 | Application profile at set-up, standing consent, model answers with a confidence gate, skip instead of asking, daily digest (**built**: backend; digest screen still to do) | The person only sets up once |
+| 1 | Application profile at set-up, standing consent, model answers with a confidence gate, skip instead of asking, daily digest (**built**: backend endpoint and dashboard card) | The person only sets up once |
 | 2 | Proof of delivery: confirmation capture and mailbox matching, per-application receipt, delivered rate | Trustworthy numbers |
 | 3 | Shared question-to-field cache and answer bank; measure model calls per application | Lowest model spend |
 | 4 | Model fallback for unseen forms with per-template replay | Higher success on new forms |
