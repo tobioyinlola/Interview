@@ -1,0 +1,65 @@
+"""The daily digest: what Auto-Apply did for one person in a period, in words they can read in ten
+seconds. With no per-job approval this is how the person stays in control: every application sent,
+every role skipped and the plain reason why."""
+
+import uuid
+from collections import Counter
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Application, JobPosting
+
+SENT = ("submitted", "sent_email", "confirmation_pending", "apply_yourself")
+
+
+def _short(reason: str | None) -> str:
+    text = (reason or "").strip()
+    return text[:140] or "It did not fit your search."
+
+
+async def build(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, hours: int = 24
+) -> dict[str, Any]:
+    since = now - timedelta(hours=hours)
+    rows = (
+        await db.execute(
+            select(Application, JobPosting)
+            .join(JobPosting, JobPosting.id == Application.posting_id)
+            .where(Application.user_id == user_id, Application.updated_at >= since)
+            .order_by(Application.updated_at.desc())
+        )
+    ).all()
+    counts: Counter[str] = Counter()
+    sent: list[dict[str, str]] = []
+    skipped: list[dict[str, str]] = []
+    failed: list[dict[str, str]] = []
+    for app, posting in rows:
+        item = {"company": posting.company, "title": posting.title}
+        if app.status in ("submitted", "sent_email", "confirmation_pending"):
+            counts["sent"] += 1
+            sent.append(item)
+        elif app.status == "skipped":
+            counts["skipped"] += 1
+            skipped.append({**item, "reason": _short(app.skip_reason)})
+        elif app.status == "failed":
+            counts["failed"] += 1
+            failed.append({**item, "reason": _short(app.skip_reason)})
+        elif app.status in ("queued", "sending", "eligible"):
+            counts["waiting"] += 1
+        elif app.status in ("apply_yourself", "needs_input"):
+            counts["for_you"] += 1
+    return {
+        "since": since,
+        "hours": hours,
+        "sent": counts["sent"],
+        "skipped": counts["skipped"],
+        "failed": counts["failed"],
+        "waiting": counts["waiting"],
+        "for_you": counts["for_you"],
+        "sent_items": sent[:20],
+        "skipped_items": skipped[:20],
+        "failed_items": failed[:20],
+    }

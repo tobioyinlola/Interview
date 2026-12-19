@@ -152,3 +152,45 @@ def test_a_saved_answer_not_in_the_forms_words_is_rewritten_not_sent_as_is():
     extra = answers.known(saved(citizenship="Nigerian citizen"), None, {}, NOW)
     got, missing = resolve_answers(q, {}, {}, {}, extra)
     assert "citizenship" not in got and missing[0]["field"] == "citizenship"
+
+
+class ConfidentLlm(Llm):
+    def __init__(self, reply: dict[str, tuple[str, bool]]) -> None:
+        super().__init__({})
+        self.legal: dict[str, object] = {}
+        self.pairs = reply
+
+    async def generate_json(self, *, system, user, schema):  # type: ignore[no-untyped-def]
+        q = json.loads(user)["questions"]
+        self.asked = [x["field"] for x in q]
+        self.legal = {x["field"]: x.get("legal") for x in q}
+        return json.dumps(
+            {
+                "answers": [
+                    {"field": k, "value": v, "confident": c} for k, (v, c) in self.pairs.items()
+                ]
+            }
+        )
+
+
+def test_autonomous_mode_puts_a_legal_question_to_the_model_and_keeps_only_confident_answers():
+    llm = ConfidentLlm({"auth": ("Yes", True), "notice": ("Two weeks", False), "why": ("x", True)})
+    qs = [
+        {"field": "auth", "question": "Are you legally authorized to work in Nigeria?"},
+        {"field": "notice", "question": "What is your notice period?"},
+    ]
+    got = asyncio.run(
+        answers.draft(llm, qs, facts=FACTS, cv_text="", saved={}, job={}, autonomous=True)
+    )
+    assert got == {"auth": "Yes"}, "a guess is dropped, so the role is skipped, not invented"
+    assert llm.legal["auth"] is True and llm.legal["notice"] is None
+
+
+def test_autonomous_mode_still_prefers_the_candidates_own_saved_legal_answer():
+    llm = ConfidentLlm({"us_citizen": ("No", True)})
+    qs = [{"field": "us_citizen", "question": "Are you a U.S. citizen?", "options": ["Yes", "No"]}]
+    own = {"us_citizen": {"value": "Nigerian citizen", "source": "saved answer"}}
+    got = asyncio.run(
+        answers.draft(llm, qs, facts=FACTS, cv_text="", saved=own, job={}, autonomous=True)
+    )
+    assert got == {"us_citizen": "No"} and llm.legal["us_citizen"] is None

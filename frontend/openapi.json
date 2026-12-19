@@ -15919,6 +15919,52 @@
         ]
       }
     },
+    "/api/autoapply/digest": {
+      "get": {
+        "description": "What Auto-Apply sent, skipped and why, over the last day (up to a week).",
+        "operationId": "daily_digest_api_autoapply_digest_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "title": "Hours",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Daily Digest Api Autoapply Digest Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily Digest",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
     "/api/autoapply/discovery/last": {
       "get": {
         "operationId": "last_run_api_autoapply_discovery_last_get",

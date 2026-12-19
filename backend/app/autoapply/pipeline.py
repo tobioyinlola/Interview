@@ -322,6 +322,7 @@ async def process(
             app.status, app.needs_input, app.skip_reason = "eligible", [], None
             await log(db, app, "matched")
         return app, "eligible"
+    autonomous = bool(fit_settings().autoapply_autonomous)
     route = routing.choose(routes, ctx.profile.channels or {}, posting.application_url or "")
     channel = route.channel if route.channel in ("form", "email") else "manual"
     hunt = (
@@ -340,6 +341,7 @@ async def process(
         now=ctx.now,
         criteria=ctx.profile.criteria,
         ai_cover=bool(fit_settings().autoapply_ai_cover_note),
+        autonomous=autonomous,
         email_template=(
             {
                 "template": hunt.template,
@@ -351,6 +353,15 @@ async def process(
         ),
     )
     app.channel = channel
+    if built is None and autonomous and all(m.get("kind") in ANSWERABLE for m in missing):
+        # no per-job approval: what could not be answered with confidence is skipped, and the daily
+        # digest says which question it was (the person is never asked about one job)
+        asked = "; ".join(str(m.get("question") or m.get("field")) for m in missing)[:300]
+        app.status, app.needs_input = "skipped", []
+        app.skip_reason = f"The form asks something your profile cannot answer: {asked}"
+        app.channel = channel
+        await log(db, app, "skipped", reason=app.skip_reason)
+        return app, "skipped"
     if built is None:
         app.status, app.needs_input = "needs_input", missing
         await log(db, app, "needs_input", missing=[m["field"] or m["kind"] for m in missing])

@@ -146,8 +146,12 @@ DRAFT_SCHEMA: dict[str, object] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["field", "value"],
-                "properties": {"field": {"type": "string"}, "value": {"type": "string"}},
+                "required": ["field", "value", "confident"],
+                "properties": {
+                    "field": {"type": "string"},
+                    "value": {"type": "string"},
+                    "confident": {"type": "boolean"},
+                },
             },
         }
     },
@@ -166,7 +170,20 @@ DRAFT_PROMPT = (
     "citizenship, clearance, criminal record) is answered only by choosing the option that says "
     "the same as that saved answer; if none clearly does, return an empty value. "
     "If the CV and saved answers do not let you answer honestly, return an empty value. "
-    + UNTRUSTED_NOTE
+    "Set confident to true only when the CV facts, the saved answers or the job itself clearly "
+    "support the value; when you are guessing, set it false. " + UNTRUSTED_NOTE
+)
+
+# Autonomous mode (the candidate switched Auto-Apply on, with no per-job approval): a legal or
+# eligibility question nothing on file answers is still put to the model, but only with these
+# extra rules, and only a confident answer is used (anything else skips the role).
+AUTONOMOUS_LEGAL_RULE = (
+    " A question marked 'legal' has no saved answer. Answer it only when the verified facts "
+    "clearly decide it (for example the candidate lives and works in the same country as the "
+    "job, so they have the right to work there; or their search preferences say whether they "
+    "need sponsorship). "
+    "Never assert citizenship, clearance, convictions or a disability. If the facts do not decide "
+    "it, return an empty value and set confident to false."
 )
 
 
@@ -194,6 +211,7 @@ async def draft(
     cv_text: str,
     saved: dict[str, dict[str, str]],
     job: dict[str, str],
+    autonomous: bool = False,
 ) -> dict[str, str]:
     """Answers for required questions nothing else could answer: {field: value}. Legal statements
     are never drafted; a choice is always one of the form's options; anything that fails the
@@ -213,6 +231,7 @@ async def draft(
         and (
             not is_legal(str(q["field"]), str(q.get("question") or ""))
             or (own(q) and q.get("options"))
+            or (autonomous and not own(q))
         )
     ][:20]
     out: dict[str, str] = {}
@@ -232,7 +251,7 @@ async def draft(
         return out
     try:
         reply = await llm.generate_json(
-            system=DRAFT_PROMPT,
+            system=DRAFT_PROMPT + (AUTONOMOUS_LEGAL_RULE if autonomous else ""),
             user=json.dumps(
                 {
                     "facts": facts,
@@ -244,7 +263,7 @@ async def draft(
                             "question": str(q.get("question") or "")[:300],
                             "options": [str(o)[:120] for o in (q.get("options") or [])][:60],
                             **(
-                                {"your_saved_answer": own(q)[:300]}
+                                ({"your_saved_answer": own(q)[:300]} if own(q) else {"legal": True})
                                 if is_legal(str(q["field"]), str(q.get("question") or ""))
                                 else {}
                             ),
@@ -266,6 +285,8 @@ async def draft(
         field, value = str(item.get("field") or ""), str(item.get("value") or "").strip()
         asked = by.get(field)
         if asked is None or not value:
+            continue
+        if autonomous and item.get("confident") is not True:
             continue
         options = [str(o) for o in asked.get("options") or []]
         if options:

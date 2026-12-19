@@ -221,6 +221,7 @@ async def build(
     criteria: dict[str, Any] | None = None,
     email_template: dict[str, Any] | None = None,
     ai_cover: bool = False,
+    autonomous: bool = False,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """(package, missing). `missing` empty means the package is complete; the caller freezes it.
 
@@ -256,6 +257,7 @@ async def build(
             facts=facts,
             cv_text=cv_text,
             saved=extra,
+            autonomous=autonomous,
             job={
                 "title": posting.title,
                 "company": posting.company,
@@ -301,6 +303,10 @@ async def build(
                 for n in absent
             ]
         email_note = {"subject": subject, "source": "your email template"}
+    elif channel == "email" and autonomous:
+        # no template written yet: a short plain note from the verified facts (nothing invented)
+        # goes out instead of waiting for the person, who never has to approve a job
+        cover = tailor.plain_cover(facts, posting)
     elif channel == "email":
         # an application by email says what the candidate wrote: it waits until they have written it
         return None, [

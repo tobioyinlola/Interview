@@ -120,7 +120,11 @@ def authorization_summary(prof: SearchProfile, mailbox: str | None) -> dict[str,
             "your CV, exactly as you uploaded it",
             "your verified work history, skills and links",
             "answers you approved, for questions employers ask",
+            "answers written for you from your CV when a form asks something your saved answers "
+            "do not cover, only when they are clearly supported by it (otherwise that role is "
+            "skipped and shown in your daily summary)",
         ],
+        "acts_without_asking": True,
         "channels": rules.clean_channels(prof.channels),
         "daily_application_cap": prof.daily_application_cap,
         "daily_outreach_cap": prof.daily_outreach_cap,

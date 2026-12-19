@@ -163,6 +163,7 @@ async def test_an_email_application_says_the_candidates_own_email(
     assert package_["email"]["source"] == "your email template"
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_a_template_detail_that_is_not_set_asks_the_candidate(
     ada, discovery_source, mailbox, tick
 ):
@@ -177,6 +178,7 @@ async def test_a_template_detail_that_is_not_set_asks_the_candidate(
     assert [n["field"] for n in need] == ["portfolio_link"]
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_without_a_first_email_email_applications_wait_and_ask_for_it(
     ada, discovery_source, mailbox, tick
 ):
@@ -192,6 +194,7 @@ async def test_without_a_first_email_email_applications_wait_and_ask_for_it(
     assert need[0]["question"] == "Write your first email"
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_writing_the_first_email_lets_the_waiting_applications_go(
     ada, discovery_source, mailbox, tick
 ):

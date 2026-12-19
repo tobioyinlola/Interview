@@ -462,6 +462,18 @@ async def delete_answer(
 # --------------------------------------------------------- authorisation and the campaign
 
 
+@router.get("/digest")
+async def daily_digest(
+    hours: int = 24,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    """What Auto-Apply sent, skipped and why, over the last day (up to a week)."""
+    from app.autoapply import digest
+
+    return await digest.build(db, user.id, get_now(), max(1, min(hours, 168)))
+
+
 @router.get("/authorization")
 async def disclosure(
     user: User = Depends(current_user),  # noqa: B008

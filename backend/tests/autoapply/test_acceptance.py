@@ -5,6 +5,7 @@ import asyncio
 import re
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from app.autoapply import cvfile, outbox
@@ -194,6 +195,7 @@ async def test_6_pause_or_disconnect_before_the_final_check_stops_the_send_and_i
     assert "confirmation_pending" not in [a["status"] for a in await apps(ada)]
 
 
+@pytest.mark.usefixtures("manual_mode")
 async def test_7_an_unsupported_form_or_a_required_declaration_waits_without_inventing_answers(
     ada, discovery_source, form, tick
 ):

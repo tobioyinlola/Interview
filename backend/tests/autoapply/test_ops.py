@@ -375,7 +375,7 @@ async def test_a_candidate_in_demo_mode_gets_matches_from_the_samples(ada, setti
 
     await ada.put("/api/autoapply/facts", json={"data": FACTS, "verified": True})
     await ada.post(
-        "/api/autoapply/campaign/enable", json={"policy_version": "2026-11", "accept": True}
+        "/api/autoapply/campaign/enable", json={"policy_version": "2026-12", "accept": True}
     )
     run = (await ada.post("/api/autoapply/discovery/run")).json()
     assert run["found"] >= 10 and run["eligible"] >= 1 and run["skipped"] >= 3

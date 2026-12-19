@@ -163,7 +163,7 @@ async def start(c, *, email: bool = True, **over) -> dict:
     assert (await c.put("/api/autoapply/profile", json={**PROFILE, **over})).status_code == 200
     await c.put("/api/autoapply/facts", json={"data": FACTS, "verified": True})
     r = await c.post(
-        "/api/autoapply/campaign/enable", json={"policy_version": "2026-11", "accept": True}
+        "/api/autoapply/campaign/enable", json={"policy_version": "2026-12", "accept": True}
     )
     assert r.status_code == 201, r.text
     return r.json()
@@ -260,3 +260,16 @@ def mail_domains_work(monkeypatch):
         return True
 
     monkeypatch.setattr(engine, "RESOLVER", works)
+
+
+@pytest.fixture
+def manual_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The older mode these tests cover: a question nothing can answer waits for the candidate."""
+    from app.autoapply import pipeline
+    from app.config import get_settings
+
+    monkeypatch.setattr(
+        pipeline,
+        "fit_settings",
+        lambda: get_settings().model_copy(update={"autoapply_autonomous": False}),
+    )
