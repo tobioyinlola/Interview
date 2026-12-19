@@ -1481,6 +1481,18 @@
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
           },
+          "proof": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof"
+          },
           "recruiting_stage": {
             "anyOf": [
               {

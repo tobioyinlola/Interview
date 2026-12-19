@@ -20,6 +20,7 @@ from app.autoapply import (
     clock,
     cvfile,
     dashboard,
+    delivery,
     discovery,
     facts,
     interviews,
@@ -759,6 +760,7 @@ async def application_detail(
             for t in attempts
         ],
         outreach=_outreach_out(note, p) if note else None,
+        proof=delivery.proof(a, list(attempts)),
         match=a.match,
         package=a.package,
         package_frozen_at=a.package_frozen_at,

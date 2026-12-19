@@ -789,6 +789,8 @@ async def settle(
     """Record how a carried-out attempt ended, whoever carried it out (this server or the desktop).
     Commits."""
     attempt.duration_ms = max(0, int((now - attempt.claimed_at).total_seconds() * 1000))
+    if channel == "form":
+        metrics.autoapply_browser_seconds.labels(attempt.executor).inc(attempt.duration_ms / 1000)
     if error is None:
         attempt.state, attempt.finished_at = "confirmed", now
         if channel == "form":

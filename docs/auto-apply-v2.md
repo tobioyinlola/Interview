@@ -136,3 +136,18 @@ Planning model *(assumed)*: 5,000 people, 15 applications a day each = 75,000 a 
   fact that is not in their profile or verified CV.
 * Cost figures above are assumptions until measured; phase 3 adds the counters (model calls and browser
   seconds per application) that make them real.
+
+
+## Built: phases 2 and 3 (first cut)
+
+* **Proof of delivery** (`autoapply/delivery.py`): each sent application shows one of three levels: the
+  employer's own confirmation words and reference (`employer_page`), a copy in the person's Sent folder
+  (`your_mailbox`) or the person's own confirmation (`you_confirmed`). A click with no evidence is not
+  proof. Shown on the application page and counted in the daily digest ("2 of 3 have proof").
+* **Shared question wording** (`answers.WORDING`): "When can you start?", "Expected compensation",
+  "Are you willing to relocate?" and similar resolve to the person's profile with no model call; voluntary
+  diversity questions (gender, race, veteran, disability...) choose the form's own "prefer not to say".
+  This is the same for everyone and holds no answers.
+* **Cost counters** (Prometheus): `autoapply_answers_total{source}` (profile/wording/decline/model/
+  skipped), `autoapply_model_calls_total{purpose}`, `autoapply_browser_seconds_total{executor}`. Cost per
+  application = these divided by `autoapply_dispatch_total{outcome="confirmed"}`.

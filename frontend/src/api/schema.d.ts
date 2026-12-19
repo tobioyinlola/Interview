@@ -3998,6 +3998,10 @@ export interface components {
             /** Package Frozen At */
             package_frozen_at: string | null;
             posting: components["schemas"]["PostingOut"];
+            /** Proof */
+            proof?: {
+                [key: string]: unknown;
+            } | null;
             /** Recruiting Stage */
             recruiting_stage: string | null;
             /** Score */

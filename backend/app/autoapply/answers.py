@@ -22,6 +22,7 @@ import re
 from datetime import datetime
 from typing import Any
 
+from app import metrics
 from app.adapters.interfaces import LlmProvider, ProviderError
 from app.autoapply.tailor import fact_text, invented_numbers
 from app.models import CandidateAnswer
@@ -61,6 +62,64 @@ CONSENT = re.compile(
     re.I,
 )
 YEAR = re.compile(r"(19|20)\d{2}")
+
+
+# The wording forms use for the same few questions, mapped to the name the profile keeps the answer
+# under. This is the shared "question -> field" knowledge: it is the same for everyone, holds no
+# answers, and saves a model call for the questions employers ask most.
+WORDING: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(p, re.I), f)
+    for p, f in (
+        (
+            r"notice period|how soon (can|could) you start|when can you start|available to start|"
+            r"start date|earliest start",
+            "notice_period",
+        ),
+        (
+            r"salary|compensation|pay expectation|expected (pay|ctc)|desired (pay|rate)",
+            "salary_expectation",
+        ),
+        (r"relocat", "relocate"),
+        (
+            r"years of (relevant |professional |total |work )?experience|how many years",
+            "years_experience",
+        ),
+        (r"sponsor", "requires_sponsorship"),
+        (r"linkedin", "linkedin"),
+        (r"github", "github"),
+        (r"portfolio|personal (web)?site|website", "website"),
+    )
+]
+# voluntary diversity questions: the standing answer is to decline, never to guess
+EEO = re.compile(
+    r"gender|sex\b|pronoun|race|ethnic|hispanic|latino|veteran|disabilit|sexual orientation|"
+    r"transgender|date of birth|age range|religio",
+    re.I,
+)
+DECLINE = re.compile(
+    r"prefer not|decline|do not wish|don't wish|choose not|not to (say|answer|disclose)|rather not",
+    re.I,
+)
+
+
+def field_for_label(label: str) -> str:
+    """The profile name a question's wording stands for, or ''."""
+    for pattern, field in WORDING:
+        if pattern.search(label or ""):
+            return field
+    return ""
+
+
+def is_eeo(label: str) -> bool:
+    return bool(EEO.search(label or ""))
+
+
+def decline_option(options: list[str]) -> str:
+    """The form's own 'prefer not to say' choice, or ''."""
+    for o in options:
+        if DECLINE.search(str(o)):
+            return str(o)
+    return ""
 
 
 def canonical(field: str) -> str:
@@ -249,6 +308,7 @@ async def draft(
             rest.append(q)
     if not rest:
         return out
+    metrics.autoapply_model_calls.labels("answers").inc()
     try:
         reply = await llm.generate_json(
             system=DRAFT_PROMPT + (AUTONOMOUS_LEGAL_RULE if autonomous else ""),

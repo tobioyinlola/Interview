@@ -6,6 +6,7 @@ import { DigestCard } from "./DigestCard";
 const digest = (over: object) => ({
   hours: 24,
   sent: 0,
+  proven: 0,
   skipped: 0,
   failed: 0,
   waiting: 0,
@@ -22,6 +23,7 @@ describe("DigestCard", () => {
       "GET /api/autoapply/digest": () => ({
         json: digest({
           sent: 3,
+          proven: 2,
           skipped: 1,
           skipped_items: [
             {
@@ -36,6 +38,9 @@ describe("DigestCard", () => {
     renderApp(<DigestCard />);
     expect(await screen.findByText(/skipped, and why/i)).toBeInTheDocument();
     expect(screen.getByText(/PM at Acme/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 of 3 have proof of delivery/),
+    ).toBeInTheDocument();
   });
 
   it("shows nothing on a quiet day", async () => {

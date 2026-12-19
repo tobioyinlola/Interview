@@ -16,6 +16,12 @@ export function DigestCard() {
         <strong>{d.sent}</strong> sent · <strong>{d.skipped}</strong> skipped ·{" "}
         <strong>{d.failed}</strong> did not go through
       </p>
+      {d.sent > 0 && (
+        <p className="text-xs text-muted">
+          {d.proven} of {d.sent} have proof of delivery (the employer&apos;s
+          confirmation, or a copy in your Sent folder).
+        </p>
+      )}
       {d.skipped_items.length > 0 && (
         <div>
           <h3 className="text-sm font-medium">Skipped, and why</h3>

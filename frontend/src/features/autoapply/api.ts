@@ -60,6 +60,7 @@ export interface AADigestItem {
 export interface AADigest {
   hours: number;
   sent: number;
+  proven: number;
   skipped: number;
   failed: number;
   waiting: number;

@@ -44,3 +44,24 @@ async def test_the_digest_counts_sent_skipped_and_failed_with_reasons(db: AsyncS
     out = await digest.build(db, user.id, NOW)
     assert (out["sent"], out["skipped"], out["failed"]) == (2, 1, 1)
     assert "citizenship" in out["skipped_items"][0]["reason"]
+
+
+def test_proof_levels() -> None:
+    from app.autoapply import delivery
+    from app.models import SubmissionAttempt
+
+    app = Application(status="submitted")
+    form = SubmissionAttempt(
+        channel="form",
+        state="confirmed",
+        provider_ref="R-1",
+        receipt={"evidence": "Thank you, your application was received", "executor": "cloud"},
+        finished_at=NOW,
+    )
+    p = delivery.proof(app, [form])
+    assert p and p["level"] == "employer_page" and p["reference"] == "R-1"
+    mail = SubmissionAttempt(channel="email", state="confirmed", provider_ref="<m@x>")
+    assert delivery.proof(Application(status="sent_email"), [mail])["level"] == "your_mailbox"  # type: ignore[index]
+    # a click with nothing showing it arrived is not proof; neither is an unfinished application
+    assert delivery.proof(Application(status="confirmation_pending"), [form]) is None
+    assert delivery.proof(app, []) is None

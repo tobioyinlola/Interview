@@ -10,7 +10,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Application, JobPosting
+from app.autoapply import delivery
+from app.models import Application, JobPosting, SubmissionAttempt
 
 SENT = ("submitted", "sent_email", "confirmation_pending", "apply_yourself")
 
@@ -32,6 +33,17 @@ async def build(
             .order_by(Application.updated_at.desc())
         )
     ).all()
+    ids = [a.id for a, _ in rows if a.status in ("submitted", "sent_email")]
+    by_app: dict[uuid.UUID, list[SubmissionAttempt]] = {}
+    if ids:
+        for t in (
+            await db.execute(
+                select(SubmissionAttempt)
+                .where(SubmissionAttempt.application_id.in_(ids))
+                .order_by(SubmissionAttempt.claimed_at)
+            )
+        ).scalars():
+            by_app.setdefault(t.application_id, []).append(t)
     counts: Counter[str] = Counter()
     sent: list[dict[str, str]] = []
     skipped: list[dict[str, str]] = []
@@ -40,7 +52,10 @@ async def build(
         item = {"company": posting.company, "title": posting.title}
         if app.status in ("submitted", "sent_email", "confirmation_pending"):
             counts["sent"] += 1
-            sent.append(item)
+            p = delivery.proof(app, by_app.get(app.id, []))
+            if p is not None:
+                counts["proven"] += 1
+            sent.append({**item, "proof": p["level"] if p else ""})
         elif app.status == "skipped":
             counts["skipped"] += 1
             skipped.append({**item, "reason": _short(app.skip_reason)})
@@ -55,6 +70,7 @@ async def build(
         "since": since,
         "hours": hours,
         "sent": counts["sent"],
+        "proven": counts["proven"],
         "skipped": counts["skipped"],
         "failed": counts["failed"],
         "waiting": counts["waiting"],

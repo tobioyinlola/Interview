@@ -194,3 +194,36 @@ def test_autonomous_mode_still_prefers_the_candidates_own_saved_legal_answer():
         answers.draft(llm, qs, facts=FACTS, cv_text="", saved=own, job={}, autonomous=True)
     )
     assert got == {"us_citizen": "No"} and llm.legal["us_citizen"] is None
+
+
+def test_the_same_question_in_other_words_uses_the_profile_with_no_model_call():
+    from app.autoapply.package import resolve_answers
+
+    qs = [
+        {"field": "q1", "label": "When can you start?", "kind": "text", "required": True},
+        {"field": "q2", "label": "Expected compensation", "kind": "text", "required": True},
+        {
+            "field": "q3",
+            "label": "What is your gender?",
+            "kind": "choice",
+            "options": ["Male", "Female", "Prefer not to say"],
+            "required": True,
+        },
+    ]
+    extra = {
+        "notice_period": {"value": "Two weeks", "source": "saved answer"},
+        "salary_expectation": {"value": "90,000 USD a year", "source": "your search preferences"},
+    }
+    got, missing = resolve_answers(qs, FACTS, {}, {}, extra)
+    assert not missing
+    assert got["q1"]["value"] == "Two weeks" and got["q2"]["value"].startswith("90,000")
+    assert got["q3"]["value"] == "Prefer not to say", (
+        "diversity questions are declined, not guessed"
+    )
+
+
+def test_wording_rules_and_decline_option():
+    assert answers.field_for_label("Are you willing to relocate?") == "relocate"
+    assert answers.field_for_label("Why this company?") == ""
+    assert answers.decline_option(["Yes", "I do not wish to answer"]) == "I do not wish to answer"
+    assert answers.decline_option(["Yes", "No"]) == ""
