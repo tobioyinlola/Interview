@@ -23,10 +23,11 @@ def _on(settings):
 # ------------------------------------------------------------------------------ pure rules
 
 
-def test_the_daily_limit_starts_low_and_rises_over_three_weeks():
+def test_the_daily_limit_starts_low_and_rises_to_100_over_seven_weeks():
     first = NOW - timedelta(days=0)
-    got = [health.ramp_cap(first, NOW + timedelta(days=d)) for d in (0, 6, 7, 13, 14, 20, 21, 90)]
-    assert got == [10, 10, 15, 15, 20, 20, 25, 25]
+    days = (0, 6, 7, 13, 14, 20, 21, 27, 28, 35, 42, 48, 49, 90)
+    got = [health.ramp_cap(first, NOW + timedelta(days=d)) for d in days]
+    assert got == [10, 10, 15, 15, 20, 20, 25, 25, 40, 60, 80, 80, 100, 100]
     assert health.ramp_cap(None, NOW) == 10
 
 
@@ -37,6 +38,10 @@ def test_your_own_limit_and_a_rising_bounce_rate_hold_the_ramp_down():
     assert health.daily_cap(st, NOW - timedelta(days=30), NOW, 40, 0, 25) == 25
     assert health.daily_cap(st, NOW - timedelta(days=30), NOW, 100, 1, 25) == 25  # 1%: fine
     assert health.daily_cap(st, NOW - timedelta(days=30), NOW, 100, 2, 25) == 10  # 2%: held back
+    big = HuntSettings(daily_cap=100)
+    assert health.daily_cap(big, NOW - timedelta(days=60), NOW, 100, 0, 100) == 100
+    assert health.daily_cap(big, NOW - timedelta(days=10), NOW, 100, 0, 100) == 15  # not earned yet
+    assert health.daily_cap(big, NOW - timedelta(days=60), NOW, 100, 2, 100) == 10  # 2%: held back
 
 
 def test_sending_stops_for_bounces_or_requests_to_stop_but_only_with_enough_sent():

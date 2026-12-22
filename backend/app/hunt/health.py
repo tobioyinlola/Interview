@@ -28,7 +28,9 @@ MIN_SAMPLE = 10  # fewer than this many sent: too few to judge
 BOUNCE_PAUSE = 0.03  # more than 3 in 100 bounced: stop
 BOUNCE_HOLD = 0.015  # more than 1.5 in 100: do not raise the limit
 OPTOUT_PAUSE = 0.10  # more than 1 in 10 asked us to stop: stop
-RAMP = ((0, 10), (7, 15), (14, 20), (21, 25))  # (days since the first note, notes a day)
+# (days since the first note, notes a day): a mailbox that suddenly sends a lot is flagged, so the
+# limit rises with a clean sending history, and a rising bounce rate holds it down (see daily_cap)
+RAMP = ((0, 10), (7, 15), (14, 20), (21, 25), (28, 40), (35, 60), (42, 80), (49, 100))
 
 
 def reach_floor(reach: str) -> int:
