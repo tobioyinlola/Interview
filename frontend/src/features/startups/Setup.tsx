@@ -226,12 +226,12 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
           </Block>
           <Block
             title={`Most pitches a day: ${form.daily_cap}`}
-            hint="Weekdays only. It starts at about 10 a day and rises over your first three weeks, so your mailbox is not flagged."
+            hint="Weekdays only. It starts at about 10 a day and rises as your sending stays clean (up to 100 a day after seven weeks), so your mailbox is not flagged."
           >
             <input
               type="range"
               min={1}
-              max={25}
+              max={100}
               value={form.daily_cap}
               onChange={(e) => set("daily_cap", Number(e.target.value))}
               className="w-full"

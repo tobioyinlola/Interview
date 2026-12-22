@@ -8661,7 +8661,7 @@
           },
           "daily_cap": {
             "default": 8,
-            "maximum": 25.0,
+            "maximum": 100.0,
             "minimum": 1.0,
             "title": "Daily Cap",
             "type": "integer"
@@ -8726,7 +8726,7 @@
           },
           "daily_cap": {
             "default": 8,
-            "maximum": 25.0,
+            "maximum": 100.0,
             "minimum": 1.0,
             "title": "Daily Cap",
             "type": "integer"

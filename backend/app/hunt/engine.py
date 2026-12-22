@@ -31,8 +31,8 @@ from app.services.events import record_from
 
 log = logging.getLogger(__name__)
 
-MAX_DAILY = 25
-MAX_BACKLOG = 30
+MAX_DAILY = 100  # the most a person may choose; the ramp below decides when they have earned it
+MAX_BACKLOG = 120  # drafts waiting to go out: enough for a full day at the top limit
 MIN_GAP = timedelta(seconds=90)
 STALE_CLAIM = timedelta(minutes=10)
 # Does this address's domain receive mail? Replaced in tests, so none of them goes to the network.
