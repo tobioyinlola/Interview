@@ -1146,6 +1146,14 @@ class BgTask(Base):
     __table_args__ = (
         # what the dispatcher asks for: queued work that is due, most urgent first
         Index("ix_bg_tasks_claim", "status", "priority", "run_at"),
+        # the front of each group of waiting tasks, read by every claim (queue.CLAIM)
+        Index(
+            "ix_bg_tasks_waiting",
+            "resource",
+            "priority",
+            "run_at",
+            postgresql_where=text("status = 'queued'"),
+        ),
         # at most one waiting or running task per key; a finished one does not block the next
         Index(
             "uq_bg_tasks_live_key",

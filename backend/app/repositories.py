@@ -777,35 +777,44 @@ class LiveRepo:
         ended_at: datetime,
         utterance_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
-        """Insert once. A repeated write of the same (session, seq), such as after a reconnect,
-        is harmless and returns the existing row's id."""
+        """Insert once, and never lose a line. A repeated write of the same utterance (the same id,
+        or without an id the same (session, seq)) returns the existing row's id. When another
+        utterance already took the number, which happens when the two speakers' sockets are on
+        different API replicas, this one is saved under the next free number."""
         if await SessionsRepo(self.db, self.user_id).get(session_id) is None:
             raise PermissionError("session not owned")
-        stmt = (
-            pg_insert(Utterance)
-            .values(
-                id=utterance_id or uuid.uuid4(),
-                session_id=session_id,
-                seq=seq,
-                speaker=speaker,
-                text=text,
-                started_at=started_at,
-                ended_at=ended_at,
-            )
-            .on_conflict_do_nothing(index_elements=[Utterance.session_id, Utterance.seq])
-            .returning(Utterance.id)
-        )
-        new_id = (await self.db.execute(stmt)).scalar_one_or_none()
-        if new_id is None:
-            new_id = (
-                await self.db.execute(
-                    select(Utterance.id).where(
-                        Utterance.session_id == session_id, Utterance.seq == seq
-                    )
+        if utterance_id is not None:
+            if await self.db.get(Utterance, utterance_id) is not None:
+                return utterance_id  # a retry of a write that did go through
+        for _ in range(20):
+            stmt = (
+                pg_insert(Utterance)
+                .values(
+                    id=utterance_id or uuid.uuid4(),
+                    session_id=session_id,
+                    seq=seq,
+                    speaker=speaker,
+                    text=text,
+                    started_at=started_at,
+                    ended_at=ended_at,
                 )
-            ).scalar_one()
-        await self.db.commit()
-        return new_id
+                .on_conflict_do_nothing(index_elements=[Utterance.session_id, Utterance.seq])
+                .returning(Utterance.id)
+            )
+            new_id = (await self.db.execute(stmt)).scalar_one_or_none()
+            if new_id is None and utterance_id is None:
+                new_id = (
+                    await self.db.execute(
+                        select(Utterance.id).where(
+                            Utterance.session_id == session_id, Utterance.seq == seq
+                        )
+                    )
+                ).scalar_one()
+            await self.db.commit()
+            if new_id is not None:
+                return new_id
+            seq = await self.max_seq(session_id) + 1
+        raise RuntimeError("no free utterance number")  # the caller retries
 
     async def utterances(self, session_id: uuid.UUID) -> list[Utterance]:
         if await SessionsRepo(self.db, self.user_id).get(session_id) is None:

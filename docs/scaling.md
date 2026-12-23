@@ -58,3 +58,30 @@ send passes only for the people who have something ready.
    desktop app open fill their forms on their own computer, which costs the platform nothing.
 
 Indexes behind these checks are in migration 0043.
+
+## Measured at 100,000 people (2026-12-23)
+
+`backend/scripts/bench_scale.py` (scratch database, 100,000 active searches, 3,000,000 finished tasks,
+50,000 waiting) and `scripts/loadtest.sh` (fake providers), on a 4-core sandbox with Postgres beside it.
+
+* **Claiming a task**: 44 ms before, 4 ms after `ix_bg_tasks_waiting` and the front-of-queue claim
+  (migration 0051). The old query sorted the whole queue for every claim.
+* **Who is due a job search**: about 0.6 to 0.8 s a tick, now one look-up per person, so it does not grow
+  with the task history.
+* **Live sessions**: one API process stays smooth to roughly 100 to 120 audio sockets (caption lag p95
+  about 0.5 s at 120, 1.3 s at 150, 9 s at 250). A larger connection pool did not help; add replicas. An
+  interview uses up to two sockets, so plan on about 50 live interviews a replica.
+* **More than one API replica**: the two sockets of one interview may be on different replicas and pick
+  the same line number. The second line used to be dropped; it is now saved under the next number.
+
+Limits that remain, in the order they would be met:
+
+1. `WORKER_FANOUT_PER_TICK` (1000) starts at most 1000 job searches a minute, so 100,000 people each get
+   one about every 100 minutes, not every 30.
+2. `AUTOAPPLY_HOST_PER_MINUTE` (20) is 28,800 form applications a day to any one site from everyone. If
+   many employers share a site (a hosted job board), that is the ceiling for all of them together.
+3. Postgres connections: replicas x 20 against about 100. Past about 4 replicas a pooler is needed, and
+   the scheduler's session-level lock must bypass it.
+4. The desktop pairing code and its stream (`/sessions/{id}/pin`, `/stream`) live in one replica's memory.
+   No current app uses them; they would need shared state first.
+

@@ -105,6 +105,45 @@ async def enqueue(db: AsyncSession, task: NewTask, now: datetime) -> uuid.UUID |
     return res.scalar_one_or_none()
 
 
+# How many waiting tasks of each group a claim looks at, so that workers claiming at the same moment
+# step over each other's rows instead of finding nothing.
+CLAIM_LOOKAHEAD = 32
+
+# Sorting the whole queue for every claim costs more the longer the queue is. Within one resource
+# and priority the most urgent task is simply the one waiting longest, so only the front of each
+# group is read (from ix_bg_tasks_waiting) and those few are compared: the cost stays the same
+# however many tasks wait. Ageing: two steps of 10 at most, and never ahead of critical work (5).
+CLAIM = text(
+    """
+    WITH RECURSIVE groups AS (
+        (SELECT resource, priority FROM bg_tasks WHERE status = 'queued'
+         ORDER BY resource, priority LIMIT 1)
+        UNION ALL
+        SELECT n.resource, n.priority FROM groups g, LATERAL (
+            SELECT resource, priority FROM bg_tasks
+            WHERE status = 'queued' AND (resource, priority) > (g.resource, g.priority)
+            ORDER BY resource, priority LIMIT 1) n
+    ), front AS (
+        SELECT f.id, f.run_at, greatest(
+            g.priority - least(greatest(
+                extract(epoch FROM CAST(:now AS timestamptz) - f.run_at) / :aging, 0), 2) * 10,
+            least(g.priority, 5)) AS effective
+        FROM groups g, LATERAL (
+            SELECT id, run_at FROM bg_tasks
+            WHERE status = 'queued' AND resource = g.resource AND priority = g.priority
+              AND run_at <= :now AND kind <> ALL(CAST(:skip AS varchar[]))
+            ORDER BY run_at LIMIT :look) f
+        WHERE g.resource = ANY(CAST(:resources AS varchar[]))
+    )
+    SELECT t.id FROM front JOIN bg_tasks t ON t.id = front.id
+    WHERE t.status = 'queued'
+    ORDER BY front.effective, front.run_at
+    LIMIT :limit
+    FOR UPDATE OF t SKIP LOCKED
+    """
+)
+
+
 async def claim(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -122,29 +161,26 @@ async def claim(
     this one has locked."""
     if limit <= 0 or not resources:
         return []
-    waited = func.extract("epoch", now - BgTask.run_at) / max(1, aging_seconds)
-    boost = func.least(func.greatest(waited, 0), 2) * 10  # at most two steps up
-    # aged work can overtake other normal work, never a critical task
-    effective = func.greatest(BgTask.priority - boost, func.least(BgTask.priority, 5))
-    pick = (
-        select(BgTask.id)
-        .where(
-            BgTask.status == "queued",
-            BgTask.run_at <= now,
-            BgTask.resource.in_(resources),
-            *([BgTask.kind.not_in(skip_kinds)] if skip_kinds else []),
-        )
-        .order_by(effective, BgTask.run_at)
-        .limit(limit)
-        .with_for_update(skip_locked=True)
-        .scalar_subquery()
-    )
     async with maker() as db:
+        found = await db.execute(
+            CLAIM,
+            {
+                "now": now,
+                "resources": list(resources),
+                "skip": list(skip_kinds),
+                "aging": max(1, aging_seconds),
+                "limit": limit,
+                "look": limit + CLAIM_LOOKAHEAD,
+            },
+        )
+        ids: list[uuid.UUID] = list(found.scalars().all())
+        if not ids:
+            return []
         rows = (
             (
                 await db.execute(
                     update(BgTask)
-                    .where(BgTask.id.in_(pick))
+                    .where(BgTask.id.in_(ids))
                     .values(
                         status="running",
                         attempts=BgTask.attempts + 1,

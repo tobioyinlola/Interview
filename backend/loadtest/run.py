@@ -11,6 +11,7 @@ Usage (see scripts/loadtest.sh, which starts the API with limits raised and prin
 import argparse
 import asyncio
 import json
+import os
 import random
 import re
 import statistics
@@ -54,7 +55,12 @@ async def sign_in(client: httpx.AsyncClient, log: Path, email: str) -> None:
 
 async def _sign_in(client: httpx.AsyncClient, log: Path, email: str) -> None:
     before = log.read_text().count("login link")
-    r = await client.post("/api/auth/request-link", json={"email": email}, headers=CSRF)
+    # sign-in links are for existing accounts only, so each synthetic person signs up first
+    r = await client.post(
+        "/api/auth/signup",
+        json={"email": email, "password": "Correct-horse-9battery", "full_name": "Load Person"},
+        headers=CSRF,
+    )
     r.raise_for_status()
     for _ in range(50):
         text = log.read_text()
@@ -183,6 +189,9 @@ async def sampler(
                     int(Path(f"/proc/{pid}/status").read_text().split("VmRSS:")[1].split()[0])
                     / 1024
                 )
+                ticks = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[11:13]
+                row["cpu_s"] = sum(map(int, ticks)) / os.sysconf("SC_CLK_TCK")
+                row["at"] = time.perf_counter()
             async with httpx.AsyncClient(base_url=args.api, timeout=5) as c:
                 text = (await c.get("/metrics")).text
             for name in ("audio_websockets_open", "db_pool_connections_in_use"):
@@ -240,7 +249,15 @@ async def main() -> None:
     def peak(key: str) -> float:
         return max((s[key] for s in samples if key in s), default=float("nan"))
 
+    cpu = [s for s in samples if "cpu_s" in s and s.get("audio_websockets_open", 0) > 0]
+    span = cpu[-1]["at"] - cpu[0]["at"] if len(cpu) > 1 else 0
+    # cores in use by the server while sessions were open. Python runs on one core, so near 1.0 is
+    # the server's limit; well below it, slow results come from this script or the machine.
+    server_cores = round((cpu[-1]["cpu_s"] - cpu[0]["cpu_s"]) / span, 2) if span else None
+
     result = {
+        "server_cores_used": server_cores,
+        "client_cores_used": round(time.process_time() / max(wall, 1), 2),
         "users": args.users,
         "seconds": args.seconds,
         "stagger": args.stagger,
