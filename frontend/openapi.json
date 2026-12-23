@@ -2133,10 +2133,37 @@
       "BillingOut": {
         "description": "How many sessions the person can start, and how far along their invite reward is.",
         "properties": {
+          "daily_applications": {
+            "title": "Daily Applications",
+            "type": "integer"
+          },
+          "day_price_kobo": {
+            "title": "Day Price Kobo",
+            "type": "integer"
+          },
+          "days_left": {
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "free_daily_applications": {
+            "title": "Free Daily Applications",
+            "type": "integer"
+          },
+          "free_days": {
+            "title": "Free Days",
+            "type": "integer"
+          },
           "gifted_credits_available": {
             "default": 0,
             "title": "Gifted Credits Available",
             "type": "integer"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOffer"
+            },
+            "title": "Offers",
+            "type": "array"
           },
           "paid_credits_available": {
             "title": "Paid Credits Available",
@@ -2146,6 +2173,18 @@
             "title": "Payments Enabled",
             "type": "boolean"
           },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "plans_enabled": {
+            "title": "Plans Enabled",
+            "type": "boolean"
+          },
+          "pro_daily_applications": {
+            "title": "Pro Daily Applications",
+            "type": "integer"
+          },
           "referral_code": {
             "title": "Referral Code",
             "type": "string"
@@ -2154,12 +2193,16 @@
             "title": "Referral Credits Available",
             "type": "integer"
           },
-          "referral_link": {
-            "title": "Referral Link",
-            "type": "string"
+          "referral_reward_days": {
+            "title": "Referral Reward Days",
+            "type": "integer"
           },
           "referrals_held": {
             "title": "Referrals Held",
+            "type": "integer"
+          },
+          "referrals_pending": {
+            "title": "Referrals Pending",
             "type": "integer"
           },
           "referrals_per_reward": {
@@ -2194,6 +2237,10 @@
           "trial_available": {
             "title": "Trial Available",
             "type": "boolean"
+          },
+          "wallet_kobo": {
+            "title": "Wallet Kobo",
+            "type": "integer"
           }
         },
         "required": [
@@ -2203,13 +2250,24 @@
           "paid_credits_available",
           "payments_enabled",
           "referral_code",
-          "referral_link",
           "referrals_qualified",
+          "referrals_pending",
           "referrals_held",
           "referrals_per_reward",
           "referrals_to_next_reward",
+          "referral_reward_days",
           "rewards_earned",
-          "rewards_redeemable"
+          "rewards_redeemable",
+          "plan",
+          "plans_enabled",
+          "free_daily_applications",
+          "pro_daily_applications",
+          "daily_applications",
+          "wallet_kobo",
+          "free_days",
+          "days_left",
+          "day_price_kobo",
+          "offers"
         ],
         "title": "BillingOut",
         "type": "object"
@@ -6251,6 +6309,24 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PlanOffer": {
+        "properties": {
+          "amount_kobo": {
+            "title": "Amount Kobo",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "amount_kobo"
+        ],
+        "title": "PlanOffer",
+        "type": "object"
+      },
       "PostingOut": {
         "properties": {
           "application_url": {
@@ -10166,6 +10242,56 @@
         "title": "TimelineItem",
         "type": "object"
       },
+      "TopUpIn": {
+        "properties": {
+          "days": {
+            "maximum": 365.0,
+            "minimum": 7.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "TopUpIn",
+        "type": "object"
+      },
+      "TopUpOut": {
+        "properties": {
+          "pay_url": {
+            "title": "Pay Url",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "pay_url"
+        ],
+        "title": "TopUpOut",
+        "type": "object"
+      },
+      "TopUpStatus": {
+        "properties": {
+          "billing": {
+            "$ref": "#/components/schemas/BillingOut"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "billing"
+        ],
+        "title": "TopUpStatus",
+        "type": "object"
+      },
       "TourIn": {
         "properties": {
           "done": {
@@ -10894,6 +11020,34 @@
           "token"
         ],
         "title": "VerifyIn",
+        "type": "object"
+      },
+      "WalletLine": {
+        "properties": {
+          "amount_kobo": {
+            "title": "Amount Kobo",
+            "type": "integer"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "amount_kobo",
+          "days"
+        ],
+        "title": "WalletLine",
         "type": "object"
       },
       "WorkerDeadOut": {
@@ -17279,9 +17433,57 @@
         ]
       }
     },
+    "/api/billing/history": {
+      "get": {
+        "description": "The last 100 things that went into or out of the wallet, newest first.",
+        "operationId": "wallet_history_api_billing_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WalletLine"
+                  },
+                  "title": "Response Wallet History Api Billing History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wallet History",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/paystack/webhook": {
+      "post": {
+        "description": "Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.",
+        "operationId": "paystack_webhook_api_billing_paystack_webhook_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Paystack Webhook",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/billing/redeem": {
       "post": {
-        "description": "Turn an earned invite reward into a free session the person can use.",
+        "description": "Claim the free Pro days earned by a full set of invited friends.",
         "operationId": "redeem_reward_api_billing_redeem_post",
         "responses": {
           "200": {
@@ -17296,6 +17498,91 @@
           }
         },
         "summary": "Redeem Reward",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/topup": {
+      "post": {
+        "description": "Start paying for a number of days. Returns the payment company's page to open.",
+        "operationId": "start_topup_api_billing_topup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Topup",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/topup/{reference}/check": {
+      "post": {
+        "description": "Back from the payment page: ask the payment company whether it went through.",
+        "operationId": "check_topup_api_billing_topup__reference__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Topup",
         "tags": [
           "billing"
         ]

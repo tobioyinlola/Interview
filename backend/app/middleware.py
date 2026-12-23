@@ -48,6 +48,8 @@ class CsrfMiddleware(BaseHTTPMiddleware):
             request.method in {"POST", "PUT", "PATCH", "DELETE"}
             and request.url.path.startswith("/api/")
             and request.headers.get(CSRF_HEADER) != CSRF_VALUE
+            # sent by the payment company, not a browser: it proves itself with a signature
+            and request.url.path != "/api/billing/paystack/webhook"
             # a bearer token is never sent by the browser on its own, so a forged cross-site request
             # cannot carry one: that is what the header is protecting against
             and not bearer_token(request)

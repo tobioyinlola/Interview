@@ -46,8 +46,8 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "invite",
     target: "nav-referrals",
-    title: "Free sessions",
-    body: "Your first session is free. Invite three friends who sign up and you earn another.",
+    title: "Free Pro days",
+    body: "Share your code. When five friends start using Auto-Apply, you get a week of Pro free.",
   },
   {
     id: "account",

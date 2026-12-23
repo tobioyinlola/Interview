@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
@@ -326,7 +326,7 @@ describe("SessionSetupPage: session credits", () => {
     expect(start()).toBeEnabled();
   });
 
-  it("blocks Start once the free session is used, and points to inviting friends", async () => {
+  it("blocks Start once the free session is used, and says why", async () => {
     mockApi(
       base({
         "GET /api/billing": () => ({
@@ -342,12 +342,6 @@ describe("SessionSetupPage: session credits", () => {
     ).toBeInTheDocument();
     expect(start()).toBeDisabled();
     expect(screen.getByText(/pay per session/)).toBeInTheDocument();
-    const notice = within(
-      screen.getByRole("region", { name: "You have used your free session" }),
-    );
-    expect(
-      notice.getByRole("link", { name: "Invite friends" }),
-    ).toHaveAttribute("href", "/referrals");
   });
 
   it("does not block while the count is loading or if it cannot be loaded; the server decides", async () => {

@@ -82,7 +82,7 @@ from app.autoapply.schemas import (
 )
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.deps import current_user, get_runner
+from app.deps import current_user, get_notifier, get_runner
 from app.errors import ApiError
 from app.hunt import engine as hunt_engine
 from app.hunt import template as email_template
@@ -104,6 +104,9 @@ from app.models import (
 )
 from app.repositories import CompaniesRepo, UsageRepo
 from app.schemas.api import StatusOut as Ok
+from app.services import invites, people, plans
+from app.services.events import record_from
+from app.services.notify import Notifier
 from app.services.providers import build_answer_llm
 from app.workers.research_worker import ResearchRunner
 
@@ -494,11 +497,14 @@ async def disclosure(
     if (channels["email"] or channels["outreach"]) and not mailbox:
         problems.append("Connect your email to apply or reach out by email.")
     summary = camp.authorization_summary(prof, mailbox) if prof else {"shared": []}
+    chosen = prof.daily_application_cap if prof else 10
+    today = clock.local_day(get_now(), prof.timezone if prof else "UTC")
+    limit = await plans.daily_limit(db, user.id, chosen, today, settings)
     return Disclosure(
         policy_version=settings.autoapply_policy_version,
         shared=summary["shared"],
         channels=channels,
-        daily_application_cap=prof.daily_application_cap if prof else 10,
+        daily_application_cap=limit,
         daily_outreach_cap=prof.daily_outreach_cap if prof else 3,
         mailbox=mailbox,
         problems=problems,
@@ -512,9 +518,20 @@ async def enable(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    notifier: Notifier = Depends(get_notifier),  # noqa: B008
 ) -> CampaignOut:
     if not body.accept:
         raise ApiError(422, "not_accepted", "Confirm that you agree before switching it on.")
+    if settings.plans_enabled:
+        keys = await people.remember(db, user.id, settings)
+        await db.commit()
+        if await invites.running_elsewhere(db, user.id, keys, now):
+            raise ApiError(
+                409,
+                "another_account",
+                "Auto-Apply is already in use on another account with the same CV, phone number, "
+                "email or LinkedIn. Use that account, or contact support if this is a mistake.",
+            )
     try:
         c = await camp.enable(
             db,
@@ -526,6 +543,11 @@ async def enable(
         )
     except camp.CampaignError as exc:
         raise _problem(exc) from None
+    if (done := await invites.qualify(db, user.id, settings)) is not None:
+        inviter, status = done
+        await record_from(db, f"referral.{status}", user_id=inviter, friend_id=user.id)
+        if status == "counted":
+            await notifier.friend_joined(inviter, user.id)
     prof = await camp.get_profile(db, user.id)
     return CampaignOut(**camp.progress(c, prof, now))
 
@@ -1600,7 +1622,9 @@ async def read_dashboard(
         day = clock.local_day(now, c.timezone)
         usage = UsageOut(
             applications_used=await outbox.used_today(db, user.id, ("form", "email"), day),
-            applications_cap=prof.daily_application_cap,
+            applications_cap=await plans.daily_limit(
+                db, user.id, prof.daily_application_cap, day, settings
+            ),
             outreach_used=await outbox.used_today(db, user.id, ("outreach",), day),
             outreach_cap=prof.daily_outreach_cap,
         )

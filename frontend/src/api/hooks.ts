@@ -94,12 +94,12 @@ export function useSignUp() {
       email: string;
       password: string;
       full_name: string;
+      ref?: string;
     }) =>
       apiFetch<{ status: string }>("/api/auth/signup", {
         method: "POST",
         body: json({
           ...v,
-          ref: savedInvite(),
           utm: savedUtm(),
           ...(await appChallenge()),
         }),
@@ -160,13 +160,16 @@ export function useBilling() {
   });
 }
 
-/** Turn an earned invite reward into a session the person can use. */
+/** Claim the free Pro days earned by inviting friends. */
 export function useRedeemReward() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
       apiFetch<Billing>("/api/billing/redeem", { method: "POST" }),
-    onSuccess: (b) => qc.setQueryData(["billing"], b),
+    onSuccess: (b) => {
+      qc.setQueryData(["billing"], b);
+      void qc.invalidateQueries({ queryKey: ["billing", "history"] });
+    },
   });
 }
 

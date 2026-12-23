@@ -7,6 +7,8 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import { Wallet } from "lucide-react";
+
 import { useMe } from "../api/hooks";
 import { useSignOut } from "../ui/SignOut";
 import { isDesktopApp } from "./desktop";
@@ -159,6 +161,7 @@ export function Layout() {
     item("/referrals", "Invite friends", <GiftIcon />),
   ];
   const account = [
+    item("/plans", "Plan and wallet", <Wallet size={20} aria-hidden="true" />),
     item("/sessions", "History", <ListIcon />),
     item("/settings", "Settings", <GearIcon />),
   ];

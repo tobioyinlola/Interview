@@ -135,9 +135,7 @@ async def create_session(
     # and if anything does, it is not spent.
     credit = None
     if settings.enforce_session_credits:
-        credit = await BillingRepo(
-            db, user, per_reward=max(1, settings.referrals_per_free_session)
-        ).take_credit()
+        credit = await BillingRepo(db, user).take_credit()
     if credit is None and settings.enforce_session_credits:
         await record_from(db, "session.blocked", user_id=user.id)
         raise ApiError(
@@ -257,9 +255,7 @@ async def end_session(
             questions=out.suggestions,
         )
         if settings.enforce_session_credits:
-            left = await BillingRepo(
-                db, user, per_reward=max(1, settings.referrals_per_free_session)
-            ).summary()
+            left = await BillingRepo(db, user).summary()
             if (
                 left.trial_available
                 + left.referral_available

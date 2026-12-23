@@ -2543,6 +2543,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet History
+         * @description The last 100 things that went into or out of the wallet, newest first.
+         */
+        get: operations["wallet_history_api_billing_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/paystack/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paystack Webhook
+         * @description Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.
+         */
+        post: operations["paystack_webhook_api_billing_paystack_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/redeem": {
         parameters: {
             query?: never;
@@ -2554,9 +2594,49 @@ export interface paths {
         put?: never;
         /**
          * Redeem Reward
-         * @description Turn an earned invite reward into a free session the person can use.
+         * @description Claim the free Pro days earned by a full set of invited friends.
          */
         post: operations["redeem_reward_api_billing_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/topup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Topup
+         * @description Start paying for a number of days. Returns the payment company's page to open.
+         */
+        post: operations["start_topup_api_billing_topup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/topup/{reference}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Topup
+         * @description Back from the payment page: ask the payment company whether it went through.
+         */
+        post: operations["check_topup_api_billing_topup__reference__check_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4303,23 +4383,43 @@ export interface components {
          * @description How many sessions the person can start, and how far along their invite reward is.
          */
         BillingOut: {
+            /** Daily Applications */
+            daily_applications: number;
+            /** Day Price Kobo */
+            day_price_kobo: number;
+            /** Days Left */
+            days_left: number;
+            /** Free Daily Applications */
+            free_daily_applications: number;
+            /** Free Days */
+            free_days: number;
             /**
              * Gifted Credits Available
              * @default 0
              */
             gifted_credits_available: number;
+            /** Offers */
+            offers: components["schemas"]["PlanOffer"][];
             /** Paid Credits Available */
             paid_credits_available: number;
             /** Payments Enabled */
             payments_enabled: boolean;
+            /** Plan */
+            plan: string;
+            /** Plans Enabled */
+            plans_enabled: boolean;
+            /** Pro Daily Applications */
+            pro_daily_applications: number;
             /** Referral Code */
             referral_code: string;
             /** Referral Credits Available */
             referral_credits_available: number;
-            /** Referral Link */
-            referral_link: string;
+            /** Referral Reward Days */
+            referral_reward_days: number;
             /** Referrals Held */
             referrals_held: number;
+            /** Referrals Pending */
+            referrals_pending: number;
             /** Referrals Per Reward */
             referrals_per_reward: number;
             /** Referrals Qualified */
@@ -4339,6 +4439,8 @@ export interface components {
             sessions_free: boolean;
             /** Trial Available */
             trial_available: boolean;
+            /** Wallet Kobo */
+            wallet_kobo: number;
         };
         /** BlockerOut */
         BlockerOut: {
@@ -5697,6 +5799,13 @@ export interface components {
             id: string;
             /** Name */
             name: string | null;
+        };
+        /** PlanOffer */
+        PlanOffer: {
+            /** Amount Kobo */
+            amount_kobo: number;
+            /** Days */
+            days: number;
         };
         /** PostingOut */
         PostingOut: {
@@ -7273,6 +7382,24 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** TopUpIn */
+        TopUpIn: {
+            /** Days */
+            days: number;
+        };
+        /** TopUpOut */
+        TopUpOut: {
+            /** Pay Url */
+            pay_url: string;
+            /** Reference */
+            reference: string;
+        };
+        /** TopUpStatus */
+        TopUpStatus: {
+            billing: components["schemas"]["BillingOut"];
+            /** Status */
+            status: string;
+        };
         /** TourIn */
         TourIn: {
             /**
@@ -7529,6 +7656,17 @@ export interface components {
         VerifyIn: {
             /** Token */
             token: string;
+        };
+        /** WalletLine */
+        WalletLine: {
+            /** Amount Kobo */
+            amount_kobo: number;
+            /** At */
+            at: string;
+            /** Days */
+            days: number;
+            /** Kind */
+            kind: string;
         };
         /** WorkerDeadOut */
         WorkerDeadOut: {
@@ -11860,6 +11998,46 @@ export interface operations {
             };
         };
     };
+    wallet_history_api_billing_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletLine"][];
+                };
+            };
+        };
+    };
+    paystack_webhook_api_billing_paystack_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+        };
+    };
     redeem_reward_api_billing_redeem_post: {
         parameters: {
             query?: never;
@@ -11876,6 +12054,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    start_topup_api_billing_topup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopUpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_topup_api_billing_topup__reference__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

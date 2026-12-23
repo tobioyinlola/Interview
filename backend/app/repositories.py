@@ -60,8 +60,8 @@ class AuthRepo:
     def __init__(self, db: AsyncSession, secret: str) -> None:
         self.db = db
         self.secret = secret
-        # Set by get_or_create_user when a new account was counted (or held) for an inviter:
-        # (inviter id, "counted" | "held"). The route reads it to log and to tell the inviter.
+        # Set by get_or_create_user when a new account was recorded for an inviter:
+        # (inviter id, "pending" | "held"). The route reads it to log and to tell the inviter.
         self.last_referral: tuple[uuid.UUID, str] | None = None
 
     async def recent_login_requests(self, email: str, *, within: timedelta) -> int:
@@ -263,10 +263,12 @@ class AuthRepo:
     async def _apply_referral(
         self, user: User, code: str | None, devices: tuple[DeviceInfo, ...] = ()
     ) -> None:
-        """Count this new account for the person whose code it arrived with. Unknown codes, your own
-        code, and your own mailbox under another spelling count for nothing. An account made on the
-        inviter's own device, or on the same device as another account they invited, is recorded
-        but held: it does not earn a reward, because it is the same person."""
+        """Record this new account for the person whose code it arrived with. Unknown codes, your
+        own code, and your own mailbox under another spelling count for nothing. An account made on
+        the inviter's own device, on the same device as another account they invited, or in a
+        browser that already has someone else's account is held: it does not earn a reward, because
+        it is the same person. Otherwise it is pending until they switch on Auto-Apply
+        (services/invites.py)."""
         code = clean_code(code)
         if code is None:
             return
@@ -277,28 +279,40 @@ class AuthRepo:
             return
         if canonical_email(referrer.email) == canonical_email(user.email):
             return
-        counted = (
+        invited = (
             (
                 await self.db.execute(
-                    select(Referral.referred_id).where(
-                        Referral.referrer_id == referrer.id, Referral.status == "counted"
-                    )
+                    select(Referral.referred_id).where(Referral.referrer_id == referrer.id)
                 )
             )
             .scalars()
             .all()
         )
-        known = await self._devices_of([referrer.id, *counted])
+        known = await self._devices_of([referrer.id, *invited])
         held = any(same_device(d, k) for d in devices for k in known)
+        cookies = [d.cookie_hash for d in devices if d.cookie_hash]
+        if not held and cookies:  # the same browser as any account at all, whoever invited it
+            held = (
+                await self.db.execute(
+                    select(UserDevice.id).where(UserDevice.cookie_hash.in_(cookies)).limit(1)
+                )
+            ).first() is not None
         self.db.add(
             Referral(
                 referrer_id=referrer.id,
                 referred_id=user.id,
-                status="held" if held else "counted",
+                status="held" if held else "pending",
                 held_reason="same_device" if held else None,
             )
         )
-        self.last_referral = (referrer.id, "held" if held else "counted")
+        self.last_referral = (referrer.id, "held" if held else "pending")
+
+    async def code_exists(self, raw: str | None) -> bool:
+        code = clean_code(raw)
+        if code is None:
+            return False
+        q = select(User.id).where(User.referral_code == code)
+        return (await self.db.execute(q)).first() is not None
 
     async def create_session(self, user_id: uuid.UUID, *, ttl: timedelta) -> str:
         token = new_token()
@@ -1015,22 +1029,17 @@ class BillingSummary(NamedTuple):
     referral_available: int
     paid_available: int
     granted_available: int
-    referrals_qualified: int
-    rewards_earned: int
-    rewards_redeemed: int
-    referrals_held: int = 0
 
 
 class BillingRepo:
-    """Who may start a session, and the invite rewards that earn more of them."""
+    """Who may start a session."""
 
     # Which credit is used first: the free trial, then rewards, then anything paid for.
     ORDER = {"trial": 0, "grant": 1, "referral": 2, "paid": 3}
 
-    def __init__(self, db: AsyncSession, user: User, *, per_reward: int) -> None:
+    def __init__(self, db: AsyncSession, user: User) -> None:
         self.db = db
         self.user = user
-        self.per_reward = per_reward
 
     async def summary(self) -> BillingSummary:
         rows = (
@@ -1041,39 +1050,14 @@ class BillingRepo:
             )
         ).all()
         free = {k: 0 for k in self.ORDER}  # trial | grant (given by the team) | referral | paid
-        redeemed = 0
         for kind, unused, n in rows:
             if unused:
                 free[kind] = free.get(kind, 0) + n
-            if kind == "referral":
-                redeemed += n
-        qualified = int(
-            (
-                await self.db.execute(
-                    select(func.count())
-                    .select_from(Referral)
-                    .where(Referral.referrer_id == self.user.id, Referral.status == "counted")
-                )
-            ).scalar_one()
-        )
-        held = int(
-            (
-                await self.db.execute(
-                    select(func.count())
-                    .select_from(Referral)
-                    .where(Referral.referrer_id == self.user.id, Referral.status == "held")
-                )
-            ).scalar_one()
-        )
         return BillingSummary(
             trial_available=free["trial"],
             referral_available=free["referral"],
             paid_available=free["paid"],
             granted_available=free["grant"],
-            referrals_qualified=qualified,
-            rewards_earned=qualified // self.per_reward,
-            rewards_redeemed=redeemed,
-            referrals_held=held,
         )
 
     async def take_credit(self) -> SessionCredit | None:
@@ -1097,15 +1081,3 @@ class BillingRepo:
         credit.used_at = _now()
         await self.db.flush()
         return credit
-
-    async def redeem_reward(self) -> bool:
-        """Turn one earned invite reward into a session credit the person can use. False when there
-        is no unredeemed reward. The user's row is locked so a double click cannot redeem twice."""
-        await self.db.execute(select(User.id).where(User.id == self.user.id).with_for_update())
-        s = await self.summary()
-        if s.rewards_earned - s.rewards_redeemed < 1:
-            await self.db.rollback()
-            return False
-        self.db.add(SessionCredit(user_id=self.user.id, kind="referral"))
-        await self.db.commit()
-        return True

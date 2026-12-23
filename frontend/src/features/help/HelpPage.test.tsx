@@ -73,7 +73,11 @@ describe("HelpPage", () => {
     expect(
       screen.getByText(/Your first session is free\. After that/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/three friends who sign up/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Invite five friends who sign up with your referral code/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("is reachable from the search and Support, not the sidebar or the account menu", async () => {

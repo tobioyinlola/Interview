@@ -467,7 +467,7 @@ async def test_an_invite_code_survives_the_trip_to_google_and_back(
                 x.startswith("invite_code=") and "max-age=0" in x.lower()
                 for x in done.headers.get_list("set-cookie")
             )
-        assert (await owner.get("/api/billing")).json()["referrals_qualified"] == 1
+        assert (await owner.get("/api/billing")).json()["referrals_pending"] == 1
 
 
 async def test_a_bad_invite_code_is_not_kept_for_the_trip(new_client, google) -> None:

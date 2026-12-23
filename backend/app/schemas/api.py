@@ -485,10 +485,47 @@ class BillingOut(BaseModel):
     payments_enabled: bool  # false until per-session payments exist
     sessions_free: bool = False  # true while testing: no credit is needed to start a session
     referral_code: str
-    referral_link: str
-    referrals_qualified: int  # people who signed up with their link
-    referrals_held: int  # sign-ups that looked like the same device as the inviter, not counted
+    referrals_qualified: int  # friends who signed up with the code and switched on Auto-Apply
+    referrals_pending: int  # signed up, not started yet
+    referrals_held: int  # looked like the same person as the inviter or another account
     referrals_per_reward: int
     referrals_to_next_reward: int
+    referral_reward_days: int  # free days of Pro for each full set of friends
     rewards_earned: int
-    rewards_redeemable: int  # earned and not yet redeemed
+    rewards_redeemable: int  # earned and not yet claimed
+    plan: str  # free | pro
+    plans_enabled: bool
+    free_daily_applications: int
+    pro_daily_applications: int
+    daily_applications: int  # the most this person's plan allows today
+    wallet_kobo: int
+    free_days: int
+    days_left: int  # days of Pro still in the wallet, not counting one already covered
+    day_price_kobo: int
+    offers: list["PlanOffer"]
+
+
+class PlanOffer(BaseModel):
+    days: int
+    amount_kobo: int
+
+
+class TopUpIn(BaseModel):
+    days: int = Field(ge=7, le=365)
+
+
+class TopUpOut(BaseModel):
+    reference: str
+    pay_url: str
+
+
+class TopUpStatus(BaseModel):
+    status: str  # pending | paid | failed
+    billing: BillingOut
+
+
+class WalletLine(BaseModel):
+    at: str
+    kind: str  # topup | referral | day | free_day | start
+    amount_kobo: int
+    days: int

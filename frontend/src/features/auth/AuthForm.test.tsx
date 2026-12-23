@@ -607,6 +607,22 @@ describe("an invite link", () => {
     });
   });
 
+  it("sends a code typed by hand, over one saved from a link", async () => {
+    localStorage.setItem("meet-practice-invite", "abc23xyz");
+    api(true);
+    const assign = captureNavigation();
+    renderApp(<App />, "/signup");
+    const box = await screen.findByLabelText(/Referral code/);
+    expect(box).toHaveValue("abc23xyz");
+    await userEvent.clear(box);
+    await userEvent.type(box, "FRIEND22");
+    await userEvent.click(screen.getByRole("checkbox", { name: /i agree/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /continue with google/i }),
+    );
+    expect(assign.mock.calls[0][0]).toMatch(/ref=FRIEND22$/);
+  });
+
   it("sends it with Google too", async () => {
     localStorage.setItem("meet-practice-invite", "abc23xyz");
     api(true);

@@ -201,8 +201,8 @@ export function OverviewPage() {
         </h2>
         <p className="mt-1 text-sm text-ink/80">
           {num(d.referrals_counted)} sign-ups counted, {num(d.referrals_held)}{" "}
-          held for looking like the inviter&apos;s own device,{" "}
-          {num(d.rewards_redeemed)} free interviews redeemed.{" "}
+          held for looking like the same person, {num(d.rewards_redeemed)}{" "}
+          rewards claimed.{" "}
           <Link
             to="/admin/referrals"
             className="font-medium text-accent-dark underline"

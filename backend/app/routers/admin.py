@@ -15,7 +15,7 @@ from app.config import Settings, get_settings, stt_price_per_minute
 from app.db import get_db
 from app.deps import get_notifier, require_admin
 from app.errors import ApiError
-from app.models import PracticeSession, Referral, ResearchJob, SessionCredit, Usage, User
+from app.models import Campaign, PracticeSession, Referral, ResearchJob, SessionCredit, Usage, User
 from app.schemas.admin import (
     ActivityOut,
     EmailsOut,
@@ -334,7 +334,7 @@ async def referrals(
     db: AsyncSession = Depends(get_admin_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> ReferralsOut:
-    return await admin_stats.referrals(db, days, max(1, settings.referrals_per_free_session))
+    return await admin_stats.referrals(db, days, max(1, settings.referrals_per_reward))
 
 
 @router.post("/referrals/{referral_id}/approve")
@@ -349,8 +349,13 @@ async def approve_referral(
     row = await db.get(Referral, referral_id)
     if row is None or row.status != "held":
         raise ApiError(404, "not_found", "Not found.")
-    row.status = "counted"
+    started = await db.execute(
+        select(Campaign.id).where(Campaign.user_id == row.referred_id).limit(1)
+    )
+    # someone who has not switched on Auto-Apply yet counts when they do, like anyone else
+    row.status = "counted" if started.first() else "pending"
     row.held_reason = None
+    counted = row.status == "counted"
     await db.commit()
     await record_from(
         db,
@@ -359,8 +364,9 @@ async def approve_referral(
         actor_id=admin.id,
         friend_id=row.referred_id,
     )
-    await notifier.friend_joined(row.referrer_id, row.referred_id)
-    return await admin_stats.referrals(db, 30, max(1, settings.referrals_per_free_session))
+    if counted:
+        await notifier.friend_joined(row.referrer_id, row.referred_id)
+    return await admin_stats.referrals(db, 30, max(1, settings.referrals_per_reward))
 
 
 @router.get("/marketing")

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
-from app.autoapply import matching, package, routing
+from app.autoapply import clock, matching, package, routing
 from app.autoapply.adapters import FormAdapter
 from app.autoapply.postings import is_expired
 from app.models import (
@@ -29,6 +29,7 @@ from app.models import (
     SearchProfile,
     SubmissionAttempt,
 )
+from app.services import plans
 
 USER_SKIPPED = "You skipped this role."
 OPEN_STATES = ("discovered", "eligible", "needs_input", "queued")
@@ -84,7 +85,11 @@ async def load_context(
                 .where(Application.user_id == user_id, Application.status == "queued")
             )
         ).scalar_one()
-        room = max(0, campaign.daily_application_cap * ahead - int(ready))
+        today = clock.local_day(now, campaign.timezone)
+        limit = await plans.daily_limit(
+            db, user_id, campaign.daily_application_cap, today, fit_settings()
+        )
+        room = max(0, limit * ahead - int(ready))
     return Context(
         user_id, campaign, profile, facts, cv or "", {a.field: a for a in answers}, llm, form, now,
         room,

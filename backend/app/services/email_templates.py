@@ -473,68 +473,98 @@ def friend_joined(
     friend_first: str | None,
     progress: int,
     per_reward: int,
+    reward_days: int,
 ) -> EmailMessage:
     who = _subject_word(friend_first) or "A friend"
     return _message(
         "friend_joined",
         brand,
         to,
-        subject=f"{who} joined with your link",
-        preheader=f"{progress} of {per_reward} toward a free interview.",
-        heading=f"{who} joined",
+        subject=f"{who} started with your code",
+        preheader=f"{progress} of {per_reward} toward {reward_days} free days of Pro.",
+        heading=f"{who} started",
         blocks=[
             ("p", _greeting(name)),
-            ("p", f"{who} just signed up to InterviewMeet with your invite link."),
-            ("p", f"That's {progress} of {per_reward} toward your next free interview."),
+            ("p", f"{who} signed up with your referral code and switched on Auto-Apply."),
+            ("p", f"That's {progress} of {per_reward} toward {reward_days} free days of Pro."),
             ("button", "See your invites", f"{_origin(brand)}/referrals"),
         ],
-        why="You got this email because someone signed up with your invite link.",
+        why="You got this email because someone used your referral code.",
     )
 
 
-def reward_earned(brand: Brand, to: str, name: str | None, per_reward: int) -> EmailMessage:
+def reward_earned(
+    brand: Brand, to: str, name: str | None, per_reward: int, reward_days: int
+) -> EmailMessage:
     return _message(
         "reward_earned",
         brand,
         to,
-        subject="You earned a free interview",
-        preheader="Redeem it whenever you're ready.",
-        heading="You earned a free interview",
+        subject=f"You earned {reward_days} free days of Pro",
+        preheader="Claim them whenever you're ready.",
+        heading=f"You earned {reward_days} free days of Pro",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                f"{per_reward} friends have joined with your link, so you've earned a free "
-                "interview session.",
+                f"{per_reward} friends have started with your code, so {reward_days} days of Pro "
+                "are yours, free.",
             ),
-            ("p", "Redeem it to add it to your account. You can use it whenever you like."),
-            ("button", "Redeem your free interview", f"{_origin(brand)}/referrals"),
+            (
+                "p",
+                "Claim them to add them to your wallet. A day is used only when Auto-Apply is on.",
+            ),
+            ("button", "Claim your free days", f"{_origin(brand)}/referrals"),
         ],
         why="You got this email because you earned a reward by inviting friends.",
     )
 
 
-def trial_used(brand: Brand, to: str, name: str | None, per_reward: int) -> EmailMessage:
+def wallet_low(
+    brand: Brand, to: str, name: str | None, days_left: int, pro: int, free: int
+) -> EmailMessage:
+    if days_left <= 0:
+        subject = "Today is your last day of Pro"
+        line = f"Your wallet is used up. From tomorrow Auto-Apply sends up to {free} a day."
+    else:
+        unit = "day" if days_left == 1 else "days"
+        subject = f"{days_left} {unit} of Pro left"
+        line = (
+            f"Your wallet covers {days_left} more {unit}. After that, Auto-Apply goes from up to "
+            f"{pro} applications a day to up to {free}."
+        )
+    return _message(
+        "wallet_low",
+        brand,
+        to,
+        subject=subject,
+        preheader=f"Top up to keep sending up to {pro} applications a day.",
+        heading=subject,
+        blocks=[
+            ("p", _greeting(name)),
+            ("p", line),
+            ("p", "Nothing is ever charged by itself: top up if you want to carry on with Pro."),
+            ("button", "Top up", f"{_origin(brand)}/plans"),
+        ],
+        why="You got this email because your InterviewMeet Pro days are running out.",
+    )
+
+
+def trial_used(brand: Brand, to: str, name: str | None) -> EmailMessage:
     return _message(
         "trial_used",
         brand,
         to,
-        subject="Your free interview is done. What next?",
-        preheader="Invite friends to earn another.",
+        subject="Your free interview is done",
+        preheader="Your review and transcript are saved.",
         heading="Your free interview is done",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                "Your first interview was on us. More interviews will be paid for one at a time; "
-                "payments are coming soon.",
+                "Your first interview was on us. More interviews will be paid for one at a time.",
             ),
-            (
-                "p",
-                f"Until then, invite {per_reward} friends who sign up with your link and you earn "
-                "another free interview.",
-            ),
-            ("button", "Invite friends", f"{_origin(brand)}/referrals"),
+            ("button", "See your interviews", f"{_origin(brand)}/sessions"),
             ("note", "Your review and transcript stay on your Sessions page."),
         ],
         why="You got this email because you used your free InterviewMeet interview.",
@@ -729,9 +759,10 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "account_deleted": lambda: account_deleted(brand, to, name),
         "brief_ready": lambda: brief_ready(brand, to, name, "Northwind Payments", "sample"),
         "review_ready": lambda: review_ready(brand, to, name, "sample", 4, 71),
-        "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3),
-        "reward_earned": lambda: reward_earned(brand, to, name, 3),
-        "trial_used": lambda: trial_used(brand, to, name, 3),
+        "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 7),
+        "reward_earned": lambda: reward_earned(brand, to, name, 5, 7),
+        "wallet_low": lambda: wallet_low(brand, to, name, 3, 20, 3),
+        "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),
         "outreach_approved": lambda: outreach_approved(brand, to, name),
         "support_reply": lambda: support_reply(

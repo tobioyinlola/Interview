@@ -139,12 +139,12 @@ function SessionsCard() {
       )}
       {b.rewards_redeemable > 0 ? (
         <Link to="/referrals" className="btn-primary w-full">
-          Redeem your free session
+          Claim your free Pro days
         </Link>
       ) : (
         <p className="text-sm text-muted">
-          {done} of {b.referrals_per_reward} friends invited toward a free
-          session.
+          {done} of {b.referrals_per_reward} friends invited toward free Pro
+          days.
         </p>
       )}
     </section>

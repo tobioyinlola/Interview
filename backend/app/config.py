@@ -128,8 +128,19 @@ class Settings(BaseSettings):
     # anyone, so the API refuses to start with this on in production.
     # Shown in email footers and used as the Reply-To, so people can write back. Optional.
     support_email: str = ""
-    # Inviting this many people who sign up earns one free session, which the person redeems.
-    referrals_per_free_session: int = 3
+    # Inviting this many friends who start using Auto-Apply earns this many free days of Pro.
+    referrals_per_reward: int = 5
+    referral_reward_days: int = 7
+    # Auto-Apply plans. Free sends up to 3 applications a day; Pro up to 20, paid a day at a time
+    # from the person's wallet. The price is set for 7 days (in kobo) and every other length is
+    # worked out from it. PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
+    plans_enabled: bool = True
+    free_daily_applications: int = 3
+    pro_daily_applications: int = 20
+    pro_week_kobo: int = 500_000  # 5,000 naira
+    # Empty: nobody can top up yet, and the app says so. A test key (sk_test_...) takes no money.
+    paystack_secret_key: SecretStr = SecretStr("")
+    paystack_url: str = "https://api.paystack.co"
     # How long the admin event log is kept. Older events are deleted when the server starts.
     event_retention_days: int = 180
     # How long usage statistics from the app (screens, time spent, clicks) are kept.

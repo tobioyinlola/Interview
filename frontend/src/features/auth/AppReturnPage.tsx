@@ -10,6 +10,8 @@ import { markVerified } from "./VerifiedToast";
 const MESSAGES: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled.",
   google_unavailable: "Google sign-in isn't available right now.",
+  bad_code:
+    "We don't know that referral code. Check it, or sign up without one.",
   not_registered:
     "You're not registered on InterviewMeet yet. Please sign up first.",
 };

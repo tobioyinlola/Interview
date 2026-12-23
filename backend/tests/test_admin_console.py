@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.models import (
+    Campaign,
     Company,
     Event,
     Note,
@@ -16,6 +17,7 @@ from app.models import (
     Referral,
     ResearchJob,
     Score,
+    SearchProfile,
     SessionCredit,
     Suggestion,
     User,
@@ -615,7 +617,7 @@ async def test_a_spreadsheet_formula_in_the_data_cannot_run(boss, db, world):
 async def test_the_referral_page_shows_totals_top_inviters_and_held_sign_ups(boss, world):
     d = (await boss.get("/api/admin/referrals")).json()
     assert (d["total"], d["counted"], d["held"]) == (2, 1, 1)
-    assert d["per_reward"] == 3 and d["rewards_earned"] == 0 and d["rewards_redeemed"] == 0
+    assert d["per_reward"] == 5 and d["rewards_earned"] == 0 and d["rewards_redeemed"] == 0
     (top,) = d["top_referrers"]
     assert top["email"] == "ann@example.com" and top["counted"] == 1 and top["held"] == 1
     (held,) = d["held_items"]
@@ -626,16 +628,32 @@ async def test_the_referral_page_shows_totals_top_inviters_and_held_sign_ups(bos
     assert d["referred_signups_pct"] == 40.0  # 2 of the 5 sign-ups came through an invite
 
 
-async def test_an_admin_can_count_a_held_sign_up_and_the_inviter_is_told(
-    boss, world, sender, engine
-):
+@pytest.mark.parametrize("started", [True, False])
+async def test_an_admin_can_release_a_held_sign_up(boss, world, sender, engine, started):
     held = (await boss.get("/api/admin/referrals")).json()["held_items"][0]["id"]
+    async with async_sessionmaker(engine)() as s:
+        row = await s.get(Referral, uuid.UUID(held))
+        if started:  # this friend has switched on Auto-Apply before
+            prof = SearchProfile(
+                user_id=row.referred_id, criteria={}, active_hours={}, channels={}, timezone="UTC"
+            )
+            s.add(prof)
+            await s.flush()
+            s.add(
+                Campaign(
+                    user_id=row.referred_id, profile_id=prof.id, timezone="UTC", activated_at=NOW,
+                    ends_at=NOW, status="ended", daily_application_cap=3, daily_outreach_cap=3,
+                    channels={}, policy_version="x", authorization={},
+                )
+            )  # fmt: skip
+            await s.commit()
     r = await boss.post(f"/api/admin/referrals/{held}/approve")
     assert r.status_code == 200
     d = r.json()
-    assert (d["counted"], d["held"]) == (2, 0) and d["held_items"] == []
-    (mail,) = [m for m in sender.messages if m.kind == "friend_joined"]
-    assert mail.to == "ann@example.com" and "2 of 3" in mail.text
+    # it counts at once only if they started; otherwise it counts when they do
+    assert (d["counted"], d["held"]) == (2 if started else 1, 0) and d["held_items"] == []
+    mails = [m for m in sender.messages if m.kind == "friend_joined"]
+    assert [m.to for m in mails] == (["ann@example.com"] if started else [])
     async with async_sessionmaker(engine)() as s:
         (e,) = (
             await s.execute(select(Event).where(Event.kind == "admin.referral_approved"))

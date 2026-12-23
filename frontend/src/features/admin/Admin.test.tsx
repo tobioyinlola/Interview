@@ -575,7 +575,9 @@ describe("admin console: referrals", () => {
     base({ "GET /api/admin/referrals": () => ({ json: refs }) });
     renderApp(<App />, "/admin/referrals");
     expect(
-      await screen.findByText(/3 counted sign-ups earn one free interview/),
+      await screen.findByText(
+        /3 who switch on Auto-Apply earn the inviter free days/,
+      ),
     ).toBeInTheDocument();
     const top = within(screen.getByRole("table", { name: "Top inviters" }));
     expect(top.getByRole("link", { name: "ann@example.com" })).toHaveAttribute(

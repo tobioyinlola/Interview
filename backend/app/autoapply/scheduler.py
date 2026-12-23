@@ -312,6 +312,18 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
         log.exception("apply-email backfill failed")
 
 
+async def _billing(maker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
+    """The worker's billing pass, for servers that run without a worker."""
+    from app.models import BgTask
+    from app.workers.context import WorkerContext
+    from app.workers.handlers.billing import take_days
+
+    try:
+        await take_days(WorkerContext(maker, settings), BgTask(kind="billing.days"))
+    except Exception:  # noqa: BLE001
+        log.exception("billing pass failed")
+
+
 async def loop(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -347,6 +359,8 @@ async def loop(
                             mailbox_adapter=mailbox_adapter,
                             llm=llm,
                         )
+                        if settings.plans_enabled:
+                            await _billing(maker, settings)
                         if now.timestamp() - last_housekeeping >= 3600:
                             last_housekeeping = now.timestamp()
                             await housekeeping(maker, settings)

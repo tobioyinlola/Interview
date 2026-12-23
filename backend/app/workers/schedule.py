@@ -31,6 +31,8 @@ def schedules(ctx: WorkerContext) -> dict[str, int]:
     out = {"maintenance": 3600, "marketing.tags": 900}
     if s.autoapply_enabled:
         out["autoapply"] = tick
+        if s.plans_enabled:
+            out["billing"] = 300
     if s.startup_outreach_enabled:
         out["hunt"] = tick
     if s.autoapply_enabled and s.autoapply_discovery_mode == "central":
@@ -150,6 +152,8 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
     async with ctx.maker() as db:
         if name == "maintenance":
             added += await _add(db, _new(ctx, "maintenance.housekeeping", key="maintenance"), now)
+        elif name == "billing":
+            added += await _add(db, _new(ctx, "billing.days", key="billing.days"), now)
         elif name == "marketing.tags":
             added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "autoapply":

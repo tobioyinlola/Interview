@@ -21,6 +21,8 @@ PUBLIC = {
     ("POST", "/api/admin/auth/verify"),
     ("POST", "/api/admin/auth/logout"),
     ("GET", "/api/admin/auth/me"),  # answers 401 itself
+    # the payment company calls this one: it answers 401 without its signature
+    ("POST", "/api/billing/paystack/webhook"),
     # health, metrics (token), published releases
     ("GET", "/api/app/releases"),  # the download links on the website
     ("GET", "/healthz"),

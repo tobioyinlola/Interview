@@ -33,6 +33,8 @@ from app.models.tables import (
     MailboxConnection,
     Note,
     Outreach,
+    Payment,
+    PersonKey,
     PracticeSession,
     RecruitingEvent,
     Referral,
@@ -56,6 +58,8 @@ from app.models.tables import (
     UserDevice,
     UserTag,
     Utterance,
+    Wallet,
+    WalletEntry,
 )
 
 __all__ = [
@@ -108,6 +112,10 @@ __all__ = [
     "Note",
     "PracticeSession",
     "Referral",
+    "PersonKey",
+    "Payment",
+    "Wallet",
+    "WalletEntry",
     "SessionCredit",
     "ResearchJob",
     "Score",
