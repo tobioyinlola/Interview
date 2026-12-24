@@ -2,24 +2,9 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { openPage } from "@/lib/browser";
 import { aa, client, useChange, useDashboard, useMe } from "@/lib/data";
-import { day, when } from "@/lib/format";
-import { AppRow } from "@/ui/AppRow";
-import {
-  Bar,
-  Button,
-  Card,
-  Fail,
-  Field,
-  List,
-  Note,
-  Pill,
-  Screen,
-  T,
-  Waiting,
-  s,
-} from "@/ui/kit";
+import { day } from "@/lib/format";
+import { Bar, Button, Card, Fail, Field, Note, Pill, Screen, T, Waiting, s } from "@/ui/kit";
 
 const STATE = {
   active: { tone: "good", label: "Running" },
@@ -39,23 +24,22 @@ export default function Jobs() {
 
   if (!me?.autoapply)
     return (
-      <Screen>
+      <Screen tab>
         <Note>Auto-Apply isn&apos;t open for your account yet.</Note>
       </Screen>
     );
-  if (!q.data)
-    return <Waiting error={q.error} retry={() => void q.refetch()} />;
+  if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const d = q.data;
   const camp = d.campaign;
   const live = camp.state === "active" || camp.state === "paused";
   const st = STATE[camp.state as keyof typeof STATE] ?? STATE.none;
 
   return (
-    <Screen refresh={() => client.invalidateQueries({ queryKey: ["aa"] })}>
+    <Screen tab refresh={() => client.invalidateQueries({ queryKey: ["aa"] })}>
+      <T kind="hero">Auto-Apply</T>
       {d.demo ? (
         <Note tone="warn">
-          Demo mode: these are sample jobs and nothing is sent to a real
-          employer.
+          Demo mode: these are sample jobs and nothing is sent to a real employer.
         </Note>
       ) : null}
       <Card>
@@ -65,10 +49,7 @@ export default function Jobs() {
             <T kind="head">
               Day {camp.day} of {camp.days_total}
             </T>
-            <Bar
-              label="Days gone"
-              value={(camp.day ?? 0) / (camp.days_total ?? 30)}
-            />
+            <Bar label="Days gone" value={(camp.day ?? 0) / (camp.days_total ?? 30)} />
             <T kind="small">
               {d.usage
                 ? `${d.usage.applications_used} of ${d.usage.applications_cap} applications today. `
@@ -80,9 +61,7 @@ export default function Jobs() {
                 kind="soft"
                 label={camp.state === "active" ? "Pause" : "Resume"}
                 busy={campaign.isPending}
-                onPress={() =>
-                  campaign.mutate(camp.state === "active" ? "pause" : "resume")
-                }
+                onPress={() => campaign.mutate(camp.state === "active" ? "pause" : "resume")}
               />
               <Button
                 kind="soft"
@@ -90,26 +69,18 @@ export default function Jobs() {
                 busy={search.isPending}
                 onPress={() => search.mutate(undefined)}
               />
-              <Button
-                kind="plain"
-                label="Edit search"
-                onPress={() => router.push("/setup/role")}
-              />
+              <Button kind="plain" label="Edit search" onPress={() => router.push("/setup/role")} />
             </View>
           </>
         ) : (
           <>
             <T kind="head">We find roles and apply for you</T>
             <T kind="small">
-              Tell us once what you want. We search and apply every day for 30
-              days, and show you proof of each one.
+              Tell us once what you want. We search and apply every day for 30 days, and show you
+              proof of each one.
             </T>
             <Button
-              label={
-                camp.state === "ended"
-                  ? "Start another 30 days"
-                  : "Set up Auto-Apply"
-              }
+              label={camp.state === "ended" ? "Start another 30 days" : "Set up Auto-Apply"}
               onPress={() => router.push("/setup/details")}
             />
           </>
@@ -117,50 +88,22 @@ export default function Jobs() {
         <Fail error={campaign.error ?? search.error} />
       </Card>
 
-      {d.next_interview ? (
-        <Card title="Your next interview">
-          <T>
-            {d.next_interview.title} at {d.next_interview.company}
-          </T>
-          <T kind="small">
-            {d.next_interview.time_zone_unclear
-              ? "The email did not say which time zone. Check it with the employer."
-              : when(d.next_interview.scheduled_at)}
-          </T>
-          {d.next_interview.meeting_url ? (
-            <Button
-              kind="soft"
-              label="Open the meeting link"
-              onPress={() => void openPage(d.next_interview!.meeting_url!)}
-            />
-          ) : null}
-        </Card>
-      ) : null}
-
-      {d.open_invites.map((iv) => (
-        <Card key={iv.id} title="Interview invitation">
-          <T>
-            {iv.title} at {iv.company}
-          </T>
-          {iv.scheduling_url ? (
-            <Button
-              label="Book a time"
-              onPress={() => void openPage(iv.scheduling_url!)}
-            />
-          ) : null}
-        </Card>
-      ))}
-
-      <T kind="head">Needs you</T>
-      {d.needs_input.length > 0 ? (
-        <List>
-          {d.needs_input.map((a, i) => (
-            <AppRow key={a.id} a={a} last={i === d.needs_input.length - 1} />
+      {d.counts ? (
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          {(
+            [
+              ["Sent", (d.counts.submitted ?? 0) + (d.counts.sent_email ?? 0)],
+              ["Next up", (d.counts.queued ?? 0) + (d.counts.sending ?? 0)],
+              ["Skipped", d.counts.skipped ?? 0],
+            ] as const
+          ).map(([label, n]) => (
+            <View key={label} style={[s.card, { flex: 1, gap: 2, padding: 16 }]}>
+              <T kind="title">{n}</T>
+              <T kind="small">{label}</T>
+            </View>
           ))}
-        </List>
-      ) : (
-        <T kind="small">Nothing right now.</T>
-      )}
+        </View>
+      ) : null}
 
       {live ? (
         <Card title="Add a job yourself">
@@ -174,17 +117,13 @@ export default function Jobs() {
             placeholder="https://"
           />
           <Fail error={add.error} />
-          {add.isSuccess ? (
-            <Note tone="good">Added. We are checking it now.</Note>
-          ) : null}
+          {add.isSuccess ? <Note tone="good">Added. We are checking it now.</Note> : null}
           <Button
             kind="soft"
             label="Add this job"
             busy={add.isPending}
             disabled={!url.trim()}
-            onPress={() =>
-              add.mutate(url.trim(), { onSuccess: () => setUrl("") })
-            }
+            onPress={() => add.mutate(url.trim(), { onSuccess: () => setUrl("") })}
           />
         </Card>
       ) : null}

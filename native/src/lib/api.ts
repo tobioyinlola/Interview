@@ -31,10 +31,7 @@ async function fingerprint(): Promise<string | undefined> {
       Platform.OS,
       String(Platform.Version ?? ""),
     ].join("|");
-    print = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      facts,
-    );
+    print = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, facts);
   } catch {
     /* requests go without it */
   }
@@ -73,16 +70,11 @@ export async function api<T>(
       method: init.method ?? "GET",
       headers,
       credentials: "omit",
-      body: (init.raw ??
-        (init.body === undefined ? undefined : JSON.stringify(init.body))) as
+      body: (init.raw ?? (init.body === undefined ? undefined : JSON.stringify(init.body))) as
         BodyInit | undefined,
     });
   } catch {
-    throw new ApiError(
-      0,
-      "network",
-      "You're offline. Check your connection and try again.",
-    );
+    throw new ApiError(0, "network", "You're offline. Check your connection and try again.");
   }
   const fresh = res.headers.get("x-session-token");
   if (fresh) await saveToken(fresh);
@@ -106,7 +98,5 @@ export async function api<T>(
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-export const post = <T>(path: string, body?: unknown) =>
-  api<T>(path, { method: "POST", body });
-export const put = <T>(path: string, body: unknown) =>
-  api<T>(path, { method: "PUT", body });
+export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: "POST", body });
+export const put = <T>(path: string, body: unknown) => api<T>(path, { method: "PUT", body });

@@ -12,11 +12,7 @@ jest.mock("expo-crypto", () => {
     CryptoDigestAlgorithm: { SHA256: "sha256" },
     CryptoEncoding: { BASE64: "base64" },
     getRandomBytes: (n: number) => new Uint8Array(randomBytes(n)),
-    digestStringAsync: async (
-      _: string,
-      v: string,
-      o?: { encoding: "base64" },
-    ) =>
+    digestStringAsync: async (_: string, v: string, o?: { encoding: "base64" }) =>
       createHash("sha256")
         .update(v)
         .digest(o?.encoding ?? "hex"),
@@ -27,12 +23,15 @@ jest.mock("expo-web-browser", () => ({
   openAuthSessionAsync: jest.fn(async () => ({ type: "cancel" })),
   dismissBrowser: jest.fn(),
 }));
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light" },
   impactAsync: async () => {},
   selectionAsync: async () => {},
 }));
-jest.mock("expo-symbols", () => ({ SymbolView: () => null }));
 
 export type Call = {
   key: string;

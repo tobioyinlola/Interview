@@ -1,10 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const read = (p: string) =>
-  fs.readFileSync(path.join(__dirname, "..", p), "utf8");
-const RULE =
-  "App must be hidden from screen sharing, proctoring or monitoring tools at all times.";
+const read = (p: string) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+const RULE = "App must be hidden from screen sharing, proctoring or monitoring tools at all times.";
 const { protect } = require("../plugins/with-screen-protection");
 
 const ACTIVITY = `class MainActivity : ReactActivity() {
@@ -23,9 +21,7 @@ describe("the app is hidden from screen capture at all times", () => {
     const out = protect(ACTIVITY);
     expect(out).toContain(RULE);
     expect(out.indexOf("LayoutParams.FLAG_SECURE")).toBeGreaterThan(0);
-    expect(out.indexOf("FLAG_SECURE")).toBeLessThan(
-      out.indexOf("super.onCreate"),
-    );
+    expect(out.indexOf("FLAG_SECURE")).toBeLessThan(out.indexOf("super.onCreate"));
     expect(protect(out)).toBe(out); // once only
   });
 
@@ -34,9 +30,7 @@ describe("the app is hidden from screen capture at all times", () => {
   });
 
   it("iPhone: covers recordings, mirroring and the app switcher, above every other window", () => {
-    const swift = read(
-      "modules/screen-shield/ios/ScreenShieldSubscriber.swift",
-    );
+    const swift = read("modules/screen-shield/ios/ScreenShieldSubscriber.swift");
     for (const part of [
       RULE,
       "UIScreen.capturedDidChangeNotification",
@@ -54,12 +48,10 @@ describe("the app is hidden from screen capture at all times", () => {
     const walk = (d: string): string[] =>
       fs
         .readdirSync(d, { withFileTypes: true })
-        .flatMap((e) =>
-          e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
-        );
+        .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     for (const f of walk(path.join(__dirname, "../src")))
       expect(fs.readFileSync(f, "utf8")).not.toMatch(
-        /clearFlags|allowScreenCapture/,
+        /clearFlags|allowScreenCapture|ExperimentalStack/,
       );
   });
 });

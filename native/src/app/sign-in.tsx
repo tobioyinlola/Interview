@@ -61,7 +61,7 @@ export default function SignIn() {
           style={{ width: 72, height: 72 }}
           accessibilityIgnoresInvertColors
         />
-        <T kind="title">Welcome back</T>
+        <T kind="hero">Welcome back</T>
         <T kind="small" style={{ textAlign: "center" }}>
           We find roles that fit you and apply for you.
         </T>
@@ -88,11 +88,7 @@ export default function SignIn() {
         onSubmitEditing={() => email && password && void signIn()}
       />
       <Fail error={error} />
-      {sent ? (
-        <Note tone="good">
-          Check your email and open the link on this phone.
-        </Note>
-      ) : null}
+      {sent ? <Note tone="good">Check your email and open the link on this phone.</Note> : null}
       <Button
         label="Sign in"
         busy={busy === "password"}
@@ -106,11 +102,7 @@ export default function SignIn() {
         disabled={!email.trim()}
         onPress={() => void link()}
       />
-      <Button
-        kind="plain"
-        label="Forgot password?"
-        onPress={() => router.push("/forgot")}
-      />
+      <Button kind="plain" label="Forgot password?" onPress={() => router.push("/forgot")} />
       <Button
         kind="plain"
         label="New here? Create an account"

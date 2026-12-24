@@ -26,15 +26,7 @@ const split = (text: string, by: RegExp) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-function Editor({
-  initial,
-  partial,
-  done,
-}: {
-  initial: Data;
-  partial: boolean;
-  done: () => void;
-}) {
+function Editor({ initial, partial, done }: { initial: Data; partial: boolean; done: () => void }) {
   const save = useChange(aa.saveFacts);
   const [d, setD] = useState(initial);
   // lists are typed as text and only split when saved, so a comma or a new line can be typed
@@ -52,8 +44,8 @@ function Editor({
     <>
       {partial ? (
         <Note tone="warn">
-          Our reader is busy, so we read only part of your CV. Add your work
-          history yourself, or read it again in a few minutes.
+          Our reader is busy, so we read only part of your CV. Add your work history yourself, or
+          read it again in a few minutes.
         </Note>
       ) : null}
       <Card title="About you">
@@ -70,48 +62,22 @@ function Editor({
             label={label}
             value={d.contact[k] ?? ""}
             autoCapitalize={k === "email" ? "none" : undefined}
-            keyboardType={
-              k === "email"
-                ? "email-address"
-                : k === "phone"
-                  ? "phone-pad"
-                  : undefined
-            }
-            onChangeText={(v) =>
-              setD({ ...d, contact: { ...d.contact, [k]: v } })
-            }
+            keyboardType={k === "email" ? "email-address" : k === "phone" ? "phone-pad" : undefined}
+            onChangeText={(v) => setD({ ...d, contact: { ...d.contact, [k]: v } })}
           />
         ))}
       </Card>
       <Card title="Work history">
         {d.history.map((j, i) => (
           <View key={i} style={{ gap: 10, paddingBottom: 12 }}>
-            <Field
-              label="Job title"
-              value={j.title}
-              onChangeText={(v) => job(i, { title: v })}
-            />
-            <Field
-              label="Company"
-              value={j.company}
-              onChangeText={(v) => job(i, { company: v })}
-            />
-            <Field
-              label="Started"
-              value={j.start}
-              onChangeText={(v) => job(i, { start: v })}
-            />
-            <Field
-              label="Finished"
-              value={j.end}
-              onChangeText={(v) => job(i, { end: v })}
-            />
+            <Field label="Job title" value={j.title} onChangeText={(v) => job(i, { title: v })} />
+            <Field label="Company" value={j.company} onChangeText={(v) => job(i, { company: v })} />
+            <Field label="Started" value={j.start} onChangeText={(v) => job(i, { start: v })} />
+            <Field label="Finished" value={j.end} onChangeText={(v) => job(i, { end: v })} />
             <Button
               kind="plain"
               label={`Remove ${j.title || "this job"}`}
-              onPress={() =>
-                setD({ ...d, history: d.history.filter((_, n) => n !== i) })
-              }
+              onPress={() => setD({ ...d, history: d.history.filter((_, n) => n !== i) })}
             />
           </View>
         ))}
@@ -121,10 +87,7 @@ function Editor({
           onPress={() =>
             setD({
               ...d,
-              history: [
-                ...d.history,
-                { title: "", company: "", start: "", end: "", summary: "" },
-              ],
+              history: [...d.history, { title: "", company: "", start: "", end: "", summary: "" }],
             })
           }
         />
@@ -158,9 +121,7 @@ function Editor({
           save.mutate(
             {
               ...d,
-              history: d.history.filter(
-                (j) => j.title.trim() || j.company.trim(),
-              ),
+              history: d.history.filter((j) => j.title.trim() || j.company.trim()),
               skills: split(text.skills, /[\n,]/),
               education: split(text.education, /\n/),
               links: split(text.links, /[\n,]/),
@@ -178,8 +139,7 @@ export function Facts() {
   const q = useFacts();
   const read = useChange(aa.readCv, []);
   const [editing, setEditing] = useState(false);
-  if (q.data === undefined)
-    return <Waiting error={q.error} retry={() => void q.refetch()} />;
+  if (q.data === undefined) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const saved = q.data;
   const shown = read.data ?? saved;
   if (saved?.verified_at && !saved.cv_changed && !editing && !read.data) {
@@ -188,35 +148,23 @@ export function Facts() {
       <Card title="Your details are confirmed">
         <T>{d.contact.name}</T>
         <T kind="small">
-          {d.history.length} {d.history.length === 1 ? "job" : "jobs"},{" "}
-          {d.skills.length} skills. Confirmed {day(saved.verified_at)}.
+          {d.history.length} {d.history.length === 1 ? "job" : "jobs"}, {d.skills.length} skills.
+          Confirmed {day(saved.verified_at)}.
         </T>
-        <Button
-          kind="soft"
-          label="Edit them"
-          onPress={() => setEditing(true)}
-        />
+        <Button kind="soft" label="Edit them" onPress={() => setEditing(true)} />
       </Card>
     );
   }
   return (
     <>
       {saved?.cv_changed && !read.data ? (
-        <Note tone="warn">
-          Your CV has changed since you confirmed these. Read it again.
-        </Note>
+        <Note tone="warn">Your CV has changed since you confirmed these. Read it again.</Note>
       ) : null}
       <Fail error={read.error} />
       {!read.data ? (
         <Button
           kind={shown ? "soft" : "primary"}
-          label={
-            read.isPending
-              ? "Reading your CV…"
-              : shown
-                ? "Read my CV again"
-                : "Read my CV"
-          }
+          label={read.isPending ? "Reading your CV…" : shown ? "Read my CV again" : "Read my CV"}
           busy={read.isPending}
           onPress={() => read.mutate(undefined)}
         />

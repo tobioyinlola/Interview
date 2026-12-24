@@ -2,15 +2,16 @@
 the signed-in person; the flag `AUTOAPPLY_ENABLED` turns the whole feature off (404)."""
 
 import re
+import textwrap
 import uuid
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.interfaces import LlmProvider
@@ -74,6 +75,7 @@ from app.autoapply.schemas import (
     RetryFailedIn,
     RetryFailedOut,
     RunOut,
+    SaveIn,
     SearchProfileIn,
     SmtpProviderOut,
     StartupSentOut,
@@ -590,6 +592,13 @@ def _posting_out(p: JobPosting) -> PostingOut:
         arrangement=p.arrangement,
         application_url=p.application_url,
         source=p.source,
+        summary=textwrap.shorten(p.description or "", 200, placeholder="…"),
+        contract=p.contract,
+        seniority=p.seniority,
+        salary_min=p.salary_min,
+        salary_max=p.salary_max,
+        salary_currency=p.salary_currency,
+        salary_period=p.salary_period,
     )
 
 
@@ -597,6 +606,7 @@ def _app_out(a: Application, p: JobPosting) -> ApplicationOut:
     return ApplicationOut(
         id=str(a.id),
         status=a.status,
+        saved=a.saved,
         channel=a.channel,
         posting=_posting_out(p),
         score=a.score,
@@ -708,11 +718,14 @@ async def list_applications(
     status: str | None = None,
     limit: int = 30,
     before: str | None = None,
+    q: str | None = Query(None, max_length=100),
+    arrangement: Literal["remote", "hybrid", "onsite"] | None = None,
+    saved: bool = False,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> ApplicationPage:
     limit = max(1, min(limit, 100))
-    q = (
+    found = (
         select(Application, JobPosting)
         .join(JobPosting, JobPosting.id == Application.posting_id)
         .where(Application.user_id == user.id)
@@ -720,17 +733,37 @@ async def list_applications(
         .limit(limit + 1)
     )
     if status:
-        q = q.where(Application.status.in_(status.split(",")))
+        found = found.where(Application.status.in_(status.split(",")))
+    if arrangement:
+        found = found.where(JobPosting.arrangement == arrangement)
+    if saved:
+        found = found.where(Application.saved.is_(True))
+    for word in (q or "").split()[:8]:
+        # every word, in any order: "remote figma" finds a remote job that mentions Figma
+        found = found.where(
+            or_(
+                *(
+                    column.icontains(word, autoescape=True)
+                    for column in (
+                        JobPosting.title,
+                        JobPosting.company,
+                        JobPosting.description,
+                        JobPosting.region,
+                        JobPosting.arrangement,
+                    )
+                )
+            )
+        )
     if before:
         try:
             ts, ident = before.split("|")
-            q = q.where(
+            found = found.where(
                 tuple_(Application.created_at, Application.id)
                 < tuple_(datetime.fromisoformat(ts), uuid.UUID(ident))
             )
         except ValueError:
             raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
-    rows = (await db.execute(q)).all()
+    rows = (await db.execute(found)).all()
     more = len(rows) > limit
     rows = rows[:limit]
     cursor = f"{rows[-1][0].created_at.isoformat()}|{rows[-1][0].id}" if more and rows else None
@@ -773,6 +806,7 @@ async def application_detail(
     ).scalar_one_or_none()
     return ApplicationDetail(
         **_app_out(a, p).model_dump(),
+        description=p.description or "",
         attempts=[
             AttemptOut(
                 channel=t.channel,
@@ -870,6 +904,20 @@ async def approve_rule(
     await pipeline.log(db, a, "approved", rule=body.rule)
     await db.commit()
     return await _rerun(db, user.id, a, p, llm, form, now)
+
+
+@router.post("/applications/{application_id}/save")
+async def save_application(
+    application_id: str,
+    body: SaveIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> ApplicationOut:
+    """Bookmark a job to come back to. It changes nothing about whether we apply."""
+    a, p = await _owned(db, user.id, application_id)
+    a.saved = body.saved
+    await db.commit()
+    return _app_out(a, p)
 
 
 @router.post("/applications/{application_id}/skip")

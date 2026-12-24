@@ -93,11 +93,20 @@ class PostingOut(BaseModel):
     arrangement: str | None
     application_url: str | None
     source: str
+    summary: str = ""  # the first lines of the description, for a card
+    contract: str | None = None
+    seniority: str | None = None
+    # as the employer wrote it; never estimated
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
 
 
 class ApplicationOut(BaseModel):
     id: str
     status: str
+    saved: bool = False  # bookmarked by the candidate
     channel: str | None
     posting: PostingOut
     score: float
@@ -115,6 +124,7 @@ class ApplicationEventOut(BaseModel):
 
 
 class ApplicationDetail(ApplicationOut):
+    description: str = ""
     match: dict[str, Any]
     attempts: list["AttemptOut"] = []
     outreach: "OutreachOut | None" = None
@@ -122,6 +132,10 @@ class ApplicationDetail(ApplicationOut):
     package_frozen_at: datetime | None
     history: list[ApplicationEventOut]
     proof: dict[str, Any] | None = None  # see autoapply.delivery
+
+
+class SaveIn(BaseModel):
+    saved: bool
 
 
 class ApplicationPage(BaseModel):

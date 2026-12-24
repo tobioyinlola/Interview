@@ -37,14 +37,8 @@ export default function SignUp() {
     return (
       <Screen>
         <Card title="Confirm your address">
-          <T>
-            We sent a link to {email.trim()}. Open it on this phone to finish.
-          </T>
-          <Button
-            kind="soft"
-            label="Use a different email"
-            onPress={() => setSent(false)}
-          />
+          <T>We sent a link to {email.trim()}. Open it on this phone to finish.</T>
+          <Button kind="soft" label="Use a different email" onPress={() => setSent(false)} />
         </Card>
       </Screen>
     );
@@ -99,9 +93,7 @@ export default function SignUp() {
       <Button
         label="Create account"
         busy={busy}
-        disabled={
-          !agreed || !name.trim() || !email.trim() || password.length < 8
-        }
+        disabled={!agreed || !name.trim() || !email.trim() || password.length < 8}
         onPress={() => void submit()}
       />
       <GoogleButton mode="signup" code={code.trim()} disabled={!agreed} />

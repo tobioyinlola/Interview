@@ -19,16 +19,14 @@ export function PickMany({
 }) {
   const [text, setText] = useState("");
   const typed = text.trim().toLowerCase();
-  const has = (v: string) =>
-    values.some((x) => x.toLowerCase() === v.toLowerCase());
+  const has = (v: string) => values.some((x) => x.toLowerCase() === v.toLowerCase());
   const found = typed
     ? options
         .filter((o) => o.toLowerCase().includes(typed) && !has(o))
         // names that start with what was typed come first
         .sort(
           (a, b) =>
-            Number(!a.toLowerCase().startsWith(typed)) -
-            Number(!b.toLowerCase().startsWith(typed)),
+            Number(!a.toLowerCase().startsWith(typed)) - Number(!b.toLowerCase().startsWith(typed)),
         )
         .slice(0, 8)
     : [];
@@ -58,8 +56,7 @@ export function PickMany({
         returnKeyType="done"
         submitBehavior="submit"
         onSubmitEditing={() => {
-          if (found[0]?.toLowerCase() === typed || (!own && found[0]))
-            add(found[0]);
+          if (found[0]?.toLowerCase() === typed || (!own && found[0])) add(found[0]);
           else if (own && typed) add(text.trim());
         }}
       />
@@ -69,15 +66,9 @@ export function PickMany({
             <Chip key={o} on={false} label={o} onPress={() => add(o)} />
           ))}
           {own && !options.some((o) => o.toLowerCase() === typed) ? (
-            <Button
-              kind="plain"
-              label={`Add “${text.trim()}”`}
-              onPress={() => add(text.trim())}
-            />
+            <Button kind="plain" label={`Add “${text.trim()}”`} onPress={() => add(text.trim())} />
           ) : null}
-          {!own && found.length === 0 ? (
-            <T kind="small">Nothing matches that.</T>
-          ) : null}
+          {!own && found.length === 0 ? <T kind="small">Nothing matches that.</T> : null}
         </View>
       ) : null}
     </View>

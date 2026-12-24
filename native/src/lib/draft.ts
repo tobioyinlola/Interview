@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { AAProfile, Me, Notes } from "@web/api/types";
-import {
-  type Draft,
-  fromProfile,
-  toProfileIn,
-} from "@web/features/autoapply/setup/draft";
+import { type Draft, fromProfile, toProfileIn } from "@web/features/autoapply/setup/draft";
 
 import { api } from "./api";
 import { aa, client } from "./data";
@@ -30,17 +26,14 @@ export function useDraft() {
       const d = fromProfile(profile);
       if (profile.version === 0) {
         // a first search starts from what they said when they signed up
-        if (!d.arrangement.length)
-          d.arrangement = [...(me.onboarding?.arrangement ?? [])];
+        if (!d.arrangement.length) d.arrangement = [...(me.onboarding?.arrangement ?? [])];
         if (!d.roles.length && notes.role.trim()) d.roles = [notes.role.trim()];
       }
       return d;
     },
   });
   const set = (patch: Partial<Draft>) =>
-    client.setQueryData<Draft>(KEY, (old) =>
-      old ? { ...old, ...patch } : old,
-    );
+    client.setQueryData<Draft>(KEY, (old) => (old ? { ...old, ...patch } : old));
   return { d: q.data, error: q.error, retry: () => void q.refetch(), set };
 }
 

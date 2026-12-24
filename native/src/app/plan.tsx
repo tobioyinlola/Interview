@@ -8,17 +8,7 @@ import type { components } from "@web/api/schema";
 import { api, post } from "@/lib/api";
 import { client, useBilling } from "@/lib/data";
 import { day, days, naira } from "@/lib/format";
-import {
-  Button,
-  Card,
-  Chip,
-  Fail,
-  Note,
-  Screen,
-  T,
-  Waiting,
-  s,
-} from "@/ui/kit";
+import { Button, Card, Chip, Fail, Note, Screen, T, Waiting, s } from "@/ui/kit";
 
 type Schemas = components["schemas"];
 
@@ -41,18 +31,13 @@ function TopUp() {
     queryKey: ["topup", ref],
     enabled: !!ref,
     queryFn: async () => {
-      const r = await post<Schemas["TopUpStatus"]>(
-        `/api/billing/topup/${ref}/check`,
-      );
+      const r = await post<Schemas["TopUpStatus"]>(`/api/billing/topup/${ref}/check`);
       client.setQueryData(["billing"], r.billing);
-      if (r.status === "paid")
-        void client.invalidateQueries({ queryKey: ["wallet"] });
+      if (r.status === "paid") void client.invalidateQueries({ queryKey: ["wallet"] });
       return r;
     },
     refetchInterval: (q) =>
-      q.state.data?.status === "pending" && q.state.dataUpdateCount < 60
-        ? 5000
-        : false,
+      q.state.data?.status === "pending" && q.state.dataUpdateCount < 60 ? 5000 : false,
   });
   const pay = async () => {
     setBusy(true);
@@ -72,9 +57,8 @@ function TopUp() {
   return (
     <Card title={`Pro: up to ${b.pro_daily_applications} applications a day`}>
       <T kind="small">
-        Free sends up to {b.free_daily_applications}. About{" "}
-        {naira(b.day_price_kobo)} is taken for each day Auto-Apply is on. Paused
-        days cost nothing, and nothing renews by itself.
+        Free sends up to {b.free_daily_applications}. About {naira(b.day_price_kobo)} is taken for
+        each day Auto-Apply is on. Paused days cost nothing, and nothing renews by itself.
       </T>
       <View style={s.wrap}>
         {b.offers.map((o) => (
@@ -86,28 +70,16 @@ function TopUp() {
           />
         ))}
       </View>
-      {status === "paid" ? (
-        <Note tone="good">Payment received. You&apos;re on Pro.</Note>
-      ) : null}
-      {status === "pending" ? (
-        <Note>Waiting for your payment to go through.</Note>
-      ) : null}
+      {status === "paid" ? <Note tone="good">Payment received. You&apos;re on Pro.</Note> : null}
+      {status === "pending" ? <Note>Waiting for your payment to go through.</Note> : null}
       {status === "failed" ? (
-        <Note tone="bad">
-          That payment did not go through and nothing was added.
-        </Note>
+        <Note tone="bad">That payment did not go through and nothing was added.</Note>
       ) : null}
       <Fail error={error} />
       {b.payments_enabled ? (
-        <Button
-          label={`Top up ${days(choice)}`}
-          busy={busy}
-          onPress={() => void pay()}
-        />
+        <Button label={`Top up ${days(choice)}`} busy={busy} onPress={() => void pay()} />
       ) : (
-        <Note>
-          Payments open soon. Until then you can earn Pro by inviting friends.
-        </Note>
+        <Note>Payments open soon. Until then you can earn Pro by inviting friends.</Note>
       )}
     </Card>
   );
@@ -119,16 +91,12 @@ export default function Plan() {
     queryKey: ["wallet"],
     queryFn: () => api<Schemas["WalletLine"][]>("/api/billing/history"),
   });
-  if (!q.data)
-    return <Waiting error={q.error} retry={() => void q.refetch()} />;
+  if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const b = q.data;
   return (
     <Screen refresh={() => Promise.all([q.refetch(), wallet.refetch()])}>
       <Card title={b.plan === "pro" ? "You're on Pro" : "You're on Free"}>
-        <T kind="small">
-          We apply to up to {b.daily_applications} matching jobs for you each
-          day.
-        </T>
+        <T kind="small">We apply to up to {b.daily_applications} matching jobs for you each day.</T>
         <View style={{ flexDirection: "row", gap: 24 }}>
           <View>
             <T kind="small">Wallet</T>

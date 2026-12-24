@@ -1,3 +1,8 @@
+import { PlusJakartaSans_400Regular } from "@expo-google-fonts/plus-jakarta-sans/400Regular";
+import { PlusJakartaSans_500Medium } from "@expo-google-fonts/plus-jakarta-sans/500Medium";
+import { PlusJakartaSans_600SemiBold } from "@expo-google-fonts/plus-jakarta-sans/600SemiBold";
+import { PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans/700Bold";
+import { useFonts } from "expo-font";
 import { QueryClientProvider, focusManager } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -8,26 +13,32 @@ import { AppState } from "react-native";
 import { whenSignedOut } from "@/lib/api";
 import { client, forget, useMe } from "@/lib/data";
 import { Waiting } from "@/ui/kit";
-import { c } from "@/ui/theme";
+import { c, f } from "@/ui/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Screens() {
   const me = useMe();
-  const settled = !me.isPending;
+  // bundled in the app, so this takes a moment at most; without them the phone's font is used
+  const [fonts, fontError] = useFonts({
+    [f.regular]: PlusJakartaSans_400Regular,
+    [f.medium]: PlusJakartaSans_500Medium,
+    [f.semi]: PlusJakartaSans_600SemiBold,
+    [f.bold]: PlusJakartaSans_700Bold,
+  });
+  const settled = !me.isPending && (fonts || !!fontError);
   useEffect(() => {
     if (settled) void SplashScreen.hideAsync().catch(() => {});
   }, [settled]);
   if (!settled) return null; // the splash is still up
   // no answer at all (offline on a first open): not signed out, just not known yet
-  if (me.isError && !me.data)
-    return <Waiting error={me.error} retry={() => void me.refetch()} />;
+  if (me.isError && !me.data) return <Waiting error={me.error} retry={() => void me.refetch()} />;
   const signedIn = !!me.data;
   return (
     <Stack
       screenOptions={{
-        headerTintColor: c.accentDark,
-        headerTitleStyle: { color: c.ink },
+        headerTintColor: c.ink,
+        headerTitleStyle: { color: c.ink, fontFamily: f.semi },
         headerShadowVisible: false,
         headerStyle: { backgroundColor: c.canvas },
         headerBackButtonDisplayMode: "minimal",
@@ -38,16 +49,29 @@ function Screens() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="application/[id]"
-          options={{ title: "Application" }}
+          options={{
+            // the phone's own sheet. On Android it is drawn inside the app's protected window
+            presentation: "formSheet",
+            headerShown: false,
+            sheetAllowedDetents: [0.78, 1],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 34,
+            contentStyle: { backgroundColor: c.surface },
+          }}
         />
         <Stack.Screen
-          name="setup/[step]"
-          options={{ title: "Set up Auto-Apply" }}
+          name="search"
+          options={{
+            presentation: "transparentModal",
+            animation: "fade",
+            headerShown: false,
+            contentStyle: { backgroundColor: "transparent" },
+          }}
         />
+        <Stack.Screen name="setup/[step]" options={{ title: "Set up Auto-Apply" }} />
         <Stack.Screen name="plan" options={{ title: "Plan and wallet" }} />
         <Stack.Screen name="invite" options={{ title: "Invite friends" }} />
         <Stack.Screen name="cv" options={{ title: "Your CV" }} />
-        <Stack.Screen name="details" options={{ title: "Your details" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

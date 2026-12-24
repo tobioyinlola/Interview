@@ -1,0 +1,21 @@
+/** Imported one by one, so only these end up in the app. */
+export { default as ArrowRight } from "lucide-react-native/icons/arrow-right";
+export { default as Bell } from "lucide-react-native/icons/bell";
+export { default as Bookmark } from "lucide-react-native/icons/bookmark";
+export { default as Briefcase } from "lucide-react-native/icons/briefcase-business";
+export { default as Building } from "lucide-react-native/icons/building-2";
+export { default as ChevronDown } from "lucide-react-native/icons/chevron-down";
+export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
+export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
+export { default as FileText } from "lucide-react-native/icons/file-text";
+export { default as Gift } from "lucide-react-native/icons/gift";
+export { default as History } from "lucide-react-native/icons/history";
+export { default as House } from "lucide-react-native/icons/house";
+export { default as MapPin } from "lucide-react-native/icons/map-pin";
+export { default as MessageCircle } from "lucide-react-native/icons/message-circle";
+export { default as Money } from "lucide-react-native/icons/banknote";
+export { default as PenLine } from "lucide-react-native/icons/pen-line";
+export { default as Search } from "lucide-react-native/icons/search";
+export { default as Shield } from "lucide-react-native/icons/shield";
+export { default as Sliders } from "lucide-react-native/icons/sliders-horizontal";
+export { default as Wallet } from "lucide-react-native/icons/wallet";

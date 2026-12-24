@@ -1,5 +1,7 @@
 import {
+  type InfiniteData,
   QueryClient,
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -26,6 +28,7 @@ import type {
 } from "@web/api/types";
 
 import { ApiError, api, post, put } from "./api";
+import { searches } from "./searches";
 import { loadToken, saveToken, token } from "./session";
 
 export type { AAApplication, AADashboard, Billing, Me };
@@ -35,8 +38,7 @@ export const client = new QueryClient({
     queries: {
       staleTime: 30_000,
       // a refusal will not change by asking again; a dropped connection might
-      retry: (n, e) =>
-        n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500),
+      retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500),
     },
   },
 });
@@ -78,6 +80,7 @@ export async function signOut() {
     /* offline: the sign-in is still removed from this phone */
   }
   await saveToken(null);
+  await searches.clear();
   forget();
 }
 
@@ -91,15 +94,11 @@ export const useNotes = () =>
   useQuery({ queryKey: ["notes"], queryFn: () => api<Notes>("/api/notes") });
 
 /** A change to Auto-Apply can alter any of its screens, so all of them refresh. */
-export function useChange<V, R = unknown>(
-  fn: (v: V) => Promise<R>,
-  keys: string[] = ["aa"],
-) {
+export function useChange<V, R = unknown>(fn: (v: V) => Promise<R>, keys: string[] = ["aa"]) {
   const qc = useQueryClient();
   return useMutation<R, Error, V>({
     mutationFn: fn,
-    onSuccess: () =>
-      Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSuccess: () => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
 }
 
@@ -125,21 +124,56 @@ export const useDashboard = (enabled = true) =>
     refetchInterval: 60_000,
     enabled,
   });
-export const useApplications = (status: string) =>
+export type Look = { status?: string; arrangement?: string; q?: string; saved?: boolean };
+
+/** The jobs we found, newest first, narrowed by whatever is asked for. */
+export const useJobs = (look: Look, enabled = true) =>
   useInfiniteQuery({
-    queryKey: ["aa", "applications", status],
+    queryKey: ["aa", "applications", look],
+    enabled,
     initialPageParam: "",
+    placeholderData: keepPreviousData, // changing a filter does not flash an empty screen
     queryFn: ({ pageParam }) => {
-      const q = [
-        status && `status=${encodeURIComponent(status)}`,
-        pageParam && `before=${encodeURIComponent(pageParam)}`,
-      ].filter(Boolean);
-      return api<AAApplicationPage>(
-        `${P}/applications${q.length ? `?${q.join("&")}` : ""}`,
-      );
+      const q = Object.entries({ ...look, before: pageParam })
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+      return api<AAApplicationPage>(`${P}/applications${q.length ? `?${q.join("&")}` : ""}`);
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+
+/** Bookmark a job. It shows at once and is put back if the server says no. */
+export function useSave() {
+  const mark = (id: string, saved: boolean) => {
+    client.setQueriesData<InfiniteData<AAApplicationPage>>(
+      { queryKey: ["aa", "applications"] },
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((p) => ({
+            ...p,
+            items: p.items.map((a) => (a.id === id ? { ...a, saved } : a)),
+          })),
+        },
+    );
+    client.setQueryData<AAApplicationDetail>(
+      ["aa", "application", id],
+      (old) => old && { ...old, saved },
+    );
+  };
+  return useMutation({
+    mutationFn: (v: { id: string; saved: boolean }) =>
+      post(`${P}/applications/${v.id}/save`, { saved: v.saved }),
+    onMutate: (v) => mark(v.id, v.saved),
+    onError: (_, v) => mark(v.id, !v.saved),
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: ["aa", "applications"],
+        predicate: (q) => !!(q.queryKey[2] as Look).saved,
+      }),
+  });
+}
+
 export const useApplication = (id: string) =>
   useQuery({
     queryKey: ["aa", "application", id],
@@ -169,14 +203,8 @@ export const useDisclosure = () =>
 export const aa = {
   saveProfile: (b: AAProfileIn) => put<AAProfile>(`${P}/profile`, b),
   readCv: () => post<AAFacts>(`${P}/facts/extract`),
-  saveFacts: (data: unknown) =>
-    put<AAFacts>(`${P}/facts`, { data, verified: true }),
-  saveAnswer: (a: {
-    field: string;
-    question: string;
-    value: string;
-    reusable: boolean;
-  }) =>
+  saveFacts: (data: unknown) => put<AAFacts>(`${P}/facts`, { data, verified: true }),
+  saveAnswer: (a: { field: string; question: string; value: string; reusable: boolean }) =>
     put<AAAnswer>(`${P}/answers/${encodeURIComponent(a.field)}`, {
       question: a.question,
       value: a.value,
@@ -184,8 +212,7 @@ export const aa = {
     }),
   enable: (policy_version: string) =>
     post<AACampaign>(`${P}/campaign/enable`, { policy_version, accept: true }),
-  campaign: (what: "pause" | "resume") =>
-    post<AACampaign>(`${P}/campaign/${what}`),
+  campaign: (what: "pause" | "resume") => post<AACampaign>(`${P}/campaign/${what}`),
   search: () => post(`${P}/discovery/run`),
   addJob: (url: string) => post<AAApplication>(`${P}/jobs`, { url }),
   application: (id: string, what: string, body?: unknown) =>

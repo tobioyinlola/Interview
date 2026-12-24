@@ -1782,6 +1782,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Application
+         * @description Bookmark a job to come back to. It changes nothing about whether we apply.
+         */
+        post: operations["save_application_api_autoapply_applications__application_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/skip": {
         parameters: {
             query?: never;
@@ -4110,6 +4130,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
             /** History */
             history: components["schemas"]["ApplicationEventOut"][];
             /** Id */
@@ -4136,6 +4161,11 @@ export interface components {
             } | null;
             /** Recruiting Stage */
             recruiting_stage: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
             /** Score */
             score: number;
             /** Skip Reason */
@@ -4239,6 +4269,11 @@ export interface components {
             posting: components["schemas"]["PostingOut"];
             /** Recruiting Stage */
             recruiting_stage: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
             /** Score */
             score: number;
             /** Skip Reason */
@@ -5815,12 +5850,29 @@ export interface components {
             arrangement: string | null;
             /** Company */
             company: string;
+            /** Contract */
+            contract?: string | null;
             /** Id */
             id: string;
             /** Region */
             region: string | null;
+            /** Salary Currency */
+            salary_currency?: string | null;
+            /** Salary Max */
+            salary_max?: number | null;
+            /** Salary Min */
+            salary_min?: number | null;
+            /** Salary Period */
+            salary_period?: string | null;
+            /** Seniority */
+            seniority?: string | null;
             /** Source */
             source: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
             /** Title */
             title: string;
         };
@@ -6380,6 +6432,11 @@ export interface components {
             used_today: number;
             /** Waiting */
             waiting?: string | null;
+        };
+        /** SaveIn */
+        SaveIn: {
+            /** Saved */
+            saved: boolean;
         };
         /** ScoreOut */
         ScoreOut: {
@@ -10403,6 +10460,9 @@ export interface operations {
                 status?: string | null;
                 limit?: number;
                 before?: string | null;
+                q?: string | null;
+                arrangement?: ("remote" | "hybrid" | "onsite") | null;
+                saved?: boolean;
             };
             header?: never;
             path?: never;
@@ -10739,6 +10799,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_application_api_autoapply_applications__application_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

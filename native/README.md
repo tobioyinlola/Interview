@@ -1,7 +1,11 @@
 # InterviewMeet, the native phone app
 
 React Native (Expo), one codebase for Android and iPhone. Every screen is made of the phone's own parts:
-its tab bar, headers, switches, keyboard handling, file picker and share sheet. There is no web page inside.
+its sheets, headers, switches, keyboard handling, file picker and share sheet. There is no web page inside.
+
+The look lives in `src/ui`: `theme.ts` (colours, the bundled Plus Jakarta Sans), `kit.tsx` (buttons, pills,
+cards, segments), `TabBar.tsx` (the floating bar, drawn by us) and `JobCard.tsx`. Companies get a coloured
+letter, not a logo: we have no logos and do not guess.
 
 It installs **beside** the current app (`mobile/`) as "InterviewMeet Next" until it can do everything that
 one does. Both answer `interviewmeet://` links, so with both installed Android asks which one to open.
@@ -9,7 +13,7 @@ one does. Both answer `interviewmeet://` links, so with both installed Android a
 ## What it does
 
 Sign in (password, emailed link, Google), sign up with a referral code, CV upload and confirming what we
-read, the Auto-Apply setup, the campaign (pause, resume, search now, add a job), applications with proof,
+read, the Auto-Apply setup, the campaign (pause, resume, search now, add a job), jobs with search, filters and bookmarks, applications with proof,
 questions that need an answer, plan and wallet, referral code and free days, account details.
 
 Not moved yet, still in the current app and on the website: live interviews and practice, startups and
@@ -27,7 +31,8 @@ Paying is not offered on iPhone: Apple requires its own payment system for that.
 - iPhone: `modules/screen-shield` covers the app while the screen is recorded or mirrored, and in the app
   switcher. Apple gives no way to block a single screenshot.
 - Dialogs on Android must be a React Native `Modal` (it copies the protection), never `Alert`, which is a
-  separate unprotected window. Use `useConfirm`.
+  separate unprotected window. Use `useConfirm`. The job sheet uses the standard stack's `formSheet`, which
+  is drawn inside the app's window; the experimental stack's opens its own window, so do not use it.
 - `test/screen-protection.test.ts` holds all of this in place.
 
 ## Working on it

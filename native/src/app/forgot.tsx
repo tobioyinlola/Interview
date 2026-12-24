@@ -21,9 +21,7 @@ export default function Forgot() {
       />
       <Fail error={error} />
       {state === "sent" ? (
-        <Note tone="good">
-          If that address has an account, a link is on its way.
-        </Note>
+        <Note tone="good">If that address has an account, a link is on its way.</Note>
       ) : null}
       <Button
         label="Send the link"

@@ -14,8 +14,7 @@ const TYPES = [
 export function CvCard() {
   const notes = useNotes();
   const upload = useChange(uploadCv, ["notes", "aa"]);
-  if (!notes.data)
-    return <Waiting error={notes.error} retry={() => void notes.refetch()} />;
+  if (!notes.data) return <Waiting error={notes.error} retry={() => void notes.refetch()} />;
   const has = !!notes.data.content.trim();
   const pick = async () => {
     const r = await DocumentPicker.getDocumentAsync({
@@ -33,9 +32,7 @@ export function CvCard() {
       </T>
       <Fail error={upload.error} />
       {upload.data?.truncated ? (
-        <Note tone="warn">
-          It is very long, so only the first part was read.
-        </Note>
+        <Note tone="warn">It is very long, so only the first part was read.</Note>
       ) : null}
       <Button
         kind={has ? "soft" : "primary"}
@@ -44,5 +41,22 @@ export function CvCard() {
         onPress={() => void pick()}
       />
     </Card>
+  );
+}
+
+/** The file, and the words we read from it. */
+export function CvPanel() {
+  const text = useNotes().data?.content.trim();
+  return (
+    <>
+      <CvCard />
+      {text ? (
+        <Card title="What we read">
+          <T kind="small" selectable>
+            {text}
+          </T>
+        </Card>
+      ) : null}
+    </>
   );
 }

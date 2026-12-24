@@ -785,6 +785,7 @@ class Application(Base):
     not_before: Mapped[datetime | None] = mapped_column(_TS, nullable=True)  # retry no sooner
     skip_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     recruiting_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    saved: Mapped[bool] = mapped_column(default=False, server_default=text("false"))  # bookmarked
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
 

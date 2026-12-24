@@ -35,13 +35,7 @@ import {
   s,
 } from "@/ui/kit";
 
-export const STEPS = [
-  "details",
-  "role",
-  "schedule",
-  "answers",
-  "review",
-] as const;
+export const STEPS = ["details", "role", "schedule", "answers", "review"] as const;
 type Step = (typeof STEPS)[number];
 const TITLE: Record<Step, string> = {
   details: "Your details",
@@ -68,23 +62,13 @@ function DetailsStep({ next }: Props) {
       <CvCard />
       {has ? <Facts /> : null}
       <Button label="Next" disabled={!ok} onPress={next} />
-      {has && !ok ? (
-        <T kind="small">Confirm your details to carry on.</T>
-      ) : null}
+      {has && !ok ? <T kind="small">Confirm your details to carry on.</T> : null}
     </>
   );
 }
 
 /** Next, for steps that edit the search: saves it first, and stays here if that fails. */
-function SaveAndGo({
-  d,
-  next,
-  problem,
-}: {
-  d: Draft;
-  next: () => void;
-  problem?: string | null;
-}) {
+function SaveAndGo({ d, next, problem }: { d: Draft; next: () => void; problem?: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return (
@@ -187,13 +171,7 @@ function RoleStep({ d, set, next }: Props) {
 }
 
 const hour = (h: number) =>
-  h % 24 === 0
-    ? "midnight"
-    : h === 12
-      ? "noon"
-      : h < 12
-        ? `${h} am`
-        : `${h - 12} pm`;
+  h % 24 === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`;
 
 const Stepper = ({
   label,
@@ -233,35 +211,22 @@ function ScheduleStep({ d, set, next }: Props) {
         {plan?.plans_enabled && cap > plan.daily_applications ? (
           <>
             <Note>
-              Your free plan sends up to {plan.daily_applications} a day. Pro
-              sends up to {most}.
+              Your free plan sends up to {plan.daily_applications} a day. Pro sends up to {most}.
             </Note>
-            <Button
-              kind="plain"
-              label="See Pro"
-              onPress={() => router.push("/plan")}
-            />
+            <Button kind="plain" label="See Pro" onPress={() => router.push("/plan")} />
           </>
         ) : null}
-        <T kind="small">
-          We only apply to jobs that fit, so some days will have fewer.
-        </T>
+        <T kind="small">We only apply to jobs that fit, so some days will have fewer.</T>
       </Card>
       <Card title="Time of day">
-        <Toggle
-          label="Any time"
-          value={d.anyHours}
-          onChange={(anyHours) => set({ anyHours })}
-        />
+        <Toggle label="Any time" value={d.anyHours} onChange={(anyHours) => set({ anyHours })} />
         {d.anyHours ? null : (
           <>
             <Stepper
               label="From"
               text={hour(d.start)}
               less={d.start > 0 ? () => set({ start: d.start - 1 }) : undefined}
-              more={
-                d.start < 23 ? () => set({ start: d.start + 1 }) : undefined
-              }
+              more={d.start < 23 ? () => set({ start: d.start + 1 }) : undefined}
             />
             <Stepper
               label="Until"
@@ -319,13 +284,12 @@ function AnswersStep({ next }: Props) {
         });
     }
   });
-  if (!saved.data)
-    return <Waiting error={saved.error} retry={() => void saved.refetch()} />;
+  if (!saved.data) return <Waiting error={saved.error} retry={() => void saved.refetch()} />;
   return (
     <>
       <Note>
-        Forms ask these again and again. Answer once and we skip fewer roles.
-        Leave any blank: we never make up an answer.
+        Forms ask these again and again. Answer once and we skip fewer roles. Leave any blank: we
+        never make up an answer.
       </Note>
       <Card>
         {QUICK.map((q) => (
@@ -334,11 +298,7 @@ function AnswersStep({ next }: Props) {
             label={q.question}
             placeholder={q.placeholder}
             maxLength={300}
-            value={
-              typed[q.field] ??
-              saved.data.find((x) => x.field === q.field)?.value ??
-              ""
-            }
+            value={typed[q.field] ?? saved.data.find((x) => x.field === q.field)?.value ?? ""}
             onChangeText={(v) => setTyped({ ...typed, [q.field]: v })}
           />
         ))}
@@ -359,15 +319,12 @@ function ReviewStep({ d }: Props) {
   const state = useDashboard().data?.campaign.state;
   const enable = useChange(aa.enable, ["aa", "billing"]);
   const [agree, setAgree] = useState(false);
-  if (!disc.data)
-    return <Waiting error={disc.error} retry={() => void disc.refetch()} />;
+  if (!disc.data) return <Waiting error={disc.error} retry={() => void disc.refetch()} />;
   const x = disc.data;
   if (state === "active" || state === "paused")
     return (
       <>
-        <Note tone="good">
-          Your changes are saved. Auto-Apply is already set up.
-        </Note>
+        <Note tone="good">Your changes are saved. Auto-Apply is already set up.</Note>
         <Button label="Done" onPress={() => router.dismissTo("/jobs")} />
       </>
     );
@@ -376,9 +333,7 @@ function ReviewStep({ d }: Props) {
       <Card title="Your search">
         <T>{d.roles.join(", ")}</T>
         <T kind="small">{d.locations.join(", ")}</T>
-        <T kind="small">
-          Up to {x.daily_application_cap} applications a day, for 30 days.
-        </T>
+        <T kind="small">Up to {x.daily_application_cap} applications a day, for 30 days.</T>
       </Card>
       <Card title="What employers will see">
         {x.shared.map((v) => (
@@ -437,15 +392,8 @@ export default function Setup() {
       <Stack.Screen options={{ title: TITLE[id] }} />
       {d ? (
         <Screen>
-          <Bar
-            label={`Step ${at + 1} of ${STEPS.length}`}
-            value={(at + 1) / STEPS.length}
-          />
-          <Body
-            d={d}
-            set={set}
-            next={() => router.push(`/setup/${STEPS[at + 1]}` as never)}
-          />
+          <Bar label={`Step ${at + 1} of ${STEPS.length}`} value={(at + 1) / STEPS.length} />
+          <Body d={d} set={set} next={() => router.push(`/setup/${STEPS[at + 1]}` as never)} />
         </Screen>
       ) : (
         <Waiting error={error} retry={retry} />

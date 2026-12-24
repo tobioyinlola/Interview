@@ -9,23 +9,18 @@ const KEY = "im-app-verifier";
 const MAX_AGE_MS = 30 * 60_000; // an emailed link works for 15 minutes
 const RETURN = "interviewmeet://auth";
 
-const b64url = (b64: string) =>
-  b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64url = (b64: string) => b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 /** Makes the secret for a sign-in that finishes in the browser and keeps it here. Only its hash is
  *  sent, so another app that catches the return address gets nothing. */
 export async function newChallenge(): Promise<string> {
   const bytes = Crypto.getRandomBytes(48);
-  const verifier = Array.from(bytes, (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
+  const verifier = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   await store.set(KEY, JSON.stringify({ v: verifier, t: Date.now() }));
   return b64url(
-    await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      verifier,
-      { encoding: Crypto.CryptoEncoding.BASE64 },
-    ),
+    await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
+      encoding: Crypto.CryptoEncoding.BASE64,
+    }),
   );
 }
 
@@ -41,9 +36,7 @@ export async function finishSignIn(code: string): Promise<void> {
 
 /** Google in the phone's real browser (Google refuses to run inside an app). On iPhone this gives
  *  back the address it returned to; on Android the phone opens the app at /auth itself. */
-export async function openGoogle(
-  query: Record<string, string>,
-): Promise<string | null> {
+export async function openGoogle(query: Record<string, string>): Promise<string | null> {
   const challenge = await newChallenge();
   const q = new URLSearchParams({ ...query, app: "1", challenge });
   const url = `${API_URL}/api/auth/google/start?${q}`;

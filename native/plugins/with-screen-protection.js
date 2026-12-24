@@ -1,7 +1,6 @@
 const { withMainActivity } = require("expo/config-plugins");
 
-const RULE =
-  "App must be hidden from screen sharing, proctoring or monitoring tools at all times.";
+const RULE = "App must be hidden from screen sharing, proctoring or monitoring tools at all times.";
 
 /** Puts FLAG_SECURE on the Android window before anything is drawn. The build stops if it cannot,
  *  so an app without the protection can never be made. (iPhone: modules/screen-shield.) */
