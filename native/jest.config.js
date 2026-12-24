@@ -6,6 +6,8 @@ module.exports = {
     "<rootDir>/test",
     "<rootDir>/../frontend/src",
   ],
+  // the website's shared files find their packages here, never in the website's own node_modules
+  modulePaths: ["<rootDir>/node_modules"],
   testMatch: ["<rootDir>/test/**/*.test.[jt]s?(x)"],
   moduleNameMapper: {
     // the same icons, in the module format jest reads
