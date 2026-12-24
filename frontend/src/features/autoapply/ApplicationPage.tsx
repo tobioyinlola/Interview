@@ -222,6 +222,30 @@ function DeliveryProof({ proof }: { proof: Proof | null | undefined }) {
 
 export function ApplicationPage() {
   const { id = "" } = useParams();
+  return (
+    <main className="page-reading">
+      <p className="text-sm">
+        <Link
+          to="/auto-apply/applications"
+          className="text-accent-dark underline"
+        >
+          All applications
+        </Link>
+      </p>
+      <ApplicationView id={id} />
+    </main>
+  );
+}
+
+/** Everything about one application. `panel`: shown beside the list, under the list's own title. */
+export function ApplicationView({
+  id,
+  panel = false,
+}: {
+  id: string;
+  panel?: boolean;
+}) {
+  const Title = panel ? "h2" : "h1";
   const q = useApplication(id);
   const act = useApplicationActions(id);
   const [contact, setContact] = useState("");
@@ -229,17 +253,9 @@ export function ApplicationPage() {
   if (q.isPending) return <Loading label="Loading application" />;
   if (q.isError || !q.data)
     return (
-      <main className="page-reading">
-        <p role="alert" className="notice-error">
-          That application could not be found.
-        </p>
-        <Link
-          to="/auto-apply/applications"
-          className="text-accent-dark underline"
-        >
-          Back to applications
-        </Link>
-      </main>
+      <p role="alert" className="notice-error">
+        That application could not be found.
+      </p>
     );
   const a = q.data;
   const rules = ((a.match as { rules?: RuleRow[] }).rules ?? []) as RuleRow[];
@@ -256,19 +272,13 @@ export function ApplicationPage() {
     a.status,
   );
   return (
-    <main className="page-reading">
-      <p className="text-sm">
-        <Link
-          to="/auto-apply/applications"
-          className="text-accent-dark underline"
-        >
-          All applications
-        </Link>
-      </p>
+    <div className="space-y-5">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <Title
+          className={`font-semibold tracking-tight ${panel ? "pr-12 text-2xl" : "text-3xl"}`}
+        >
           {a.posting.title}
-        </h1>
+        </Title>
         <p className="text-muted">
           {a.posting.company}
           {a.posting.region ? ` · ${a.posting.region}` : ""}
@@ -571,6 +581,6 @@ export function ApplicationPage() {
           ))}
         </ol>
       </Section>
-    </main>
+    </div>
   );
 }

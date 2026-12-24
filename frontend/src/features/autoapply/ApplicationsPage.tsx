@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { LoadingRows } from "../../ui/Loading";
+import { useWide } from "../../ui/useWide";
+import { ApplicationPanel, ApplicationTable } from "./ApplicationTable";
 import {
   retrySummary,
   useApplications,
+  useDashboard,
   useRecheckSkipped,
   useRetryFailed,
 } from "./api";
@@ -33,9 +37,36 @@ const SHOW: Record<string, string> = {
 };
 
 export function ApplicationsPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // on a computer: a table that sorts and searches, with the open application beside it
+  const wide = useWide();
+  const roomy = useWide(1280); // enough for the list and an application side by side
+  const navigate = useNavigate();
+  const open = roomy ? params.get("open") : null;
+  const show = (id: string | null) =>
+    setParams(
+      (p) => {
+        if (id) p.set("open", id);
+        else p.delete("open");
+        return p;
+      },
+      // stepping from row to row is one visit: Back leaves the panel, not the last twenty rows
+      { replace: open !== null },
+    );
+  const [typed, setTyped] = useState("");
+  const [words, setWords] = useState("");
+  const [arrangement, setArrangement] = useState("");
+  const [sort, setSort] = useState("-date");
+  useEffect(() => {
+    const t = setTimeout(() => setWords(typed.trim()), 250);
+    return () => clearTimeout(t);
+  }, [typed]);
+  const counts = useDashboard(wide).data?.counts;
   const [tab, setTab] = useState(SHOW[params.get("show") ?? ""] ?? "");
-  const q = useApplications(tab);
+  const q = useApplications(
+    tab,
+    wide ? { q: words, arrangement, sort } : undefined,
+  );
   const recheck = useRecheckSkipped();
   const retry = useRetryFailed();
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -90,6 +121,7 @@ export function ApplicationsPage() {
             aria-selected={tab === value}
             onClick={() => {
               setTab(value);
+              if (open) show(null);
               setPicked(new Set());
               recheck.reset();
               retry.reset();
@@ -101,9 +133,45 @@ export function ApplicationsPage() {
             }`}
           >
             {name}
+            {counts && value && (
+              <span aria-hidden="true" className="ml-1.5 opacity-60">
+                {value.split(",").reduce((n, s) => n + (counts[s] ?? 0), 0)}
+              </span>
+            )}
           </button>
         ))}
       </div>
+      {wide && (
+        <div className="flex gap-3">
+          <label className="relative w-full max-w-sm">
+            <span className="sr-only">Search applications</span>
+            <Search
+              aria-hidden="true"
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              className="input w-full !pl-11"
+              placeholder="Role, company or skill"
+              maxLength={100}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label="Work style"
+            className="input"
+            value={arrangement}
+            onChange={(e) => setArrangement(e.target.value)}
+          >
+            <option value="">Any work style</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">On site</option>
+          </select>
+        </div>
+      )}
       {q.isPending && <LoadingRows label="Loading applications" />}
       {q.isError && (
         <p role="alert" className="notice-error">
@@ -111,7 +179,9 @@ export function ApplicationsPage() {
         </p>
       )}
       {q.data && items.length === 0 && (
-        <p className="card text-sm text-muted">Nothing here yet.</p>
+        <p className="card text-sm text-muted">
+          {words || arrangement ? "Nothing matches." : "Nothing here yet."}
+        </p>
       )}
       {skippedTab && items.length > 0 && (
         <div className="card flex flex-wrap items-center gap-3">
@@ -188,48 +258,74 @@ export function ApplicationsPage() {
           {recheck.error.message}
         </p>
       )}
-      <ul className="grid gap-3 xl:grid-cols-2">
-        {items.map((a) => (
-          <li
-            key={a.id}
-            className="card flex flex-wrap items-center justify-between gap-2"
-          >
-            {skippedTab && (
-              <input
-                type="checkbox"
-                aria-label={`Select ${a.posting.title} at ${a.posting.company}`}
-                className="h-5 w-5 shrink-0 accent-accent"
-                checked={picked.has(a.id)}
-                onChange={() => toggle(a.id)}
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <Link
-                to={`/auto-apply/applications/${a.id}`}
-                className="font-medium text-accent-dark underline"
-              >
-                {a.posting.title}
-              </Link>
-              <p className="text-sm text-muted">
-                {a.posting.company}
-                {a.posting.region ? ` · ${a.posting.region}` : ""} ·{" "}
-                {day(a.created_at)}
-              </p>
-              {a.skip_reason && (
-                <p className="text-xs text-muted">{a.skip_reason}</p>
+      {wide && items.length > 0 && (
+        <div
+          className={
+            open
+              ? "grid grid-cols-[minmax(0,1fr)_minmax(400px,40%)] items-start gap-5"
+              : undefined
+          }
+        >
+          <ApplicationTable
+            items={items}
+            sort={sort}
+            onSort={setSort}
+            open={open}
+            onOpen={(id) =>
+              roomy ? show(id) : navigate(`/auto-apply/applications/${id}`)
+            }
+            picked={skippedTab ? picked : null}
+            onPick={toggle}
+          />
+          {open && (
+            <ApplicationPanel key={open} id={open} close={() => show(null)} />
+          )}
+        </div>
+      )}
+      {!wide && (
+        <ul className="grid gap-3">
+          {items.map((a) => (
+            <li
+              key={a.id}
+              className="card flex flex-wrap items-center justify-between gap-2"
+            >
+              {skippedTab && (
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${a.posting.title} at ${a.posting.company}`}
+                  className="h-5 w-5 shrink-0 accent-accent"
+                  checked={picked.has(a.id)}
+                  onChange={() => toggle(a.id)}
+                />
               )}
-            </div>
-            <span className="flex items-center gap-2">
-              {a.recruiting_stage && (
-                <span className="text-xs text-muted">
-                  {STAGE[a.recruiting_stage] ?? a.recruiting_stage}
-                </span>
-              )}
-              <Pill status={a.status} />
-            </span>
-          </li>
-        ))}
-      </ul>
+              <div className="min-w-0 flex-1">
+                <Link
+                  to={`/auto-apply/applications/${a.id}`}
+                  className="font-medium text-accent-dark underline"
+                >
+                  {a.posting.title}
+                </Link>
+                <p className="text-sm text-muted">
+                  {a.posting.company}
+                  {a.posting.region ? ` · ${a.posting.region}` : ""} ·{" "}
+                  {day(a.created_at)}
+                </p>
+                {a.skip_reason && (
+                  <p className="text-xs text-muted">{a.skip_reason}</p>
+                )}
+              </div>
+              <span className="flex items-center gap-2">
+                {a.recruiting_stage && (
+                  <span className="text-xs text-muted">
+                    {STAGE[a.recruiting_stage] ?? a.recruiting_stage}
+                  </span>
+                )}
+                <Pill status={a.status} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {q.hasNextPage && (
         <button
           type="button"

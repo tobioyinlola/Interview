@@ -3295,6 +3295,14 @@
             "title": "Recent",
             "type": "array"
           },
+          "replies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Replies",
+            "type": "array"
+          },
           "review_count": {
             "title": "Review Count",
             "type": "integer"
@@ -16107,6 +16115,17 @@
               "default": false,
               "title": "Saved",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-date",
+              "pattern": "^-?(date|company|title)$",
+              "title": "Sort",
+              "type": "string"
             }
           }
         ],

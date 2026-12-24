@@ -136,84 +136,93 @@ export function PlansPage() {
 
   return (
     <main className="page-narrow">
-      <div className="mx-auto max-w-md space-y-6">
-        <h1 className="sr-only">Wallet</h1>
-        <div className="py-6 text-center">
-          <p className="text-6xl font-semibold tracking-tight">
-            {b.credits.toLocaleString("en")}
-          </p>
-          <p className="mt-1 text-lg">
-            {b.credits === 1 ? "credit" : "credits"}
-          </p>
-          <p className="mt-3 text-muted">
-            {b.free_daily_applications} applications a day are free.
-            <br />
-            After that, 1 credit each.
-          </p>
+      <div className="mx-auto grid max-w-md gap-6 lg:mx-0 lg:max-w-6xl lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className="space-y-6">
+          <h1 className="sr-only">Wallet</h1>
+          <div className="py-6 text-center lg:py-2 lg:text-left">
+            <p className="text-6xl font-semibold tracking-tight">
+              {b.credits.toLocaleString("en")}
+            </p>
+            <p className="mt-1 text-lg">
+              {b.credits === 1 ? "credit" : "credits"}
+            </p>
+            <p className="mt-3 text-muted">
+              {b.free_daily_applications} applications a day are free.
+              <br />
+              After that, 1 credit each.
+            </p>
+          </div>
+          {said === "paid" && (
+            <p role="status" className="notice-info">
+              Paid. Your credits are in.
+            </p>
+          )}
+          {said === "pending" && (
+            <p role="status" className="notice-info">
+              Waiting for your payment…
+            </p>
+          )}
+          {said === "failed" && (
+            <p role="alert" className="notice-error">
+              Payment failed. Nothing was added.
+            </p>
+          )}
+          {/* Apple does not allow paying outside the App Store from an iPhone app */}
+          {b.plans_enabled && b.prices.length > 0 && !isIosApp() && (
+            <Buy b={b} pay={setStarted} />
+          )}
+          <Link
+            to="/referrals"
+            className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-surface px-5"
+          >
+            <Gift aria-hidden="true" size={20} />
+            <span className="flex-1">
+              Get {credits(b.referral_reward_credits)} free
+            </span>
+            <ChevronRight aria-hidden="true" size={18} className="text-muted" />
+          </Link>
         </div>
-        {said === "paid" && (
-          <p role="status" className="notice-info">
-            Paid. Your credits are in.
-          </p>
-        )}
-        {said === "pending" && (
-          <p role="status" className="notice-info">
-            Waiting for your payment…
-          </p>
-        )}
-        {said === "failed" && (
-          <p role="alert" className="notice-error">
-            Payment failed. Nothing was added.
-          </p>
-        )}
-        {/* Apple does not allow paying outside the App Store from an iPhone app */}
-        {b.plans_enabled && b.prices.length > 0 && !isIosApp() && (
-          <Buy b={b} pay={setStarted} />
-        )}
-        <Link
-          to="/referrals"
-          className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-surface px-5"
-        >
-          <Gift aria-hidden="true" size={20} />
-          <span className="flex-1">
-            Get {credits(b.referral_reward_credits)} free
-          </span>
-          <ChevronRight aria-hidden="true" size={18} className="text-muted" />
-        </Link>
-        {history.isError && (
-          <p role="alert" className="notice-error">
-            Couldn&apos;t load your history.
-          </p>
-        )}
-        {!!history.data?.length && (
-          <section aria-labelledby="hist-h" className="space-y-3">
-            <h2 id="hist-h" className="text-lg font-semibold">
-              History
-            </h2>
-            <ul className="divide-y divide-line rounded-2xl bg-surface px-5">
-              {history.data.map((l, i) => (
-                <li
-                  key={i}
-                  className="flex min-h-[60px] items-center justify-between gap-3 py-2.5"
-                >
-                  <span>
-                    {lineTitle(l)}
-                    <span className="block text-sm text-muted">
-                      {new Date(l.at).toLocaleDateString()}
-                      {l.kind === "topup" &&
-                        ` · ${money(l.amount, l.currency)}`}
-                    </span>
-                  </span>
-                  <span
-                    className={l.credits > 0 ? "font-semibold" : "text-muted"}
+        <div className="space-y-6">
+          {history.isError && (
+            <p role="alert" className="notice-error">
+              Couldn&apos;t load your history.
+            </p>
+          )}
+          {history.data?.length === 0 && (
+            <p className="hidden rounded-3xl bg-surface p-8 text-center text-muted shadow-card lg:block">
+              Your credits show up here as they come and go.
+            </p>
+          )}
+          {!!history.data?.length && (
+            <section aria-labelledby="hist-h" className="space-y-3">
+              <h2 id="hist-h" className="text-lg font-semibold">
+                History
+              </h2>
+              <ul className="divide-y divide-line rounded-2xl bg-surface px-5">
+                {history.data.map((l, i) => (
+                  <li
+                    key={i}
+                    className="flex min-h-[60px] items-center justify-between gap-3 py-2.5"
                   >
-                    {l.credits > 0 ? `+${l.credits}` : `−${-l.credits}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                    <span>
+                      {lineTitle(l)}
+                      <span className="block text-sm text-muted">
+                        {new Date(l.at).toLocaleDateString()}
+                        {l.kind === "topup" &&
+                          ` · ${money(l.amount, l.currency)}`}
+                      </span>
+                    </span>
+                    <span
+                      className={l.credits > 0 ? "font-semibold" : "text-muted"}
+                    >
+                      {l.credits > 0 ? `+${l.credits}` : `−${-l.credits}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
     </main>
   );

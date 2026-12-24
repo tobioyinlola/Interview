@@ -5015,6 +5015,11 @@ export interface components {
             primary: components["schemas"]["PrimaryAction"];
             /** Recent */
             recent: components["schemas"]["ApplicationOut"][];
+            /**
+             * Replies
+             * @default []
+             */
+            replies: components["schemas"]["ApplicationOut"][];
             /** Review Count */
             review_count: number;
             /**
@@ -10871,6 +10876,7 @@ export interface operations {
                 seniority?: string | null;
                 paid?: boolean;
                 saved?: boolean;
+                sort?: string;
             };
             header?: never;
             path?: never;

@@ -19,7 +19,11 @@ const PAGES: { label: string; to: string; words: string }[] = [
     to: "/session/new",
     words: "practice session new interview start",
   },
-  { label: "Sessions", to: "/sessions", words: "history review past calls" },
+  {
+    label: "Past interviews",
+    to: "/sessions",
+    words: "sessions history review past calls",
+  },
   {
     label: "Invite friends",
     to: "/referrals",

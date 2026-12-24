@@ -376,6 +376,7 @@ class DashboardOut(BaseModel):
     open_invites: list[InterviewOut]
     needs_input: list[ApplicationOut]
     recent: list[ApplicationOut]
+    replies: list[ApplicationOut] = []  # the ones an employer has answered, latest first
     counts: dict[str, int]
     to_choose: int = 0  # matches waiting for a swipe
     review_count: int

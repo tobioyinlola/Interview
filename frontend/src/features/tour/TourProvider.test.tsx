@@ -109,7 +109,6 @@ describe("the first-time tour", () => {
       "search",
       "nav-settings",
       "nav-session-new",
-      "nav-sessions",
       "nav-referrals",
       "profile",
     ])

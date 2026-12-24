@@ -41,10 +41,13 @@ describe("SessionsPage (FR-35)", () => {
     });
     renderApp(<App />, "/sessions");
     // within the page, not the sidebar navigation that wraps every signed-in page
-    const items = await waitFor(() =>
-      within(screen.getByRole("main")).getAllByRole("listitem"),
-    );
-    const rows = items.filter((i) => i.textContent?.includes("question"));
+    const rows = await waitFor(() => {
+      const found = within(screen.getByRole("main"))
+        .getAllByRole("listitem")
+        .filter((i) => i.textContent?.includes("question"));
+      expect(found).toHaveLength(2);
+      return found;
+    });
     expect(rows[0]).toHaveTextContent("Acme · 12 min 30 s · 3 questions");
     expect(rows[1]).toHaveTextContent("No company · in progress · 1 question");
     expect(within(rows[0]).getByRole("link")).toHaveAttribute(
@@ -120,5 +123,107 @@ describe("SessionsPage (FR-35)", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
     expect(await screen.findByText(/No sessions yet/)).toBeInTheDocument();
+  });
+});
+
+const base = (over: Record<string, () => object> = {}) => ({
+  ...me,
+  "GET /api/notes": () => ({
+    json: { role: "PM", content: "Led a launch.", updated_at: "x" },
+  }),
+  "GET /api/sessions": () => ({ json: { items: [], next_cursor: null } }),
+  ...over,
+});
+const card = () => screen.findByRole("region", { name: "Readiness" });
+
+describe("readiness and the summary, beside the list", () => {
+  it("tells a new user what to do next", async () => {
+    mockApi(
+      base({
+        "GET /api/notes": () => ({
+          json: { role: "", content: "", updated_at: null },
+        }),
+      }),
+    );
+    renderApp(<App />, "/sessions");
+    const c = within(await card());
+    expect(c.getAllByText("Not done:").length).toBeGreaterThanOrEqual(1); // the CV
+    expect(c.getByRole("link", { name: "Upload your CV" })).toHaveAttribute(
+      "href",
+      "/settings/cv",
+    );
+    // one clear path: no chart or zero tiles yet
+    await waitFor(() =>
+      expect(screen.queryByText("Interview summary")).toBeNull(),
+    );
+  });
+
+  it("ticks the CV and the browser", async () => {
+    mockApi(base());
+    renderApp(<App />, "/sessions");
+    const c = within(await card());
+    expect(c.getByText(/CV uploaded/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(c.queryByRole("link", { name: "Upload your CV" })).toBeNull(),
+    );
+    expect(c.getByText("Browser can share tab audio")).toBeInTheDocument();
+    expect(c.queryByText(/Partner consent/)).toBeNull(); // agreed at sign-up, not a step
+    expect(c.getByRole("link", { name: "Start interview" })).toHaveAttribute(
+      "href",
+      "/session/new",
+    );
+  });
+
+  it("summarises the user's own sessions in the stat cards", async () => {
+    const item = (id: string, q: number, secs: number) => ({
+      id,
+      started_at: "2026-11-16T10:00:00Z",
+      ended_at: "x",
+      duration_seconds: secs,
+      status: "ended",
+      company_id: null,
+      company_name: null,
+      question_count: q,
+    });
+    mockApi(
+      base({
+        "GET /api/sessions": () => ({
+          json: {
+            items: [item("a", 3, 600), item("b", 4, 1200)],
+            next_cursor: null,
+          },
+        }),
+      }),
+    );
+    renderApp(<App />, "/sessions");
+    const stat = async (hint: string, value: string) =>
+      waitFor(() =>
+        expect(
+          within(screen.getByText(hint).parentElement!).getByText(value),
+        ).toBeInTheDocument(),
+      );
+    await stat("In total", "2");
+    await stat("Questions answered", "7");
+    await stat("Across your sessions", "30 min");
+  });
+});
+
+describe("inside the desktop app", () => {
+  afterEach(() => {
+    delete window.interviewMeetDesktop;
+  });
+
+  it("says the app listens to the computer's audio, not a browser tab", async () => {
+    window.interviewMeetDesktop = {
+      isDesktop: true,
+      platform: "darwin",
+      systemAudio: true,
+    };
+    mockApi(base());
+    renderApp(<App />, "/sessions");
+    expect(
+      await screen.findByText("App can listen to your computer's audio"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Browser can share tab audio")).toBeNull();
   });
 });
