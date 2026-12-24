@@ -32,6 +32,15 @@ export default {
         card: "0 1px 2px rgba(26,26,28,.03)",
         lift: "0 2px 4px rgba(26,26,28,.05), 0 18px 40px rgba(26,26,28,.12)",
       },
+      // The home page's drifting roles and its sound bars.
+      keyframes: {
+        lane: { to: { transform: "translateX(-50%)" } },
+        wave: { "50%": { transform: "scaleY(.18)" } },
+      },
+      animation: {
+        lane: "lane 60s linear infinite",
+        wave: "wave 1.3s ease-in-out infinite",
+      },
       backgroundImage: {
         glow: "linear-gradient(100deg, #FF5A3C, #C2458F 50%, #5B4BFF)",
       },

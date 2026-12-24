@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import {
   ME,
@@ -15,7 +16,8 @@ import {
   TAURI_MAC_DOWNLOAD_URL,
   TAURI_WINDOWS_DOWNLOAD_URL,
   WINDOWS_DOWNLOAD_URL,
-} from "./LandingPage";
+} from "./downloads";
+import "./LandingPage"; // loaded on demand in the app; ready here so the first test need not wait
 import main from "../../main.tsx?raw";
 import tailwindConfig from "../../../tailwind.config.js?raw";
 
@@ -91,6 +93,62 @@ describe("landing page", () => {
     const windows = container.querySelectorAll('div[aria-hidden="true"]');
     expect(windows.length).toBeGreaterThan(0);
     windows.forEach((w) => expect(w.textContent).toMatch(/example/i));
+  });
+});
+
+describe("motion and film", () => {
+  const open = async () => {
+    mockApi({ "GET /api/me": () => UNAUTH });
+    const view = renderApp(<App />, "/");
+    await screen.findByRole("heading", { level: 1 });
+    return view;
+  };
+
+  it("lets a person hold the page still, and start it again", async () => {
+    await open();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pause the animations" }),
+    );
+    // held still, the picture shows the finished application
+    expect(screen.getByText("Applied")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Play the animations" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Pause the animations" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a clip for each part, and says they use an example account", async () => {
+    const { container } = await open();
+    const clip = () => container.querySelector("#tour video")!;
+    expect(clip().getAttribute("aria-label")).toMatch(/^Auto-Apply/);
+    expect(clip().getAttribute("preload")).toBe("none"); // nothing to download until it is seen
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interview practice" }),
+    );
+    expect(clip().getAttribute("aria-label")).toMatch(/^Interview practice/);
+    expect(screen.getByText(/with an example account/)).toBeInTheDocument();
+  });
+
+  it("opens the full tour with captions, and closes it", async () => {
+    const { container } = await open();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Watch the tour" }),
+    );
+    expect(
+      container.querySelector('dialog track[kind="captions"]'),
+    ).not.toBeNull();
+    await userEvent.click(
+      screen.getByLabelText("Close the tour", { selector: "button" }),
+    );
+    expect(container.querySelector("dialog")).toBeNull();
+  });
+
+  it("answers what it costs only when there are plans", async () => {
+    await open();
+    expect(screen.getByText("Where do the jobs come from?")).toBeVisible();
+    expect(screen.queryByText("What does it cost?")).toBeNull();
   });
 });
 

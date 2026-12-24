@@ -1,4 +1,4 @@
-import { ANDROID_DOWNLOAD_URL } from "../features/landing/LandingPage";
+import { ANDROID_DOWNLOAD_URL } from "../features/landing/downloads";
 import { AuthLayout } from "../ui/AuthLayout";
 
 const onAndroid = (ua = navigator.userAgent) => /Android/i.test(ua);

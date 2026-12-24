@@ -32,5 +32,7 @@ execFileSync(npm, ["run", "build:app"], {
 });
 
 fs.rmSync(target, { recursive: true, force: true });
-fs.cpSync(path.join(frontend, "dist-app"), target, { recursive: true });
+// The home page's films are only for the website; the apps never show that page.
+const film = /\.mp4$/;
+fs.cpSync(path.join(frontend, "dist-app"), target, { recursive: true, filter: (f) => !film.test(f) });
 console.log(`The app interface (API at ${url.origin}) is in ${target}`);

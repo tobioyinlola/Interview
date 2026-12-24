@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_')
   return {
     plugins: [react(), ...(env.VITE_APP_SHELL === '1' ? [appPolicy(env.VITE_API_BASE_URL ?? '')] : [])],
+    // Small fonts and captions must stay files: the site's security policy blocks embedded ones.
+    build: { assetsInlineLimit: 0 },
     test: {
       environment: 'jsdom',
       globals: true,
