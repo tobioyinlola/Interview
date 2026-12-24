@@ -72,7 +72,15 @@ function DetailsStep({ next }: Props) {
 }
 
 /** Next, for steps that edit the search: saves it first, and stays here if that fails. */
-function SaveAndGo({ d, next, problem }: { d: Draft; next: () => void; problem?: string | null }) {
+function SaveAndGo({
+  also,
+  next,
+  problem,
+}: {
+  also?: Partial<Draft>;
+  next: () => void;
+  problem?: string | null;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return (
@@ -86,7 +94,7 @@ function SaveAndGo({ d, next, problem }: { d: Draft; next: () => void; problem?:
           setBusy(true);
           setError(null);
           try {
-            await saveDraft(d);
+            await saveDraft(also);
             next();
           } catch (e) {
             setError(e);
@@ -160,7 +168,6 @@ function RoleStep({ d, set, next }: Props) {
         <T kind="small">Choose none if it does not matter.</T>
       </Card>
       <SaveAndGo
-        d={d}
         next={next}
         problem={
           !d.roles.length
@@ -301,7 +308,7 @@ function PreferencesStep({ d, set, next }: Props) {
           ))}
         </View>
       </Want>
-      <SaveAndGo d={d} next={next} />
+      <SaveAndGo next={next} />
     </>
   );
 }
@@ -417,7 +424,7 @@ function ScheduleStep({ d, set, next }: Props) {
         ) : null}
       </Card>
       <SaveAndGo
-        d={{ ...d, cap }}
+        also={{ cap }}
         next={next}
         problem={
           !d.anyHours && d.start === d.end

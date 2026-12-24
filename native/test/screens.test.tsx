@@ -1,6 +1,6 @@
 import { server } from "./setup";
 
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Platform, Text } from "react-native";
@@ -68,7 +68,10 @@ beforeEach(async () => {
   await saveToken("tok");
   jest.clearAllMocks();
 });
-afterEach(() => client.clear());
+afterEach(() => {
+  notifyManager.setScheduler((cb) => setTimeout(cb, 0));
+  client.clear();
+});
 
 it("signs up with a referral code, only after agreeing", async () => {
   const calls = server({
@@ -194,6 +197,8 @@ it("saves what they want and keeps choices this app does not show", async () => 
   });
   await show(<Setup />);
   await fireEvent.changeText(await screen.findByLabelText("Type a country or region"), "ghan");
+  // a slow phone: Next is pressed before the screen has caught up with the last choice
+  notifyManager.setScheduler((cb) => setTimeout(cb, 100));
   await fireEvent.press(screen.getByRole("button", { name: "Ghana" }));
   await fireEvent.press(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/preferences"));

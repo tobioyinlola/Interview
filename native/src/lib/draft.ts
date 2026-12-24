@@ -41,7 +41,11 @@ export function useDraft() {
   return { d: q.data, error: q.error, retry: () => void q.refetch(), set };
 }
 
-export async function saveDraft(d: Draft) {
-  await aa.saveProfile(toProfileIn(d));
+/** Saves the choices as they are now, not as last drawn: a quick tap on Next right after a choice
+ *  must not lose it. */
+export async function saveDraft(patch: Partial<Draft> = {}) {
+  const d = client.getQueryData<Draft>(KEY);
+  if (!d) throw new Error("Your choices are still loading. Try again.");
+  await aa.saveProfile(toProfileIn({ ...d, ...patch }));
   await client.invalidateQueries({ queryKey: ["aa"] });
 }
