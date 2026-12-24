@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { initialsOf } from "@web/features/phone/Avatar";
+import { initialsOf } from "@web/features/phone/initials";
 
 import { api, post } from "@/lib/api";
 import { newChallenge } from "@/lib/browser";
