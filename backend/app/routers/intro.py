@@ -1,5 +1,6 @@
 """Reach a founder: the free weekly introduction (hunt/intro.py) and the public page's preview."""
 
+import textwrap
 import time
 import uuid
 from datetime import datetime
@@ -126,7 +127,7 @@ def _preview(s: Startup, role: str) -> IntroPreviewStartup:
     openings = fit.openings_for([role], s)
     return IntroPreviewStartup(
         name=template.clean_public(s.name, 80),
-        one_liner=template.clean_public(s.one_liner, 160),
+        one_liner=textwrap.shorten(template.clean_public(s.one_liner, 500), 140, placeholder="…"),
         country=s.country,
         opening=template.clean_public(openings[0]["title"]) if openings else None,
         hiring=bool((s.research or {}).get("hiring")),

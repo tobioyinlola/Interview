@@ -450,3 +450,15 @@ async def test_anyone_can_see_who_fits_but_never_an_address(client, maker, setti
     uk = await client.get("/api/intro/preview", params={"role": "designer", "region": "uk"})
     assert uk.json()["open"] is True and [m["name"] for m in uk.json()["matches"]] == ["Brit"]
     assert (await client.get("/api/intro/preview")).json()["matches"] == []
+
+
+async def test_a_long_description_ends_at_a_word(client, maker):
+    sid = await startup(maker)
+    async with maker() as db:
+        await db.execute(
+            update(Startup).where(Startup.id == sid).values(one_liner="Payments " * 40)
+        )
+        await db.commit()
+    r = await client.get("/api/intro/preview", params={"role": "designer"})
+    line = r.json()["matches"][0]["one_liner"]
+    assert len(line) <= 140 and line.endswith("Payments…")
