@@ -77,7 +77,7 @@ export function ProfilePage() {
         <Row
           to="/plans"
           icon={<Wallet className={icon} />}
-          label="Plan and wallet"
+          label="Wallet"
         />
         <Row
           to="/sessions"

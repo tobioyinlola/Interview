@@ -27,11 +27,13 @@ class PaymentError(Exception):
 
 
 class Gateway(Protocol):
-    async def start(self, *, email: str, kobo: int, reference: str, back_to: str) -> str:
+    async def start(
+        self, *, email: str, amount: int, currency: str, reference: str, back_to: str
+    ) -> str:
         """Begin a payment and return the page where the person pays."""
 
     async def check(self, reference: str) -> dict[str, Any]:
-        """The payment as the company has it: status, amount (kobo), currency."""
+        """The payment as the company has it: status, amount (kobo or cents), currency."""
 
 
 class Paystack:
@@ -57,14 +59,16 @@ class Paystack:
         data = out.get("data")
         return data if isinstance(data, dict) else {}
 
-    async def start(self, *, email: str, kobo: int, reference: str, back_to: str) -> str:
+    async def start(
+        self, *, email: str, amount: int, currency: str, reference: str, back_to: str
+    ) -> str:
         data = await self._call(
             "POST",
             "/transaction/initialize",
             {
                 "email": email,
-                "amount": kobo,
-                "currency": "NGN",
+                "amount": amount,
+                "currency": currency,
                 "reference": reference,
                 "callback_url": back_to,
             },
@@ -113,18 +117,19 @@ async def settle(
         return "paid"
     status = str(seen.get("status"))
     if status == "success":
-        if seen.get("amount") != pay.amount_kobo or seen.get("currency") != "NGN":
+        if seen.get("amount") != pay.amount or seen.get("currency") != pay.currency:
             log.error("payment does not match", extra={"fields": {"payment": str(pay.id)}})
             pay.status = "failed"
         else:
             pay.status, pay.paid_at = "paid", now
-            await plans.add_topup(db, pay.user_id, pay.amount_kobo, reference, now, settings)
+            await plans.add_topup(db, pay, now, settings)
     elif status in ("failed", "reversed"):
         pay.status = "failed"
-    out, user_id, days, kobo = pay.status, pay.user_id, pay.days, pay.amount_kobo
+    out, user_id = pay.status, pay.user_id
+    paid: dict[str, Any] = {"days": pay.days, "amount": pay.amount / 100, "currency": pay.currency}
     await db.commit()
     if out == "paid":
-        await record_from(db, "wallet.topped_up", user_id=user_id, days=days, naira=kobo // 100)
+        await record_from(db, "wallet.topped_up", user_id=user_id, **paid)
     return out
 
 

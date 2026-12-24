@@ -64,12 +64,14 @@ function Settings() {
       <List>
         <Row
           icon={Wallet}
-          label="Plan and wallet"
+          label="Wallet"
           detail={
             plan?.plans_enabled
               ? plan.plan === "pro"
-                ? `Pro, ${days(plan.days_left)} left`
-                : `Free, up to ${plan.daily_applications} applications a day`
+                ? plan.days_left
+                  ? `Pro · ${days(plan.days_left)}`
+                  : "Pro · last day"
+                : "Free"
               : undefined
           }
           onPress={() => router.push("/plan")}
@@ -84,11 +86,7 @@ function Settings() {
           last
           icon={Gift}
           label="Invite friends"
-          detail={
-            plan
-              ? `${plan.referrals_per_reward} friends earn you ${plan.referral_reward_days} days of Pro`
-              : undefined
-          }
+          detail={plan ? `Get ${days(plan.referral_reward_days)} free` : undefined}
           onPress={() => router.push("/invite")}
         />
       </List>

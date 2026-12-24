@@ -498,20 +498,27 @@ class BillingOut(BaseModel):
     free_daily_applications: int
     pro_daily_applications: int
     daily_applications: int  # the most this person's plan allows today
-    wallet_kobo: int
-    free_days: int
-    days_left: int  # days of Pro still in the wallet, not counting one already covered
-    day_price_kobo: int
-    offers: list["PlanOffer"]
+    days_left: int  # days of Pro in the wallet, after today
+    prices: list["PlanPrice"]
+    currency: str | None  # what they last paid in
+
+
+Currency = Literal["NGN", "USD"]
 
 
 class PlanOffer(BaseModel):
     days: int
-    amount_kobo: int
+    amount: int  # in kobo or cents
+
+
+class PlanPrice(BaseModel):
+    currency: Currency
+    offers: list[PlanOffer]
 
 
 class TopUpIn(BaseModel):
     days: int = Field(ge=7, le=365)
+    currency: Currency = "NGN"
 
 
 class TopUpOut(BaseModel):
@@ -526,6 +533,7 @@ class TopUpStatus(BaseModel):
 
 class WalletLine(BaseModel):
     at: str
-    kind: str  # topup | referral | day | free_day | start
-    amount_kobo: int
+    kind: str  # topup | referral
+    amount: int
+    currency: str
     days: int

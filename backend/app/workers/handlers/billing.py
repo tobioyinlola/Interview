@@ -19,10 +19,10 @@ async def take_days(ctx: WorkerContext, t: BgTask) -> None:
     while True:
         now = utcnow()
         async with ctx.maker() as db:
-            people = await plans.due(db, now, s, BATCH)
+            people = await plans.due(db, now, BATCH)
         for uid in people:
             async with ctx.maker() as db:
-                left = await plans.take_day(db, uid, now, s)
+                left = await plans.take_day(db, uid, now)
             if left is None:
                 continue
             mark = plans.reminder_mark(left)

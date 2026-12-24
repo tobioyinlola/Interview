@@ -2613,7 +2613,7 @@ export interface paths {
         };
         /**
          * Wallet History
-         * @description The last 100 things that went into or out of the wallet, newest first.
+         * @description What went into the wallet, newest first. The daily use is not listed: days left says it.
          */
         get: operations["wallet_history_api_billing_history_get"];
         put?: never;
@@ -4483,23 +4483,19 @@ export interface components {
          * @description How many sessions the person can start, and how far along their invite reward is.
          */
         BillingOut: {
+            /** Currency */
+            currency: string | null;
             /** Daily Applications */
             daily_applications: number;
-            /** Day Price Kobo */
-            day_price_kobo: number;
             /** Days Left */
             days_left: number;
             /** Free Daily Applications */
             free_daily_applications: number;
-            /** Free Days */
-            free_days: number;
             /**
              * Gifted Credits Available
              * @default 0
              */
             gifted_credits_available: number;
-            /** Offers */
-            offers: components["schemas"]["PlanOffer"][];
             /** Paid Credits Available */
             paid_credits_available: number;
             /** Payments Enabled */
@@ -4508,6 +4504,8 @@ export interface components {
             plan: string;
             /** Plans Enabled */
             plans_enabled: boolean;
+            /** Prices */
+            prices: components["schemas"]["PlanPrice"][];
             /** Pro Daily Applications */
             pro_daily_applications: number;
             /** Referral Code */
@@ -4539,8 +4537,6 @@ export interface components {
             sessions_free: boolean;
             /** Trial Available */
             trial_available: boolean;
-            /** Wallet Kobo */
-            wallet_kobo: number;
         };
         /** BlockerOut */
         BlockerOut: {
@@ -5925,10 +5921,20 @@ export interface components {
         };
         /** PlanOffer */
         PlanOffer: {
-            /** Amount Kobo */
-            amount_kobo: number;
+            /** Amount */
+            amount: number;
             /** Days */
             days: number;
+        };
+        /** PlanPrice */
+        PlanPrice: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "NGN" | "USD";
+            /** Offers */
+            offers: components["schemas"]["PlanOffer"][];
         };
         /** PostingOut */
         PostingOut: {
@@ -7536,6 +7542,12 @@ export interface components {
         };
         /** TopUpIn */
         TopUpIn: {
+            /**
+             * Currency
+             * @default NGN
+             * @enum {string}
+             */
+            currency: "NGN" | "USD";
             /** Days */
             days: number;
         };
@@ -7811,10 +7823,12 @@ export interface components {
         };
         /** WalletLine */
         WalletLine: {
-            /** Amount Kobo */
-            amount_kobo: number;
+            /** Amount */
+            amount: number;
             /** At */
             at: string;
+            /** Currency */
+            currency: string;
             /** Days */
             days: number;
             /** Kind */

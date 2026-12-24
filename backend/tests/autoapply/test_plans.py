@@ -45,9 +45,9 @@ class FakeGateway:
             raise payments.PaymentError("down")
         return self.answers.get(reference, {"status": "abandoned"})
 
-    def pay(self, reference: str, kobo: int, **over) -> None:
+    def pay(self, reference: str, paid: int, **over) -> None:
         self.answers[reference] = {
-            "status": "success", "amount": kobo, "currency": "NGN", **over,
+            "status": "success", "amount": paid, "currency": "NGN", **over,
         }  # fmt: skip
 
 
@@ -70,30 +70,26 @@ async def me(maker, email="ada@example.com") -> uuid.UUID:
         return (await db.execute(select(User.id).where(User.email == email))).scalar_one()
 
 
-async def topup(c, gateway, days=7) -> dict:
-    r = await c.post("/api/billing/topup", json={"days": days})
+async def topup(c, gateway, days=7, currency="NGN") -> dict:
+    r = await c.post("/api/billing/topup", json={"days": days, "currency": currency})
     assert r.status_code == 201, r.text
     ref = r.json()["reference"]
-    gateway.pay(ref, gateway.started[-1]["kobo"])
+    gateway.pay(ref, gateway.started[-1]["amount"], currency=currency)
     return (await c.post(f"/api/billing/topup/{ref}/check")).json()
 
 
 async def entries(maker) -> list[tuple[str, int, int]]:
     async with maker() as db:
         rows = await db.execute(select(WalletEntry).order_by(WalletEntry.created_at))
-        return [(e.kind, e.amount_kobo, e.days) for e in rows.scalars()]
+        return [(e.kind, e.amount, e.days) for e in rows.scalars()]
 
 
 # ------------------------------------------------------------------ price
 
 
 def test_the_price_for_each_length() -> None:
-    assert [plans.price_for(S, d) for d in (7, 14, 30)] == [500_000, 1_000_000, 2_143_000]
-
-
-@pytest.mark.parametrize("days", [*range(7, 60), 365])
-def test_what_is_paid_always_covers_every_day_bought_and_not_one_more(days) -> None:
-    assert plans.price_for(S, days) // plans.day_price(S) == days
+    assert [plans.price_for(S, d, "NGN") for d in (7, 14, 30)] == [500_000, 1_000_000, 2_143_000]
+    assert [plans.price_for(S, d, "USD") for d in (7, 14, 30)] == [500, 1000, 2150]
 
 
 # ------------------------------------------------------------------ the limit
@@ -129,15 +125,15 @@ async def test_only_three_are_really_sent_on_free_and_the_rest_after_paying(
 
 
 async def test_a_day_is_taken_once_per_local_day_and_only_while_it_is_on(
-    ada, maker, gateway, clock, settings
+    ada, maker, gateway, clock
 ) -> None:
     await start(ada)
     await topup(ada, gateway)
-    uid, now, day = await me(maker), clock.now, plans.day_price(settings)
+    uid, now = await me(maker), clock.now
 
     async def take(at):  # type: ignore[no-untyped-def]
         async with maker() as db:
-            return await plans.take_day(db, uid, at, settings)
+            return await plans.take_day(db, uid, at)
 
     assert await take(now) == 7  # the day they paid is not charged
     assert await take(now + timedelta(hours=2)) is None
@@ -154,20 +150,38 @@ async def test_a_day_is_taken_once_per_local_day_and_only_while_it_is_on(
     assert sorted(kinds) == sorted(["topup", "start"] + ["day"] * 7)
     async with maker() as db:
         w = await db.get(Wallet, uid)
-        assert w is not None and 0 <= w.balance_kobo < day
-        assert not plans.is_pro(w, (now + timedelta(days=9)).date(), settings)
+        assert w is not None and w.days == 0
+        assert not plans.is_pro(w, (now + timedelta(days=9)).date())
 
 
-async def test_free_days_go_before_money(ada, maker, gateway, clock, settings) -> None:
-    await start(ada)
-    await topup(ada, gateway)
-    uid = await me(maker)
-    async with maker() as db:
-        await db.execute(update(Wallet).values(free_days=1, start_free=False))
-        await db.commit()
-        await plans.take_day(db, uid, clock.now, settings)
-        w = await db.get(Wallet, uid, populate_existing=True)
-        assert w is not None and w.free_days == 0 and w.balance_kobo == 500_000
+async def test_paying_in_dollars_buys_the_same_days(ada, gateway) -> None:
+    b = (await ada.get("/api/billing")).json()
+    assert [p["currency"] for p in b["prices"]] == ["NGN", "USD"] and b["currency"] is None
+    out = await topup(ada, gateway, 14, "USD")
+    assert (gateway.started[0]["amount"], gateway.started[0]["currency"]) == (1000, "USD")
+    assert out["status"] == "paid" and out["billing"]["days_left"] == 14
+    assert out["billing"]["currency"] == "USD"  # offered first next time
+    await topup(ada, gateway, 7)  # both kinds of money add up, because the wallet holds days
+    assert (await ada.get("/api/billing")).json()["days_left"] == 21
+    lines = (await ada.get("/api/billing/history")).json()
+    assert [(x["amount"], x["currency"], x["days"]) for x in lines] == [
+        (500_000, "NGN", 7), (1000, "USD", 14),
+    ]  # fmt: skip
+
+
+async def test_the_dollar_price_cannot_be_paid_in_naira(ada, gateway) -> None:
+    body = {"days": 7, "currency": "USD"}
+    ref = (await ada.post("/api/billing/topup", json=body)).json()["reference"]
+    gateway.pay(ref, 500, currency="NGN")  # 5 naira
+    out = (await ada.post(f"/api/billing/topup/{ref}/check")).json()
+    assert out["status"] == "failed" and out["billing"]["days_left"] == 0
+
+
+async def test_a_currency_that_is_switched_off_is_not_offered(ada, settings, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "pay_currencies", "NGN")
+    assert len((await ada.get("/api/billing")).json()["prices"]) == 1
+    r = await ada.post("/api/billing/topup", json={"days": 7, "currency": "USD"})
+    assert r.status_code == 422
 
 
 async def test_reminders_go_out_once_at_three_one_and_zero_days(
@@ -202,9 +216,9 @@ async def test_a_payment_is_added_once_however_often_it_is_reported(
     ada, maker, gateway, new_client
 ) -> None:
     ref = (await ada.post("/api/billing/topup", json={"days": 14})).json()["reference"]
-    assert gateway.started[0]["kobo"] == 1_000_000
+    assert gateway.started[0]["amount"] == 1_000_000
     r = await ada.post(f"/api/billing/topup/{ref}/check")
-    assert r.json()["status"] == "pending" and r.json()["billing"]["wallet_kobo"] == 0
+    assert r.json()["status"] == "pending" and r.json()["billing"]["days_left"] == 0
     gateway.pay(ref, 1_000_000)
     raw = json.dumps({"event": "charge.success", "data": {"reference": ref}}).encode()
     sig = hmac.new(KEY.encode(), raw, hashlib.sha512).hexdigest()
@@ -219,8 +233,8 @@ async def test_a_payment_is_added_once_however_often_it_is_reported(
         assert (await hook("0" * 128)).status_code == 401
         rs = await asyncio.gather(hook(sig), hook(sig), ada.post(f"/api/billing/topup/{ref}/check"))
     assert [r.status_code for r in rs] == [200, 200, 200]
-    assert (await ada.get("/api/billing")).json()["wallet_kobo"] == 1_000_000
-    assert await entries(maker) == [("topup", 1_000_000, 0)]
+    assert (await ada.get("/api/billing")).json()["days_left"] == 14
+    assert await entries(maker) == [("topup", 1_000_000, 14)]
 
 
 @pytest.mark.parametrize("lie", [{"amount": 100}, {"currency": "GHS"}, {"status": "failed"}])
@@ -228,7 +242,7 @@ async def test_a_payment_that_does_not_match_adds_nothing(ada, gateway, lie) -> 
     ref = (await ada.post("/api/billing/topup", json={"days": 7})).json()["reference"]
     gateway.pay(ref, 500_000, **lie)
     out = (await ada.post(f"/api/billing/topup/{ref}/check")).json()
-    assert out["status"] == "failed" and out["billing"]["wallet_kobo"] == 0
+    assert out["status"] == "failed" and out["billing"]["days_left"] == 0
 
 
 async def test_someone_elses_payment_cannot_be_looked_up(ada, gateway, new_client, sign_in) -> None:
@@ -249,7 +263,7 @@ async def test_a_payment_whose_page_was_closed_is_found_by_the_worker(
         )
         await db.commit()
     await payments.recheck_open(maker, gateway, datetime.now(UTC), settings)
-    assert (await ada.get("/api/billing")).json()["wallet_kobo"] == 500_000
+    assert (await ada.get("/api/billing")).json()["days_left"] == 7
 
 
 async def test_without_a_key_nobody_can_pay_and_the_app_says_so(ada, settings) -> None:

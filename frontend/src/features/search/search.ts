@@ -26,9 +26,9 @@ const PAGES: { label: string; to: string; words: string }[] = [
     words: "referral refer free pro reward code claim",
   },
   {
-    label: "Plan and wallet",
+    label: "Wallet",
     to: "/plans",
-    words: "pro pay payment top up balance price upgrade billing naira",
+    words: "pro pay payment top up balance price upgrade billing naira dollar",
   },
   {
     label: "Onboarding answers",

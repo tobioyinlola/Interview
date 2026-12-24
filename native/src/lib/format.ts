@@ -16,9 +16,6 @@ export const when = (iso?: string | null) =>
         minute: "2-digit",
       })
     : "";
-/** Kobo as naira: 500000 is "₦5,000". Grouped by hand, as not every phone knows en-NG. */
-export const naira = (kobo: number) =>
-  `₦${String(Math.round(kobo / 100)).replace(/\B(?=(\d{3})+$)/g, ",")}`;
 export const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 const SIGNS: Record<string, string> = { USD: "$", GBP: "£", EUR: "€", NGN: "₦" };

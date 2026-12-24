@@ -13,6 +13,7 @@ export { default as ChevronDown } from "lucide-react-native/icons/chevron-down";
 export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
 export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
 export { default as Coffee } from "lucide-react-native/icons/coffee";
+export { default as Copy } from "lucide-react-native/icons/copy";
 export { default as Crown } from "lucide-react-native/icons/crown";
 export { default as FileText } from "lucide-react-native/icons/file-text";
 export { default as Flame } from "lucide-react-native/icons/flame";

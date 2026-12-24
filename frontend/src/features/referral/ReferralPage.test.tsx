@@ -36,9 +36,9 @@ describe("ReferralPage", () => {
   it("shows the code and what five friends earn, and no link", async () => {
     open(billing());
     expect(await screen.findByText("ABC23XYZ")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Invite 5 friends and get 7 days of Pro free/),
-    ).toHaveTextContent("up to 20 applications a day instead of 3");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Invite 5 friends,get 7 days free",
+    );
     expect(screen.queryByText(/signup\?ref=/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
   });
@@ -48,9 +48,7 @@ describe("ReferralPage", () => {
     const bar = await screen.findByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "2");
     expect(bar).toHaveAttribute("aria-valuemax", "5");
-    expect(screen.getByText(/1 friend signed up but/)).toHaveTextContent(
-      "They count when they do",
-    );
+    expect(screen.getByText("1 yet to start")).toBeInTheDocument();
   });
 
   it("starts the bar over once the reward has been claimed", async () => {
@@ -64,10 +62,11 @@ describe("ReferralPage", () => {
   it("tells the inviter, kindly, when sign-ups did not count", async () => {
     open(billing({ referrals_held: 3 }));
     const note = await screen.findByRole("note");
-    expect(note).toHaveTextContent(
-      "3 sign-ups didn't count because they looked like you",
+    expect(note).toHaveTextContent("3 didn't count");
+    expect(screen.getByRole("link", { name: "Ask why" })).toHaveAttribute(
+      "href",
+      "/support",
     );
-    expect(note).toHaveTextContent("contact support");
   });
 
   it("copies the code", async () => {
@@ -78,7 +77,7 @@ describe("ReferralPage", () => {
       await screen.findByRole("button", { name: "Copy code" }),
     );
     expect(writeText).toHaveBeenCalledWith("ABC23XYZ");
-    expect(await screen.findByText("Code copied.")).toBeInTheDocument();
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
   });
 
   it("says so when it cannot copy", async () => {
@@ -103,7 +102,7 @@ describe("ReferralPage", () => {
           referrals_qualified: 5,
           rewards_earned: 1,
           plan: "pro",
-          free_days: 7,
+          days_left: 7,
         });
         return { json: state };
       },
@@ -113,9 +112,9 @@ describe("ReferralPage", () => {
       "5",
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Claim 7 days of Pro" }),
+      screen.getByRole("button", { name: "Claim 7 days free" }),
     );
-    expect(await screen.findByText(/Added to your wallet/)).toBeInTheDocument();
+    expect(await screen.findByText("7 days added.")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull(),
     );

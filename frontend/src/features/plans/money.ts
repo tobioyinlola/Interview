@@ -1,0 +1,31 @@
+import type { components } from "../../api/schema";
+
+type Billing = components["schemas"]["BillingOut"];
+export type Price = components["schemas"]["PlanPrice"];
+export type Currency = Price["currency"];
+
+const SIGN: Record<string, string> = { NGN: "₦", USD: "$" };
+
+/** Kobo or cents as people write them: "₦5,000", "$5", "$21.50". Grouped by hand, as not every
+ *  phone knows every locale. */
+export function money(amount: number, currency: string) {
+  const cents = currency === "NGN" ? 0 : amount % 100;
+  const whole = String(
+    currency === "NGN" ? Math.round(amount / 100) : Math.floor(amount / 100),
+  ).replace(/\B(?=(\d{3})+$)/g, ",");
+  return `${SIGN[currency] ?? `${currency} `}${whole}${cents ? `.${String(cents).padStart(2, "0")}` : ""}`;
+}
+
+export const sign = (currency: string) => SIGN[currency] ?? currency;
+
+/** What to show first: what they paid in before, else naira in Nigeria and dollars elsewhere. The
+ *  device's own time zone says where it is, so nobody is asked and nothing is looked up. */
+export function firstCurrency(
+  b: Pick<Billing, "currency" | "prices">,
+  zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): Currency {
+  const has = (c?: string | null) => b.prices.some((p) => p.currency === c);
+  if (has(b.currency)) return b.currency as Currency;
+  const here = zone === "Africa/Lagos" ? "NGN" : "USD";
+  return has(here) ? here : b.prices[0].currency;
+}

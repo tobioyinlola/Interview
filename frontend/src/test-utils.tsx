@@ -92,13 +92,24 @@ export const BILLING = {
   free_daily_applications: 3,
   pro_daily_applications: 20,
   daily_applications: 3,
-  wallet_kobo: 0,
-  free_days: 0,
   days_left: 0,
-  day_price_kobo: 71_428,
-  offers: [
-    { days: 7, amount_kobo: 500_000 },
-    { days: 14, amount_kobo: 1_000_000 },
-    { days: 30, amount_kobo: 2_143_000 },
+  currency: null,
+  prices: [
+    {
+      currency: "NGN",
+      offers: [
+        { days: 7, amount: 500_000 },
+        { days: 14, amount: 1_000_000 },
+        { days: 30, amount: 2_143_000 },
+      ],
+    },
+    {
+      currency: "USD",
+      offers: [
+        { days: 7, amount: 500 },
+        { days: 14, amount: 1000 },
+        { days: 30, amount: 2150 },
+      ],
+    },
   ],
 };

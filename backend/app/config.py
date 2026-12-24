@@ -132,12 +132,15 @@ class Settings(BaseSettings):
     referrals_per_reward: int = 5
     referral_reward_days: int = 7
     # Auto-Apply plans. Free sends up to 3 applications a day; Pro up to 20, paid a day at a time
-    # from the person's wallet. The price is set for 7 days (in kobo) and every other length is
+    # from the person's wallet. The price is set for 7 days and every other length is
     # worked out from it. PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
     free_daily_applications: int = 3
     pro_daily_applications: int = 20
     pro_week_kobo: int = 500_000  # 5,000 naira
+    pro_week_usd_cents: int = 500  # 5 dollars
+    # What people can pay in. Dollars need international payments switched on in Paystack.
+    pay_currencies: str = "NGN,USD"
     # Empty: nobody can top up yet, and the app says so. A test key (sk_test_...) takes no money.
     paystack_secret_key: SecretStr = SecretStr("")
     paystack_url: str = "https://api.paystack.co"

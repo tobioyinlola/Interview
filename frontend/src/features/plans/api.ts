@@ -4,13 +4,10 @@ import { apiFetch } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Billing } from "../../api/types";
 
+type TopUpIn = components["schemas"]["TopUpIn"];
 type TopUp = components["schemas"]["TopUpOut"];
 type TopUpStatus = components["schemas"]["TopUpStatus"];
 export type WalletLine = components["schemas"]["WalletLine"];
-
-/** Kobo as naira: 500000 is "₦5,000". */
-export const naira = (kobo: number) =>
-  `₦${(kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
 
 export function useWalletHistory() {
   return useQuery<WalletLine[]>({
@@ -21,10 +18,10 @@ export function useWalletHistory() {
 
 export function useStartTopUp() {
   return useMutation({
-    mutationFn: (days: number) =>
+    mutationFn: (body: TopUpIn) =>
       apiFetch<TopUp>("/api/billing/topup", {
         method: "POST",
-        body: JSON.stringify({ days }),
+        body: JSON.stringify(body),
       }),
   });
 }
@@ -42,7 +39,8 @@ export function useTopUpStatus(reference: string | null) {
       );
       qc.setQueryData<Billing>(["billing"], r.billing);
       if (r.status === "paid") {
-        void qc.invalidateQueries({ queryKey: ["billing", "history"] });
+        // the plan too: an answer asked for before the payment may still be on its way
+        void qc.invalidateQueries({ queryKey: ["billing"] });
         void qc.invalidateQueries({ queryKey: ["autoapply"] });
       }
       return r;

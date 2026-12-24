@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 import { api, whenSignedOut } from "@/lib/api";
 import { finishSignIn, newChallenge } from "@/lib/browser";
-import { days, naira, salary } from "@/lib/format";
+import { days, salary } from "@/lib/format";
 import { saveToken, token } from "@/lib/session";
 
 beforeEach(() => saveToken(null));
@@ -82,10 +82,7 @@ it("sends only the hash of the sign-in secret ahead, and uses the secret once", 
   expect(calls).toHaveLength(1);
 });
 
-it("writes money and days", () => {
-  expect(naira(2_143_000)).toBe("₦21,430");
-  expect(naira(71_428)).toBe("₦714");
-  expect(naira(0)).toBe("₦0");
+it("writes days", () => {
   expect(days(1)).toBe("1 day");
 });
 

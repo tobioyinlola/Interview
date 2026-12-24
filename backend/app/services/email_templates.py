@@ -525,12 +525,12 @@ def wallet_low(
 ) -> EmailMessage:
     if days_left <= 0:
         subject = "Today is your last day of Pro"
-        line = f"Your wallet is used up. From tomorrow Auto-Apply sends up to {free} a day."
+        line = f"Your days are used up. From tomorrow Auto-Apply sends up to {free} a day."
     else:
         unit = "day" if days_left == 1 else "days"
         subject = f"{days_left} {unit} of Pro left"
         line = (
-            f"Your wallet covers {days_left} more {unit}. After that, Auto-Apply goes from up to "
+            f"You have {days_left} more {unit}. After that, Auto-Apply goes from up to "
             f"{pro} applications a day to up to {free}."
         )
     return _message(

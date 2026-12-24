@@ -2196,12 +2196,19 @@
       "BillingOut": {
         "description": "How many sessions the person can start, and how far along their invite reward is.",
         "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
           "daily_applications": {
             "title": "Daily Applications",
-            "type": "integer"
-          },
-          "day_price_kobo": {
-            "title": "Day Price Kobo",
             "type": "integer"
           },
           "days_left": {
@@ -2212,21 +2219,10 @@
             "title": "Free Daily Applications",
             "type": "integer"
           },
-          "free_days": {
-            "title": "Free Days",
-            "type": "integer"
-          },
           "gifted_credits_available": {
             "default": 0,
             "title": "Gifted Credits Available",
             "type": "integer"
-          },
-          "offers": {
-            "items": {
-              "$ref": "#/components/schemas/PlanOffer"
-            },
-            "title": "Offers",
-            "type": "array"
           },
           "paid_credits_available": {
             "title": "Paid Credits Available",
@@ -2243,6 +2239,13 @@
           "plans_enabled": {
             "title": "Plans Enabled",
             "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPrice"
+            },
+            "title": "Prices",
+            "type": "array"
           },
           "pro_daily_applications": {
             "title": "Pro Daily Applications",
@@ -2300,10 +2303,6 @@
           "trial_available": {
             "title": "Trial Available",
             "type": "boolean"
-          },
-          "wallet_kobo": {
-            "title": "Wallet Kobo",
-            "type": "integer"
           }
         },
         "required": [
@@ -2326,11 +2325,9 @@
           "free_daily_applications",
           "pro_daily_applications",
           "daily_applications",
-          "wallet_kobo",
-          "free_days",
           "days_left",
-          "day_price_kobo",
-          "offers"
+          "prices",
+          "currency"
         ],
         "title": "BillingOut",
         "type": "object"
@@ -6419,8 +6416,8 @@
       },
       "PlanOffer": {
         "properties": {
-          "amount_kobo": {
-            "title": "Amount Kobo",
+          "amount": {
+            "title": "Amount",
             "type": "integer"
           },
           "days": {
@@ -6430,9 +6427,34 @@
         },
         "required": [
           "days",
-          "amount_kobo"
+          "amount"
         ],
         "title": "PlanOffer",
+        "type": "object"
+      },
+      "PlanPrice": {
+        "properties": {
+          "currency": {
+            "enum": [
+              "NGN",
+              "USD"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "offers"
+        ],
+        "title": "PlanPrice",
         "type": "object"
       },
       "PostingOut": {
@@ -10452,6 +10474,15 @@
       },
       "TopUpIn": {
         "properties": {
+          "currency": {
+            "default": "NGN",
+            "enum": [
+              "NGN",
+              "USD"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
           "days": {
             "maximum": 365.0,
             "minimum": 7.0,
@@ -11232,12 +11263,16 @@
       },
       "WalletLine": {
         "properties": {
-          "amount_kobo": {
-            "title": "Amount Kobo",
+          "amount": {
+            "title": "Amount",
             "type": "integer"
           },
           "at": {
             "title": "At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
             "type": "string"
           },
           "days": {
@@ -11252,7 +11287,8 @@
         "required": [
           "at",
           "kind",
-          "amount_kobo",
+          "amount",
+          "currency",
           "days"
         ],
         "title": "WalletLine",
@@ -17932,7 +17968,7 @@
     },
     "/api/billing/history": {
       "get": {
-        "description": "The last 100 things that went into or out of the wallet, newest first.",
+        "description": "What went into the wallet, newest first. The daily use is not listed: days left says it.",
         "operationId": "wallet_history_api_billing_history_get",
         "responses": {
           "200": {

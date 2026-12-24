@@ -17,6 +17,7 @@ from app.repositories import BillingRepo
 from app.schemas.api import (
     BillingOut,
     PlanOffer,
+    PlanPrice,
     StatusOut,
     TopUpIn,
     TopUpOut,
@@ -45,7 +46,13 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
     s = await BillingRepo(db, user).summary()
     i = await plans.invites(db, user.id)
     w = await plans.get_wallet(db, user.id)
-    pro = plans.is_pro(w, await plans.today_for(db, user.id, utcnow()), settings)
+    pro = plans.is_pro(w, await plans.today_for(db, user.id, utcnow()))
+    last_paid = await db.execute(
+        select(Payment.currency)
+        .where(Payment.user_id == user.id, Payment.status == "paid")
+        .order_by(Payment.paid_at.desc())
+        .limit(1)
+    )
     return BillingOut(
         sessions_available=s.trial_available
         + s.referral_available
@@ -73,11 +80,17 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         daily_applications=settings.pro_daily_applications
         if pro
         else settings.free_daily_applications,
-        wallet_kobo=w.balance_kobo if w else 0,
-        free_days=w.free_days if w else 0,
-        days_left=plans.days_left(w, settings),
-        day_price_kobo=plans.day_price(settings),
-        offers=[PlanOffer(days=d, amount_kobo=plans.price_for(settings, d)) for d in plans.OFFERS],
+        days_left=w.days if w else 0,
+        prices=[
+            PlanPrice(
+                currency=c,
+                offers=[
+                    PlanOffer(days=d, amount=plans.price_for(settings, d, c)) for d in plans.OFFERS
+                ],
+            )
+            for c in plans.currencies(settings)
+        ],
+        currency=last_paid.scalar(),
     )
 
 
@@ -95,15 +108,21 @@ async def wallet_history(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> list[WalletLine]:
-    """The last 100 things that went into or out of the wallet, newest first."""
+    """What went into the wallet, newest first. The daily use is not listed: days left says it."""
     rows = await db.execute(
         select(WalletEntry)
-        .where(WalletEntry.user_id == user.id)
+        .where(WalletEntry.user_id == user.id, WalletEntry.kind.in_(("topup", "referral")))
         .order_by(WalletEntry.created_at.desc())
         .limit(100)
     )
     return [
-        WalletLine(at=e.created_at.isoformat(), kind=e.kind, amount_kobo=e.amount_kobo, days=e.days)
+        WalletLine(
+            at=e.created_at.isoformat(),
+            kind=e.kind,
+            amount=e.amount,
+            currency=e.currency,
+            days=e.days,
+        )
         for e in rows.scalars()
     ]
 
@@ -132,6 +151,8 @@ async def start_topup(
     """Start paying for a number of days. Returns the payment company's page to open."""
     if not payments_on(settings):
         raise ApiError(503, "payments_off", "Payments are not open yet.")
+    if body.currency not in plans.currencies(settings):
+        raise ApiError(422, "currency_not_available", "You can't pay in that currency yet.")
     recent = await db.execute(
         select(func.count())
         .select_from(Payment)
@@ -144,13 +165,25 @@ async def start_topup(
     if int(recent.scalar_one()) >= OPEN_TOPUPS:
         raise ApiError(429, "rate_limited", "Too many payments started. Try again in an hour.")
     ref = payments.new_reference()
-    kobo = plans.price_for(settings, body.days)
-    db.add(Payment(user_id=user.id, reference=ref, days=body.days, amount_kobo=kobo))
+    amount = plans.price_for(settings, body.days, body.currency)
+    db.add(
+        Payment(
+            user_id=user.id,
+            reference=ref,
+            days=body.days,
+            amount=amount,
+            currency=body.currency,
+        )
+    )
     email = user.email
     await db.commit()  # recorded first: money can never arrive for a payment we do not know
     try:
         url = await gateway.start(
-            email=email, kobo=kobo, reference=ref, back_to=f"{settings.web_origin}/plans"
+            email=email,
+            amount=amount,
+            currency=body.currency,
+            reference=ref,
+            back_to=f"{settings.web_origin}/plans",
         )
     except payments.PaymentError as exc:
         log.warning("payment not started", extra={"fields": {"error": str(exc)}})

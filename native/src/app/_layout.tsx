@@ -85,7 +85,7 @@ function Screens() {
           }}
         />
         <Stack.Screen name="setup/[step]" options={{ title: "Set up Auto-Apply" }} />
-        <Stack.Screen name="plan" options={{ title: "Plan and wallet" }} />
+        <Stack.Screen name="plan" options={{ title: "Wallet" }} />
         <Stack.Screen name="invite" options={{ title: "Invite friends" }} />
         <Stack.Screen name="cv" options={{ title: "Your CV" }} />
       </Stack.Protected>

@@ -233,7 +233,7 @@ def test_the_reward_email_points_to_claiming() -> None:
 
 def test_the_wallet_email_says_how_long_is_left_and_that_nothing_is_charged_by_itself() -> None:
     m = newer()["wallet_low"]
-    assert m.subject == "3 days of Pro left" and "covers 3 more days" in m.text
+    assert m.subject == "3 days of Pro left" and "have 3 more days" in m.text
     assert "Nothing is ever charged by itself" in m.text
     assert "https://app.example.com/plans" in m.html
     last = t.wallet_low(BRAND, "a@b.com", "Jo", 0, 20, 3)

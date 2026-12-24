@@ -161,7 +161,7 @@ export function Layout() {
     item("/referrals", "Invite friends", <GiftIcon />),
   ];
   const account = [
-    item("/plans", "Plan and wallet", <Wallet size={20} aria-hidden="true" />),
+    item("/plans", "Wallet", <Wallet size={20} aria-hidden="true" />),
     item("/sessions", "History", <ListIcon />),
     item("/settings", "Settings", <GearIcon />),
   ];

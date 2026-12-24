@@ -192,13 +192,13 @@ async def test_five_friends_earn_a_week_of_pro_that_is_claimed_once(
         assert too_early.json()["error"]["code"] == "nothing_to_redeem"
         await invite(new_client, sender, engine, code, 1, prefix="fifth")
         b = (await me.get("/api/billing")).json()
-        assert b["rewards_redeemable"] == 1 and b["free_days"] == 0 and b["plan"] == "free"
+        assert b["rewards_redeemable"] == 1 and b["days_left"] == 0 and b["plan"] == "free"
         results = await asyncio.gather(
             me.post("/api/billing/redeem"), me.post("/api/billing/redeem")
         )
         assert sorted(r.status_code for r in results) == [200, 409]  # a double click
         b = (await me.get("/api/billing")).json()
-        assert b["free_days"] == 7 and b["plan"] == "pro" and b["daily_applications"] == 20
+        assert b["days_left"] == 7 and b["plan"] == "pro" and b["daily_applications"] == 20
         assert b["rewards_redeemable"] == 0
         [line] = (await me.get("/api/billing/history")).json()
         assert (line["kind"], line["days"]) == ("referral", 7)

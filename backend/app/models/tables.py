@@ -431,15 +431,14 @@ class PersonKey(Base):
 
 
 class Wallet(Base):
-    """What a person has for Pro: money, and free days earned by inviting. One day is taken for
-    each calendar day (theirs) that Auto-Apply is on. Every change is also a WalletEntry."""
+    """The days of Pro a person has, bought or earned by inviting. One is taken for each calendar
+    day (theirs) that Auto-Apply is on. Every change is also a WalletEntry."""
 
     __tablename__ = "wallets"
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    balance_kobo: Mapped[int] = mapped_column(BigInteger, default=0)
-    free_days: Mapped[int] = mapped_column(Integer, default=0)
+    days: Mapped[int] = mapped_column("free_days", Integer, default=0)
     paid_day: Mapped[date | None] = mapped_column(Date, nullable=True)  # the last day covered
     # The first day after topping up an empty wallet is not charged, so paying at 11 pm does not
     # cost a whole day.
@@ -455,9 +454,11 @@ class WalletEntry(Base):
     __tablename__ = "wallet_entries"
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
-    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | day | free_day | start
-    amount_kobo: Mapped[int] = mapped_column(BigInteger, default=0)  # negative when taken
-    days: Mapped[int] = mapped_column(Integer, default=0)  # free days added or taken
+    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | day | start
+    # what was paid, in the smallest unit of the currency (kobo or cents)
+    amount: Mapped[int] = mapped_column("amount_kobo", BigInteger, default=0)
+    currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
+    days: Mapped[int] = mapped_column(Integer, default=0)  # added, or taken when negative
     reference: Mapped[str] = mapped_column(String(100), unique=True)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
@@ -471,7 +472,8 @@ class Payment(Base):
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
     reference: Mapped[str] = mapped_column(String(64), unique=True)
     days: Mapped[int] = mapped_column(Integer)
-    amount_kobo: Mapped[int] = mapped_column(BigInteger)
+    amount: Mapped[int] = mapped_column("amount_kobo", BigInteger)  # in kobo or cents
+    currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # paid | failed
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     paid_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
