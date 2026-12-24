@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { AAEmail, AAEmailPreview, AAMailbox, AAMailboxCheck } from "@web/api/types";
+import type { Intro, IntroAsk, IntroEdit } from "@web/features/founder/words";
 import type {
   Funnel,
   HuntDelivery,
@@ -73,6 +74,17 @@ export const useReach = () =>
   });
 export const useTemplate = () =>
   useQuery({ queryKey: ["hunt", "template"], queryFn: () => api<HuntTemplate>(`${H}/template`) });
+
+// ------------------------------------------- reach a founder: one free note a week
+
+const I = "/api/intro";
+export const useIntro = () =>
+  useQuery({ queryKey: ["intro"], queryFn: () => api<Intro>(I), ...minute });
+export const intro = {
+  draft: (b: IntroAsk) => post<Intro>(`${I}/draft`, b),
+  save: (id: string, b: IntroEdit) => put<Intro>(`${I}/${id}`, b),
+  send: (id: string, b: IntroEdit) => post<Intro>(`${I}/${id}/send`, b),
+};
 
 export type SettingsIn = Omit<HuntSettings, "mailbox" | "ready" | "prefilled" | "paused">;
 export type TemplateIn = Omit<

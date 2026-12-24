@@ -11,6 +11,7 @@ import {
   useRequestLink,
   useSignUp,
 } from "../../api/hooks";
+import { isWaiting } from "../founder/start";
 import { savedInvite, savedUtm } from "../referral/invite";
 import { PasswordField } from "../../ui/PasswordField";
 import { AuthLayout } from "../../ui/AuthLayout";
@@ -166,9 +167,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {signup ? "Create your account" : "Sign in"}
         </h1>
         <p className="mt-2 text-sm text-muted">
-          {signup
-            ? "Run mock interviews on Google Meet with a partner who knows the assistant is on."
-            : "Welcome back. InterviewMeet is for mock interviews with a partner who knows the assistant is on."}
+          {isWaiting()
+            ? "Then we write your message to a founder."
+            : signup
+              ? "Run mock interviews on Google Meet with a partner who knows the assistant is on."
+              : "Welcome back. InterviewMeet is for mock interviews with a partner who knows the assistant is on."}
         </p>
 
         {unregistered ? (

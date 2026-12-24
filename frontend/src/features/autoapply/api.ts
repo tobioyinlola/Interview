@@ -223,8 +223,12 @@ export function useMailboxActions() {
   const refresh = useRefresh();
   return {
     connect: useMutation({
-      mutationFn: () =>
-        post<{ connected: boolean; url: string | null }>("/mailbox/connect"),
+      // `back` names the page of ours to return to after Google (Auto-Apply when not given)
+      mutationFn: (back: "founder" | void) =>
+        post<{ connected: boolean; url: string | null }>(
+          "/mailbox/connect",
+          back ? { back } : undefined,
+        ),
       onSuccess: (res) => {
         if (res.url) void openGoogleStep(res.url);
         else refresh();

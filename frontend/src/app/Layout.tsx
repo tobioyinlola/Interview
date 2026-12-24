@@ -7,7 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import { Wallet } from "lucide-react";
+import { Handshake, Wallet } from "lucide-react";
 
 import { useMe } from "../api/hooks";
 import { useSignOut } from "../ui/SignOut";
@@ -157,6 +157,15 @@ export function Layout() {
       : []),
     ...(me?.startup_outreach
       ? [item("/startups", "Startup", <SendIcon />)]
+      : []),
+    ...(me?.founder_intro
+      ? [
+          item(
+            "/founder",
+            "Reach a founder",
+            <Handshake size={20} aria-hidden="true" />,
+          ),
+        ]
       : []),
     item("/referrals", "Invite friends", <GiftIcon />),
   ];

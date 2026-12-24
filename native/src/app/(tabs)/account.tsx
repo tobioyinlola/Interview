@@ -12,6 +12,7 @@ import {
   Building,
   FileText,
   Gift,
+  Handshake,
   Lock,
   Mail,
   MessageCircle,
@@ -71,7 +72,7 @@ function About({ me }: { me: Me }) {
 function Settings({ me }: { me: Me }) {
   const router = useRouter();
   const plan = useBilling().data;
-  const sends = me.autoapply || me.startup_outreach; // what an email address is for
+  const sends = me.autoapply || me.startup_outreach || me.founder_intro; // what an email address is for
   const unread = useUnread().data?.count;
   const { ask, dialog } = useConfirm();
   return (
@@ -84,6 +85,14 @@ function Settings({ me }: { me: Me }) {
           label="Companies"
           onPress={() => router.push("/companies")}
         />
+        {me.founder_intro ? (
+          <Row
+            icon={Handshake}
+            label="Reach a founder"
+            detail="One free a week"
+            onPress={() => router.push("/founder")}
+          />
+        ) : null}
         {me.startup_outreach ? (
           <Row icon={Rocket} label="Startups" onPress={() => router.push("/startups")} />
         ) : null}

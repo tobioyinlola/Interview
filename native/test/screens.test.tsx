@@ -24,6 +24,7 @@ jest.mock("expo-router", () => ({
 }));
 
 import Application from "@/app/application/[id]";
+import Founder from "@/app/founder";
 import Home from "@/app/(tabs)/index";
 import Search from "@/app/search";
 import Invite from "@/app/invite";
@@ -711,4 +712,73 @@ it("on iPhone, what sits at the bottom of a screen rises with the keyboard", asy
   await act(async () => move({ endCoordinates: { screenY: 100_000 } }));
   expect(gap()).toBe(rest);
   listen.mockRestore();
+});
+
+describe("reach a founder", () => {
+  const draft = {
+    id: "d1",
+    startup: "Acme",
+    website: "https://acme.io",
+    one_liner: "Payments for marketplaces",
+    country: null,
+    opening: "Product Manager",
+    opening_url: null,
+    why: [],
+    to: "Grace Hopper, CEO",
+    subject: "Product Manager for Acme",
+    body: "Hi Grace",
+    status: "drafted",
+    reason: null,
+  };
+  const now = {
+    has_cv: true,
+    role: "Product Manager",
+    mailbox: "ada@example.com",
+    draft: null,
+    next_at: null,
+    drafts_left: 5,
+    sent: [],
+  };
+
+  it("writes a message, and sends the person's own wording", async () => {
+    const calls = server({
+      "GET /api/intro": () => ({ json: now }),
+      "POST /api/intro/draft": () => ({ json: { ...now, draft } }),
+      "POST /api/intro/d1/send": () => ({
+        json: { ...now, next_at: "2026-12-31T09:00:00Z" },
+      }),
+    });
+    await show(<Founder />);
+    await fireEvent.press(await screen.findByText("Write my message"));
+    await screen.findByText("To Grace Hopper, CEO");
+    await fireEvent.changeText(screen.getByLabelText("Message"), "Mine");
+    await fireEvent.press(screen.getByText("Send"));
+    await screen.findByText(/next one opens/);
+    expect(calls.find((c) => c.key === "POST /api/intro/d1/send")?.body).toEqual({
+      subject: draft.subject,
+      body: "Mine",
+    });
+  });
+
+  it("saves the wording before going to connect an email", async () => {
+    const calls = server({
+      "GET /api/intro": () => ({ json: { ...now, mailbox: null, draft } }),
+      "PUT /api/intro/d1": () => ({ json: { ...now, mailbox: null, draft } }),
+    });
+    await show(<Founder />);
+    await fireEvent.press(await screen.findByText("Connect your email to send"));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/email"));
+    expect(calls.some((c) => c.key === "PUT /api/intro/d1")).toBe(true);
+  });
+
+  it("says so when it is not open", async () => {
+    server({
+      "GET /api/intro": () => ({
+        status: 403,
+        json: { error: { code: "intro_not_open", message: "x" } },
+      }),
+    });
+    await show(<Founder />);
+    await screen.findByText(/not open yet/);
+  });
 });

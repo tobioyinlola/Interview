@@ -5,6 +5,7 @@ import logging
 import re
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from email.utils import parseaddr
 from typing import Any
@@ -20,6 +21,7 @@ from app.hunt import fit, health, policy, template
 from app.models import (
     HuntSettings,
     HuntTarget,
+    MailboxConnection,
     Note,
     SearchProfile,
     Startup,
@@ -38,6 +40,9 @@ STALE_CLAIM = timedelta(minutes=10)
 # Does this address's domain receive mail? Replaced in tests, so none of them goes to the network.
 RESOLVER: Callable[[str], Awaitable[bool | None]] = health.mail_domain_works
 _KIND_RANK = {"person": 0, "role": 1, "general": 2}
+# A free introduction (hunt/intro.py): the person reviews and sends it by hand on its own page, so
+# the outreach loop never drafts, approves, reopens or follows up on one.
+INTRO = "intro"
 
 
 # ------------------------------------------------------------------------------ suppression
@@ -102,7 +107,7 @@ async def counts(db: AsyncSession, user_id: uuid.UUID) -> dict[str, int]:
     rows = (
         await db.execute(
             select(HuntTarget.status, func.count())
-            .where(HuntTarget.user_id == user_id)
+            .where(HuntTarget.user_id == user_id, HuntTarget.source != INTRO)
             .group_by(HuntTarget.status)
         )
     ).all()
@@ -113,6 +118,7 @@ async def counts(db: AsyncSession, user_id: uuid.UUID) -> dict[str, int]:
             .select_from(HuntTarget)
             .where(
                 HuntTarget.user_id == user_id,
+                HuntTarget.source != INTRO,
                 HuntTarget.step == 1,
                 func.jsonb_array_length(HuntTarget.openings) > 0,
             )
@@ -179,7 +185,11 @@ async def plan(
         await db.execute(
             select(func.count())
             .select_from(HuntTarget)
-            .where(HuntTarget.user_id == user_id, HuntTarget.status.in_(("drafted", "approved")))
+            .where(
+                HuntTarget.user_id == user_id,
+                HuntTarget.source != INTRO,
+                HuntTarget.status.in_(("drafted", "approved")),
+            )
         )
     ).scalar_one()
     room = min(limit, MAX_BACKLOG - backlog)
@@ -285,7 +295,9 @@ async def redraft(db: AsyncSession, user_id: uuid.UUID, *, footer: bool = False)
         (
             await db.execute(
                 select(HuntTarget).where(
-                    HuntTarget.user_id == user_id, HuntTarget.status == "drafted"
+                    HuntTarget.user_id == user_id,
+                    HuntTarget.source != INTRO,
+                    HuntTarget.status == "drafted",
                 )
             )
         )
@@ -337,6 +349,7 @@ async def plan_followups(
             await db.execute(
                 select(HuntTarget).where(
                     HuntTarget.user_id == user_id,
+                    HuntTarget.source != INTRO,
                     HuntTarget.step == 1,
                     HuntTarget.status == "sent",
                     HuntTarget.sent_at <= now - after,
@@ -729,39 +742,83 @@ async def send_next(
         if chosen is None:
             await db.commit()
             return None
-        chosen.status, chosen.claimed_at = "sending", now
-        chosen.message_id = outbox.message_id(f"hunt:{chosen.id}:{chosen.step}")
-        token = mailbox.token(settings, conn)
-        sender, body, mid = conn.address, chosen.body, chosen.message_id
-        subject = " ".join(chosen.subject.split())  # never a line break in a header
-        tid = chosen.id
-        note = (await NotesRepo(db, user_id).get()) or Note()
-        cv_text = note.content or ""
-        # the candidate's CV goes with every note: the file they uploaded, exactly as it is
-        attachments = []
-        if note.cv_kind or cv_text.strip():
-            data, name, mime = await cvfile.sent_cv(db, user_id, cv_text)
-            if not note.cv_kind:
-                name = cv_filename(st.sender_name)  # made from the text: a name they can file
-            attachments = [MailAttachment(name, data, mime)]
-        await db.commit()
+        parcel = await claim(db, chosen, conn, to, settings, st.sender_name, now)
+    return await deliver(maker, parcel, adapter, now)
+
+
+@dataclass(frozen=True)
+class Parcel:
+    """One claimed note, ready to hand to the mailbox once the database is let go."""
+
+    target_id: uuid.UUID
+    user_id: uuid.UUID
+    token: str
+    sender: str
+    to: str
+    subject: str
+    body: str
+    message_id: str
+    attachments: list[MailAttachment]
+
+
+async def claim(
+    db: AsyncSession,
+    t: HuntTarget,
+    conn: MailboxConnection,
+    to: str,
+    settings: Settings,
+    sender_name: str,
+    now: datetime,
+) -> Parcel:
+    """Mark a note as going out (nothing else will send it now) and gather what goes with it."""
+    t.status, t.claimed_at = "sending", now
+    t.message_id = outbox.message_id(f"hunt:{t.id}:{t.step}")
+    note = (await NotesRepo(db, t.user_id).get()) or Note()
+    cv_text = note.content or ""
+    # the candidate's CV goes with every note: the file they uploaded, exactly as it is
+    attachments = []
+    if note.cv_kind or cv_text.strip():
+        data, name, mime = await cvfile.sent_cv(db, t.user_id, cv_text)
+        if not note.cv_kind:
+            name = cv_filename(sender_name)  # made from the text: a name they can file
+        attachments = [MailAttachment(name, data, mime)]
+    parcel = Parcel(
+        target_id=t.id,
+        user_id=t.user_id,
+        token=mailbox.token(settings, conn),
+        sender=conn.address,
+        to=to,
+        subject=" ".join(t.subject.split()),  # never a line break in a header
+        body=t.body,
+        message_id=t.message_id,
+        attachments=attachments,
+    )
+    await db.commit()
+    return parcel
+
+
+async def deliver(
+    maker: async_sessionmaker[AsyncSession], p: Parcel, adapter: MailboxAdapter, now: datetime
+) -> str:
+    """Send a claimed note and write down what happened: 'sent', 'ambiguous' or 'failed'."""
     error: AdapterError | None = None
     thread = None
     try:
         sent = await adapter.send(
-            token,
-            sender=sender,
-            to=to,
-            subject=subject,
-            body=body,
-            attachments=attachments,
-            message_id=mid,
+            p.token,
+            sender=p.sender,
+            to=p.to,
+            subject=p.subject,
+            body=p.body,
+            attachments=p.attachments,
+            message_id=p.message_id,
         )
         thread = sent.thread_id
     except AdapterError as exc:
         error = exc
     except Exception:  # noqa: BLE001
         error = AdapterError("ambiguous", "The send did not finish cleanly.")
+    user_id, tid = p.user_id, p.target_id
     async with maker() as db:
         done = await db.get(HuntTarget, tid, with_for_update=True)
         assert done is not None
@@ -823,6 +880,8 @@ async def reconcile(
                 continue
             if found is not None:
                 t.status, t.sent_at, t.thread_id = "sent", now, found.thread_id
+            elif t.source == INTRO:  # nothing sends these by itself: the person presses Send again
+                t.status, t.reason = "drafted", "It did not go out. Send it again."
             else:
                 t.status = "approved"
             settled += 1
@@ -870,6 +929,9 @@ async def on_inbound(
     for t, c in mine:
         t.status = "declined" if optout else "replied"
         t.reply_kind, t.replied_at = kind, now
+        if optout and t.source == INTRO:
+            # introductions come from everyone, so one "no thanks" covers everyone
+            await suppress(db, user_id=None, email=c.email, reason="declined", now=now)
         if optout:
             await suppress(
                 db, user_id=user_id, email=c.email, domain=policy.domain_of(c.email),
@@ -918,7 +980,10 @@ async def reopen_skipped(db: AsyncSession, user_id: uuid.UUID, everything: bool 
         (
             await db.execute(
                 select(HuntTarget).where(
-                    HuntTarget.user_id == user_id, HuntTarget.status == "skipped", only
+                    HuntTarget.user_id == user_id,
+                    HuntTarget.source != INTRO,
+                    HuntTarget.status == "skipped",
+                    only,
                 )
             )
         )

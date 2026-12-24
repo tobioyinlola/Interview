@@ -100,6 +100,7 @@ function Screens() {
         <Stack.Screen name="company/new" options={{ title: "Company" }} />
         <Stack.Screen name="company/[id]" options={{ title: "" }} />
         <Stack.Screen name="startups" options={{ title: "Startups" }} />
+        <Stack.Screen name="founder" options={{ title: "Reach a founder" }} />
         <Stack.Screen name="email" options={{ title: "Your email" }} />
         <Stack.Screen name="application-email" options={{ title: "Application email" }} />
         <Stack.Screen name="password" options={{ title: "Password" }} />

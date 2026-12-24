@@ -32,7 +32,7 @@ function AppPassword({ b, done }: { b: AAMailbox; done: () => void }) {
   const [password, setPassword] = useState("");
   const save = useChange(
     () => mailbox.password({ provider, address: address.trim(), password }),
-    ["aa", "hunt"],
+    ["aa", "hunt", "intro"],
   );
   return (
     <>
@@ -86,9 +86,9 @@ function AppPassword({ b, done }: { b: AAMailbox; done: () => void }) {
 export default function Email() {
   const router = useRouter();
   const q = useMailbox();
-  const gmail = useChange(openGmail, ["aa", "hunt"]);
+  const gmail = useChange(openGmail, ["aa", "hunt", "intro"]);
   const check = useChange(mailbox.check, ["aa"]);
-  const drop = useChange(mailbox.disconnect, ["aa", "hunt"]);
+  const drop = useChange(mailbox.disconnect, ["aa", "hunt", "intro"]);
   const [changing, setChanging] = useState(false);
   const { ask, dialog } = useConfirm();
   if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;

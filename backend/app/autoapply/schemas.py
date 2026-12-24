@@ -238,6 +238,7 @@ class ConnectIn(BaseModel):
     """Sent by an installed app: the hash of a secret it keeps (see services/app_handoff.py)."""
 
     app_challenge: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43}$")
+    back: Literal["founder"] | None = None  # the website page to come back to (else Auto-Apply)
 
 
 class FinishConnectIn(BaseModel):

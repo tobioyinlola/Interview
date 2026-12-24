@@ -3060,6 +3060,18 @@
               }
             ],
             "title": "App Challenge"
+          },
+          "back": {
+            "anyOf": [
+              {
+                "const": "founder",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back"
           }
         },
         "title": "ConnectIn",
@@ -3639,30 +3651,6 @@
           "executor_id"
         ],
         "title": "DispatchIn",
-        "type": "object"
-      },
-      "DraftIn": {
-        "properties": {
-          "executor_id": {
-            "maxLength": 64,
-            "minLength": 8,
-            "pattern": "^[A-Za-z0-9_-]+$",
-            "title": "Executor Id",
-            "type": "string"
-          },
-          "questions": {
-            "items": {
-              "$ref": "#/components/schemas/DraftQuestion"
-            },
-            "maxItems": 20,
-            "title": "Questions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "executor_id"
-        ],
-        "title": "DraftIn",
         "type": "object"
       },
       "DraftQuestion": {
@@ -4956,6 +4944,341 @@
         "title": "InterviewOut",
         "type": "object"
       },
+      "IntroDraft": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "one_liner": {
+            "title": "One Liner",
+            "type": "string"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
+          },
+          "opening_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Url"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "startup": {
+            "title": "Startup",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Why",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "startup",
+          "website",
+          "one_liner",
+          "country",
+          "opening",
+          "opening_url",
+          "why",
+          "to",
+          "subject",
+          "body",
+          "status",
+          "reason"
+        ],
+        "title": "IntroDraft",
+        "type": "object"
+      },
+      "IntroEdit": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body"
+        ],
+        "title": "IntroEdit",
+        "type": "object"
+      },
+      "IntroOut": {
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntroDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drafts_left": {
+            "title": "Drafts Left",
+            "type": "integer"
+          },
+          "has_cv": {
+            "title": "Has Cv",
+            "type": "boolean"
+          },
+          "mailbox": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailbox"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/IntroSent"
+            },
+            "title": "Sent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "has_cv",
+          "role",
+          "mailbox",
+          "draft",
+          "next_at",
+          "drafts_left",
+          "sent"
+        ],
+        "title": "IntroOut",
+        "type": "object"
+      },
+      "IntroPreviewOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/IntroPreviewStartup"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "open",
+          "label",
+          "matches"
+        ],
+        "title": "IntroPreviewOut",
+        "type": "object"
+      },
+      "IntroPreviewStartup": {
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "hiring": {
+            "title": "Hiring",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "one_liner": {
+            "title": "One Liner",
+            "type": "string"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
+          }
+        },
+        "required": [
+          "name",
+          "one_liner",
+          "country",
+          "opening",
+          "hiring"
+        ],
+        "title": "IntroPreviewStartup",
+        "type": "object"
+      },
+      "IntroSent": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "startup": {
+            "title": "Startup",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "startup",
+          "website",
+          "to",
+          "address",
+          "subject",
+          "body",
+          "sent_at",
+          "state",
+          "replied_at"
+        ],
+        "title": "IntroSent",
+        "type": "object"
+      },
       "JobOut": {
         "properties": {
           "error": {
@@ -5551,6 +5874,11 @@
           "email": {
             "title": "Email",
             "type": "string"
+          },
+          "founder_intro": {
+            "default": false,
+            "title": "Founder Intro",
+            "type": "boolean"
           },
           "full_name": {
             "anyOf": [
@@ -11492,6 +11820,30 @@
         "title": "StatusOut",
         "type": "object"
       },
+      "app__routers__autoapply_run__DraftIn": {
+        "properties": {
+          "executor_id": {
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Executor Id",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/DraftQuestion"
+            },
+            "maxItems": 20,
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "executor_id"
+        ],
+        "title": "DraftIn",
+        "type": "object"
+      },
       "app__routers__hunt__VersionRow": {
         "properties": {
           "positive": {
@@ -11518,6 +11870,34 @@
           "positive"
         ],
         "title": "VersionRow",
+        "type": "object"
+      },
+      "app__routers__intro__DraftIn": {
+        "properties": {
+          "another": {
+            "default": false,
+            "title": "Another",
+            "type": "boolean"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Regions",
+            "type": "array"
+          },
+          "role": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "DraftIn",
         "type": "object"
       },
       "app__routers__testimonials__StatusIn": {
@@ -16570,7 +16950,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DraftIn"
+                "$ref": "#/components/schemas/app__routers__autoapply_run__DraftIn"
               }
             }
           },
@@ -19287,6 +19667,232 @@
         "summary": "Unpause Outreach",
         "tags": [
           "hunt"
+        ]
+      }
+    },
+    "/api/intro": {
+      "get": {
+        "operationId": "read_api_intro_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read",
+        "tags": [
+          "intro"
+        ]
+      }
+    },
+    "/api/intro/draft": {
+      "post": {
+        "description": "Find a startup and write to it. The match is saved first with a plain message, so the\nfounder is held for this person while the better one is being written, and a slow model loses\nnothing.",
+        "operationId": "draft_api_intro_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routers__intro__DraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft",
+        "tags": [
+          "intro"
+        ]
+      }
+    },
+    "/api/intro/preview": {
+      "get": {
+        "description": "A few startups that suit a role, for someone who has not signed up. What the startups say\nabout themselves in public, and never an address or a person's name.",
+        "operationId": "preview_api_intro_preview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 80,
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 10,
+              "title": "Region",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "intro"
+        ]
+      }
+    },
+    "/api/intro/{tid}": {
+      "put": {
+        "operationId": "save_api_intro__tid__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntroEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "intro"
+        ]
+      }
+    },
+    "/api/intro/{tid}/send": {
+      "post": {
+        "description": "Send it now, exactly as the person left it, from their own mailbox with their CV.",
+        "operationId": "send_api_intro__tid__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntroEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntroOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send",
+        "tags": [
+          "intro"
         ]
       }
     },

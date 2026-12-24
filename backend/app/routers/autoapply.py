@@ -1223,6 +1223,11 @@ async def retry_application(
 # ----------------------------------------------------------------------------------- mailbox
 
 
+# Which of our own pages to return to after Google: a name from this list, never an address.
+BACK_COOKIE = "aa_mailbox_back"
+BACK_TO = ("auto-apply", "founder")
+
+
 @router.get("/mailbox")
 async def read_mailbox(
     user: User = Depends(current_user),  # noqa: B008
@@ -1350,6 +1355,15 @@ async def connect_mailbox(
             return ConnectOut(connected=False, url=url)
         url, cookie = oauth.begin(str(user.id), login_hint=user.email)
         response.set_cookie(
+            BACK_COOKIE,
+            (body.back if body else None) or "auto-apply",
+            max_age=600,
+            httponly=True,
+            samesite="lax",
+            secure=settings.environment != "local",
+            path="/api/autoapply/mailbox",
+        )
+        response.set_cookie(
             STATE_COOKIE,
             cookie,
             max_age=600,
@@ -1389,7 +1403,8 @@ async def mailbox_callback(
         )
     if user is None:
         raise ApiError(401, "not_authenticated", "Please sign in.")
-    back = f"{settings.web_origin}/auto-apply"
+    page = request.cookies.get(BACK_COOKIE)
+    back = f"{settings.web_origin}/{page if page in BACK_TO else 'auto-apply'}"
     resp = RedirectResponse(f"{back}?mailbox=failed", status_code=303)
     if not oauth.check_state(request.cookies.get(STATE_COOKIE), state, str(user.id)):
         return resp  # not from the flow this browser started: leave that flow alone

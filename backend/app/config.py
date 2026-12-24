@@ -304,6 +304,12 @@ class Settings(BaseSettings):
     autoapply_host_per_minute: int = 20
     outreach_address_cooldown_days: int = 14
     outreach_startup_weekly_cap: int = 3
+    # "Reach a founder" (hunt/intro.py): one free, AI-written introduction to a startup a week. Off:
+    # only people startup outreach is switched on for can use it. On: every account can.
+    founder_intro_enabled: bool = False
+    founder_intro_per_week: int = 1
+    founder_intro_drafts_per_week: int = 5  # messages written for one person (each costs a little)
+    founder_intro_daily_drafts: int = 1000  # messages written for everyone in a day: a cost ceiling
     autoapply_email_gap_seconds: int = 60
     mailbox_encryption_key: SecretStr = SecretStr("")  # Fernet key; encrypts mailbox tokens
     gmail_client_id: str = ""

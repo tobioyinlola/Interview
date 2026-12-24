@@ -327,7 +327,15 @@ async def funnel(
         user_id=user.id, regions=[], daily_cap=SettingsIn.model_fields["daily_cap"].default
     )  # nothing saved yet: the page still opens
     rows = (
-        (await db.execute(select(HuntTarget).where(HuntTarget.user_id == user.id))).scalars().all()
+        (
+            await db.execute(
+                select(HuntTarget).where(
+                    HuntTarget.user_id == user.id, HuntTarget.source != engine.INTRO
+                )
+            )
+        )
+        .scalars()
+        .all()
     )
     real = ("positive", "neutral", "negative")
     first = [t for t in rows if t.step == 1]
@@ -643,7 +651,7 @@ async def targets(
     user: User = Depends(active_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> list[TargetOut]:
-    q = select(HuntTarget).where(HuntTarget.user_id == user.id)
+    q = select(HuntTarget).where(HuntTarget.user_id == user.id, HuntTarget.source != engine.INTRO)
     if status:
         q = q.where(HuntTarget.status == status)
     rows = (await db.execute(q.order_by(HuntTarget.created_at.desc()).limit(200))).scalars().all()
@@ -658,7 +666,7 @@ async def summary(
     rows = (
         await db.execute(
             select(HuntTarget.status, func.count())
-            .where(HuntTarget.user_id == user.id)
+            .where(HuntTarget.user_id == user.id, HuntTarget.source != engine.INTRO)
             .group_by(HuntTarget.status)
         )
     ).all()
@@ -667,7 +675,7 @@ async def summary(
 
 async def _mine(db: AsyncSession, user_id: uuid.UUID, tid: uuid.UUID) -> HuntTarget:
     t = await db.get(HuntTarget, tid)
-    if t is None or t.user_id != user_id:
+    if t is None or t.user_id != user_id or t.source == engine.INTRO:
         raise ApiError(404, "not_found", "Not found.")
     return t
 

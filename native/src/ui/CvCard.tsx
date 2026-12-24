@@ -13,7 +13,7 @@ const TYPES = [
 /** The CV on file, and choosing one with the phone's own file picker. */
 export function CvCard() {
   const notes = useNotes();
-  const upload = useChange(uploadCv, ["notes", "aa"]);
+  const upload = useChange(uploadCv, ["notes", "aa", "intro"]);
   if (!notes.data) return <Waiting error={notes.error} retry={() => void notes.refetch()} />;
   const has = !!notes.data.content.trim();
   const pick = async () => {

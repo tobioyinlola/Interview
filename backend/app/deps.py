@@ -118,6 +118,8 @@ def me_out(user: User, settings: Settings) -> MeOut:
         autoapply=settings.autoapply_enabled,
         startup_outreach=settings.startup_outreach_enabled,
         outreach_access=user.outreach_access,
+        founder_intro=settings.startup_outreach_enabled
+        and (settings.founder_intro_enabled or user.outreach_access == "active"),
         has_password=user.password_hash is not None,
         phone=user.phone,
         location=user.location,
