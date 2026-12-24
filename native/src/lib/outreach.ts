@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { AAMailbox, AAMailboxCheck } from "@web/api/types";
+import type { AAEmail, AAEmailPreview, AAMailbox, AAMailboxCheck } from "@web/api/types";
 import type {
   Funnel,
   HuntDelivery,
@@ -25,6 +25,20 @@ export const mailbox = {
   disconnect: () => post<AAMailbox>(`${M}/disconnect`),
   password: (b: { provider: string; address: string; password: string }) =>
     post<AAMailbox>(`${M}/connect-smtp`, b),
+};
+
+// ----------------------------------------- the email sent when a job asks for one
+
+export type AppEmailIn = { subject: string; body: string; variables: Record<string, string> };
+export const useAppEmail = (enabled = true) =>
+  useQuery({
+    queryKey: ["aa", "email"],
+    enabled,
+    queryFn: () => api<AAEmail>("/api/autoapply/email"),
+  });
+export const appEmail = {
+  save: (b: AppEmailIn) => put<AAEmail>("/api/autoapply/email", b),
+  preview: (b: AppEmailIn) => post<AAEmailPreview>("/api/autoapply/email/preview", b),
 };
 
 // -------------------------------------------------------------------- startups

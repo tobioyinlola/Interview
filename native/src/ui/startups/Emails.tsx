@@ -1,87 +1,21 @@
 import { useState } from "react";
-import { View } from "react-native";
 
 import { useChange } from "@/lib/data";
 import { type HuntSettings, type HuntTemplate, hunt } from "@/lib/outreach";
 import { Links } from "../Links";
+import { Details, type Mail, Names, Write, asRows, filled } from "../Mail";
 import { Stepper, range } from "../Stepper";
-import { X } from "../icons";
-import { Button, Card, Fail, Field, Fold, Note, Round, T, Toggle, s } from "../kit";
 import { c } from "../theme";
+import { Button, Card, Fail, Fold, Note, T, Toggle } from "../kit";
 
-type Mail = { subject: string; body: string };
-type Detail = { name: string; value: string };
 const DAY = 86_400_000;
 const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
-
-const Names = ({ of }: { of: Record<string, string> }) => (
-  <T kind="small" selectable>
-    {Object.keys(of)
-      .map((k) => `{{${k}}}`)
-      .join("  ")}
-  </T>
-);
-
-function Write({
-  title,
-  which,
-  mail,
-  set,
-  details,
-}: {
-  title: string;
-  which: "first" | "follow";
-  mail: Mail;
-  set: (m: Mail) => void;
-  details: () => Record<string, string>;
-}) {
-  const look = useChange(() => hunt.preview({ which, ...mail, variables: details() }), []);
-  return (
-    <Card title={title}>
-      <Field
-        label="Subject"
-        maxLength={300}
-        value={mail.subject}
-        onChangeText={(subject) => set({ ...mail, subject })}
-      />
-      <Field
-        label="Email"
-        multiline
-        maxLength={4000}
-        value={mail.body}
-        onChangeText={(body) => set({ ...mail, body })}
-      />
-      <Button
-        kind="soft"
-        label="Preview"
-        busy={look.isPending}
-        disabled={!mail.body.trim()}
-        onPress={() => look.mutate(undefined)}
-      />
-      <Fail error={look.error} />
-      {look.data ? (
-        <View style={{ backgroundColor: c.soft, borderRadius: 20, padding: 16, gap: 6 }}>
-          <T kind="small">For {look.data.company}</T>
-          <T kind="strong">{look.data.subject}</T>
-          <Links style={{ color: c.ink }}>{look.data.body}</Links>
-        </View>
-      ) : null}
-      {look.data?.missing.length ? (
-        <Note tone="warn">
-          Add {look.data.missing.join(", ")} below, or emails that need it wait for you.
-        </Note>
-      ) : null}
-    </Card>
-  );
-}
 
 /** The person's own words, used exactly as written, and when they go. */
 export function Emails({ t, settings }: { t: HuntTemplate; settings: HuntSettings }) {
   const [first, setFirst] = useState({ subject: t.first_subject, body: t.first_body });
   const [follow, setFollow] = useState({ subject: t.follow_subject, body: t.follow_body });
-  const [details, setDetails] = useState<Detail[]>(
-    Object.entries(t.variables).map(([name, value]) => ({ name, value })),
-  );
+  const [details, setDetails] = useState(asRows(t.variables));
   const [followOn, setFollowOn] = useState(t.follow_up_enabled);
   const [wait, setWait] = useState(t.follow_up_days);
   const [from, setFrom] = useState(t.window_start);
@@ -90,10 +24,9 @@ export function Emails({ t, settings }: { t: HuntTemplate; settings: HuntSetting
   const [auto, setAuto] = useState(settings.auto_send);
   const [editing, setEditing] = useState(!t.first_body.trim());
 
-  const values = () =>
-    Object.fromEntries(
-      details.filter((d) => d.name.trim() && d.value.trim()).map((d) => [d.name.trim(), d.value]),
-    );
+  const values = () => filled(details);
+  const look = (which: "first" | "follow") => (m: Mail) =>
+    hunt.preview({ which, ...m, variables: values() });
   const save = useChange(
     async (on: boolean) => {
       const saved = await hunt.template({
@@ -179,8 +112,8 @@ export function Emails({ t, settings }: { t: HuntTemplate; settings: HuntSetting
           }}
         />
       ) : null}
-      <Write title="First email" which="first" mail={first} set={setFirst} details={values} />
-      <Write title="Follow-up" which="follow" mail={follow} set={setFollow} details={values} />
+      <Write title="First email" mail={first} set={setFirst} preview={look("first")} />
+      <Write title="Follow-up" mail={follow} set={setFollow} preview={look("follow")} />
       <Card>
         <Fold title="Filled in for you" open={false}>
           <Names of={t.builtin} />
@@ -191,43 +124,7 @@ export function Emails({ t, settings }: { t: HuntTemplate; settings: HuntSetting
           {t.unknown.length ? (
             <Note tone="warn">No value yet for {t.unknown.join(", ")}.</Note>
           ) : null}
-          {details.map((d, i) => {
-            const change = (p: Partial<Detail>) =>
-              setDetails(details.map((x, j) => (j === i ? { ...x, ...p } : x)));
-            return (
-              <View key={i} style={[s.row, { gap: 8, alignItems: "flex-end" }]}>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    label="Name"
-                    placeholder="phone"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={d.name}
-                    onChangeText={(name) => change({ name })}
-                  />
-                </View>
-                <View style={{ flex: 1.4 }}>
-                  <Field
-                    label="Value"
-                    autoCapitalize="none"
-                    value={d.value}
-                    onChangeText={(value) => change({ value })}
-                  />
-                </View>
-                <Round
-                  flat
-                  icon={X}
-                  label={`Remove ${d.name || "detail"}`}
-                  onPress={() => setDetails(details.filter((_, j) => j !== i))}
-                />
-              </View>
-            );
-          })}
-          <Button
-            kind="soft"
-            label="Add a detail"
-            onPress={() => setDetails([...details, { name: "", value: "" }])}
-          />
+          <Details rows={details} set={setDetails} />
         </Fold>
       </Card>
       <Card title="When they go">

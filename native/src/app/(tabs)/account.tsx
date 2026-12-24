@@ -122,6 +122,7 @@ function Settings({ me }: { me: Me }) {
           )
         }
       />
+      <Button kind="plain" label="Delete account" onPress={() => router.push("/delete-account")} />
       {dialog}
     </>
   );

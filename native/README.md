@@ -14,7 +14,7 @@ one does. Both answer `interviewmeet://` links, so with both installed Android a
 
 Sign in (password, emailed link, Google), sign up with a referral code, CV upload and confirming what we
 read, the Auto-Apply setup, the campaign (pause, resume, search now, add a job), jobs with search, filters and bookmarks, applications with proof,
-questions that need an answer, plan and wallet, referral code and free days, account details.
+questions that need an answer, plan and wallet, referral code and free days, account details, deleting the account.
 
 Under Profile, Account: interviews (upcoming, live and past, with scores and transcript), company
 research, startup outreach, and the email address everything is sent from.
@@ -25,8 +25,7 @@ there reaches the app. `metro.config.js` points that code at this app's connecti
 on both phones, and on Android 10 or newer also the sound the phone is playing
 (`modules/call-audio`), which some call apps block. An iPhone never lets an app hear another app's call.
 
-Not moved yet, still in the current app and on the website: the finer job preferences (kept as they are
-when the search is edited here), deleting the account.
+Not moved yet, still in the current app and on the website: changing the password, support messages.
 
 Paying is not offered on iPhone: Apple requires its own payment system for that.
 

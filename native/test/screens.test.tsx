@@ -1,4 +1,4 @@
-import { server } from "./setup";
+import { server, storage } from "./setup";
 
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -27,6 +27,8 @@ import Home from "@/app/(tabs)/index";
 import Search from "@/app/search";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
+import ApplicationEmail from "@/app/application-email";
+import DeleteAccount from "@/app/delete-account";
 import Filter from "@/app/filter";
 import Setup from "@/app/setup/[step]";
 import SignUp from "@/app/sign-up";
@@ -466,4 +468,117 @@ it("asks a new person the welcome questions, only the ones for the help they wan
   });
   await fireEvent.press(screen.getByRole("button", { name: "Set up my job search" }));
   expect(mockRouter.push).toHaveBeenCalledWith("/setup/details");
+});
+
+it("deletes the account only after a clear yes, and leaves nothing on the phone", async () => {
+  const old = Platform.OS;
+  Platform.OS = "android";
+  let answer = { status: 500 } as { status: number; json?: unknown };
+  const calls = server({
+    "GET /api/billing": () => ({ json: { ...BILLING, plan: "pro", days_left: 9 } }),
+    "DELETE /api/account": () => answer,
+  });
+  client.setQueryData(["me"], { id: "1" });
+  const deleted = () => calls.filter((c) => c.key.startsWith("DELETE")).length;
+  const sure = async () => {
+    await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+  };
+  await show(<DeleteAccount />);
+  expect(await screen.findByText("You will lose 9 days of Pro.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+  expect(deleted()).toBe(0);
+  await sure(); // the server fails: still signed in, and told so
+  expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
+  expect(storage.has("im-session-token")).toBe(true);
+  answer = { status: 202, json: { status: "accepted" } };
+  await sure();
+  await waitFor(() => expect(client.getQueryData(["me"])).toBeNull());
+  expect(storage.has("im-session-token")).toBe(false);
+  expect(storage.has("im-recent-searches")).toBe(false);
+  expect(deleted()).toBe(2);
+  Platform.OS = old;
+});
+
+it("applying by email needs a connected address and a written email", async () => {
+  mockParams = { step: "schedule" };
+  let connected = false;
+  let ready = false;
+  const calls = server({
+    "GET /api/autoapply/profile": () => ({
+      json: {
+        version: 3,
+        criteria: {},
+        timezone: "Africa/Lagos",
+        active_hours: {},
+        channels: { form: true, email: false, outreach: false },
+        daily_application_cap: 5,
+        daily_outreach_cap: 3,
+      },
+    }),
+    "GET /api/me": () => ({ json: { id: "1" } }),
+    "GET /api/notes": () => ({ json: { role: "", content: "cv" } }),
+    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/autoapply/mailbox": () => ({ json: { connected, status: "none" } }),
+    "GET /api/autoapply/email": () => ({ json: { ready } }),
+    "PUT /api/autoapply/profile": () => ({ json: {} }),
+  });
+  await show(<Setup />);
+  const next = () => screen.getByRole("button", { name: "Next" }).props.accessibilityState.disabled;
+  await fireEvent(await screen.findByLabelText("By email, from your address"), "valueChange", true);
+  await fireEvent.press(await screen.findByRole("button", { name: "Connect your email" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/email");
+  expect(next()).toBe(true);
+  connected = true;
+  await act(() => client.invalidateQueries({ queryKey: ["aa"] }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Write your email" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/application-email");
+  expect(next()).toBe(true);
+  ready = true;
+  await act(() => client.invalidateQueries({ queryKey: ["aa"] }));
+  expect(await screen.findByRole("button", { name: "Change your email" })).toBeTruthy();
+
+  await fireEvent(screen.getByLabelText("A note to the hiring contact"), "valueChange", true);
+  await fireEvent.press(await screen.findByRole("button", { name: "Notes a day: less" }));
+  await fireEvent.press(screen.getByRole("button", { name: /Time zone/ }));
+  await fireEvent.changeText(screen.getByLabelText("City or country"), "ghana");
+  await fireEvent.press(screen.getByRole("button", { name: /Accra/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/answers"));
+  expect(calls.find((c) => c.key.startsWith("PUT"))!.body).toMatchObject({
+    timezone: "Africa/Accra",
+    channels: { form: true, email: true, outreach: true },
+    daily_outreach_cap: 2,
+  });
+});
+
+it("writes the email jobs ask for, starting from an example", async () => {
+  const calls = server({
+    "GET /api/autoapply/email": () => ({
+      json: {
+        subject: "",
+        body: "",
+        variables: { phone: "+234 801" },
+        ready: false,
+        starter: { subject: "Application: {{job_title}}", body: "Hello {{company}}" },
+        job_builtin: { job_title: "" },
+      },
+    }),
+    "POST /api/autoapply/email/preview": () => ({
+      json: { subject: "Application: Designer", body: "Hello Acme", missing: [] },
+    }),
+    "PUT /api/autoapply/email": () => ({ json: {} }),
+  });
+  await show(<ApplicationEmail />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start from an example" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Preview" }));
+  expect(await screen.findByText("Application: Designer")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  expect(calls.find((c) => c.key.startsWith("PUT"))!.body).toEqual({
+    subject: "Application: {{job_title}}",
+    body: "Hello {{company}}",
+    variables: { phone: "+234 801" },
+  });
 });

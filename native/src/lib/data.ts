@@ -88,9 +88,20 @@ export async function signOut() {
   } catch {
     /* offline: the sign-in is still removed from this phone */
   }
+  await leave();
+}
+
+/** Nothing of this person stays on the phone. */
+async function leave() {
   await saveToken(null);
   await searches.clear();
   forget();
+}
+
+/** Deletes the account and everything in it on the server, then clears this phone. */
+export async function deleteAccount() {
+  await api("/api/account", { method: "DELETE" });
+  await leave();
 }
 
 export const useBilling = () =>
