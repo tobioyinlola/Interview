@@ -1420,6 +1420,30 @@
             "title": "Created At",
             "type": "string"
           },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          },
+          "fits": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/ApplicationEventOut"
@@ -1478,6 +1502,11 @@
             ],
             "title": "Package Frozen At"
           },
+          "picked": {
+            "default": false,
+            "title": "Picked",
+            "type": "boolean"
+          },
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
           },
@@ -1503,6 +1532,11 @@
               }
             ],
             "title": "Recruiting Stage"
+          },
+          "saved": {
+            "default": false,
+            "title": "Saved",
+            "type": "boolean"
           },
           "score": {
             "title": "Score",
@@ -1708,6 +1742,25 @@
             "title": "Created At",
             "type": "string"
           },
+          "fit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          },
+          "fits": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1719,6 +1772,11 @@
             },
             "title": "Needs Input",
             "type": "array"
+          },
+          "picked": {
+            "default": false,
+            "title": "Picked",
+            "type": "boolean"
           },
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
@@ -1733,6 +1791,11 @@
               }
             ],
             "title": "Recruiting Stage"
+          },
+          "saved": {
+            "default": false,
+            "title": "Saved",
+            "type": "boolean"
           },
           "score": {
             "title": "Score",
@@ -2133,6 +2196,29 @@
       "BillingOut": {
         "description": "How many sessions the person can start, and how far along their invite reward is.",
         "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "daily_applications": {
+            "title": "Daily Applications",
+            "type": "integer"
+          },
+          "days_left": {
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "free_daily_applications": {
+            "title": "Free Daily Applications",
+            "type": "integer"
+          },
           "gifted_credits_available": {
             "default": 0,
             "title": "Gifted Credits Available",
@@ -2146,6 +2232,25 @@
             "title": "Payments Enabled",
             "type": "boolean"
           },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "plans_enabled": {
+            "title": "Plans Enabled",
+            "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPrice"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "pro_daily_applications": {
+            "title": "Pro Daily Applications",
+            "type": "integer"
+          },
           "referral_code": {
             "title": "Referral Code",
             "type": "string"
@@ -2154,12 +2259,16 @@
             "title": "Referral Credits Available",
             "type": "integer"
           },
-          "referral_link": {
-            "title": "Referral Link",
-            "type": "string"
+          "referral_reward_days": {
+            "title": "Referral Reward Days",
+            "type": "integer"
           },
           "referrals_held": {
             "title": "Referrals Held",
+            "type": "integer"
+          },
+          "referrals_pending": {
+            "title": "Referrals Pending",
             "type": "integer"
           },
           "referrals_per_reward": {
@@ -2203,13 +2312,22 @@
           "paid_credits_available",
           "payments_enabled",
           "referral_code",
-          "referral_link",
           "referrals_qualified",
+          "referrals_pending",
           "referrals_held",
           "referrals_per_reward",
           "referrals_to_next_reward",
+          "referral_reward_days",
           "rewards_earned",
-          "rewards_redeemable"
+          "rewards_redeemable",
+          "plan",
+          "plans_enabled",
+          "free_daily_applications",
+          "pro_daily_applications",
+          "daily_applications",
+          "days_left",
+          "prices",
+          "currency"
         ],
         "title": "BillingOut",
         "type": "object"
@@ -2610,6 +2728,24 @@
           "second_session"
         ],
         "title": "ChannelRow",
+        "type": "object"
+      },
+      "ChooseIn": {
+        "properties": {
+          "choice": {
+            "enum": [
+              "apply",
+              "pass",
+              "undo"
+            ],
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "ChooseIn",
         "type": "object"
       },
       "ClaimIn": {
@@ -3171,6 +3307,11 @@
             "title": "State",
             "type": "string"
           },
+          "to_choose": {
+            "default": 0,
+            "title": "To Choose",
+            "type": "integer"
+          },
           "usage": {
             "anyOf": [
               {
@@ -3200,6 +3341,28 @@
           "review_count"
         ],
         "title": "DashboardOut",
+        "type": "object"
+      },
+      "DeckOut": {
+        "description": "The matches still waiting for a yes or a no, best first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "DeckOut",
         "type": "object"
       },
       "DeliveryOut": {
@@ -6251,6 +6414,49 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PlanOffer": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "amount"
+        ],
+        "title": "PlanOffer",
+        "type": "object"
+      },
+      "PlanPrice": {
+        "properties": {
+          "currency": {
+            "enum": [
+              "NGN",
+              "USD"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "offers"
+        ],
+        "title": "PlanPrice",
+        "type": "object"
+      },
       "PostingOut": {
         "properties": {
           "application_url": {
@@ -6279,6 +6485,17 @@
             "title": "Company",
             "type": "string"
           },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -6294,8 +6511,68 @@
             ],
             "title": "Region"
           },
+          "salary_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Currency"
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Max"
+          },
+          "salary_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Min"
+          },
+          "salary_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Period"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
           "source": {
             "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
             "type": "string"
           },
           "title": {
@@ -6600,6 +6877,11 @@
           },
           "paused": {
             "title": "Paused",
+            "type": "boolean"
+          },
+          "pick_first": {
+            "default": false,
+            "title": "Pick First",
             "type": "boolean"
           },
           "timezone": {
@@ -7821,6 +8103,19 @@
         "title": "RunViewOut",
         "type": "object"
       },
+      "SaveIn": {
+        "properties": {
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "title": "SaveIn",
+        "type": "object"
+      },
       "ScoreOut": {
         "properties": {
           "answer_text": {
@@ -8000,6 +8295,17 @@
               }
             ],
             "title": "Daily Outreach Cap"
+          },
+          "pick_first": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pick First"
           },
           "timezone": {
             "anyOf": [
@@ -10166,6 +10472,65 @@
         "title": "TimelineItem",
         "type": "object"
       },
+      "TopUpIn": {
+        "properties": {
+          "currency": {
+            "default": "NGN",
+            "enum": [
+              "NGN",
+              "USD"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "days": {
+            "maximum": 365.0,
+            "minimum": 7.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "TopUpIn",
+        "type": "object"
+      },
+      "TopUpOut": {
+        "properties": {
+          "pay_url": {
+            "title": "Pay Url",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "pay_url"
+        ],
+        "title": "TopUpOut",
+        "type": "object"
+      },
+      "TopUpStatus": {
+        "properties": {
+          "billing": {
+            "$ref": "#/components/schemas/BillingOut"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "billing"
+        ],
+        "title": "TopUpStatus",
+        "type": "object"
+      },
       "TourIn": {
         "properties": {
           "done": {
@@ -10894,6 +11259,39 @@
           "token"
         ],
         "title": "VerifyIn",
+        "type": "object"
+      },
+      "WalletLine": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "amount",
+          "currency",
+          "days"
+        ],
+        "title": "WalletLine",
         "type": "object"
       },
       "WorkerDeadOut": {
@@ -15160,6 +15558,94 @@
               ],
               "title": "Before"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "arrangement",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(hybrid|onsite|remote)(,(hybrid|onsite|remote))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Arrangement"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contract",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(contract|full_time|internship|part_time)(,(contract|full_time|internship|part_time))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(executive|intern|junior|lead|mid|senior)(,(executive|intern|junior|lead|mid|senior))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paid",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Paid",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "saved",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Saved",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15465,6 +15951,59 @@
         ]
       }
     },
+    "/api/autoapply/applications/{application_id}/choose": {
+      "post": {
+        "description": "A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no\nleaves it alone. The last one can be taken back until it starts going out.",
+        "operationId": "choose_api_autoapply_applications__application_id__choose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
     "/api/autoapply/applications/{application_id}/cv.pdf": {
       "get": {
         "description": "The CV that goes with this application: the file the candidate uploaded, exactly as it is.",
@@ -15655,6 +16194,59 @@
         ]
       }
     },
+    "/api/autoapply/applications/{application_id}/save": {
+      "post": {
+        "description": "Bookmark a job to come back to. It changes nothing about whether we apply.",
+        "operationId": "save_application_api_autoapply_applications__application_id__save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Application",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
     "/api/autoapply/applications/{application_id}/skip": {
       "post": {
         "operationId": "skip_application_api_autoapply_applications__application_id__skip_post",
@@ -15819,6 +16411,101 @@
           }
         },
         "summary": "Read Dashboard",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/deck": {
+      "get": {
+        "description": "The matches to swipe through. Empty for someone who lets us apply to every match.",
+        "operationId": "deck_api_autoapply_deck_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "arrangement",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(hybrid|onsite|remote)(,(hybrid|onsite|remote))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Arrangement"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contract",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(contract|full_time|internship|part_time)(,(contract|full_time|internship|part_time))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(executive|intern|junior|lead|mid|senior)(,(executive|intern|junior|lead|mid|senior))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paid",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Paid",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deck",
         "tags": [
           "autoapply"
         ]
@@ -17279,9 +17966,57 @@
         ]
       }
     },
+    "/api/billing/history": {
+      "get": {
+        "description": "What went into the wallet, newest first. The daily use is not listed: days left says it.",
+        "operationId": "wallet_history_api_billing_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WalletLine"
+                  },
+                  "title": "Response Wallet History Api Billing History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wallet History",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/paystack/webhook": {
+      "post": {
+        "description": "Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.",
+        "operationId": "paystack_webhook_api_billing_paystack_webhook_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Paystack Webhook",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/billing/redeem": {
       "post": {
-        "description": "Turn an earned invite reward into a free session the person can use.",
+        "description": "Claim the free Pro days earned by a full set of invited friends.",
         "operationId": "redeem_reward_api_billing_redeem_post",
         "responses": {
           "200": {
@@ -17296,6 +18031,91 @@
           }
         },
         "summary": "Redeem Reward",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/topup": {
+      "post": {
+        "description": "Start paying for a number of days. Returns the payment company's page to open.",
+        "operationId": "start_topup_api_billing_topup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Topup",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/billing/topup/{reference}/check": {
+      "post": {
+        "description": "Back from the payment page: ask the payment company whether it went through.",
+        "operationId": "check_topup_api_billing_topup__reference__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Topup",
         "tags": [
           "billing"
         ]

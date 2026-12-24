@@ -21,6 +21,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
     "Google sign-in didn't work. Please try again, or use your email instead.",
   google_cancelled: "Google sign-in was cancelled.",
   google_unavailable: "Google sign-in isn't available right now.",
+  bad_code:
+    "We don't know that referral code. Check it, or leave the box empty.",
   not_registered:
     "You're not registered on InterviewMeet yet. Please sign up first.",
 };
@@ -81,6 +83,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  // a code from an older invite link is already filled in
+  const [code, setCode] = useState(() => savedInvite() ?? "");
   const [agreed, setAgreed] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
@@ -113,6 +117,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           email: email.trim(),
           password,
           full_name: fullName.trim(),
+          ref: code.trim() || undefined,
         });
     } else {
       login.mutate({ email: email.trim(), password });
@@ -132,7 +137,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const query = new URLSearchParams();
     // only the sign-up page may make a new account with Google
     query.set("mode", signup ? "signup" : "signin");
-    if (savedInvite()) query.set("ref", savedInvite()!);
+    const ref = signup ? code.trim() : savedInvite();
+    if (ref) query.set("ref", ref);
     const utm = savedUtm();
     if (utm?.source) query.set("utm_source", utm.source);
     if (utm?.medium) query.set("utm_medium", utm.medium);
@@ -294,6 +300,27 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   >
                     {mismatch ? "The passwords don't match." : ""}
                   </p>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium"
+                      htmlFor="ref-code"
+                    >
+                      Referral code{" "}
+                      <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="ref-code"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      maxLength={16}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      className="input mt-1 w-full uppercase"
+                    />
+                  </div>
 
                   <label className="flex items-start gap-3 py-1 text-sm leading-relaxed">
                     <input

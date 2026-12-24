@@ -1,7 +1,8 @@
-"""One free trial session for everyone, then a credit per session. Inviting friends earns credits:
-three people who sign up with your link earn one free session, which you redeem."""
+"""One free trial session for everyone, then a credit per session. Inviting friends earns Pro:
+five people who sign up with your code and start Auto-Apply earn seven free days, which you claim."""
 
 import asyncio
+import uuid
 
 import pytest
 from sqlalchemy import func, select
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.config import Settings
 from app.models import Referral, SessionCredit, User
+from app.services.invites import qualify
 from tests.conftest import TEST_DB
 
 
@@ -42,10 +44,19 @@ async def start(client, **body):  # type: ignore[no-untyped-def]
     return await client.post("/api/sessions", json=body)
 
 
-async def invite(new_client, sender, code: str, n: int, prefix: str = "friend") -> None:  # type: ignore[no-untyped-def]
+async def invite(new_client, sender, engine, code: str, n: int, prefix: str = "friend") -> None:  # type: ignore[no-untyped-def]
+    """Friends who sign up with the code and get as far as switching on Auto-Apply."""
     for i in range(n):
-        c, _ = await join(new_client, sender, f"{prefix}{i}@example.com", code)
+        c, friend = await join(new_client, sender, f"{prefix}{i}@example.com", code)
+        await started(engine, friend)
         await c.__aexit__(None, None, None)
+
+
+async def started(engine, friend):  # type: ignore[no-untyped-def]
+    me = (await friend.get("/api/me")).json()
+    async with async_sessionmaker(engine, expire_on_commit=False)() as s:
+        cfg = Settings(environment="local", cookie_secret="test-secret")  # type: ignore[call-overload]
+        return await qualify(s, uuid.UUID(me["id"]), cfg)
 
 
 # ------------------------------------------------------------------ the free trial
@@ -138,85 +149,59 @@ async def test_billing_needs_a_signed_in_person(new_client) -> None:
 # ------------------------------------------------------------------ invites
 
 
-async def test_everyone_has_an_invite_link_with_their_own_code(new_client, sender) -> None:
+async def test_everyone_has_their_own_code(new_client, sender) -> None:
     c1, a = await join(new_client, sender, "a@example.com")
     c2, b = await join(new_client, sender, "b@example.com")
     try:
         ba, bb = (await a.get("/api/billing")).json(), (await b.get("/api/billing")).json()
         assert ba["referral_code"] and ba["referral_code"] != bb["referral_code"]
-        assert ba["referral_link"].endswith(f"/signup?ref={ba['referral_code']}")
-        assert ba["referrals_per_reward"] == 3 and ba["referrals_to_next_reward"] == 3
+        assert "referral_link" not in ba
+        assert ba["referrals_per_reward"] == 5 and ba["referrals_to_next_reward"] == 5
+        assert ba["referral_reward_days"] == 7
     finally:
         await c1.__aexit__(None, None, None)
         await c2.__aexit__(None, None, None)
 
 
-async def test_three_signups_earn_one_reward_that_has_to_be_redeemed(new_client, sender) -> None:
+async def test_a_sign_up_alone_is_waiting_and_counts_once_they_start(
+    new_client, sender, engine
+) -> None:
     c, me = await join(new_client, sender, "a@example.com")
+    c2, friend = await join(new_client, sender, "f@example.com", await code_of(me))
     try:
-        code = await code_of(me)
-        await invite(new_client, sender, code, 2)
         b = (await me.get("/api/billing")).json()
-        assert b["referrals_qualified"] == 2 and b["referrals_to_next_reward"] == 1
-        assert b["rewards_earned"] == 0 and b["rewards_redeemable"] == 0
-        too_early = await me.post("/api/billing/redeem")
-        assert too_early.status_code == 409
-        assert too_early.json()["error"]["code"] == "nothing_to_redeem"
-
-        await invite(new_client, sender, code, 1, prefix="third")
+        assert (b["referrals_qualified"], b["referrals_pending"]) == (0, 1)
+        assert (await started(engine, friend))[1] == "counted"
+        assert await started(engine, friend) is None  # decided once
         b = (await me.get("/api/billing")).json()
-        assert b["referrals_qualified"] == 3 and b["rewards_earned"] == 1
-        assert b["rewards_redeemable"] == 1
-        assert b["sessions_available"] == 1  # earned is not usable until it is redeemed
-
-        r = await me.post("/api/billing/redeem")
-        assert r.status_code == 200
-        b = r.json()
-        assert b["referral_credits_available"] == 1 and b["sessions_available"] == 2
-        assert b["rewards_redeemable"] == 0
-        again = await me.post("/api/billing/redeem")
-        assert again.status_code == 409  # one reward, redeemed once
+        assert (b["referrals_qualified"], b["referrals_pending"]) == (1, 0)
     finally:
+        await c2.__aexit__(None, None, None)
         await c.__aexit__(None, None, None)
 
 
-async def test_a_redeemed_reward_pays_for_a_session_after_the_trial(new_client, sender) -> None:
-    c, me = await join(new_client, sender, "a@example.com")
-    try:
-        await invite(new_client, sender, await code_of(me), 3)
-        await me.post("/api/billing/redeem")
-        assert (await start(me)).status_code == 201  # the trial goes first
-        assert (await me.get("/api/billing")).json()["trial_available"] is False
-        assert (await start(me)).status_code == 201  # then the reward
-        assert (await start(me)).status_code == 402
-    finally:
-        await c.__aexit__(None, None, None)
-
-
-async def test_six_signups_earn_two_rewards_and_the_next_needs_three_more(
-    new_client, sender
+async def test_five_friends_earn_a_week_of_pro_that_is_claimed_once(
+    new_client, sender, engine
 ) -> None:
     c, me = await join(new_client, sender, "a@example.com")
     try:
-        await invite(new_client, sender, await code_of(me), 6)
+        code = await code_of(me)
+        await invite(new_client, sender, engine, code, 4)
+        too_early = await me.post("/api/billing/redeem")
+        assert too_early.status_code == 409
+        assert too_early.json()["error"]["code"] == "nothing_to_redeem"
+        await invite(new_client, sender, engine, code, 1, prefix="fifth")
         b = (await me.get("/api/billing")).json()
-        assert b["rewards_earned"] == 2 and b["rewards_redeemable"] == 2
-        assert b["referrals_to_next_reward"] == 3
-        await me.post("/api/billing/redeem")
-        assert (await me.get("/api/billing")).json()["rewards_redeemable"] == 1
-    finally:
-        await c.__aexit__(None, None, None)
-
-
-async def test_two_redeems_at_once_give_one_credit_for_one_reward(new_client, sender) -> None:
-    c, me = await join(new_client, sender, "a@example.com")
-    try:
-        await invite(new_client, sender, await code_of(me), 3)
+        assert b["rewards_redeemable"] == 1 and b["days_left"] == 0 and b["plan"] == "free"
         results = await asyncio.gather(
             me.post("/api/billing/redeem"), me.post("/api/billing/redeem")
         )
-        assert sorted(r.status_code for r in results) == [200, 409]
-        assert (await me.get("/api/billing")).json()["referral_credits_available"] == 1
+        assert sorted(r.status_code for r in results) == [200, 409]  # a double click
+        b = (await me.get("/api/billing")).json()
+        assert b["days_left"] == 7 and b["plan"] == "pro" and b["daily_applications"] == 20
+        assert b["rewards_redeemable"] == 0
+        [line] = (await me.get("/api/billing/history")).json()
+        assert (line["kind"], line["days"]) == ("referral", 7)
     finally:
         await c.__aexit__(None, None, None)
 
@@ -276,8 +261,8 @@ async def test_a_person_is_counted_for_the_first_invite_only(new_client, sender)
         # the same address cannot sign up again through the other link: it already exists
         c4, _ = await join(new_client, sender, "new@example.com", code_b)
         await c4.__aexit__(None, None, None)
-        assert (await a.get("/api/billing")).json()["referrals_qualified"] == 1
-        assert (await b.get("/api/billing")).json()["referrals_qualified"] == 0
+        assert (await a.get("/api/billing")).json()["referrals_pending"] == 1
+        assert (await b.get("/api/billing")).json()["referrals_pending"] == 0
     finally:
         await c1.__aexit__(None, None, None)
         await c2.__aexit__(None, None, None)
@@ -300,12 +285,12 @@ async def test_a_signup_only_counts_once_the_email_link_is_opened(
                 },
             )
             assert r.status_code == 202
-            assert (await me.get("/api/billing")).json()["referrals_qualified"] == 0
+            assert (await me.get("/api/billing")).json()["referrals_pending"] == 0
             v = await other.post(
                 "/api/auth/verify", json={"token": sender.token_for("pending@example.com")}
             )
             assert v.status_code == 200
-        assert (await me.get("/api/billing")).json()["referrals_qualified"] == 1
+        assert (await me.get("/api/billing")).json()["referrals_pending"] == 1
     finally:
         await c.__aexit__(None, None, None)
 

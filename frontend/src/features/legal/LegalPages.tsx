@@ -47,15 +47,22 @@ export function TermsPage() {
         once, with the box you tick when you sign up, and the app records when.
         It does not ask again.
       </p>
-      <h2 className="text-lg font-semibold">Sessions and invites</h2>
+      <h2 className="text-lg font-semibold">Plans, payment and invites</h2>
       <p>
-        Every account gets one free interview session. More sessions will be
-        paid for one at a time; payments are not available yet. If three people
-        sign up with your invite link and confirm their email, you earn one free
-        session, which you redeem yourself and can use whenever you like.
-        Inviting yourself, a second address of your own, accounts made on your
-        own device, or accounts made only to collect rewards does not count, and
-        we may take back rewards earned that way.
+        Auto-Apply is free for up to 3 applications a day. Pro raises that to up
+        to 20 and is paid in advance from your wallet, for at least 7 days at a
+        time. One day is taken for each calendar day, in your time zone, that
+        Auto-Apply is on, whether or not there were 20 matching jobs that day.
+        Days it is paused or stopped are not charged, and nothing renews by
+        itself. Your wallet can only be spent on Pro and is lost if you delete
+        your account, so use it or ask us for help first.
+      </p>
+      <p>
+        When five friends sign up with your referral code, confirm their email
+        and switch on Auto-Apply, you earn 7 free days of Pro. One person may
+        hold one account: second accounts of your own, or accounts made only to
+        collect rewards, do not count, and we may take back rewards earned that
+        way.
       </p>
       <h2 className="text-lg font-semibold">The law</h2>
       <p>
@@ -108,9 +115,11 @@ export function PrivacyPage() {
           content.
         </li>
         <li>
-          To stop people inviting themselves, a random device id in a cookie and
-          a coarse description of your device (screen size, time zone, language
-          and processor count) and your network address, each kept only as a
+          To stop one person holding several accounts, codes made from your
+          email address, phone number, CV and LinkedIn address (the codes cannot
+          be turned back into them), a random device id in a cookie and a coarse
+          description of your device (screen size, time zone, language and
+          processor count) and your network address, each kept only as a
           scrambled value, not readable back. They are used only to see whether
           an invite came from the inviter&apos;s own device, and are deleted
           with your account.

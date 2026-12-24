@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, func, or_, select, union
+from sqlalchemy import Select, func, or_, select, true, union
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,8 @@ def schedules(ctx: WorkerContext) -> dict[str, int]:
     out = {"maintenance": 3600, "marketing.tags": 900}
     if s.autoapply_enabled:
         out["autoapply"] = tick
+        if s.plans_enabled:
+            out["billing"] = 300
     if s.startup_outreach_enabled:
         out["hunt"] = tick
     if s.autoapply_enabled and s.autoapply_discovery_mode == "central":
@@ -96,19 +98,22 @@ async def _rested(
 ) -> list[uuid.UUID]:
     """The people in `people` whose last `kind` task finished before `since` (or never ran), the
     longest-waiting first, at most `limit`: everyone gets a turn, nobody more often than needed."""
-    last = (
-        select(BgTask.user_id.label("uid"), func.max(BgTask.finished_at).label("at"))
-        .where(BgTask.kind == kind, BgTask.finished_at.is_not(None))
-        .group_by(BgTask.user_id)
-        .subquery()
-    )
     who = people.subquery()
     uid = list(who.c)[0]
+    # one look-up per person in (kind, user_id, finished_at), so it does not slow down as the
+    # history of finished tasks grows
+    last = (
+        select(BgTask.finished_at)
+        .where(BgTask.kind == kind, BgTask.user_id == uid, BgTask.finished_at.is_not(None))
+        .order_by(BgTask.finished_at.desc())
+        .limit(1)
+        .lateral()
+    )
     rows = await db.execute(
         select(uid)
-        .outerjoin(last, last.c.uid == uid)
-        .where(or_(last.c.at.is_(None), last.c.at <= since))
-        .order_by(last.c.at.asc().nulls_first())
+        .outerjoin(last, true())
+        .where(or_(last.c.finished_at.is_(None), last.c.finished_at <= since))
+        .order_by(last.c.finished_at.asc().nulls_first())
         .limit(max(1, limit))
     )
     return list(rows.scalars().all())
@@ -147,6 +152,8 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
     async with ctx.maker() as db:
         if name == "maintenance":
             added += await _add(db, _new(ctx, "maintenance.housekeeping", key="maintenance"), now)
+        elif name == "billing":
+            added += await _add(db, _new(ctx, "billing.days", key="billing.days"), now)
         elif name == "marketing.tags":
             added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "autoapply":

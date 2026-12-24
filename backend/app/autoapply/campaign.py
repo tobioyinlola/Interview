@@ -36,6 +36,7 @@ async def save_profile(
     channels: Any = None,
     daily_application_cap: int | None = None,
     daily_outreach_cap: int | None = None,
+    pick_first: bool | None = None,
 ) -> SearchProfile:
     """Create or update the profile. Changing criteria bumps `version`, which invalidates queued
     work that was matched against the old rules (see outbox.final_check)."""
@@ -68,6 +69,9 @@ async def save_profile(
             if not 0 <= value <= high:
                 raise rules.ProfileProblem(f"The daily limit must be between 0 and {high}.")
             setattr(prof, name, value)
+    if pick_first is not None:
+        changed = changed or pick_first != bool(prof.pick_first)
+        prof.pick_first = pick_first
     if changed:
         prof.version += 1
     await db.commit()

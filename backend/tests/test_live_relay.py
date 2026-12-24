@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import websockets
 from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.models import AudioToken, PracticeSession, Usage, User, Utterance
 from app.repositories import LiveRepo
@@ -491,3 +492,27 @@ async def test_the_real_hub_dependency_works_on_a_websocket_route(alice, live_se
     ws, ready = await open_ready(live_server, s["session_id"], s["audio_token"])
     assert ready["type"] == "ready"
     await ws.close()
+
+
+async def test_two_replicas_picking_the_same_number_lose_no_line(alice, db, engine):
+    """The interviewer's and the candidate's sockets can be on different API replicas, each with
+    its own counter. Both lines must be kept, and a retry must not add a third."""
+    s = await new_session(alice)
+    sid = uuid.UUID(s["session_id"])
+    owner = (await db.execute(select(PracticeSession.user_id))).scalar_one()
+    now = datetime.now(UTC)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    ids = [uuid.uuid4() for _ in range(12)]
+
+    async def save(n: int) -> uuid.UUID:
+        async with maker() as own:
+            return await LiveRepo(own, owner).save_utterance(
+                sid, seq=n // 2 + 1, speaker="you" if n % 2 else "partner", text=f"line {n}",
+                started_at=None, ended_at=now, utterance_id=ids[n],
+            )  # fmt: skip
+
+    assert await asyncio.gather(*(save(n) for n in range(12))) == ids
+    assert await save(3) == ids[3]  # the same write again
+    rows = await utterances(db, s["session_id"])
+    assert sorted(u.text for u in rows) == sorted(f"line {n}" for n in range(12))
+    assert len({u.seq for u in rows}) == 12

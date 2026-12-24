@@ -92,10 +92,10 @@ class Notifier:
             log.warning("review email failed", extra={"fields": {"error": type(exc).__name__}})
 
     async def friend_joined(self, referrer_id: uuid.UUID, friend_id: uuid.UUID) -> None:
-        """Tell an inviter that someone counted. When that completes a set, also say they earned a
-        free interview."""
+        """Tell an inviter that someone counted. When that completes a set, also say they earned
+        free days of Pro."""
         try:
-            per = max(1, self.settings.referrals_per_free_session)
+            per = max(1, self.settings.referrals_per_reward)
             async with self.sf() as db:
                 referrer = await db.get(User, referrer_id)
                 friend = await db.get(User, friend_id)
@@ -113,7 +113,10 @@ class Notifier:
             if referrer is None:
                 return
             if counted % per == 0:
-                await self._send(emails.reward_earned, referrer.email, referrer.full_name, per)
+                await self._send(
+                    emails.reward_earned, referrer.email, referrer.full_name, per,
+                    self.settings.referral_reward_days,
+                )  # fmt: skip
             else:
                 await self._send(
                     emails.friend_joined,
@@ -122,6 +125,7 @@ class Notifier:
                     first_name(friend.full_name) if friend else None,
                     counted % per,
                     per,
+                    self.settings.referral_reward_days,
                 )
         except Exception as exc:
             log.warning("friend email failed", extra={"fields": {"error": type(exc).__name__}})
@@ -147,10 +151,27 @@ class Notifier:
                     emails.trial_used,
                     user.email,
                     user.full_name,
-                    max(1, self.settings.referrals_per_free_session),
                 )
         except Exception as exc:
             log.warning("trial email failed", extra={"fields": {"error": type(exc).__name__}})
+
+    async def wallet_low(self, user_id: uuid.UUID, days_left: int) -> bool:
+        """Pro is about to run out. True when the email went out."""
+        user = await self._user(user_id)
+        if user is None:
+            return False
+        try:
+            s = self.settings
+            await self.sender.send(
+                emails.wallet_low(
+                    self.brand, user.email, user.full_name, days_left,
+                    s.pro_daily_applications, s.free_daily_applications,
+                )
+            )  # fmt: skip
+        except Exception as exc:
+            log.warning("wallet email failed", extra={"fields": {"error": type(exc).__name__}})
+            return False
+        return True
 
     async def outreach_approved(self, user_id: uuid.UUID) -> None:
         user = await self._user(user_id)

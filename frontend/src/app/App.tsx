@@ -72,6 +72,10 @@ const HelpPage = lazyPage(
   () => import("../features/help/HelpPage"),
   "HelpPage",
 );
+const PlansPage = lazyPage(
+  () => import("../features/plans/PlansPage"),
+  "PlansPage",
+);
 const ReferralPage = lazyPage(
   () => import("../features/referral/ReferralPage"),
   "ReferralPage",
@@ -310,6 +314,7 @@ function AppRoutes() {
                 path="/auto-apply/startups"
                 element={<Navigate to="/startups" replace />}
               />
+              <Route path="/plans" element={<PlansPage />} />
               <Route path="/referrals" element={<ReferralPage />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="/support" element={<SupportPage />} />

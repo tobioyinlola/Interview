@@ -22,6 +22,7 @@ from app.models import (
     SessionCredit,
     Suggestion,
     User,
+    WalletEntry,
 )
 from app.schemas.admin import (
     ActivityItem,
@@ -249,7 +250,7 @@ async def overview(db: AsyncSession, days: int) -> OverviewOut:
         db, select(func.count()).select_from(Referral).where(Referral.status == "counted")
     )
     redeemed = await _count(
-        db, select(func.count()).select_from(SessionCredit).where(SessionCredit.kind == "referral")
+        db, select(func.count()).select_from(WalletEntry).where(WalletEntry.kind == "referral")
     )
     return OverviewOut(
         days=days,
@@ -677,9 +678,11 @@ async def referrals(db: AsyncSession, days: int, per_reward: int) -> ReferralsOu
     counted = await _count(
         db, select(func.count()).select_from(Referral).where(Referral.status == "counted")
     )
-    held = total - counted
+    held = await _count(
+        db, select(func.count()).select_from(Referral).where(Referral.status == "held")
+    )
     redeemed = await _count(
-        db, select(func.count()).select_from(SessionCredit).where(SessionCredit.kind == "referral")
+        db, select(func.count()).select_from(WalletEntry).where(WalletEntry.kind == "referral")
     )
     new_users = await _count(
         db, select(func.count()).select_from(User).where(User.created_at >= since)
@@ -691,9 +694,9 @@ async def referrals(db: AsyncSession, days: int, per_reward: int) -> ReferralsOu
     rc = func.count().filter(Referral.status == "counted")
     rh = func.count().filter(Referral.status == "held")
     red_sub = (
-        select(SessionCredit.user_id.label("uid"), func.count().label("n"))
-        .where(SessionCredit.kind == "referral")
-        .group_by(SessionCredit.user_id)
+        select(WalletEntry.user_id.label("uid"), func.count().label("n"))
+        .where(WalletEntry.kind == "referral")
+        .group_by(WalletEntry.user_id)
         .subquery()
     )
     top = (

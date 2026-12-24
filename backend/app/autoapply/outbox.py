@@ -43,6 +43,7 @@ from app.models import (
     SubmissionAttempt,
     User,
 )
+from app.services import plans
 from app.services.events import record_from
 
 log = logging.getLogger("app.autoapply.outbox")
@@ -251,7 +252,10 @@ async def claim_next(
             await db.rollback()
             return None
         day = clock.local_day(now, camp.timezone)
-        if await used_today(db, user_id, ("form", "email"), day) >= prof.daily_application_cap:
+        limit = await plans.daily_limit(
+            db, user_id, prof.daily_application_cap, day, adapters.settings
+        )
+        if await used_today(db, user_id, ("form", "email"), day) >= limit:
             await db.rollback()
             return None
         state = await runlog.state_for(db, user_id, lock=True)

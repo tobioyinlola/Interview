@@ -45,8 +45,9 @@ def _bounded(store: dict[Any, Any], cap: int = MAX_REMEMBERED) -> None:
 
 class SeqCounters:
     """Utterance numbers for each session, assigned the moment an utterance finishes. A restarted
-    relay continues from the database. If two replicas ever number the same utterance, the unique
-    (session, seq) constraint keeps the first and the second write is a harmless no-op."""
+    relay continues from the database. Each replica counts for itself, so when a session's two
+    sockets are on different replicas both may pick the same number: the unique (session, seq)
+    constraint catches it and LiveRepo.save_utterance saves the second line under the next one."""
 
     def __init__(self) -> None:
         self._next: dict[uuid.UUID, int] = {}

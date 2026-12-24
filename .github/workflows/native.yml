@@ -1,0 +1,74 @@
+name: native
+
+# The React Native phone app in native/. It installs beside the current app ("InterviewMeet Next") until
+# it has every feature, so nothing here publishes to the download page.
+#  - Android: an APK to download from the run page and install on a phone.
+#  - iOS: a simulator build. A build for a real iPhone needs an Apple Developer account.
+# Set the repository variable INTERVIEWMEET_NATIVE_URL to point a build at another server.
+on:
+  push:
+    paths: ["native/**", "frontend/src/data/**", "frontend/src/api/**", "frontend/src/features/autoapply/**", ".github/workflows/native.yml"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: native
+
+env:
+  INTERVIEWMEET_URL: ${{ vars.INTERVIEWMEET_NATIVE_URL }}
+  APP_VERSION: 0.1.${{ github.run_number }}
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: native/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx prettier --check src test plugins modules
+      - run: npm test
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: echo "APP_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - run: npx expo prebuild --no-install --platform android
+      - name: The window must be hidden from screen capture
+        run: grep -q "LayoutParams.FLAG_SECURE" android/app/src/main/java/com/interviewmeet/next/MainActivity.kt
+      # signed with a throwaway key: fine for trying on a phone, not for the Play Store
+      - name: Build the app
+        working-directory: native/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - run: cp android/app/build/outputs/apk/release/app-release.apk InterviewMeet-next.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: InterviewMeet-next-android, path: native/InterviewMeet-next.apk, if-no-files-found: error }
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: native/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --no-install --platform ios
+      - run: pod install
+        working-directory: native/ios
+      - name: The screen shield must be part of the app
+        run: grep -rq ScreenShieldSubscriber ios/Pods/Target\ Support\ Files
+      - name: Build for the simulator (unsigned)
+        working-directory: native/ios
+        run: |
+          xcodebuild -workspace *.xcworkspace -scheme "$(basename *.xcworkspace .xcworkspace)" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - run: ditto -c -k --keepParent "$(find ~/Library/Developer/Xcode/DerivedData -name '*.app' -path '*Release-iphonesimulator*' | head -1)" InterviewMeet-next-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: InterviewMeet-next-ios-simulator, path: native/InterviewMeet-next-simulator.zip, if-no-files-found: error }

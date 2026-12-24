@@ -68,3 +68,48 @@ export function stubSupportedBrowser() {
     configurable: true,
   });
 }
+
+/** A person on the free plan who has invited nobody. */
+export const BILLING = {
+  sessions_available: 1,
+  trial_available: true,
+  referral_credits_available: 0,
+  paid_credits_available: 0,
+  gifted_credits_available: 0,
+  payments_enabled: true,
+  sessions_free: true,
+  referral_code: "abc23xyz",
+  referrals_qualified: 0,
+  referrals_pending: 0,
+  referrals_held: 0,
+  referrals_per_reward: 5,
+  referrals_to_next_reward: 5,
+  referral_reward_days: 7,
+  rewards_earned: 0,
+  rewards_redeemable: 0,
+  plan: "free",
+  plans_enabled: true,
+  free_daily_applications: 3,
+  pro_daily_applications: 20,
+  daily_applications: 3,
+  days_left: 0,
+  currency: null,
+  prices: [
+    {
+      currency: "NGN",
+      offers: [
+        { days: 7, amount: 500_000 },
+        { days: 14, amount: 1_000_000 },
+        { days: 30, amount: 2_143_000 },
+      ],
+    },
+    {
+      currency: "USD",
+      offers: [
+        { days: 7, amount: 500 },
+        { days: 14, amount: 1000 },
+        { days: 30, amount: 2150 },
+      ],
+    },
+  ],
+};

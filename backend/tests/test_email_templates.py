@@ -22,9 +22,10 @@ def all_messages(brand: t.Brand = BRAND, name: str | None = "Jordan Reyes") -> l
         t.account_deleted(brand, "a@b.com", name),
         t.brief_ready(brand, "a@b.com", name, "Northwind", "c-1"),
         t.review_ready(brand, "a@b.com", name, "s-1", 4, 71),
-        t.friend_joined(brand, "a@b.com", name, "Sam", 2, 3),
-        t.reward_earned(brand, "a@b.com", name, 3),
-        t.trial_used(brand, "a@b.com", name, 3),
+        t.friend_joined(brand, "a@b.com", name, "Sam", 2, 5, 7),
+        t.reward_earned(brand, "a@b.com", name, 5, 7),
+        t.wallet_low(brand, "a@b.com", name, 3, 20, 3),
+        t.trial_used(brand, "a@b.com", name),
         t.credit_granted(brand, "a@b.com", name, 2, "Thanks for the feedback."),
         t.outreach_approved(brand, "a@b.com", name),
     ]
@@ -41,6 +42,7 @@ KINDS = [
     "review_ready",
     "friend_joined",
     "reward_earned",
+    "wallet_low",
     "trial_used",
     "credit_granted",
     "outreach_approved",
@@ -93,6 +95,7 @@ def test_subjects_are_short_plain_and_on_brand(m: EmailMessage) -> None:
         "review_ready",
         "friend_joined",
         "reward_earned",
+        "wallet_low",
         "trial_used",
         "credit_granted",
         "outreach_approved",
@@ -107,7 +110,7 @@ def test_the_action_emails_carry_their_link_in_the_button_the_fallback_and_the_t
 
 
 def test_the_other_emails_have_no_one_time_link_so_it_can_never_be_logged() -> None:
-    assert [m.link for m in all_messages()[3:]] == [None] * 10
+    assert [m.link for m in all_messages()[3:]] == [None] * 11
 
 
 def test_expiry_is_stated_and_the_ignore_advice_is_there() -> None:
@@ -215,23 +218,26 @@ def test_the_review_email_says_how_many_answers_and_the_average() -> None:
 
 def test_the_friend_email_shows_progress_toward_the_reward() -> None:
     m = newer()["friend_joined"]
-    assert m.subject == "Sam joined with your link"
-    assert "That's 2 of 3 toward your next free interview." in m.text
+    assert m.subject == "Sam started with your code"
+    assert "That's 2 of 5 toward 7 free days of Pro." in m.text
     assert "https://app.example.com/referrals" in m.html
-    nameless = t.friend_joined(BRAND, "a@b.com", "Jo", None, 1, 3)
-    assert nameless.subject == "A friend joined with your link"
+    nameless = t.friend_joined(BRAND, "a@b.com", "Jo", None, 1, 5, 7)
+    assert nameless.subject == "A friend started with your code"
 
 
-def test_the_reward_email_points_to_redeeming() -> None:
+def test_the_reward_email_points_to_claiming() -> None:
     m = newer()["reward_earned"]
-    assert "3 friends have joined" in m.text and "Redeem" in m.html
+    assert "5 friends have started" in m.text and "Claim" in m.html
     assert "https://app.example.com/referrals" in m.html
 
 
-def test_the_free_interview_nudge_says_payments_are_coming_and_offers_the_invite_route() -> None:
-    m = newer()["trial_used"]
-    assert "payments are coming soon" in m.text and "invite 3 friends" in m.text
-    assert "https://app.example.com/referrals" in m.html
+def test_the_wallet_email_says_how_long_is_left_and_that_nothing_is_charged_by_itself() -> None:
+    m = newer()["wallet_low"]
+    assert m.subject == "3 days of Pro left" and "have 3 more days" in m.text
+    assert "Nothing is ever charged by itself" in m.text
+    assert "https://app.example.com/plans" in m.html
+    last = t.wallet_low(BRAND, "a@b.com", "Jo", 0, 20, 3)
+    assert last.subject == "Today is your last day of Pro" and "up to 3 a day" in last.text
 
 
 def test_the_credit_email_says_how_many_and_why() -> None:
@@ -246,5 +252,5 @@ def test_a_company_name_cannot_inject_html_or_break_the_subject_line() -> None:
     evil = "<img src=x onerror=alert(1)>\r\nBcc: x@y.z"
     m = t.brief_ready(BRAND, "a@b.com", "Jo", evil, "c-1")
     assert "<img src=x" not in m.html and "\n" not in m.subject and "\r" not in m.subject
-    f = t.friend_joined(BRAND, "a@b.com", "Jo", evil, 1, 3)
+    f = t.friend_joined(BRAND, "a@b.com", "Jo", evil, 1, 5, 7)
     assert "<img src=x" not in f.html and "\n" not in f.subject

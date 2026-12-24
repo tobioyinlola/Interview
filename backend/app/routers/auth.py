@@ -106,13 +106,13 @@ async def _log_arrival(
         referrer_id, status = repo.last_referral
         await record_from(
             db,
-            "referral.counted" if status == "counted" else "referral.held",
+            "referral.pending" if status == "pending" else "referral.held",
             user_id=referrer_id,
             friend_id=user.id,
         )
-        if status == "counted":
-            await notifier.friend_joined(referrer_id, user.id)
 
+
+BAD_CODE = "We don't know that referral code. Check it, or leave the box empty."
 
 LOGIN_FAILURE_LIMIT = 10  # wrong passwords per email in the window below
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
@@ -291,6 +291,8 @@ async def signup(
     brand = email_brand(settings)
     existing = await repo.find_user(email)
     if existing is None:
+        if (body.ref or "").strip() and not await repo.code_exists(body.ref):
+            raise ApiError(422, "invalid_referral_code", BAD_CODE)
         token = await repo.create_login_token(
             email,
             ttl=timedelta(minutes=ttl),
@@ -485,13 +487,20 @@ async def google_start(
     app: str | None = None,
     challenge: str | None = None,
     mode: str | None = None,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
     google: GoogleOAuth = Depends(get_google),  # noqa: B008
-) -> RedirectResponse:
+) -> Response:
     if not google.enabled:
         raise ApiError(404, "google_not_configured", "Google sign-in is not available.")
     if app == "1" and not (challenge and CHALLENGE.match(challenge)):
         raise ApiError(400, "bad_request", "That sign-in request is not valid.")
+    if mode == "signup" and (ref or "").strip():
+        # say so now: after Google the account exists and the code could no longer be used
+        if not await AuthRepo(db, settings.cookie_secret.get_secret_value()).code_exists(ref):
+            if app == "1":
+                return _app_handoff({"error": "bad_code"})
+            return RedirectResponse(f"{settings.web_origin}/signup?error=bad_code", 303)
     url, cookie = google.begin()
     response = RedirectResponse(url, status_code=302)
     observe_device(request, response, settings)  # gives the browser its device id if it has none

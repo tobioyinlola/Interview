@@ -29,7 +29,8 @@ import {
   stepProblem,
   toProfileIn,
 } from "./draft";
-import { StepAnswers, type AnswerDraft, QUICK } from "./StepAnswers";
+import { StepAnswers, type AnswerDraft } from "./StepAnswers";
+import { QUICK } from "./quick";
 import { StepApply } from "./StepApply";
 import { StepDetails } from "./StepDetails";
 import { StepPreferences } from "./StepPreferences";

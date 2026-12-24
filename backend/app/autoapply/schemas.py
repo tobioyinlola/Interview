@@ -1,7 +1,7 @@
 """Request and response shapes for the Auto-Apply routes."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ class SearchProfileIn(BaseModel):
     channels: dict[str, bool] | None = None
     daily_application_cap: int | None = None
     daily_outreach_cap: int | None = None
+    pick_first: bool | None = None  # true: apply only to jobs they swiped right on
 
 
 class ProfileOut(BaseModel):
@@ -24,6 +25,7 @@ class ProfileOut(BaseModel):
     daily_outreach_cap: int
     paused: bool
     version: int
+    pick_first: bool = False
 
 
 class FactsIn(BaseModel):
@@ -93,11 +95,23 @@ class PostingOut(BaseModel):
     arrangement: str | None
     application_url: str | None
     source: str
+    summary: str = ""  # the first lines of the description, for a card
+    contract: str | None = None
+    seniority: str | None = None
+    # as the employer wrote it; never estimated
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
 
 
 class ApplicationOut(BaseModel):
     id: str
     status: str
+    saved: bool = False  # bookmarked by the candidate
+    picked: bool = False  # they said yes to this job
+    fit: int | None = None  # percent, when fit scoring is on
+    fits: list[str] = []  # which of their wishes the listing meets: role, location, salary...
     channel: str | None
     posting: PostingOut
     score: float
@@ -115,6 +129,7 @@ class ApplicationEventOut(BaseModel):
 
 
 class ApplicationDetail(ApplicationOut):
+    description: str = ""
     match: dict[str, Any]
     attempts: list["AttemptOut"] = []
     outreach: "OutreachOut | None" = None
@@ -122,6 +137,21 @@ class ApplicationDetail(ApplicationOut):
     package_frozen_at: datetime | None
     history: list[ApplicationEventOut]
     proof: dict[str, Any] | None = None  # see autoapply.delivery
+
+
+class ChooseIn(BaseModel):
+    choice: Literal["apply", "pass", "undo"]
+
+
+class DeckOut(BaseModel):
+    """The matches still waiting for a yes or a no, best first."""
+
+    items: list[ApplicationOut]
+    total: int
+
+
+class SaveIn(BaseModel):
+    saved: bool
 
 
 class ApplicationPage(BaseModel):
@@ -335,6 +365,7 @@ class DashboardOut(BaseModel):
     needs_input: list[ApplicationOut]
     recent: list[ApplicationOut]
     counts: dict[str, int]
+    to_choose: int = 0  # matches waiting for a swipe
     review_count: int
     startups: dict[str, int] | None = None  # startup outreach, when it is switched on
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out

@@ -1,6 +1,10 @@
+import { Link } from "react-router-dom";
+
+import { useBilling } from "../../../api/hooks";
 import { Block, Switch } from "./controls";
 import { type Draft, timeZones } from "./draft";
 
+const MOST = 20; // the most any plan sends in a day
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 const hour = (h: number) =>
   h === 0 || h === 24
@@ -19,7 +23,10 @@ export function StepSchedule({
   d: Draft;
   set: (p: Partial<Draft>) => void;
 }) {
-  const total = d.cap * 30;
+  const plan = useBilling().data;
+  const cap = Math.min(d.cap, MOST);
+  const total =
+    Math.min(cap, plan?.plans_enabled ? plan.daily_applications : MOST) * 30;
   return (
     <div className="space-y-8">
       <Block
@@ -106,9 +113,9 @@ export function StepSchedule({
             className="text-4xl font-semibold tracking-tight"
             aria-live="polite"
           >
-            {d.cap}
+            {cap}
             <span className="ml-2 text-base font-normal text-muted">
-              application{d.cap === 1 ? "" : "s"} a day at most
+              application{cap === 1 ? "" : "s"} a day at most
             </span>
           </p>
           <label htmlFor="s-cap" className="sr-only">
@@ -118,8 +125,8 @@ export function StepSchedule({
             id="s-cap"
             type="range"
             min={1}
-            max={25}
-            value={d.cap}
+            max={MOST}
+            value={cap}
             onChange={(e) => set({ cap: Number(e.target.value) })}
             className="mt-3 block min-h-[44px] w-full accent-accent"
           />
@@ -127,6 +134,15 @@ export function StepSchedule({
             Over 30 days that is up to {total} applications, and only to jobs
             that fit.
           </p>
+          {plan?.plans_enabled && cap > plan.daily_applications && (
+            <p className="mt-2 text-sm">
+              Your free plan sends up to {plan.daily_applications} a day.{" "}
+              <Link to="/plans" className="text-accent-dark underline">
+                Pro sends up to {plan.pro_daily_applications}
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </Block>
     </div>

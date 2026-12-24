@@ -40,8 +40,15 @@
      - Privacy shield / blur view overlay active during `applicationWillResignActive` to prevent iOS App Switcher snapshots.
      - Observer on `UIScreen.capturedDidChangeNotification` / `UIScreen.main.isCaptured` to automatically obscure or shield sensitive interview views whenever iOS screen recording, AirPlay mirroring, or cable projection is initiated.
 
+5. **Native Phone App (React Native — Android & iOS)**
+   - **Path**: `native/plugins/with-screen-protection.js`, `native/modules/screen-shield/`
+   - **Mechanism**:
+     - **Android**: the config plugin writes `FLAG_SECURE` into the generated `MainActivity.onCreate`, before `super.onCreate`, and fails the build if it cannot. Dialogs must use React Native `Modal` (which copies the flag), never `Alert`.
+     - **iOS**: `ScreenShieldSubscriber.swift` covers the app with its own window above alerts while `isCaptured` is true, and whenever the scene is not active (App Switcher).
+   - **Tests**: `native/test/screen-protection.test.ts`.
+
 ---
 
 ### Invariant Checks & Verification
-- Unit & policy test suites in `desktop/test/` and `mobile/test/` must assert that screen-protection rules and configurations are present in source files.
+- Unit & policy test suites in `desktop/test/`, `mobile/test/` and `native/test/` must assert that screen-protection rules and configurations are present in source files.
 - Never remove, disable, bypass, or make screen capture protection optional unless explicitly directed for isolated internal mock unit tests that run headless without a display server.

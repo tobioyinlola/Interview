@@ -7,6 +7,7 @@ import {
   LogOut,
   Settings,
   Shield,
+  Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -72,6 +73,11 @@ export function ProfilePage() {
           icon={<Settings className={icon} />}
           label="Settings"
           hint="Your details, password and CV"
+        />
+        <Row
+          to="/plans"
+          icon={<Wallet className={icon} />}
+          label="Wallet"
         />
         <Row
           to="/sessions"

@@ -164,8 +164,8 @@ async def test_a_real_friend_on_their_own_device_still_counts(new_client, sender
     async with new_client() as me, new_client() as friend:
         await ask_and_open(me, sender, "me@example.com")
         await ask_and_open(friend, sender, "friend@example.com", ref=await code_of(me))
-        assert (await me.get("/api/billing")).json()["referrals_qualified"] == 1
-    assert {r.status for r in await rows(engine, Referral)} == {"counted"}
+        assert (await me.get("/api/billing")).json()["referrals_pending"] == 1
+    assert {r.status for r in await rows(engine, Referral)} == {"pending"}
 
 
 async def test_a_private_window_on_the_same_machine_is_caught_by_fingerprint_and_address(
@@ -204,7 +204,7 @@ async def test_a_look_alike_that_is_not_the_same_machine_still_counts(
         await ask_and_open(
             friend, sender, "friend@example.com", ref=await code_of(me), headers=friend_headers
         )
-    assert {r.status for r in await rows(engine, Referral)} == {"counted"}, why
+    assert {r.status for r in await rows(engine, Referral)} == {"pending"}, why
 
 
 async def test_asking_for_the_link_on_one_device_and_opening_it_on_the_inviters_is_held(
@@ -239,8 +239,8 @@ async def test_one_person_cannot_make_several_friends_from_one_device(
             await laptop.post("/api/auth/logout")
             await ask_and_open(laptop, sender, f"fake{i}@example.org", ref=code)
         refs = sorted(await rows(engine, Referral), key=lambda r: r.created_at)
-    # the first is not the inviter's device so it counts; the rest are the same device as it
-    assert [r.status for r in refs] == ["counted", "held", "held"]
+    # the first is not the inviter's device so it may count; the rest are the same device as it
+    assert [r.status for r in refs] == ["pending", "held", "held"]
 
 
 async def test_signing_in_again_on_the_same_device_is_recorded_once(

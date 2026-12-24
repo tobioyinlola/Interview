@@ -20,6 +20,10 @@ from app.services.suggest import SuggestionService
 from app.workers.research_worker import ResearchRunner
 from tests.helpers import AnswerLlm, ControlledStt, FakeFetcher, ScriptedLlm, good_reply, ok
 
+# plans have their own tests (test_plans.py); everything else runs with no plan limits
+os.environ.setdefault("PLANS_ENABLED", "false")
+get_settings.cache_clear()  # importing the app has already read the settings once
+
 TEST_DB = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/meetpractice_test"
 )

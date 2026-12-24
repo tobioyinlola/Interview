@@ -391,9 +391,10 @@ class Referral(Base):
     referred_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
-    # counted: it earns toward a reward. held: it looks like the inviter's own device, so it
-    # does not.
-    status: Mapped[str] = mapped_column(String(10), default="counted", server_default="counted")
+    # pending: signed up, and counts once they switch on Auto-Apply. counted: it earns toward a
+    # reward. held: it looks like the same person as the inviter or another account, so it does
+    # not, unless an admin says otherwise.
+    status: Mapped[str] = mapped_column(String(10), default="pending", server_default="counted")
     held_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
@@ -417,6 +418,67 @@ class SessionCredit(Base):
     )
 
 
+class PersonKey(Base):
+    """Something that says who an account belongs to (mailbox, phone, CV, LinkedIn), as a keyed
+    hash. Used only to notice one person holding several accounts; deleted with the account."""
+
+    __tablename__ = "person_keys"
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)  # email|phone|cv|linkedin
+    key_hash: Mapped[str] = mapped_column(String(64), index=True)
+
+
+class Wallet(Base):
+    """The days of Pro a person has, bought or earned by inviting. One is taken for each calendar
+    day (theirs) that Auto-Apply is on. Every change is also a WalletEntry."""
+
+    __tablename__ = "wallets"
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    days: Mapped[int] = mapped_column("free_days", Integer, default=0)
+    paid_day: Mapped[date | None] = mapped_column(Date, nullable=True)  # the last day covered
+    # The first day after topping up an empty wallet is not charged, so paying at 11 pm does not
+    # cost a whole day.
+    start_free: Mapped[bool] = mapped_column(Boolean, default=False)
+    reminded: Mapped[int] = mapped_column(Integer, default=99)  # the days-left mark last emailed
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class WalletEntry(Base):
+    """One line of a wallet's history. `reference` is unique, so nothing is ever added or taken
+    twice for the same payment, day or reward."""
+
+    __tablename__ = "wallet_entries"
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | day | start
+    # what was paid, in the smallest unit of the currency (kobo or cents)
+    amount: Mapped[int] = mapped_column("amount_kobo", BigInteger, default=0)
+    currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
+    days: Mapped[int] = mapped_column(Integer, default=0)  # added, or taken when negative
+    reference: Mapped[str] = mapped_column(String(100), unique=True)
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
+class Payment(Base):
+    """A top-up someone started. It reaches the wallet only once the payment company itself
+    confirms the amount."""
+
+    __tablename__ = "payments"
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
+    reference: Mapped[str] = mapped_column(String(64), unique=True)
+    days: Mapped[int] = mapped_column(Integer)
+    amount: Mapped[int] = mapped_column("amount_kobo", BigInteger)  # in kobo or cents
+    currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # paid | failed
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    paid_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+
+
 class UserDevice(Base):
     """A device an account has signed in from, as hashes. Used only to tell when an invite comes
     from the inviter's own device; deleted with the account."""
@@ -424,7 +486,7 @@ class UserDevice(Base):
     __tablename__ = "user_devices"
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
-    cookie_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cookie_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     print_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     first_seen_at: Mapped[datetime] = mapped_column(_TS, default=_now)
@@ -535,6 +597,8 @@ class SearchProfile(Base):
     daily_outreach_cap: Mapped[int] = mapped_column(Integer, default=3)
     policy_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     authorized_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # they swipe through the matches: only a job they said yes to is applied to
+    pick_first: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     paused_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)  # bumps when criteria change
@@ -725,6 +789,7 @@ class Application(Base):
     not_before: Mapped[datetime | None] = mapped_column(_TS, nullable=True)  # retry no sooner
     skip_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     recruiting_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    saved: Mapped[bool] = mapped_column(default=False, server_default=text("false"))  # bookmarked
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
 
@@ -1146,6 +1211,14 @@ class BgTask(Base):
     __table_args__ = (
         # what the dispatcher asks for: queued work that is due, most urgent first
         Index("ix_bg_tasks_claim", "status", "priority", "run_at"),
+        # the front of each group of waiting tasks, read by every claim (queue.CLAIM)
+        Index(
+            "ix_bg_tasks_waiting",
+            "resource",
+            "priority",
+            "run_at",
+            postgresql_where=text("status = 'queued'"),
+        ),
         # at most one waiting or running task per key; a finished one does not block the next
         Index(
             "uq_bg_tasks_live_key",

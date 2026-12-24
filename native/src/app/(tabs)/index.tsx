@@ -1,0 +1,321 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+
+import {
+  type Filters,
+  NO_FILTERS,
+  aa,
+  client,
+  setFilters,
+  useChange,
+  useDashboard,
+  useDeck,
+  useFilters,
+  useMe,
+  useNotes,
+  useSearchProfile,
+} from "@/lib/data";
+import { words } from "@/lib/format";
+import { Deck } from "@/ui/Deck";
+import { STATES } from "@/ui/filters";
+import { ArrowRight, Bell, Search, Sliders, Sparkles } from "@/ui/icons";
+import { JobList } from "@/ui/JobList";
+import { Button, Card, Chip, Fail, Round, Segments, T, s } from "@/ui/kit";
+import { c, f } from "@/ui/theme";
+
+const PLACES = [
+  ["", "All"],
+  ["remote", "Remote"],
+  ["onsite", "On-Site"],
+  ["hybrid", "Hybrid"],
+] as const;
+
+/** What is narrowing the jobs now, each with a way to take it off. */
+function useApplied(v: Filters) {
+  const several = (key: "arrangement" | "contract" | "seniority") =>
+    v[key]
+      .split(",")
+      .filter(Boolean)
+      .map((o, _, all) => ({
+        label: words(o),
+        off: () => setFilters({ [key]: all.filter((x) => x !== o).join(",") }),
+      }));
+  return [
+    ...several("arrangement"),
+    ...several("contract"),
+    ...several("seniority"),
+    ...(v.paid ? [{ label: "Shows pay", off: () => setFilters({ paid: false }) }] : []),
+    ...(v.status
+      ? [
+          {
+            label: STATES.find(([k]) => k === v.status)?.[1] ?? "Status",
+            off: () => setFilters({ status: "" }),
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The new matches, or why there are none to swipe. */
+function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) {
+  const router = useRouter();
+  const dash = useDashboard().data;
+  const camp = dash?.campaign;
+  const ran = !!dash?.last_run;
+  const profile = useSearchProfile();
+  const choosing = !!profile.data?.pick_first;
+  const deck = useDeck(filters, choosing);
+  const turnOn = useChange(aa.pickFirst);
+  const live = camp?.state === "active" || camp?.state === "paused";
+  const error = profile.error ?? (choosing ? deck.error : null);
+  if (error)
+    return (
+      <View style={{ gap: 12, paddingHorizontal: 20 }}>
+        <Fail error={error} />
+        <Button kind="soft" label="Try again" onPress={() => void client.invalidateQueries()} />
+      </View>
+    );
+  if (!profile.data || !camp || (choosing && !deck.data))
+    return <ActivityIndicator style={{ padding: 32 }} color={c.ink} accessibilityLabel="Loading" />;
+  const items = choosing ? (deck.data?.items ?? []) : [];
+  return (
+    <View style={{ paddingHorizontal: 20, gap: 16 }}>
+      {choosing ? <Deck items={items} above={narrowed ? 62 : 0} /> : null}
+      {items.length ? null : (
+        <Card>
+          <View style={{ alignItems: "center", gap: 8, paddingVertical: 12 }}>
+            <View style={[s.round, { backgroundColor: c.soft, marginBottom: 8 }]}>
+              <Sparkles size={21} strokeWidth={1.7} color={c.ink} />
+            </View>
+            <T kind="head" style={{ textAlign: "center" }}>
+              {!live
+                ? "Your matches start here"
+                : !choosing
+                  ? "Choose your jobs by swiping"
+                  : narrowed
+                    ? "No matches with these filters"
+                    : !ran
+                      ? "Looking for your first matches"
+                      : "You're all caught up"}
+            </T>
+            <T kind="small" style={{ textAlign: "center" }}>
+              {!live
+                ? "Set up your search and we look for jobs that fit, every day."
+                : !choosing
+                  ? "Right now we apply to every job that fits. Turn this on and we only apply to the ones you swipe right on."
+                  : narrowed
+                    ? "Clear the filters to see everything that is waiting."
+                    : !ran
+                      ? "This takes a few minutes. They show up here to swipe."
+                      : "We look for new jobs every day and put the ones that fit here."}
+            </T>
+          </View>
+          {!live ? (
+            <Button label="Set up my search" onPress={() => router.push("/setup/details")} />
+          ) : !choosing ? (
+            <>
+              <Fail error={turnOn.error} />
+              <Button
+                label="Turn on swiping"
+                busy={turnOn.isPending}
+                onPress={() => turnOn.mutate(true)}
+              />
+            </>
+          ) : narrowed ? (
+            <Button kind="soft" label="Clear filters" onPress={() => setFilters(NO_FILTERS)} />
+          ) : (
+            <Button
+              kind="soft"
+              label="See what Auto-Apply is doing"
+              onPress={() => router.push("/jobs")}
+            />
+          )}
+        </Card>
+      )}
+    </View>
+  );
+}
+
+/** The one most useful thing to do now, when there is one. */
+function useNext() {
+  const on = !!useMe().data?.autoapply;
+  const d = useDashboard(on).data;
+  const notes = useNotes();
+  const camp = d?.campaign;
+  const waiting = d?.needs_input.length ?? 0;
+  if (notes.isSuccess && !notes.data.content.trim())
+    return { to: "/cv", title: "Add your CV", line: "Everything starts from it." };
+  if (waiting > 0)
+    return {
+      to: "/inbox",
+      title: `${waiting} waiting for you`,
+      line: "A quick answer unlocks them.",
+    };
+  if (camp?.state === "ended")
+    return {
+      to: "/setup/details",
+      title: "Start another 30 days",
+      line: "Your last search has finished.",
+    };
+  if (camp?.state === "paused")
+    return { to: "/jobs", title: "Auto-Apply is paused", line: "Resume it to keep applying." };
+  return null;
+}
+
+export default function Home() {
+  const router = useRouter();
+  const me = useMe().data;
+  const on = !!me?.autoapply;
+  const d = useDashboard(on).data;
+  const next = useNext();
+  const filters = useFilters();
+  const applied = useApplied(filters);
+  const [view, setView] = useState<"new" | "all">("new");
+  // a job's progress only means something among all the jobs
+  const showing = filters.status ? "all" : view;
+  const choosing = !!useSearchProfile(on).data?.pick_first;
+  const waiting = useDeck(filters, on && choosing).data?.total ?? 0;
+  const first = me?.full_name?.split(" ")[0];
+  const used = d?.usage?.applications_used ?? 0;
+  const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
+  // once it is running, the day's count takes the headline's place, which leaves room for the jobs
+  const running = d?.campaign.state === "active" && !!d.usage;
+  const [black, grey] = running
+    ? [`${used} sent today.`, left ? `${left} left` : "Done for today"]
+    : ["Ready?", "Apply Fast"];
+
+  return (
+    <JobList
+      look={filters}
+      enabled={on && showing === "all"}
+      empty={
+        on && showing === "new" ? (
+          <ForYou filters={filters} narrowed={applied.length > 0} />
+        ) : applied.length ? (
+          "No jobs match that."
+        ) : d?.campaign.state === "active" ? (
+          "We are looking. Jobs show up here as we find them."
+        ) : (
+          "The jobs we find for you show up here."
+        )
+      }
+      header={
+        <View style={{ paddingHorizontal: 20, paddingBottom: 16, gap: 16 }}>
+          <View style={s.row}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Your profile"
+              onPress={() => router.push("/account")}
+              style={[s.round, { backgroundColor: c.ink }]}
+            >
+              <Text style={{ color: c.surface, fontFamily: f.semi, fontSize: 19 }}>
+                {(first?.[0] ?? me?.email?.[0] ?? "?").toUpperCase()}
+              </Text>
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontSize: 19, lineHeight: 25, fontFamily: f.medium }} numberOfLines={1}>
+                {first ? `Hi, ${first}` : "Hi"}
+              </T>
+              <T kind="small" numberOfLines={1}>
+                {running ? `${black} ${grey}` : "Discover your next opportunity"}
+              </T>
+            </View>
+            <Round
+              icon={Bell}
+              dot={!!d?.needs_input.length}
+              label={d?.needs_input.length ? "Needs you, something is waiting" : "Needs you"}
+              onPress={() => router.push("/inbox")}
+            />
+          </View>
+          {running ? null : (
+            <T kind="hero">
+              {black} <Text style={{ color: "#85858D" }}>{grey}</Text>
+            </T>
+          )}
+          <View style={s.row}>
+            <Pressable
+              accessibilityRole="search"
+              accessibilityLabel="Search jobs, companies, or skills"
+              onPress={() => router.push("/search")}
+              style={[s.input, { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }]}
+            >
+              <Search size={20} strokeWidth={1.7} color={c.muted} />
+              <T kind="small" numberOfLines={1} style={{ flex: 1 }}>
+                Search jobs, companies, or skills
+              </T>
+            </Pressable>
+            <Round
+              dark
+              icon={Sliders}
+              dot={applied.length > 0}
+              label={applied.length ? `Filters, ${applied.length} on` : "Filters"}
+              onPress={() => router.push("/filter")}
+            />
+          </View>
+          {on ? (
+            <Segments
+              options={[
+                ["new", waiting ? `For you · ${waiting}` : "For you"],
+                ["all", "All jobs"],
+              ]}
+              value={showing}
+              onChange={(v) => {
+                setView(v);
+                if (v === "new" && filters.status) setFilters({ status: "" });
+              }}
+            />
+          ) : null}
+          {applied.length || showing === "all" ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -20 }}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+            >
+              {applied.length
+                ? applied.map((x) => (
+                    <Chip key={x.label} on label={`${x.label}  ✕`} onPress={x.off} />
+                  ))
+                : PLACES.map(([k, label]) => (
+                    <Chip
+                      key={label}
+                      label={label}
+                      on={k === filters.arrangement}
+                      onPress={() => setFilters({ arrangement: k })}
+                    />
+                  ))}
+            </ScrollView>
+          ) : null}
+          {next ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(next.to as never)}
+              style={({ pressed }) => [
+                s.card,
+                {
+                  backgroundColor: c.ink,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <T kind="head" style={{ color: c.surface }}>
+                  {next.title}
+                </T>
+                <T kind="small" style={{ color: "#C4C4CA" }}>
+                  {next.line}
+                </T>
+              </View>
+              <View style={s.round}>
+                <ArrowRight color={c.ink} size={20} />
+              </View>
+            </Pressable>
+          ) : null}
+        </View>
+      }
+    />
+  );
+}

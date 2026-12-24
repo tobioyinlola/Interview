@@ -335,7 +335,7 @@ describe("DashboardPage: sessions card", () => {
     );
   });
 
-  it("offers to redeem an earned session, and says payments are coming when none are left", async () => {
+  it("offers to claim earned Pro days, and says payments are coming when none are left", async () => {
     mockApi(
       base({
         "GET /api/billing": () => ({
@@ -353,7 +353,7 @@ describe("DashboardPage: sessions card", () => {
       await screen.findByRole("region", { name: "Your sessions" }),
     );
     expect(
-      await card.findByRole("link", { name: "Redeem your free session" }),
+      await card.findByRole("link", { name: "Claim your free Pro days" }),
     ).toBeInTheDocument();
     expect(card.getByText(/Payments are coming soon/)).toBeInTheDocument();
   });

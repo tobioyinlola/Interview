@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { apiBlob } from "../../api/client";
 import { Loading } from "../../ui/Loading";
-import { useApplication, useApplicationActions } from "./api";
+import { useApplication, useApplicationActions, useAAProfile } from "./api";
 import { Fail, Pill, STAGE, Section, when } from "./ui";
 
 type Need = {
@@ -225,6 +225,7 @@ export function ApplicationPage() {
   const q = useApplication(id);
   const act = useApplicationActions(id);
   const [contact, setContact] = useState("");
+  const picks = !!useAAProfile().data?.pick_first;
   if (q.isPending) return <Loading label="Loading application" />;
   if (q.isError || !q.data)
     return (
@@ -333,6 +334,33 @@ export function ApplicationPage() {
           >
             Skip this role
           </button>
+        </Section>
+      )}
+
+      {picks && a.status === "eligible" && !a.picked && (
+        <Section
+          id="pick-h"
+          title="Should we apply?"
+          hint="You choose the jobs, so nothing is sent until you say yes."
+        >
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={act.pick.isPending}
+              onClick={() => act.pick.mutate()}
+            >
+              Apply to this job
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => act.skip.mutate()}
+            >
+              Pass
+            </button>
+          </div>
+          <Fail error={act.pick.error ?? act.skip.error} />
         </Section>
       )}
 

@@ -573,12 +573,7 @@ export function SessionSetupPage() {
           </h2>
           <p className="text-sm">
             More sessions will be pay per session, and payments are coming soon.
-            Until then you can earn a free session by inviting{" "}
-            {billing.data?.referrals_per_reward ?? 3} friends.
           </p>
-          <Link to="/referrals" className="btn-primary w-fit">
-            Invite friends
-          </Link>
         </section>
       )}
       {billing.data?.sessions_free && (

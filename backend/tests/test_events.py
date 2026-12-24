@@ -10,10 +10,10 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.adapters.email import AuditedEmailSender, EmailMessage
 from app.config import Settings
-from app.models import Event, User
+from app.models import Event, SessionCredit, User
 from app.services.events import EVENT_KINDS, purge_old_events, record_event
 from tests.conftest import TEST_DB
-from tests.test_billing import code_of, join
+from tests.test_billing import code_of, invite, join
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def test_every_kind_the_code_records_is_described_for_the_console() -> None:
         )
         used |= set(
             re.findall(
-                r'"((?:user|auth|onboarding|tour|cv|company|research|session|scoring|answer|referral|reward|email|admin)\.[a-z_]+)"',
+                r'"((?:user|auth|onboarding|tour|cv|company|research|session|scoring|answer|referral|reward|email|admin|wallet)\.[a-z_]+)"',
                 text,
             )
         )
@@ -256,34 +256,18 @@ async def test_sessions_are_logged_from_start_to_end_and_when_blocked(
     assert ended.data["session_id"] == sid and ended.data["seconds"] >= 0
 
 
-async def test_a_friend_joining_is_logged_and_tells_the_inviter(new_client, sender, engine) -> None:
-    c, me = await join(new_client, sender, "owner@example.com")
-    try:
-        code = await code_of(me)
-        c2, _ = await join(new_client, sender, "friend@example.com", code)
-        await c2.__aexit__(None, None, None)
-    finally:
-        await c.__aexit__(None, None, None)
-    (e,) = await events(engine, "referral.counted")
-    assert e.user_id is not None  # logged against the inviter
-    (mail,) = [m for m in sender.messages if m.kind == "friend_joined"]
-    assert mail.to == "owner@example.com" and "1 of 3" in mail.text
-
-
-async def test_the_third_friend_earns_a_reward_email_and_redeeming_is_logged(
+async def test_a_friend_signing_up_is_logged_and_claiming_the_reward_is_too(
     new_client, sender, engine
 ) -> None:
     c, me = await join(new_client, sender, "owner@example.com")
     try:
-        code = await code_of(me)
-        for i in range(3):
-            c2, _ = await join(new_client, sender, f"f{i}@example.com", code)
-            await c2.__aexit__(None, None, None)
-        assert sender.kinds("owner@example.com").count("friend_joined") == 2
-        assert sender.kinds("owner@example.com").count("reward_earned") == 1
+        await invite(new_client, sender, engine, await code_of(me), 5)
         assert (await me.post("/api/billing/redeem")).status_code == 200
     finally:
         await c.__aexit__(None, None, None)
+    pending = await events(engine, "referral.pending")
+    assert len(pending) == 5 and all(e.user_id for e in pending)  # against the inviter
+    assert "friend_joined" not in sender.kinds()  # told when the friend starts, not before
     assert len(await events(engine, "reward.redeemed")) == 1
 
 
@@ -317,14 +301,13 @@ async def test_no_nudge_while_the_person_still_has_an_interview_left(
 ) -> None:
     c, me = await join(new_client, sender, "owner@example.com")
     try:
-        code = await code_of(me)
-        for i in range(3):
-            c2, _ = await join(new_client, sender, f"f{i}@example.com", code)
-            await c2.__aexit__(None, None, None)
-        await me.post("/api/billing/redeem")
+        async with async_sessionmaker(engine)() as s:
+            owner = (await s.execute(select(User.id))).scalar_one()
+            s.add(SessionCredit(user_id=owner, kind="grant"))
+            await s.commit()
         sid = (await me.post("/api/sessions", json={})).json()["session_id"]
         await me.post(f"/api/sessions/{sid}/end")
-        assert "trial_used" not in sender.kinds("owner@example.com")  # a reward session is left
+        assert "trial_used" not in sender.kinds("owner@example.com")  # a gifted one is left
     finally:
         await c.__aexit__(None, None, None)
 

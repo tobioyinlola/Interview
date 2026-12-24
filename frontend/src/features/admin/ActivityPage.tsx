@@ -12,6 +12,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   content: "CV and companies",
   interview: "Interviews",
   referral: "Invites",
+  billing: "Payments",
   email: "Emails",
   admin: "Admin actions",
 };
@@ -21,6 +22,7 @@ const TONE: Record<string, string> = {
   email: "bg-blue-100 text-blue-800",
   interview: "bg-accent-soft text-accent-dark",
   referral: "bg-green-100 text-green-800",
+  billing: "bg-amber-100 text-amber-900",
   admin: "bg-ink text-surface",
 };
 

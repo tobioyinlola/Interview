@@ -129,3 +129,4 @@ export interface AnnouncementDraft {
 
 export type AAEmail = S["ApplicationEmailOut"];
 export type AAEmailPreview = S["ApplicationEmailPreviewOut"];
+export type AADeck = S["DeckOut"];

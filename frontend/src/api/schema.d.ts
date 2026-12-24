@@ -1702,6 +1702,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose
+         * @description A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no
+         *     leaves it alone. The last one can be taken back until it starts going out.
+         */
+        post: operations["choose_api_autoapply_applications__application_id__choose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/cv.pdf": {
         parameters: {
             query?: never;
@@ -1776,6 +1797,26 @@ export interface paths {
          * @description Check an application again, including one the candidate skipped earlier.
          */
         post: operations["retry_application_api_autoapply_applications__application_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/applications/{application_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Application
+         * @description Bookmark a job to come back to. It changes nothing about whether we apply.
+         */
+        post: operations["save_application_api_autoapply_applications__application_id__save_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1882,6 +1923,26 @@ export interface paths {
          * @description Next interview, what needs the candidate, and recent applications, in that order.
          */
         get: operations["read_dashboard_api_autoapply_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/deck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deck
+         * @description The matches to swipe through. Empty for someone who lets us apply to every match.
+         */
+        get: operations["deck_api_autoapply_deck_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2543,6 +2604,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet History
+         * @description What went into the wallet, newest first. The daily use is not listed: days left says it.
+         */
+        get: operations["wallet_history_api_billing_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/paystack/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paystack Webhook
+         * @description Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.
+         */
+        post: operations["paystack_webhook_api_billing_paystack_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/redeem": {
         parameters: {
             query?: never;
@@ -2554,9 +2655,49 @@ export interface paths {
         put?: never;
         /**
          * Redeem Reward
-         * @description Turn an earned invite reward into a free session the person can use.
+         * @description Claim the free Pro days earned by a full set of invited friends.
          */
         post: operations["redeem_reward_api_billing_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/topup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Topup
+         * @description Start paying for a number of days. Returns the payment company's page to open.
+         */
+        post: operations["start_topup_api_billing_topup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/topup/{reference}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Topup
+         * @description Back from the payment page: ask the payment company whether it went through.
+         */
+        post: operations["check_topup_api_billing_topup__reference__check_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4030,6 +4171,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Fit */
+            fit?: number | null;
+            /**
+             * Fits
+             * @default []
+             */
+            fits: string[];
             /** History */
             history: components["schemas"]["ApplicationEventOut"][];
             /** Id */
@@ -4049,6 +4202,11 @@ export interface components {
             } | null;
             /** Package Frozen At */
             package_frozen_at: string | null;
+            /**
+             * Picked
+             * @default false
+             */
+            picked: boolean;
             posting: components["schemas"]["PostingOut"];
             /** Proof */
             proof?: {
@@ -4056,6 +4214,11 @@ export interface components {
             } | null;
             /** Recruiting Stage */
             recruiting_stage: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
             /** Score */
             score: number;
             /** Skip Reason */
@@ -4150,15 +4313,32 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Fit */
+            fit?: number | null;
+            /**
+             * Fits
+             * @default []
+             */
+            fits: string[];
             /** Id */
             id: string;
             /** Needs Input */
             needs_input: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Picked
+             * @default false
+             */
+            picked: boolean;
             posting: components["schemas"]["PostingOut"];
             /** Recruiting Stage */
             recruiting_stage: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
             /** Score */
             score: number;
             /** Skip Reason */
@@ -4303,6 +4483,14 @@ export interface components {
          * @description How many sessions the person can start, and how far along their invite reward is.
          */
         BillingOut: {
+            /** Currency */
+            currency: string | null;
+            /** Daily Applications */
+            daily_applications: number;
+            /** Days Left */
+            days_left: number;
+            /** Free Daily Applications */
+            free_daily_applications: number;
             /**
              * Gifted Credits Available
              * @default 0
@@ -4312,14 +4500,24 @@ export interface components {
             paid_credits_available: number;
             /** Payments Enabled */
             payments_enabled: boolean;
+            /** Plan */
+            plan: string;
+            /** Plans Enabled */
+            plans_enabled: boolean;
+            /** Prices */
+            prices: components["schemas"]["PlanPrice"][];
+            /** Pro Daily Applications */
+            pro_daily_applications: number;
             /** Referral Code */
             referral_code: string;
             /** Referral Credits Available */
             referral_credits_available: number;
-            /** Referral Link */
-            referral_link: string;
+            /** Referral Reward Days */
+            referral_reward_days: number;
             /** Referrals Held */
             referrals_held: number;
+            /** Referrals Pending */
+            referrals_pending: number;
             /** Referrals Per Reward */
             referrals_per_reward: number;
             /** Referrals Qualified */
@@ -4492,6 +4690,14 @@ export interface components {
             second_session: number;
             /** Signups */
             signups: number;
+        };
+        /** ChooseIn */
+        ChooseIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "apply" | "pass" | "undo";
         };
         /** ClaimIn */
         ClaimIn: {
@@ -4681,7 +4887,22 @@ export interface components {
             } | null;
             /** State */
             state: string;
+            /**
+             * To Choose
+             * @default 0
+             */
+            to_choose: number;
             usage: components["schemas"]["UsageOut"] | null;
+        };
+        /**
+         * DeckOut
+         * @description The matches still waiting for a yes or a no, best first.
+         */
+        DeckOut: {
+            /** Items */
+            items: components["schemas"]["ApplicationOut"][];
+            /** Total */
+            total: number;
         };
         /** DeliveryOut */
         DeliveryOut: {
@@ -5698,6 +5919,23 @@ export interface components {
             /** Name */
             name: string | null;
         };
+        /** PlanOffer */
+        PlanOffer: {
+            /** Amount */
+            amount: number;
+            /** Days */
+            days: number;
+        };
+        /** PlanPrice */
+        PlanPrice: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "NGN" | "USD";
+            /** Offers */
+            offers: components["schemas"]["PlanOffer"][];
+        };
         /** PostingOut */
         PostingOut: {
             /** Application Url */
@@ -5706,12 +5944,29 @@ export interface components {
             arrangement: string | null;
             /** Company */
             company: string;
+            /** Contract */
+            contract?: string | null;
             /** Id */
             id: string;
             /** Region */
             region: string | null;
+            /** Salary Currency */
+            salary_currency?: string | null;
+            /** Salary Max */
+            salary_max?: number | null;
+            /** Salary Min */
+            salary_min?: number | null;
+            /** Salary Period */
+            salary_period?: string | null;
+            /** Seniority */
+            seniority?: string | null;
             /** Source */
             source: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
             /** Title */
             title: string;
         };
@@ -5813,6 +6068,11 @@ export interface components {
             daily_outreach_cap: number;
             /** Paused */
             paused: boolean;
+            /**
+             * Pick First
+             * @default false
+             */
+            pick_first: boolean;
             /** Timezone */
             timezone: string;
             /** Version */
@@ -6272,6 +6532,11 @@ export interface components {
             /** Waiting */
             waiting?: string | null;
         };
+        /** SaveIn */
+        SaveIn: {
+            /** Saved */
+            saved: boolean;
+        };
         /** ScoreOut */
         ScoreOut: {
             /** Answer Text */
@@ -6337,6 +6602,8 @@ export interface components {
             daily_application_cap?: number | null;
             /** Daily Outreach Cap */
             daily_outreach_cap?: number | null;
+            /** Pick First */
+            pick_first?: boolean | null;
             /** Timezone */
             timezone?: string | null;
         };
@@ -7273,6 +7540,30 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** TopUpIn */
+        TopUpIn: {
+            /**
+             * Currency
+             * @default NGN
+             * @enum {string}
+             */
+            currency: "NGN" | "USD";
+            /** Days */
+            days: number;
+        };
+        /** TopUpOut */
+        TopUpOut: {
+            /** Pay Url */
+            pay_url: string;
+            /** Reference */
+            reference: string;
+        };
+        /** TopUpStatus */
+        TopUpStatus: {
+            billing: components["schemas"]["BillingOut"];
+            /** Status */
+            status: string;
+        };
         /** TourIn */
         TourIn: {
             /**
@@ -7529,6 +7820,19 @@ export interface components {
         VerifyIn: {
             /** Token */
             token: string;
+        };
+        /** WalletLine */
+        WalletLine: {
+            /** Amount */
+            amount: number;
+            /** At */
+            at: string;
+            /** Currency */
+            currency: string;
+            /** Days */
+            days: number;
+            /** Kind */
+            kind: string;
         };
         /** WorkerDeadOut */
         WorkerDeadOut: {
@@ -10265,6 +10569,12 @@ export interface operations {
                 status?: string | null;
                 limit?: number;
                 before?: string | null;
+                q?: string | null;
+                arrangement?: string | null;
+                contract?: string | null;
+                seniority?: string | null;
+                paid?: boolean;
+                saved?: boolean;
             };
             header?: never;
             path?: never;
@@ -10490,6 +10800,41 @@ export interface operations {
             };
         };
     };
+    choose_api_autoapply_applications__application_id__choose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tailored_cv_pdf_api_autoapply_applications__application_id__cv_pdf_get: {
         parameters: {
             query?: never;
@@ -10601,6 +10946,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_application_api_autoapply_applications__application_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -10762,6 +11142,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    deck_api_autoapply_deck_get: {
+        parameters: {
+            query?: {
+                arrangement?: string | null;
+                contract?: string | null;
+                seniority?: string | null;
+                paid?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11860,6 +12274,46 @@ export interface operations {
             };
         };
     };
+    wallet_history_api_billing_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletLine"][];
+                };
+            };
+        };
+    };
+    paystack_webhook_api_billing_paystack_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+        };
+    };
     redeem_reward_api_billing_redeem_post: {
         parameters: {
             query?: never;
@@ -11876,6 +12330,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    start_topup_api_billing_topup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopUpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_topup_api_billing_topup__reference__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

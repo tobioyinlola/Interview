@@ -78,7 +78,6 @@ const links = () =>
   await snap("3-cv");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("heading", { name: "The live panel" }).waitFor();
   ok(
     (await page.getByTestId("tour-spotlight").count()) === 0,
@@ -92,7 +91,7 @@ const links = () =>
   await expectRing("profile", "account button");
   await snap("5-account");
   await page.getByRole("button", { name: "Back" }).click();
-  await dialog.getByRole("heading", { name: "Free sessions" }).waitFor();
+  await dialog.getByRole("heading", { name: "Free Pro days" }).waitFor();
   ok(true, "Back goes to the previous step");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Done" }).click();
@@ -118,7 +117,7 @@ const links = () =>
   ok(true, "Escape skips it");
 
   // the Help page
-  await page.getByRole("link", { name: "Help" }).first().click();
+  await page.goto("http://localhost:5173/help");
   await page.getByRole("heading", { name: "Help" }).waitFor();
   await page.getByText("Once an answer is up it stays").waitFor();
   await page.getByText("Can I use it in a real interview?").click();

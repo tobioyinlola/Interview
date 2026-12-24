@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.autoapply import delivery
+from app.autoapply import campaign, delivery, pipeline
 from app.models import Application, JobPosting, SubmissionAttempt
 
 SENT = ("submitted", "sent_email", "confirmation_pending", "apply_yourself")
@@ -44,6 +44,7 @@ async def build(
             )
         ).scalars():
             by_app.setdefault(t.application_id, []).append(t)
+    prof = await campaign.get_profile(db, user_id)
     counts: Counter[str] = Counter()
     sent: list[dict[str, str]] = []
     skipped: list[dict[str, str]] = []
@@ -62,6 +63,8 @@ async def build(
         elif app.status == "failed":
             counts["failed"] += 1
             failed.append({**item, "reason": _short(app.skip_reason)})
+        elif app.status == "eligible" and prof is not None and pipeline.unpicked(app, prof):
+            counts["for_you"] += 1  # a match waiting for their yes or no
         elif app.status in ("queued", "sending", "eligible"):
             counts["waiting"] += 1
         elif app.status in ("apply_yourself", "needs_input"):

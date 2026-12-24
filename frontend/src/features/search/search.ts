@@ -23,7 +23,12 @@ const PAGES: { label: string; to: string; words: string }[] = [
   {
     label: "Invite friends",
     to: "/referrals",
-    words: "referral refer free session reward link redeem",
+    words: "referral refer free pro reward code claim",
+  },
+  {
+    label: "Wallet",
+    to: "/plans",
+    words: "pro pay payment top up balance price upgrade billing naira dollar",
   },
   {
     label: "Onboarding answers",

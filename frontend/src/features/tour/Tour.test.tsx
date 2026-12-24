@@ -104,14 +104,14 @@ describe("Tour", () => {
 });
 
 describe("the tour's steps", () => {
-  it("cover the CV, practice, the live panel, reviewing, free sessions and the account", () => {
+  it("cover the CV, practice, the live panel, reviewing, free Pro days and the account", () => {
     const titles = TOUR_STEPS.map((s) => s.title).join(" | ");
     for (const word of [
       "CV",
       "mock interview",
       "live panel",
       "Review",
-      "Free sessions",
+      "Free Pro days",
       "account",
     ])
       expect(titles.toLowerCase()).toContain(word.toLowerCase());

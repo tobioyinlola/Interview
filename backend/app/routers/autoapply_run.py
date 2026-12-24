@@ -24,6 +24,7 @@ from app.deps import current_user
 from app.errors import ApiError
 from app.models import Application, Executor, SubmissionAttempt, User
 from app.routers.autoapply import feature_on, get_form, get_llm, get_mailbox_adapter, get_now
+from app.services import plans
 
 router = APIRouter(
     prefix="/api/autoapply", tags=["autoapply-run"], dependencies=[Depends(feature_on)]
@@ -176,7 +177,9 @@ def _current(raw: dict[str, Any] | None) -> RunCurrentOut | None:
     )
 
 
-async def _snapshot(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> RunViewOut:
+async def _snapshot(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, settings: Settings
+) -> RunViewOut:
     from app.autoapply import clock
 
     camp = await campaign.current(db, user_id)
@@ -209,7 +212,8 @@ async def _snapshot(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> RunV
     events = await runlog.latest(db, user_id, 40)
     counters = await _counters(db, user_id, today)
     used = await outbox.used_today(db, user_id, ("form", "email"), today)
-    cap = prof.daily_application_cap if prof is not None else 0
+    chosen = prof.daily_application_cap if prof is not None else 0
+    cap = await plans.daily_limit(db, user_id, chosen, today, settings)
     busy = state.current_attempt_id is not None
     cur = state.current
     if not busy and cur and str(cur.get("stage") or "") not in runlog.ENDED:
@@ -219,7 +223,11 @@ async def _snapshot(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> RunV
         if cap and used >= cap:
             waiting = (
                 f"Today's limit of {cap} applications is reached. It starts again tomorrow, "
-                "or raise the limit in your Auto-Apply settings."
+                + (
+                    f"or go Pro for up to {settings.pro_daily_applications} a day."
+                    if cap < chosen
+                    else "or raise the limit in your Auto-Apply settings."
+                )
             )
         elif counters.queued == 0:
             waiting = "Nothing is ready to send yet. New matches are prepared through the day."
@@ -258,8 +266,9 @@ async def run_view(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> RunViewOut:
-    return await _snapshot(db, user.id, now)
+    return await _snapshot(db, user.id, now, settings)
 
 
 @router.get("/run/events")
@@ -287,7 +296,9 @@ async def run_events(
 # ------------------------------------------------------------------------------- controls
 
 
-async def _control(db: AsyncSession, user_id: uuid.UUID, now: datetime, action: str) -> RunViewOut:
+async def _control(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, action: str, settings: Settings
+) -> RunViewOut:
     state = await runlog.state_for(db, user_id, lock=True)
     camp = await campaign.current(db, user_id)
     prof = await campaign.get_profile(db, user_id)
@@ -325,7 +336,7 @@ async def _control(db: AsyncSession, user_id: uuid.UUID, now: datetime, action: 
         await runlog.add(db, user_id, kind, now=now)
     state.updated_at = now
     await db.commit()
-    return await _snapshot(db, user_id, now)
+    return await _snapshot(db, user_id, now, settings)
 
 
 @router.post("/run/{action}")
@@ -334,8 +345,9 @@ async def run_control(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> RunViewOut:
-    return await _control(db, user.id, now, action)
+    return await _control(db, user.id, now, action, settings)
 
 
 @router.put("/run/settings")
@@ -344,6 +356,7 @@ async def run_settings(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> RunViewOut:
     state = await runlog.state_for(db, user.id, lock=True)
     changed: dict[str, Any] = {}
@@ -354,7 +367,7 @@ async def run_settings(
     if changed:
         await runlog.add(db, user.id, "run_settings", now=now, **changed)
     await db.commit()
-    return await _snapshot(db, user.id, now)
+    return await _snapshot(db, user.id, now, settings)
 
 
 # ------------------------------------------------------------------ the desktop app's side

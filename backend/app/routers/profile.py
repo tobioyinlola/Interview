@@ -93,7 +93,11 @@ async def save_onboarding(
         answers["search"] = body.search
     if body.arrangement:
         answers["arrangement"] = list(dict.fromkeys(body.arrangement))
-    if not body.skipped and not (body.goal and body.level and body.timeline and body.focus):
+    # when and what to practise is only asked of someone who wants interview help
+    practising = not body.help or "interviews" in body.help
+    if not body.skipped and not (
+        body.goal and body.level and (not practising or (body.timeline and body.focus))
+    ):
         raise ApiError(422, "onboarding_incomplete", "Answer all four questions, or skip for now.")
     if answers:
         values["onboarding"] = answers

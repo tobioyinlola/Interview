@@ -15,6 +15,12 @@ import {
   when,
 } from "./ui";
 
+const REASONS: Record<string, string> = {
+  same_device: "Same device",
+  same_person: "Same CV, phone, email or LinkedIn",
+  throwaway_email: "Throwaway email",
+};
+
 /** How invites are working: totals, who invites the most, and sign-ups held for looking like the
  *  inviter's own device, which an admin can count if they are really a different person. */
 export function ReferralsAdminPage() {
@@ -29,7 +35,7 @@ export function ReferralsAdminPage() {
     <div className="space-y-6">
       <PageHead
         title="Referrals"
-        intro={`People who sign up with an invite link. ${d.per_reward} counted sign-ups earn one free interview, which the inviter redeems.`}
+        intro={`People who sign up with a referral code. ${d.per_reward} who switch on Auto-Apply earn the inviter free days of Pro.`}
         right={<DaysSelect days={days} onChange={setDays} />}
       />
       <dl
@@ -41,12 +47,12 @@ export function ReferralsAdminPage() {
         <Stat
           label="Held"
           value={num(d.held)}
-          hint="looked like the same device"
+          hint="looked like the same person"
         />
         <Stat
-          label="Free interviews earned"
+          label="Rewards earned"
           value={num(d.rewards_earned)}
-          hint={`${d.rewards_redeemed} redeemed`}
+          hint={`${d.rewards_redeemed} claimed`}
         />
         <Stat
           label={`Share of new sign-ups (${days} d)`}
@@ -90,8 +96,8 @@ export function ReferralsAdminPage() {
           Held sign-ups
         </h2>
         <p className="text-sm text-muted">
-          These came from the same device as their inviter, so they did not
-          count. If it is a real, different person (a housemate, say), count it.
+          These looked like the inviter or someone who already has an account,
+          so they did not count. If it is a real, different person, count it.
         </p>
         {approve.isError && (
           <p role="alert" className="notice-error">
@@ -111,9 +117,7 @@ export function ReferralsAdminPage() {
                 <td className="px-4 py-3">{h.referrer_email}</td>
                 <td className="px-4 py-3">{h.referred_email}</td>
                 <td className="px-4 py-3 text-muted">
-                  {h.reason === "same_device"
-                    ? "Same device"
-                    : (h.reason ?? "")}
+                  {REASONS[h.reason ?? ""] ?? h.reason ?? ""}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
