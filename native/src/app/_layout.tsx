@@ -102,6 +102,10 @@ function Screens() {
         <Stack.Screen name="startups" options={{ title: "Startups" }} />
         <Stack.Screen name="email" options={{ title: "Your email" }} />
         <Stack.Screen name="application-email" options={{ title: "Application email" }} />
+        <Stack.Screen name="password" options={{ title: "Password" }} />
+        <Stack.Screen name="support/index" options={{ title: "Support" }} />
+        <Stack.Screen name="support/new" options={{ title: "New message" }} />
+        <Stack.Screen name="support/[id]" options={{ title: "" }} />
         <Stack.Screen name="delete-account" options={{ title: "" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/">

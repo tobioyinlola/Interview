@@ -1,10 +1,12 @@
 import * as Haptics from "expo-haptics";
 import type { LucideIcon } from "lucide-react-native";
-import { type ReactNode, useState } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ActivityIndicator,
   Alert,
+  Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -42,6 +44,21 @@ export const T = ({ kind = "body", style, ...p }: TextProps & { kind?: keyof typ
   />
 );
 
+/** How much of the screen the iPhone keyboard covers. The scrolling part looks after itself there,
+ *  but what stays at the bottom has to be lifted. Android makes the whole screen shorter instead. */
+function useKeyboard() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const sub = Keyboard.addListener("keyboardWillChangeFrame", (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(Math.max(0, Dimensions.get("window").height - e.endCoordinates.screenY));
+    });
+    return () => sub.remove();
+  }, []);
+  return height;
+}
+
 /** A scrolling screen under the phone's own header: it slides under the bars, moves out of the
  *  keyboard's way and pulls down to refresh. */
 export function Screen({
@@ -49,9 +66,11 @@ export function Screen({
   refresh,
   tab = false,
   sheet = false,
+  newest = false,
   footer,
 }: {
   children: ReactNode;
+  newest?: boolean; // starts, and stays, at the end: a conversation
   footer?: ReactNode; // stays at the bottom while the rest scrolls
   refresh?: () => Promise<unknown>;
   tab?: boolean; // draws its own header and leaves room for the floating bar
@@ -59,12 +78,18 @@ export function Screen({
 }) {
   const inset = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const keyboard = useKeyboard();
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: sheet ? c.surface : c.canvas }}
       behavior={Platform.OS === "ios" ? undefined : "height"}
     >
       <ScrollView
+        ref={scroll}
+        onContentSizeChange={
+          newest ? () => scroll.current?.scrollToEnd({ animated: false }) : undefined
+        }
         contentInsetAdjustmentBehavior={tab ? "never" : "automatic"}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -94,7 +119,14 @@ export function Screen({
         {children}
       </ScrollView>
       {footer ? (
-        <View style={[s.footer, { paddingBottom: Math.max(inset.bottom, 16) }]}>{footer}</View>
+        <View
+          style={[
+            s.footer,
+            { paddingBottom: keyboard ? keyboard + 12 : Math.max(inset.bottom, 16) },
+          ]}
+        >
+          {footer}
+        </View>
       ) : null}
     </KeyboardAvoidingView>
   );

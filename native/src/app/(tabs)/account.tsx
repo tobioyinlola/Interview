@@ -6,8 +6,21 @@ import { API_URL, put } from "@/lib/api";
 import { openPage } from "@/lib/browser";
 import { type Me, client, signOut, useBilling, useChange, useMe } from "@/lib/data";
 import { days } from "@/lib/format";
+import { useUnread } from "@/lib/support";
 import { CvPanel } from "@/ui/CvCard";
-import { Building, FileText, Gift, Mail, Mic, Rocket, Shield, Sliders, Wallet } from "@/ui/icons";
+import {
+  Building,
+  FileText,
+  Gift,
+  Lock,
+  Mail,
+  MessageCircle,
+  Mic,
+  Rocket,
+  Shield,
+  Sliders,
+  Wallet,
+} from "@/ui/icons";
 import { Button, Fail, Field, List, Note, Row, Screen, Segments, T, s, useConfirm } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
 
@@ -59,6 +72,7 @@ function Settings({ me }: { me: Me }) {
   const router = useRouter();
   const plan = useBilling().data;
   const sends = me.autoapply || me.startup_outreach; // what an email address is for
+  const unread = useUnread().data?.count;
   const { ask, dialog } = useConfirm();
   return (
     <>
@@ -107,6 +121,13 @@ function Settings({ me }: { me: Me }) {
         />
       </List>
       <List>
+        <Row
+          icon={MessageCircle}
+          label="Support"
+          detail={unread ? (unread === 1 ? "New reply" : `${unread} new replies`) : undefined}
+          onPress={() => router.push("/support")}
+        />
+        <Row icon={Lock} label="Password" onPress={() => router.push("/password")} />
         <Row icon={Shield} label="Privacy" onPress={() => void openPage(`${API_URL}/privacy`)} />
         <Row last icon={FileText} label="Terms" onPress={() => void openPage(`${API_URL}/terms`)} />
       </List>

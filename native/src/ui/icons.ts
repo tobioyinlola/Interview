@@ -28,6 +28,7 @@ export { default as Money } from "lucide-react-native/icons/banknote";
 export { default as PenLine } from "lucide-react-native/icons/pen-line";
 export { default as Refresh } from "lucide-react-native/icons/refresh-cw";
 export { default as Rocket } from "lucide-react-native/icons/rocket";
+export { default as Lock } from "lucide-react-native/icons/lock";
 export { default as Search } from "lucide-react-native/icons/search";
 export { default as Send } from "lucide-react-native/icons/send";
 export { default as Shield } from "lucide-react-native/icons/shield";

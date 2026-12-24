@@ -3,11 +3,12 @@ import { server, storage } from "./setup";
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { Platform, Text } from "react-native";
+import { Keyboard, Platform, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { client, signOut, useBilling, useMe } from "@/lib/data";
 import { saveToken } from "@/lib/session";
+import { Screen } from "@/ui/kit";
 
 const mockRouter = {
   push: jest.fn(),
@@ -28,6 +29,10 @@ import Search from "@/app/search";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
 import ApplicationEmail from "@/app/application-email";
+import Password from "@/app/password";
+import Ticket from "@/app/support/[id]";
+import NewMessage from "@/app/support/new";
+import Support from "@/app/support/index";
 import DeleteAccount from "@/app/delete-account";
 import Filter from "@/app/filter";
 import Setup from "@/app/setup/[step]";
@@ -581,4 +586,129 @@ it("writes the email jobs ask for, starting from an example", async () => {
     body: "Hello {{company}}",
     variables: { phone: "+234 801" },
   });
+});
+
+it("a mistyped current password is said so, and does not sign the person out", async () => {
+  let right = false;
+  const me = { id: "1", has_password: true };
+  const calls = server({
+    "GET /api/me": () => ({ json: me }),
+    "PUT /api/account/password": () =>
+      right
+        ? { json: me, headers: { "x-session-token": "fresh" } }
+        : { status: 401, json: { error: { code: "wrong_password", message: "Not right." } } },
+  });
+  client.setQueryData(["me"], me);
+  await show(<Password />);
+  const press = () => fireEvent.press(screen.getByRole("button", { name: "Change password" }));
+  await fireEvent.changeText(screen.getByLabelText("Current password"), "old one!");
+  await fireEvent.changeText(screen.getByLabelText("New password"), "longenough");
+  await press(); // no symbol yet
+  expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
+  await fireEvent.changeText(screen.getByLabelText("New password"), "longenough!");
+  await press();
+  expect(await screen.findByText("Not right.")).toBeTruthy();
+  expect(storage.get("im-session-token")).toBe("tok");
+  right = true;
+  await press();
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect(storage.get("im-session-token")).toBe("fresh"); // the other sign-ins, this old one too, ended
+  expect(calls.filter((c) => c.key.startsWith("PUT")).at(-1)!.body).toEqual({
+    current_password: "old one!",
+    new_password: "longenough!",
+  });
+});
+
+const TICKET = {
+  id: "t1",
+  subject: "Wallet",
+  category: "billing",
+  status: "answered",
+  unread: true,
+  created_at: "2026-12-20T09:00:00Z",
+  updated_at: "2026-12-21T09:00:00Z",
+  last_message: "It is there now.",
+};
+
+it("writes to support", async () => {
+  const calls = server({
+    "GET /api/support/tickets": () => ({ json: { items: [TICKET] } }),
+    "POST /api/support/tickets": () => ({ status: 201, json: { ...TICKET, messages: [] } }),
+  });
+  await show(<Support />);
+  expect(await screen.findByRole("button", { name: "Wallet, new reply" })).toBeTruthy();
+  expect(screen.getByText("We replied")).toBeTruthy();
+  await screen.unmount();
+  await show(<NewMessage />);
+  await fireEvent.press(screen.getByRole("button", { name: "Billing" }));
+  await fireEvent.changeText(screen.getByLabelText("Subject"), "Wallet");
+  await fireEvent.changeText(screen.getByLabelText("Message"), "Where is my top-up?");
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/support/t1"));
+  expect(calls.find((c) => c.key.startsWith("POST"))!.body).toMatchObject({
+    subject: "Wallet",
+    category: "billing",
+    body: "Where is my top-up?",
+  });
+});
+
+it("answers in a support conversation, and keeps the words when sending fails", async () => {
+  mockParams = { id: "t1" };
+  let up = false;
+  const said = [
+    { id: "m1", kind: "user", author: "You", body: "Where is it?", created_at: TICKET.created_at },
+    {
+      id: "m2",
+      kind: "staff",
+      author: "Support team",
+      body: "Here.",
+      created_at: TICKET.updated_at,
+    },
+  ];
+  const detail = () => ({ json: { ...TICKET, messages: said } });
+  const calls = server({
+    "GET /api/support/tickets/t1": detail,
+    "POST /api/support/tickets/t1/messages": ({ body }) => {
+      if (!up) return { status: 500 };
+      said.push({ ...said[0], id: "m3", body: (body as { body: string }).body });
+      return detail();
+    },
+    "POST /api/support/tickets/t1/resolve": detail,
+  });
+  await show(<Ticket />);
+  expect(await screen.findByText("Here.")).toBeTruthy();
+  const box = screen.getByLabelText("Write a message");
+  await fireEvent.changeText(box, "Thank you");
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
+  expect(box.props.value).toBe("Thank you");
+  up = true;
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("Thank you")).toBeTruthy();
+  await waitFor(() => expect(screen.getByLabelText("Write a message").props.value).toBe(""));
+  await fireEvent.press(screen.getByRole("button", { name: "This is sorted out" }));
+  await waitFor(() => expect(calls.some((c) => c.key.endsWith("/resolve"))).toBe(true));
+});
+
+it("on iPhone, what sits at the bottom of a screen rises with the keyboard", async () => {
+  expect(Platform.OS).toBe("ios");
+  let move: (e: object) => void = () => {};
+  jest.spyOn(Keyboard, "scheduleLayoutAnimation").mockImplementation(() => {});
+  const listen = jest.spyOn(Keyboard, "addListener").mockImplementation((_, fn) => {
+    move = fn as never;
+    return { remove: () => {} } as never;
+  });
+  await show(
+    <Screen footer={<View testID="foot" />}>
+      <Text>Hello</Text>
+    </Screen>,
+  );
+  const gap = () =>
+    StyleSheet.flatten(screen.getByTestId("foot").parent!.props.style).paddingBottom as number;
+  const rest = gap();
+  await act(async () => move({ endCoordinates: { screenY: 0 } }));
+  expect(gap()).toBeGreaterThan(rest + 100);
+  await act(async () => move({ endCoordinates: { screenY: 100_000 } }));
+  expect(gap()).toBe(rest);
+  listen.mockRestore();
 });

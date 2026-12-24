@@ -1,7 +1,7 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Pressable, Text, TextInput, View } from "react-native";
+import { BackHandler, Pressable, Text, View } from "react-native";
 
 import { CaptureError } from "@web/audio/captureTab";
 import { answerOf } from "@web/features/session/answerText";
@@ -14,7 +14,8 @@ import { interviews, useSession } from "@/lib/interviews";
 import { startMic, startPhone } from "@/lib/listen";
 import { store } from "@/lib/store";
 import { Answer } from "@/ui/Answer";
-import { ArrowUp, Eye, EyeOff, Refresh, ThumbsDown, ThumbsUp } from "@/ui/icons";
+import { MessageBox } from "@/ui/MessageBox";
+import { Eye, EyeOff, Refresh, ThumbsDown, ThumbsUp } from "@/ui/icons";
 import {
   Button,
   Card,
@@ -152,41 +153,6 @@ function Transcript() {
   );
 }
 
-function Ask({ send }: { send: (q: string) => void }) {
-  const [text, setText] = useState("");
-  return (
-    <View style={[s.row, { alignItems: "flex-end", gap: 8 }]}>
-      <TextInput
-        accessibilityLabel="Type a question"
-        placeholder="Type a question"
-        placeholderTextColor={c.faint}
-        multiline
-        maxLength={6000}
-        value={text}
-        onChangeText={setText}
-        style={[s.input, { flex: 1, maxHeight: 160 }]}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Ask"
-        accessibilityState={{ disabled: !text.trim() }}
-        disabled={!text.trim()}
-        onPress={() => {
-          send(text);
-          setText("");
-        }}
-        style={[
-          s.round,
-          { width: 54, height: 54, borderRadius: 27, backgroundColor: c.ink },
-          !text.trim() && { opacity: 0.4 },
-        ]}
-      >
-        <ArrowUp color={c.surface} size={22} />
-      </Pressable>
-    </View>
-  );
-}
-
 type Sound = "mic" | "dual" | "device";
 type Params = { id: string; rate?: string; mode?: InterviewMode; sound?: Sound; by?: string };
 
@@ -275,7 +241,12 @@ function Live({ id, rate, mode, sound, by }: Params & { mode: InterviewMode }) {
         mode === "standard" ? null : outline ? (
           <Button label="Next question" onPress={() => live.markDone()} />
         ) : (
-          <Ask send={(q) => live.submitManual(q)} />
+          <MessageBox
+            max={6000}
+            label="Type a question"
+            action="Ask"
+            send={(q) => live.submitManual(q)}
+          />
         )
       }
     >

@@ -89,8 +89,8 @@ export async function api<T>(
     } catch {
       /* not one of our error bodies */
     }
-    // only if it was this sign-in that was refused, not one made since
-    if (res.status === 401 && sent && sent === token()) {
+    // only if it was this sign-in that was refused: not one made since, nor a mistyped password
+    if (res.status === 401 && code !== "wrong_password" && sent && sent === token()) {
       await saveToken(null);
       onSignedOut();
     }

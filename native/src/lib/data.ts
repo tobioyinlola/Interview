@@ -98,6 +98,10 @@ async function leave() {
   forget();
 }
 
+/** Every other device is signed out. This one gets a fresh sign-in with the answer. */
+export const changePassword = (b: { current_password?: string; new_password: string }) =>
+  put<Me>("/api/account/password", b);
+
 /** Deletes the account and everything in it on the server, then clears this phone. */
 export async function deleteAccount() {
   await api("/api/account", { method: "DELETE" });
