@@ -55,31 +55,30 @@ const BILLING = {
   referrals_pending: 1,
   referrals_held: 0,
   referrals_per_reward: 5,
-  referral_reward_days: 7,
+  referral_reward_credits: 50,
   rewards_redeemable: 1,
-  plan: "free",
   plans_enabled: true,
   payments_enabled: true,
   free_daily_applications: 3,
-  pro_daily_applications: 20,
+  max_daily_applications: 20,
   daily_applications: 3,
-  days_left: 0,
+  credits: 0,
   currency: null,
   prices: [
     {
       currency: "NGN",
       offers: [
-        { days: 7, amount: 500_000 },
-        { days: 14, amount: 1_000_000 },
-        { days: 30, amount: 2_143_000 },
+        { credits: 50, amount: 500_000 },
+        { credits: 110, amount: 1_000_000 },
+        { credits: 250, amount: 2_100_000 },
       ],
     },
     {
       currency: "USD",
       offers: [
-        { days: 7, amount: 500 },
-        { days: 14, amount: 1000 },
-        { days: 30, amount: 2150 },
+        { credits: 50, amount: 500 },
+        { credits: 110, amount: 1000 },
+        { credits: 250, amount: 2100 },
       ],
     },
   ],
@@ -180,7 +179,7 @@ describe("coming back", () => {
   });
 });
 
-it("shows the referral code and claims the free days", async () => {
+it("shows the referral code and claims the free credits", async () => {
   let b = { ...BILLING };
   server({
     "GET /api/billing": () => ({ json: b }),
@@ -192,8 +191,8 @@ it("shows the referral code and claims the free days", async () => {
   await show(<Invite />);
   expect(await screen.findByText("ABC23XYZ")).toBeTruthy();
   expect(screen.getByLabelText("5 of 5 friends")).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", { name: "Claim 7 days free" }));
-  expect(await screen.findByText("7 days added.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Claim 50 credits free" }));
+  expect(await screen.findByText("50 credits added.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
 });
 
@@ -208,22 +207,23 @@ it.each([
     "GET /api/billing/history": () => ({ json: [] }),
   });
   await show(<Plan />);
-  expect(await screen.findByText("Free")).toBeTruthy();
+  expect(await screen.findByText("credits")).toBeTruthy();
   expect(!!screen.queryByRole("button", { name: /^Pay / })).toBe(offered);
   Platform.OS = old;
 });
 
-it("pays in the currency and length that were chosen, and shows Pro", async () => {
+it("pays in the currency and pack that were chosen, and shows the credits", async () => {
   const old = Platform.OS;
   Platform.OS = "android";
-  const pro = { ...BILLING, plan: "pro", daily_applications: 20, days_left: 14, currency: "USD" };
+  const paid = { ...BILLING, daily_applications: 20, credits: 157, currency: "USD" };
   let b: object = { ...BILLING, currency: "NGN" };
   const calls = server({
     "GET /api/billing": () => ({ json: b }),
     "GET /api/billing/history": () => ({
       json: [
-        { at: "2026-12-20T09:00:00Z", kind: "topup", amount: 1000, currency: "USD", days: 14 },
-        { at: "2026-12-01T09:00:00Z", kind: "referral", amount: 0, currency: "NGN", days: 7 },
+        { at: "2026-12-20T09:00:00Z", kind: "topup", amount: 1000, currency: "USD", credits: 110 },
+        { at: "2026-12-19T09:00:00Z", kind: "used", amount: 0, currency: "", credits: -3 },
+        { at: "2026-12-01T09:00:00Z", kind: "referral", amount: 0, currency: "NGN", credits: 50 },
       ],
     }),
     "POST /api/billing/topup": () => ({
@@ -231,21 +231,23 @@ it("pays in the currency and length that were chosen, and shows Pro", async () =
       json: { reference: "im-1", pay_url: "https://pay.example.com/1" },
     }),
     "POST /api/billing/topup/im-1/check": () => {
-      b = pro;
-      return { json: { status: "paid", billing: pro } };
+      b = paid;
+      return { json: { status: "paid", billing: paid } };
     },
   });
   await show(<Plan />);
   expect(await screen.findByRole("button", { name: "Pay ₦5,000" })).toBeTruthy();
   await fireEvent.press(screen.getByRole("tab", { name: "$" }));
-  await fireEvent.press(screen.getByRole("radio", { name: "14 days, $10" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "110 credits, $10" }));
   await fireEvent.press(screen.getByRole("button", { name: "Pay $10" }));
-  expect(await screen.findByText("Paid. You're on Pro.")).toBeTruthy();
+  expect(await screen.findByText("Paid. Your credits are in.")).toBeTruthy();
   expect(calls.find((c) => c.key === "POST /api/billing/topup")!.body).toEqual({
-    days: 14,
+    credits: 110,
     currency: "USD",
   });
-  expect(screen.getByText("+7 days")).toBeTruthy();
+  expect(screen.getByText("157")).toBeTruthy();
+  for (const line of ["+110", "3 applications", "−3", "+50"])
+    expect(screen.getByText(line)).toBeTruthy();
   Platform.OS = old;
 });
 
@@ -542,7 +544,7 @@ it("deletes the account only after a clear yes, and leaves nothing on the phone"
   Platform.OS = "android";
   let answer = { status: 500 } as { status: number; json?: unknown };
   const calls = server({
-    "GET /api/billing": () => ({ json: { ...BILLING, plan: "pro", days_left: 9 } }),
+    "GET /api/billing": () => ({ json: { ...BILLING, credits: 9 } }),
     "DELETE /api/account": () => answer,
   });
   client.setQueryData(["me"], { id: "1" });
@@ -552,7 +554,7 @@ it("deletes the account only after a clear yes, and leaves nothing on the phone"
     await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
   };
   await show(<DeleteAccount />);
-  expect(await screen.findByText("You will lose 9 days of Pro.")).toBeTruthy();
+  expect(await screen.findByText("You will lose 9 credits.")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
   await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
   expect(deleted()).toBe(0);

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { useBilling } from "../../../api/hooks";
+import { credits } from "../../plans/money";
 import { Block, Switch } from "./controls";
 import { type Draft, timeZones } from "./draft";
 
@@ -25,8 +26,10 @@ export function StepSchedule({
 }) {
   const plan = useBilling().data;
   const cap = Math.min(d.cap, MOST);
+  const free = plan?.plans_enabled ? plan.free_daily_applications : MOST;
+  const paid = Math.max(0, cap - free);
   const total =
-    Math.min(cap, plan?.plans_enabled ? plan.daily_applications : MOST) * 30;
+    Math.min(cap, free) * 30 + Math.min(paid * 30, plan?.credits ?? 0);
   return (
     <div className="space-y-8">
       <Block
@@ -134,13 +137,13 @@ export function StepSchedule({
             Over 30 days that is up to {total} applications, and only to jobs
             that fit.
           </p>
-          {plan?.plans_enabled && cap > plan.daily_applications && (
+          {plan?.plans_enabled && paid > 0 && (
             <p className="mt-2 text-sm">
-              Your free plan sends up to {plan.daily_applications} a day.{" "}
+              {free} a day are free, then 1 credit each. You have{" "}
+              {credits(plan.credits)}.{" "}
               <Link to="/plans" className="text-accent-dark underline">
-                Pro sends up to {plan.pro_daily_applications}
+                Add credits
               </Link>
-              .
             </p>
           )}
         </div>

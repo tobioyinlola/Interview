@@ -368,6 +368,10 @@ async def claim_next(
                 lease_until=now
                 + timedelta(minutes=adapters.settings.autoapply_claim_timeout_minutes),
             )
+            attempt.id = uuid.uuid4()  # its credit is booked under this
+            if not await plans.cover(db, attempt, now, adapters.settings):
+                await db.rollback()  # the last credit went a moment ago
+                return None
             db.add(attempt)
             app.status = "sending"
             await pipeline.log(db, app, "sending", channel=app.channel)
@@ -406,8 +410,10 @@ async def _release(
     not_before: datetime | None = None,
     transient: bool = False,
 ) -> None:
-    """Give a claimed attempt back. It never reached the outside world, so it costs no quota."""
+    """Give a claimed attempt back. It never reached the outside world, so it costs no quota
+    and no credit."""
     attempt.state, attempt.finished_at = "cancelled", now
+    await plans.give_back(db, attempt, now)
     attempt.failure_class = "transient" if transient else action
     attempt.failure_message = reason[:300]
     if action == "skip":
@@ -673,6 +679,7 @@ async def _to_desktop(
     if mode == "cloud":
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
+    await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "needs_desktop", "human check"
     app.status = "queued"
     app.match = {**(app.match or {}), "needs_desktop": True, "needs_desktop_at": now.isoformat()}
@@ -697,6 +704,7 @@ async def _hand_over(
     """The site's form cannot be completed by the app. Nothing was sent, so the attempt costs no
     quota; the prepared CV and note wait for the person to submit on the employer's own site."""
     attempt.state, attempt.finished_at = "cancelled", now
+    await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "handed_over", why[:300]
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(db, app, "handed_over", reason=why)
@@ -719,6 +727,7 @@ async def _transient(
     ).all()
     if len(prior) + 1 >= MAX_TRANSIENT_RETRIES or not exc.transient:
         attempt.state, attempt.finished_at = "failed", now
+        await plans.give_back(db, attempt, now)
         attempt.failure_class, attempt.failure_message = exc.code, exc.message
         # the reason is read and, when something can be done about it, it is tried once more
         fix = repair.plan(exc.message)
@@ -841,6 +850,7 @@ async def settle(
     if error.code == "interrupted":
         # skip or stop, pressed by the candidate before the button was reached: nothing was sent
         attempt.state, attempt.finished_at = "cancelled", now
+        await plans.give_back(db, attempt, now)
         attempt.failure_class, attempt.failure_message = "interrupted", error.message
         if error.message == "skip":
             app.status, app.skip_reason = "skipped", pipeline.USER_SKIPPED
@@ -855,6 +865,7 @@ async def settle(
     if error.code == "needs_input":
         # the form asked something only the candidate can answer: nothing was sent
         attempt.state, attempt.finished_at = "cancelled", now
+        await plans.give_back(db, attempt, now)
         attempt.failure_class, attempt.failure_message = "needs_input", error.message
         app.status, app.needs_input = "needs_input", error.need
         await pipeline.log(db, app, "needs_input", reason="the form asked something new")
@@ -883,6 +894,7 @@ async def settle(
         if conn is not None:
             await mailbox.mark_reauth(db, conn)
         attempt.state, attempt.finished_at, attempt.failure_class = "cancelled", now, "reauth"
+        await plans.give_back(db, attempt, now)
         app.status = "queued"
         await pipeline.log(db, app, "held_back", reason="your mailbox needs to be reconnected")
         await _event(db, attempt, app, "application_paused", now, reason="reconnect your mailbox")
@@ -1053,6 +1065,7 @@ async def resolve_by_candidate(
         await pipeline.log(db, app, "confirmed_by_you", channel=attempt.channel)
     else:
         attempt.state, attempt.failure_class = "failed", "reported_not_sent"
+        await plans.give_back(db, attempt, now)
         app.status = "queued"  # only now may it be sent again, as a new attempt
         await pipeline.log(db, app, "retry_allowed", reason="you said it did not go through")
     await db.commit()

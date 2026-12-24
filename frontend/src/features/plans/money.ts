@@ -21,11 +21,32 @@ export const sign = (currency: string) => SIGN[currency] ?? currency;
 /** What to show first: what they paid in before, else naira in Nigeria and dollars elsewhere. The
  *  device's own time zone says where it is, so nobody is asked and nothing is looked up. */
 export function firstCurrency(
-  b: Pick<Billing, "currency" | "prices">,
+  b: { currency?: Billing["currency"]; prices: Price[] },
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): Currency {
   const has = (c?: string | null) => b.prices.some((p) => p.currency === c);
   if (has(b.currency)) return b.currency as Currency;
   const here = zone === "Africa/Lagos" ? "NGN" : "USD";
   return has(here) ? here : b.prices[0].currency;
+}
+
+/** "50 credits", "1 credit" */
+export const credits = (n: number) =>
+  `${n.toLocaleString("en")} ${n === 1 ? "credit" : "credits"}`;
+
+/** What one application costs in a pack: "₦91", "$0.09". */
+export const each = (
+  o: { credits: number; amount: number },
+  currency: string,
+) => {
+  const unit = currency === "NGN" ? 100 : 1; // whole naira, whole cents
+  return money(Math.round(o.amount / o.credits / unit) * unit, currency);
+};
+
+/** How a line of the wallet's history reads. */
+export function lineTitle(l: { kind: string; credits: number }) {
+  if (l.kind === "used")
+    return `${-l.credits} ${l.credits === -1 ? "application" : "applications"}`;
+  if (l.kind === "referral") return "Invite reward";
+  return l.kind === "moved" ? "Your days, as credits" : "Bought";
 }

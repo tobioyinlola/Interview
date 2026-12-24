@@ -128,17 +128,17 @@ class Settings(BaseSettings):
     # anyone, so the API refuses to start with this on in production.
     # Shown in email footers and used as the Reply-To, so people can write back. Optional.
     support_email: str = ""
-    # Inviting this many friends who start using Auto-Apply earns this many free days of Pro.
+    # Inviting this many friends who start using Auto-Apply earns this many credits.
     referrals_per_reward: int = 5
-    referral_reward_days: int = 7
-    # Auto-Apply plans. Free sends up to 3 applications a day; Pro up to 20, paid a day at a time
-    # from the person's wallet. The price is set for 7 days and every other length is
-    # worked out from it. PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
+    referral_reward_credits: int = 50
+    # Auto-Apply is free for the first applications each day; after that each one costs a credit, up
+    # to a daily ceiling. Packs are "credits:price" pairs in kobo and in US cents.
+    # PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
     free_daily_applications: int = 3
-    pro_daily_applications: int = 20
-    pro_week_kobo: int = 500_000  # 5,000 naira
-    pro_week_usd_cents: int = 500  # 5 dollars
+    max_daily_applications: int = 20
+    credit_packs_kobo: str = "50:500000,110:1000000,250:2100000"
+    credit_packs_usd_cents: str = "50:500,110:1000,250:2100"
     # What people can pay in. Dollars need international payments switched on in Paystack.
     pay_currencies: str = "NGN,USD"
     # Empty: nobody can top up yet, and the app says so. A test key (sk_test_...) takes no money.

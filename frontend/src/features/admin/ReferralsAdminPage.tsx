@@ -35,7 +35,7 @@ export function ReferralsAdminPage() {
     <div className="space-y-6">
       <PageHead
         title="Referrals"
-        intro={`People who sign up with a referral code. ${d.per_reward} who switch on Auto-Apply earn the inviter free days of Pro.`}
+        intro={`People who sign up with a referral code. ${d.per_reward} who switch on Auto-Apply earn the inviter free credits.`}
         right={<DaysSelect days={days} onChange={setDays} />}
       />
       <dl

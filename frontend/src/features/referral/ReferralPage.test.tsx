@@ -37,7 +37,7 @@ describe("ReferralPage", () => {
     open(billing());
     expect(await screen.findByText("ABC23XYZ")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Invite 5 friends,get 7 days free",
+      "Invite 5 friends,get 50 credits free",
     );
     expect(screen.queryByText(/signup\?ref=/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
@@ -89,7 +89,7 @@ describe("ReferralPage", () => {
     expect(await screen.findByText(/Couldn't copy/)).toBeInTheDocument();
   });
 
-  it("claims an earned week of Pro", async () => {
+  it("claims the credits that were earned", async () => {
     let state = billing({
       referrals_qualified: 5,
       rewards_earned: 1,
@@ -101,8 +101,7 @@ describe("ReferralPage", () => {
         state = billing({
           referrals_qualified: 5,
           rewards_earned: 1,
-          plan: "pro",
-          days_left: 7,
+          credits: 50,
         });
         return { json: state };
       },
@@ -112,9 +111,9 @@ describe("ReferralPage", () => {
       "5",
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Claim 7 days free" }),
+      screen.getByRole("button", { name: "Claim 50 credits free" }),
     );
-    expect(await screen.findByText("7 days added.")).toBeInTheDocument();
+    expect(await screen.findByText("50 credits added.")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull(),
     );

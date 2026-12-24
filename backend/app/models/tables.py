@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -431,34 +432,32 @@ class PersonKey(Base):
 
 
 class Wallet(Base):
-    """The days of Pro a person has, bought or earned by inviting. One is taken for each calendar
-    day (theirs) that Auto-Apply is on. Every change is also a WalletEntry."""
+    """The credits a person has, bought or earned by inviting. One is used for each application
+    beyond the day's free ones. Every change is also a WalletEntry, and those add up to this."""
 
     __tablename__ = "wallets"
+    __table_args__ = (CheckConstraint("credits >= 0", name="ck_wallets_credits"),)
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    days: Mapped[int] = mapped_column("free_days", Integer, default=0)
-    paid_day: Mapped[date | None] = mapped_column(Date, nullable=True)  # the last day covered
-    # The first day after topping up an empty wallet is not charged, so paying at 11 pm does not
-    # cost a whole day.
-    start_free: Mapped[bool] = mapped_column(Boolean, default=False)
-    reminded: Mapped[int] = mapped_column(Integer, default=99)  # the days-left mark last emailed
+    credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reminded: Mapped[int] = mapped_column(Integer, default=9999)  # the credits-left mark emailed
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
 
 
 class WalletEntry(Base):
     """One line of a wallet's history. `reference` is unique, so nothing is ever added or taken
-    twice for the same payment, day or reward."""
+    twice for the same payment, application or reward."""
 
     __tablename__ = "wallet_entries"
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
-    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | day | start
+    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | used | back | moved
     # what was paid, in the smallest unit of the currency (kobo or cents)
     amount: Mapped[int] = mapped_column("amount_kobo", BigInteger, default=0)
     currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
-    days: Mapped[int] = mapped_column(Integer, default=0)  # added, or taken when negative
+    # added, or taken when negative
+    credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reference: Mapped[str] = mapped_column(String(100), unique=True)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
@@ -471,7 +470,7 @@ class Payment(Base):
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
     reference: Mapped[str] = mapped_column(String(64), unique=True)
-    days: Mapped[int] = mapped_column(Integer)
+    credits: Mapped[int] = mapped_column(Integer)
     amount: Mapped[int] = mapped_column("amount_kobo", BigInteger)  # in kobo or cents
     currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # paid | failed
@@ -846,6 +845,8 @@ class SubmissionAttempt(Base):
     # claimed | dispatched | confirmed | ambiguous | failed | cancelled
     state: Mapped[str] = mapped_column(String(10), default="claimed")
     local_day: Mapped[date] = mapped_column(Date)
+    # paid for with a credit, not one of the day's free ones; false again once it is given back
+    credit: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     provider_ref: Mapped[str | None] = mapped_column(String(200), nullable=True)  # message id etc.
     thread_ref: Mapped[str | None] = mapped_column(String(200), nullable=True)
     receipt: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)

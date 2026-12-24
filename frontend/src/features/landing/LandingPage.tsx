@@ -1,7 +1,17 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
+import { apiFetch } from "../../api/client";
+import type { components } from "../../api/schema";
+import { useIntroPreview } from "../founder/api";
+import { credits, each, firstCurrency, money } from "../plans/money";
 import { Wordmark } from "./Logo";
-import { Cite, HeroDevice, PhoneMock, Waveform, Window } from "./Mockups";
+import {
+  AnswerArt,
+  ApplicationsMock,
+  FounderNoteArt,
+  JobCardMock,
+} from "./Mockups";
 
 /** The installers live on one fixed release ("desktop-latest") that every desktop build refreshes, so
  *  these addresses never depend on which build is newest. The file names are fixed in
@@ -22,88 +32,33 @@ export const TAURI_MAC_DOWNLOAD_URL = `${TAURI_DOWNLOADS}/InterviewMeet-Tauri-ma
 export const ANDROID_DOWNLOAD_URL =
   "https://github.com/tobioyinlola/Interview/releases/download/android-latest/InterviewMeet-android.apk";
 
-const FEATURES = [
-  {
-    n: "01",
-    title: "Company research",
-    body: "Add a company and a job link. A cited brief is ready before you interview: every fact shows its source, and anything without one is dropped.",
-  },
-  {
-    n: "02",
-    title: "Live answer outlines",
-    body: "When your partner asks a question on Google Meet, the question appears as it is spoken and a full answer streams in seconds. It stays put until the next real question.",
-  },
-  {
-    n: "03",
-    title: "Grounded in your CV",
-    body: "Your own stories come only from your CV, company facts only from the brief, and a full sample answer fills the rest. A check flags any number or name that is in neither.",
-  },
-  {
-    n: "04",
-    title: "Live captions",
-    body: "Your partner's words are captioned from the shared Meet tab. Add your microphone to capture your own answers too.",
-  },
-  {
-    n: "05",
-    title: "Scored review",
-    body: "After the call, each answer is scored on structure, specificity, impact, relevance and pace, with the exact fixes.",
-  },
-  {
-    n: "06",
-    title: "Gap finder",
-    body: "See which questions your CV could not answer, so you know what to add before the real interview.",
-  },
-];
+type Plans = components["schemas"]["PlansOut"];
+
+const usePlans = () =>
+  useQuery<Plans>({
+    queryKey: ["plans"],
+    staleTime: 600_000,
+    queryFn: () => apiFetch<Plans>("/api/plans"),
+  });
 
 const STEPS = [
-  {
-    n: "01",
-    title: "Prepare",
-    body: "Upload your CV and add the company and role you are interviewing for. We build the brief.",
-  },
-  {
-    n: "02",
-    title: "Interview on Meet",
-    body: "Join a Google Meet with a friend, share the Meet tab with audio, and answer their questions as outlines appear.",
-  },
-  {
-    n: "03",
-    title: "Review",
-    body: "Read the transcript, the scores and the fixes, then run it again.",
-  },
+  ["Add your CV", "We read it, you check it."],
+  ["Say what you want", "Role, place, pay. Mark what is a must."],
+  ["We apply every day", "Clear fits go out. Unsure ones wait for you."],
 ];
 
-const PRINCIPLES = [
-  {
-    big: "0",
-    label:
-      "audio recordings stored. Audio is relayed, transcribed and discarded.",
-  },
-  {
-    big: "100%",
-    label: "of brief facts cite a source. Uncited facts are dropped.",
-  },
-  {
-    big: "1",
-    label:
-      "rule: your partner knows the assistant is on, and you agree to that when you sign up.",
-  },
+const PROMISES = [
+  ["Your CV, untouched", "Employers get the exact file you uploaded."],
+  ["Nothing made up", "Every note is written from your real experience."],
+  ["You stay in charge", "Pause or stop at any time."],
 ];
 
-function Heading({ eyebrow, a, b }: { eyebrow: string; a: string; b: string }) {
-  return (
-    <div className="text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-        {eyebrow}
-      </p>
-      <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
-        {a} <em className="text-muted">{b}</em>
-      </h2>
-    </div>
-  );
-}
+const BIG = "text-3xl font-semibold tracking-tight sm:text-5xl";
 
 export function LandingPage() {
+  const plans = usePlans().data;
+  const intro = useIntroPreview("", "").data;
+  const showPlans = plans?.plans_enabled === true && plans.prices.length > 0;
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <a
@@ -113,39 +68,38 @@ export function LandingPage() {
         Skip to content
       </a>
 
-      <header className="px-4 pt-4 sm:px-6">
+      <header className="pt-[max(1rem,env(safe-area-inset-top))]">
         <nav
           aria-label="Main"
-          className="mx-auto flex max-w-5xl items-center justify-between py-3"
+          className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6"
         >
           <Link to="/" aria-label="InterviewMeet home">
             <Wordmark collapseOnTiny />
           </Link>
           <div className="hidden items-center gap-7 text-sm text-muted md:flex">
-            <a href="#features" className="hover:text-ink">
-              Features
-            </a>
             <a href="#how" className="hover:text-ink">
               How it works
             </a>
-            <a href="#principles" className="hover:text-ink">
-              Principles
-            </a>
+            <Link to="/founders" className="hover:text-ink">
+              Reach a founder
+            </Link>
+            {showPlans && (
+              <a href="#plans" className="hover:text-ink">
+                Plans
+              </a>
+            )}
             <a href="#download" className="hover:text-ink">
               Download
             </a>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Link
               to="/login"
-              className="px-3 py-2 text-sm font-medium hover:text-accent-dark"
+              className="inline-flex min-h-[44px] items-center px-3 text-sm font-medium hover:text-muted"
             >
               Sign in
             </Link>
-            <Link
-              to="/signup"
-              className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface hover:bg-ink/90"
-            >
+            <Link to="/signup" className="btn-primary whitespace-nowrap">
               Get started
             </Link>
           </div>
@@ -153,373 +107,352 @@ export function LandingPage() {
       </header>
 
       <main id="main">
-        {/* Hero */}
-        <section className="mx-auto max-w-5xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24">
-          <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-4 py-1.5 text-sm font-medium text-accent-dark">
-            ✦ Interview on Google Meet
-          </span>
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
-            Ace every interview,{" "}
-            <em className="text-muted">answer with confidence</em>
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted">
-            Rehearse on a real Meet call with a friend. InterviewMeet listens to
-            the questions and drafts answer outlines from your CV and a cited
-            company brief, then scores the session so you walk in calm,
-            rehearsed and ready.
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              to="/signup"
-              className="w-full rounded-full bg-ink px-7 py-3.5 font-medium text-surface shadow-card hover:bg-ink/90 sm:w-auto"
-            >
-              Get started
-            </Link>
-            <a
-              href="#how"
-              className="w-full rounded-xl bg-surface px-7 py-3.5 font-medium shadow-card hover:shadow-lift sm:w-auto"
-            >
-              See how it works
-            </a>
-          </div>
-          <p className="mt-4 text-sm">
-            <a
-              href="#download"
-              className="font-medium text-accent-dark hover:underline"
-            >
-              Download the Windows app
-            </a>
-          </p>
-          <p className="mt-3 text-sm text-muted">
-            Sign up with Google or just your email. For mock interviews with a
-            partner who knows it is on.
-          </p>
-          <div className="mt-14 grid items-end gap-8 lg:grid-cols-[1fr_auto]">
-            <HeroDevice />
-            <div className="hidden lg:block">
-              <PhoneMock />
-            </div>
-          </div>
-        </section>
-
-        {/* The desktop app */}
-        <section
-          id="download"
-          aria-labelledby="download-h"
-          className="mx-auto max-w-5xl px-4 pb-16 sm:px-6"
-        >
-          <div className="rounded-3xl bg-gradient-to-br from-ink via-ink to-accent-dark p-6 text-surface shadow-lift sm:p-10">
-            <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
-              <div>
-                <h2
-                  id="download-h"
-                  className="text-2xl font-semibold tracking-tight sm:text-3xl"
-                >
-                  Get the desktop app
-                </h2>
-                <p className="mt-3 max-w-xl text-surface/80">
-                  It hears the interviewer from Meet, Zoom or Teams without
-                  picking a browser tab. Everything else works exactly as it
-                  does on the website, and it updates itself.
-                </p>
-                <ul className="mt-4 space-y-1 text-sm text-surface/80">
-                  <li>
-                    For Windows 10 and 11, and Macs on macOS 14.2 or later.
-                  </li>
-                  <li>
-                    Windows may show a &ldquo;protected your PC&rdquo; notice
-                    while we finish signing the app. Choose{" "}
-                    <strong>More info</strong>, then <strong>Run anyway</strong>
-                    .
-                  </li>
-                  <li>
-                    On a Mac, open the downloaded file, drag InterviewMeet to
-                    Applications, then{" "}
-                    <strong>right-click it and choose Open</strong> the first
-                    time. Not sure which Mac you have? Apple menu, About This
-                    Mac: &ldquo;Apple M&rdquo; means Apple silicon, otherwise
-                    Intel.
-                  </li>
-                  <li>
-                    On Android, open the downloaded file and allow installs from
-                    your browser if asked. Android may call the app
-                    &ldquo;unknown&rdquo; until it is on Google Play.
-                  </li>
-                </ul>
-              </div>
-              <div className="flex flex-col items-start gap-2 md:items-end">
-                <a
-                  href={WINDOWS_DOWNLOAD_URL}
-                  rel="noopener"
-                  className="btn btn-lg bg-surface text-ink hover:bg-canvas"
-                >
-                  Download for Windows
-                </a>
-                <a
-                  href={MAC_ARM_DOWNLOAD_URL}
-                  rel="noopener"
-                  className="btn btn-lg bg-surface/15 text-surface hover:bg-surface/25"
-                >
-                  Download for Mac (Apple silicon)
-                </a>
-                <a
-                  href={ANDROID_DOWNLOAD_URL}
-                  rel="noopener"
-                  className="btn btn-lg bg-surface/15 text-surface hover:bg-surface/25"
-                >
-                  Download for Android
-                </a>
-                <a
-                  href={MAC_INTEL_DOWNLOAD_URL}
-                  rel="noopener"
-                  className="text-sm text-surface/80 underline hover:text-surface"
-                >
-                  Mac with an Intel chip
-                </a>
-                <span className="text-xs text-surface/70">
-                  Free &middot; about 100 MB
-                </span>
-                <p className="mt-2 text-sm text-surface/80">
-                  New desktop app (beta):{" "}
-                  <a
-                    href={TAURI_WINDOWS_DOWNLOAD_URL}
-                    rel="noopener"
-                    className="underline hover:text-surface"
-                  >
-                    Windows
-                  </a>
-                  {" · "}
-                  <a
-                    href={TAURI_MAC_DOWNLOAD_URL}
-                    rel="noopener"
-                    className="underline hover:text-surface"
-                  >
-                    Mac (Apple silicon)
-                  </a>
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Principles in place of logos and statistics */}
-        <section id="principles" className="bg-canvas py-16">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <p className="text-center font-mono text-xs uppercase tracking-[0.2em] text-muted">
-              Built around
+        <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
+          <div>
+            <h1 className="text-[2.5rem] font-semibold leading-[1.04] tracking-tight max-[350px]:text-[2.1rem] sm:text-6xl lg:text-[3.4rem]">
+              We find the jobs{" "}
+              <em className="block text-muted">and apply for you.</em>
+            </h1>
+            <p className="mt-5 max-w-md text-lg text-muted">
+              Add your CV and say what you want. We search every day and apply
+              to the roles that fit.
             </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {PRINCIPLES.map((p) => (
-                <div
-                  key={p.big}
-                  className="rounded-2xl bg-surface p-6 text-center shadow-card"
-                >
-                  <div className="text-4xl font-semibold tracking-tight">
-                    {p.big}
-                  </div>
-                  <p className="mt-2 text-sm text-muted">{p.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Features */}
-        <section id="features" className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-          <Heading
-            eyebrow="Features"
-            a="Everything you need,"
-            b="nothing you don't."
-          />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <article
-                key={f.n}
-                className="rounded-2xl bg-surface p-6 shadow-card"
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link to="/signup" className="btn-primary btn-lg !px-7">
+                Get started free
+              </Link>
+              <a
+                href="#how"
+                className="btn btn-lg bg-surface !px-7 text-ink hover:bg-accent-soft"
               >
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                  Feature {f.n}
-                </p>
-                <p
-                  aria-hidden="true"
-                  className="mt-3 text-6xl font-semibold text-line"
-                >
-                  {f.n}
-                </p>
-                <h3 className="mt-3 font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {f.body}
-                </p>
-              </article>
-            ))}
+                How it works
+              </a>
+            </div>
+            <p className="mt-4 text-sm text-muted">
+              {showPlans &&
+                `${plans.free_daily_applications} applications a day, free. `}
+              No card needed.
+            </p>
           </div>
+          <ApplicationsMock />
         </section>
 
-        {/* How it works */}
-        <section id="how" className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <Heading
-            eyebrow="How it works"
-            a="Three steps,"
-            b="one interview loop."
-          />
-          <ol className="mt-12 space-y-8">
-            {STEPS.map((s, i) => (
-              <li key={s.n} className="relative flex gap-5">
-                {i < STEPS.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-[19px] top-11 h-[calc(100%-1rem)] w-px bg-line"
-                  />
-                )}
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface">
-                  {s.n}
+        <section
+          id="how"
+          aria-labelledby="how-h"
+          className="mx-auto max-w-5xl scroll-mt-6 px-4 py-10 sm:py-14 sm:px-6"
+        >
+          <h2 id="how-h" className={BIG}>
+            Set it up once.
+          </h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map(([title, line], i) => (
+              <li key={title} className="card sm:p-7">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface"
+                >
+                  {i + 1}
                 </span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                    Step {s.n}
-                  </p>
-                  <h3 className="text-xl font-semibold">{s.title}</h3>
-                  <p className="mt-1 text-muted">{s.body}</p>
-                </div>
+                <h3 className="mt-8 text-xl font-semibold tracking-tight">
+                  {title}
+                </h3>
+                <p className="mt-1 text-muted">{line}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        {/* Product */}
-        <section className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-          <Heading
-            eyebrow="The product"
-            a="A studio for your"
-            b="best answers."
-          />
-          <div className="mt-12 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <Window title="Company brief">
-              <p className="text-lg font-semibold">What they do</p>
-              <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  A statement drawn from the company&apos;s own site.
-                  <Cite>source 1</Cite>
-                </li>
-                <li>
-                  Something from the job posting you linked.
-                  <Cite>source 2</Cite>
-                </li>
-                <li className="text-muted">Recent news: Not found</li>
-              </ul>
-              <p className="mt-4 text-xs text-muted">
-                Empty sections say so. Nothing is filled in without a source.
+        <section
+          aria-labelledby="more-h"
+          className="mx-auto max-w-5xl px-4 py-10 sm:py-14 sm:px-6"
+        >
+          <h2 id="more-h" className={BIG}>
+            Three ways in.
+          </h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <article className="grid items-center gap-8 overflow-hidden rounded-3xl bg-ink p-6 text-surface sm:p-10 md:col-span-2 md:grid-cols-2">
+              <div>
+                <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Auto-Apply
+                </h3>
+                <p className="mt-2 max-w-sm text-surface/75">
+                  New roles every day, matched to your rules. See why each one
+                  fits, what was sent, and who replied.
+                </p>
+                <Link
+                  to="/signup"
+                  className="btn btn-lg mt-6 bg-surface text-ink hover:bg-canvas"
+                >
+                  Start applying
+                </Link>
+              </div>
+              <JobCardMock />
+            </article>
+
+            <article className="card flex flex-col sm:p-8">
+              <div className="flex items-center gap-3">
+                <h3 className="text-2xl font-semibold tracking-tight">
+                  Reach a founder
+                </h3>
+                {intro && !intro.open && (
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium">
+                    Opening soon
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 text-muted">
+                One free introduction a week to a startup that suits you,
+                written from your CV. You send it.
               </p>
-            </Window>
-            <div className="grid gap-4">
-              <Window title="Live session">
-                <p className="text-sm font-medium">
-                  &ldquo;Why do you want to work here?&rdquo;
-                </p>
-                <Waveform className="mt-3" />
-              </Window>
-              <Window title="Review">
-                <p className="text-sm font-medium">
-                  Overall: strong, with one structural note.
-                </p>
-                <p className="mt-2 text-xs text-muted">
-                  Scores and fixes for every answer, plus the full transcript.
-                </p>
-              </Window>
-            </div>
+              <FounderNoteArt />
+              <Link
+                to="/founders"
+                className="btn-secondary btn-lg mt-6 self-start"
+              >
+                See who fits
+              </Link>
+            </article>
+
+            <article className="card flex flex-col sm:p-8">
+              <h3 className="text-2xl font-semibold tracking-tight">
+                Interview practice
+              </h3>
+              <p className="mt-2 text-muted">
+                Rehearse on a real call with a partner who knows the assistant
+                is on. Get answers from your CV, then a score.
+              </p>
+              <AnswerArt />
+              <Link
+                to="/signup"
+                className="btn-secondary btn-lg mt-6 self-start"
+              >
+                Start practising
+              </Link>
+            </article>
           </div>
         </section>
 
-        {/* Mock interviews, openly */}
-        <section className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <Heading
-            eyebrow="Mock interviews, openly"
-            a="Made for rehearsal,"
-            b="not for hiding."
-          />
-          <p className="mt-6 text-muted">
-            InterviewMeet is for mock interviews with a friend who knows the
-            assistant is on, and you agree to that when you sign up. There is no
-            feature to hide it, and none will be added. Use it to prepare, then
-            walk into the real interview on your own words.
-          </p>
+        {showPlans && <PlanCards plans={plans} />}
+
+        <section
+          aria-label="What we promise"
+          className="mx-auto max-w-5xl px-4 py-10 sm:py-14 sm:px-6"
+        >
+          <ul className="grid gap-8 sm:grid-cols-3">
+            {PROMISES.map(([title, line]) => (
+              <li key={title}>
+                <p className="text-lg font-semibold tracking-tight">{title}</p>
+                <p className="mt-1 text-muted">{line}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* Call to action */}
-        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
-          <div className="rounded-[28px] bg-ink px-6 py-16 text-center text-surface shadow-lift sm:px-12">
+        <Downloads />
+
+        <section className="mx-auto max-w-5xl px-4 py-10 sm:py-14 sm:px-6">
+          <div className="rounded-3xl bg-ink px-6 py-16 text-center text-surface sm:py-20">
             <h2 className="text-4xl font-semibold tracking-tight sm:text-6xl">
-              Your next interview{" "}
-              <em className="text-surface/60">starts here.</em>
+              Start today.
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-surface/80">
-              Create your account, upload your CV and add a company, and run
-              your first interview session.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                to="/signup"
-                className="w-full rounded-xl bg-surface px-7 py-3.5 font-medium text-ink hover:bg-canvas sm:w-auto"
-              >
-                Get started →
-              </Link>
-              <a
-                href="#features"
-                className="w-full rounded-xl bg-surface/10 px-7 py-3.5 font-medium text-surface hover:bg-surface/20 sm:w-auto"
-              >
-                See features
-              </a>
-            </div>
+            <Link
+              to="/signup"
+              className="btn btn-lg mt-8 bg-surface !px-8 text-ink hover:bg-canvas"
+            >
+              Get started free
+            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="bg-surface">
-        <div className="mx-auto grid max-w-5xl gap-10 px-4 py-14 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-6">
-          <div>
-            <Wordmark />
-            <p className="mt-4 max-w-xs text-sm text-muted">
-              A quiet studio for mock interviews, built around consent and your
-              own words.
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
-              Product
-            </p>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li>
-                <a href="#features">Features</a>
-              </li>
-              <li>
-                <a href="#how">How it works</a>
-              </li>
-              <li>
-                <Link to="/signup">Create account</Link>
-              </li>
-              <li>
-                <Link to="/login">Sign in</Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
-              Legal
-            </p>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li>
-                <Link to="/terms">Terms</Link>
-              </li>
-              <li>
-                <Link to="/privacy">Privacy</Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="mx-auto max-w-5xl px-4 py-8 text-xs text-muted sm:px-6">
-          © 2026 InterviewMeet
-        </div>
+      <footer className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 text-sm text-muted sm:px-6">
+        <span>© 2026 InterviewMeet</span>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+          <Link className="py-3 hover:text-ink" to="/founders">
+            Reach a founder
+          </Link>
+          <Link className="py-3 hover:text-ink" to="/terms">
+            Terms
+          </Link>
+          <Link className="py-3 hover:text-ink" to="/privacy">
+            Privacy
+          </Link>
+        </nav>
       </footer>
     </div>
+  );
+}
+
+/** Free and credits, at the server's own prices: naira in Nigeria, dollars elsewhere. */
+function PlanCards({ plans }: { plans: Plans }) {
+  const currency = firstCurrency(plans);
+  const offers = plans.prices.find((p) => p.currency === currency)!.offers;
+  const [first, ...longer] = offers;
+  return (
+    <section
+      id="plans"
+      aria-labelledby="plans-h"
+      className="mx-auto max-w-5xl scroll-mt-6 px-4 py-10 sm:py-14 sm:px-6"
+    >
+      <h2 id="plans-h" className={BIG}>
+        Free to start.
+      </h2>
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <article className="card flex flex-col sm:p-8">
+          <h3 className="font-semibold">Free</h3>
+          <p className="mt-3 text-4xl font-semibold tracking-tight">
+            {money(0, currency)}
+          </p>
+          <p className="mt-4 text-muted">
+            Up to {plans.free_daily_applications} applications a day.
+          </p>
+          <Link
+            to="/signup"
+            className="btn-secondary btn-lg mt-8 w-full md:mt-auto"
+          >
+            Get started
+          </Link>
+        </article>
+        <article className="flex flex-col rounded-3xl bg-ink p-5 text-surface sm:p-8">
+          <h3 className="font-semibold">Credits</h3>
+          <p className="mt-3 text-4xl font-semibold tracking-tight">
+            {money(first.amount, currency)}{" "}
+            <span className="text-base font-normal tracking-normal text-surface/70">
+              for {credits(first.credits)}
+            </span>
+          </p>
+          <p className="mt-4 text-surface/75">
+            1 credit sends 1 application, up to {plans.max_daily_applications} a
+            day. Nothing sent, nothing used. Credits don&apos;t expire.
+          </p>
+          {longer.length > 0 && (
+            <ul className="mt-5 divide-y divide-surface/15 border-t border-surface/15 text-sm">
+              {longer.map((o) => (
+                <li key={o.credits} className="flex justify-between py-3">
+                  <span>{credits(o.credits)}</span>
+                  <span>
+                    {money(o.amount, currency)}
+                    <span className="text-surface/70">
+                      {" "}
+                      · {each(o, currency)} each
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {plans.payments_enabled ? (
+            <Link
+              to="/signup"
+              className="btn btn-lg mt-8 w-full bg-surface text-ink hover:bg-canvas"
+            >
+              Get credits
+            </Link>
+          ) : (
+            <p className="mt-8 flex min-h-[52px] items-center justify-center rounded-full bg-surface/15 font-semibold">
+              Opening soon
+            </p>
+          )}
+        </article>
+      </div>
+      <p className="mt-5 text-center text-muted">
+        Invite {plans.referrals_per_reward} friends who start applying, get{" "}
+        {credits(plans.referral_reward_credits)} free.
+      </p>
+    </section>
+  );
+}
+
+function Downloads() {
+  return (
+    <section
+      id="download"
+      aria-labelledby="download-h"
+      className="mx-auto max-w-5xl scroll-mt-6 px-4 py-10 sm:py-14 sm:px-6"
+    >
+      <div className="card sm:p-10">
+        <h2
+          id="download-h"
+          className="text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
+          Take it with you.
+        </h2>
+        <p className="mt-2 text-muted">
+          Free apps for your phone and computer.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a
+            href={ANDROID_DOWNLOAD_URL}
+            rel="noopener"
+            className="btn-primary btn-lg"
+          >
+            Download for Android
+          </a>
+          <a
+            href={WINDOWS_DOWNLOAD_URL}
+            rel="noopener"
+            className="btn-secondary btn-lg"
+          >
+            Download for Windows
+          </a>
+          <a
+            href={MAC_ARM_DOWNLOAD_URL}
+            rel="noopener"
+            className="btn-secondary btn-lg"
+          >
+            Download for Mac (Apple silicon)
+          </a>
+        </div>
+        <details className="mt-5 text-sm text-muted">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-ink underline">
+            Installing and other versions
+          </summary>
+          <ul className="mt-2 max-w-2xl space-y-2">
+            <li>
+              <strong>Android:</strong> open the downloaded file and allow
+              installs from your browser if asked. Android may call the app
+              &ldquo;unknown&rdquo; until it is on Google Play.
+            </li>
+            <li>
+              <strong>Windows 10 and 11:</strong> if you see &ldquo;protected
+              your PC&rdquo;, choose More info, then Run anyway.
+            </li>
+            <li>
+              <strong>Mac, macOS 14.2 or later:</strong> drag InterviewMeet to
+              Applications, then right-click it and choose Open the first time.
+              Apple menu, About This Mac: &ldquo;Apple M&rdquo; means Apple
+              silicon, otherwise get{" "}
+              <a
+                href={MAC_INTEL_DOWNLOAD_URL}
+                rel="noopener"
+                className="text-ink underline"
+              >
+                Mac with an Intel chip
+              </a>
+              .
+            </li>
+            <li>
+              <strong>New desktop app (beta):</strong>{" "}
+              <a
+                href={TAURI_WINDOWS_DOWNLOAD_URL}
+                rel="noopener"
+                className="text-ink underline"
+              >
+                Windows
+              </a>
+              {" · "}
+              <a
+                href={TAURI_MAC_DOWNLOAD_URL}
+                rel="noopener"
+                className="text-ink underline"
+              >
+                Mac (Apple silicon)
+              </a>
+            </li>
+          </ul>
+        </details>
+      </div>
+    </section>
   );
 }

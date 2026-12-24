@@ -2196,6 +2196,10 @@
       "BillingOut": {
         "description": "How many sessions the person can start, and how far along their invite reward is.",
         "properties": {
+          "credits": {
+            "title": "Credits",
+            "type": "integer"
+          },
           "currency": {
             "anyOf": [
               {
@@ -2211,10 +2215,6 @@
             "title": "Daily Applications",
             "type": "integer"
           },
-          "days_left": {
-            "title": "Days Left",
-            "type": "integer"
-          },
           "free_daily_applications": {
             "title": "Free Daily Applications",
             "type": "integer"
@@ -2224,6 +2224,10 @@
             "title": "Gifted Credits Available",
             "type": "integer"
           },
+          "max_daily_applications": {
+            "title": "Max Daily Applications",
+            "type": "integer"
+          },
           "paid_credits_available": {
             "title": "Paid Credits Available",
             "type": "integer"
@@ -2231,10 +2235,6 @@
           "payments_enabled": {
             "title": "Payments Enabled",
             "type": "boolean"
-          },
-          "plan": {
-            "title": "Plan",
-            "type": "string"
           },
           "plans_enabled": {
             "title": "Plans Enabled",
@@ -2247,10 +2247,6 @@
             "title": "Prices",
             "type": "array"
           },
-          "pro_daily_applications": {
-            "title": "Pro Daily Applications",
-            "type": "integer"
-          },
           "referral_code": {
             "title": "Referral Code",
             "type": "string"
@@ -2259,8 +2255,8 @@
             "title": "Referral Credits Available",
             "type": "integer"
           },
-          "referral_reward_days": {
-            "title": "Referral Reward Days",
+          "referral_reward_credits": {
+            "title": "Referral Reward Credits",
             "type": "integer"
           },
           "referrals_held": {
@@ -2317,15 +2313,14 @@
           "referrals_held",
           "referrals_per_reward",
           "referrals_to_next_reward",
-          "referral_reward_days",
+          "referral_reward_credits",
           "rewards_earned",
           "rewards_redeemable",
-          "plan",
           "plans_enabled",
           "free_daily_applications",
-          "pro_daily_applications",
+          "max_daily_applications",
           "daily_applications",
-          "days_left",
+          "credits",
           "prices",
           "currency"
         ],
@@ -6788,13 +6783,13 @@
             "title": "Amount",
             "type": "integer"
           },
-          "days": {
-            "title": "Days",
+          "credits": {
+            "title": "Credits",
             "type": "integer"
           }
         },
         "required": [
-          "days",
+          "credits",
           "amount"
         ],
         "title": "PlanOffer",
@@ -6823,6 +6818,53 @@
           "offers"
         ],
         "title": "PlanPrice",
+        "type": "object"
+      },
+      "PlansOut": {
+        "description": "The plans as anyone may see them, signed in or not.",
+        "properties": {
+          "free_daily_applications": {
+            "title": "Free Daily Applications",
+            "type": "integer"
+          },
+          "max_daily_applications": {
+            "title": "Max Daily Applications",
+            "type": "integer"
+          },
+          "payments_enabled": {
+            "title": "Payments Enabled",
+            "type": "boolean"
+          },
+          "plans_enabled": {
+            "title": "Plans Enabled",
+            "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPrice"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "referral_reward_credits": {
+            "title": "Referral Reward Credits",
+            "type": "integer"
+          },
+          "referrals_per_reward": {
+            "title": "Referrals Per Reward",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plans_enabled",
+          "payments_enabled",
+          "free_daily_applications",
+          "max_daily_applications",
+          "referrals_per_reward",
+          "referral_reward_credits",
+          "prices"
+        ],
+        "title": "PlansOut",
         "type": "object"
       },
       "PostingOut": {
@@ -10842,6 +10884,12 @@
       },
       "TopUpIn": {
         "properties": {
+          "credits": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Credits",
+            "type": "integer"
+          },
           "currency": {
             "default": "NGN",
             "enum": [
@@ -10850,16 +10898,10 @@
             ],
             "title": "Currency",
             "type": "string"
-          },
-          "days": {
-            "maximum": 365.0,
-            "minimum": 7.0,
-            "title": "Days",
-            "type": "integer"
           }
         },
         "required": [
-          "days"
+          "credits"
         ],
         "title": "TopUpIn",
         "type": "object"
@@ -11639,13 +11681,13 @@
             "title": "At",
             "type": "string"
           },
+          "credits": {
+            "title": "Credits",
+            "type": "integer"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
-          },
-          "days": {
-            "title": "Days",
-            "type": "integer"
           },
           "kind": {
             "title": "Kind",
@@ -11657,7 +11699,7 @@
           "kind",
           "amount",
           "currency",
-          "days"
+          "credits"
         ],
         "title": "WalletLine",
         "type": "object"
@@ -18457,7 +18499,7 @@
     },
     "/api/billing/history": {
       "get": {
-        "description": "What went into the wallet, newest first. The daily use is not listed: days left says it.",
+        "description": "What went in and what was used, newest first. A day's applications are one line, without the\ncredits that came back because nothing was sent.",
         "operationId": "wallet_history_api_billing_history_get",
         "responses": {
           "200": {
@@ -18505,7 +18547,7 @@
     },
     "/api/billing/redeem": {
       "post": {
-        "description": "Claim the free Pro days earned by a full set of invited friends.",
+        "description": "Claim the credits earned by a full set of invited friends.",
         "operationId": "redeem_reward_api_billing_redeem_post",
         "responses": {
           "200": {
@@ -18527,7 +18569,7 @@
     },
     "/api/billing/topup": {
       "post": {
-        "description": "Start paying for a number of days. Returns the payment company's page to open.",
+        "description": "Start paying for a pack of credits. Returns the payment company's page to open.",
         "operationId": "start_topup_api_billing_topup_post",
         "requestBody": {
           "content": {
@@ -20058,6 +20100,28 @@
         "summary": "Save Onboarding",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/plans": {
+      "get": {
+        "description": "What the home page says the plans are, for anyone. Nothing about a person.",
+        "operationId": "public_plans_api_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public Plans",
+        "tags": [
+          "billing"
         ]
       }
     },

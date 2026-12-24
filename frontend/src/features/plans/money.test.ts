@@ -1,4 +1,4 @@
-import { firstCurrency, money } from "./money";
+import { each, firstCurrency, lineTitle, money } from "./money";
 
 const prices = [
   { currency: "NGN" as const, offers: [] },
@@ -29,5 +29,18 @@ describe("money", () => {
         "America/New_York",
       ),
     ).toBe("NGN");
+  });
+
+  it("says what one application costs in a pack", () => {
+    expect(each({ credits: 50, amount: 500_000 }, "NGN")).toBe("₦100");
+    expect(each({ credits: 110, amount: 1_000_000 }, "NGN")).toBe("₦91");
+    expect(each({ credits: 50, amount: 500 }, "USD")).toBe("$0.10");
+    expect(each({ credits: 250, amount: 2100 }, "USD")).toBe("$0.08");
+  });
+
+  it("says what each line of the history was", () => {
+    expect(lineTitle({ kind: "used", credits: -1 })).toBe("1 application");
+    expect(lineTitle({ kind: "used", credits: -7 })).toBe("7 applications");
+    expect(lineTitle({ kind: "referral", credits: 50 })).toBe("Invite reward");
   });
 });

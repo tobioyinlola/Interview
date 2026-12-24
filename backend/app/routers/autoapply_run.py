@@ -224,8 +224,9 @@ async def _snapshot(
             waiting = (
                 f"Today's limit of {cap} applications is reached. It starts again tomorrow, "
                 + (
-                    f"or go Pro for up to {settings.pro_daily_applications} a day."
-                    if cap < chosen
+                    f"or add credits to send up to {min(chosen, settings.max_daily_applications)} "
+                    "a day."
+                    if cap < min(chosen, settings.max_daily_applications)
                     else "or raise the limit in your Auto-Apply settings."
                 )
             )

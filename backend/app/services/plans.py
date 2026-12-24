@@ -1,13 +1,15 @@
-"""Auto-Apply plans. Free sends a few applications a day. Pro sends more, a day at a time from the
-person's wallet: one day for each calendar day, in their own time zone, that their Auto-Apply is on.
-Days it is paused, stopped or finished cost nothing. The wallet holds days, whether they were bought
-(in any currency) or earned by inviting friends."""
+"""Credits. Everyone's first few applications each day are free; after that one application costs
+one credit, up to a daily ceiling. A credit is taken when an application starts going out and is
+given back by itself if nothing was sent, so people only ever pay for applications that went.
+
+Every change is a line in the wallet's history (WalletEntry) with a unique reference, and the lines
+always add up to the balance."""
 
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,16 +19,16 @@ from app.models import (
     Campaign,
     Payment,
     Referral,
-    RunState,
     SearchProfile,
+    SubmissionAttempt,
     User,
     Wallet,
     WalletEntry,
 )
 
-OFFERS = (7, 14, 30)  # days; the first is the least anyone can buy
-MAX_DAYS = 365
-REMIND_AT = (0, 1, 3)  # days left after today at which an email goes out
+REMIND_AT = (0, 10)  # credits left at which an email goes out
+NOT_REMINDED = 9999
+USUAL_CAP = 10  # what a person's own daily limit becomes when it would leave their credits unused
 
 
 def currencies(s: Settings) -> list[str]:
@@ -34,18 +36,11 @@ def currencies(s: Settings) -> list[str]:
     return [c for c in s.pay_currencies.replace(" ", "").upper().split(",") if c in ("NGN", "USD")]
 
 
-def price_for(s: Settings, days: int, currency: str) -> int:
-    """What `days` cost, in kobo or cents: the weekly price in proportion, rounded up to 10 naira
-    or 10 cents."""
-    week, step = (s.pro_week_kobo, 1000) if currency == "NGN" else (s.pro_week_usd_cents, 10)
-    return -(-week * days // 7 // step) * step
-
-
-def days_left(w: Wallet | None) -> int:
-    """Whole days still to come, not counting the day already covered."""
-    if w is None:
-        return 0
-    return w.days + (1 if w.start_free else 0)
+def packs(s: Settings, currency: str) -> dict[int, int]:
+    """The packs on sale: how many credits, and the price in kobo or cents. Smallest first."""
+    text = s.credit_packs_kobo if currency == "NGN" else s.credit_packs_usd_cents
+    pairs = (p.split(":") for p in text.replace(" ", "").split(",") if p)
+    return dict(sorted((int(n), int(price)) for n, price in pairs))
 
 
 async def get_wallet(db: AsyncSession, user_id: uuid.UUID, *, lock: bool = False) -> Wallet | None:
@@ -55,18 +50,47 @@ async def get_wallet(db: AsyncSession, user_id: uuid.UUID, *, lock: bool = False
     return (await db.execute(q)).scalar_one_or_none()
 
 
-def is_pro(w: Wallet | None, today: date) -> bool:
-    return w is not None and (w.paid_day == today or days_left(w) > 0)
+async def balance(db: AsyncSession, user_id: uuid.UUID) -> int:
+    q = select(Wallet.credits).where(Wallet.user_id == user_id)
+    return int((await db.execute(q)).scalar() or 0)
+
+
+@dataclass(frozen=True)
+class Used:
+    """Applications that count today: in progress, sent, or possibly sent."""
+
+    free: int
+    paid: int
+
+
+async def used(db: AsyncSession, user_id: uuid.UUID, today: date) -> Used:
+    a = SubmissionAttempt
+    rows = await db.execute(
+        select(a.credit, func.count())
+        .where(
+            a.user_id == user_id,
+            a.channel.in_(("form", "email")),
+            or_(
+                a.state.in_(("claimed", "dispatched")),
+                and_(a.state.in_(("confirmed", "ambiguous")), a.local_day == today),
+            ),
+        )
+        .group_by(a.credit)
+    )
+    n = {bool(paid): int(c) for paid, c in rows.all()}
+    return Used(n.get(False, 0), n.get(True, 0))
 
 
 async def daily_limit(
     db: AsyncSession, user_id: uuid.UUID, chosen: int, today: date, s: Settings
 ) -> int:
-    """The most applications that may go out today: what the person chose, within their plan."""
+    """The most applications that may go out today: what the person chose, within the free ones and
+    what their credits cover (counting the ones already used today)."""
     if not s.plans_enabled:
         return chosen
-    pro = is_pro(await get_wallet(db, user_id), today)
-    return min(chosen, s.pro_daily_applications if pro else s.free_daily_applications)
+    paid = (await used(db, user_id, today)).paid
+    covered = s.free_daily_applications + paid + await balance(db, user_id)
+    return min(chosen, s.max_daily_applications, covered)
 
 
 async def today_for(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> date:
@@ -74,6 +98,57 @@ async def today_for(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> date
         await db.execute(select(SearchProfile.timezone).where(SearchProfile.user_id == user_id))
     ).scalar()
     return local_day(now, tz or "UTC")
+
+
+# ---------------------------------------------------------------------------- using credits
+
+
+async def cover(db: AsyncSession, attempt: SubmissionAttempt, now: datetime, s: Settings) -> bool:
+    """Pay for an application that is about to start: one of today's free ones, else a credit.
+    False when there is neither. Call it before the attempt is counted, holding the campaign lock
+    that makes one person's claims go one at a time. The caller commits."""
+    attempt.credit = False
+    if not s.plans_enabled:
+        return True
+    if (await used(db, attempt.user_id, attempt.local_day)).free < s.free_daily_applications:
+        return True
+    if not await _move(db, attempt.user_id, -1, "used", f"use:{attempt.id}", now):
+        return False
+    attempt.credit = True
+    return True
+
+
+async def give_back(db: AsyncSession, attempt: SubmissionAttempt, now: datetime) -> None:
+    """Nothing was sent, so its credit returns. Safe to call for any attempt, any number of times.
+    The caller holds the attempt and commits."""
+    if attempt.credit:
+        attempt.credit = False
+        await _move(db, attempt.user_id, 1, "back", f"back:{attempt.id}", now)
+
+
+async def _move(
+    db: AsyncSession, user_id: uuid.UUID, credits: int, kind: str, reference: str, now: datetime
+) -> bool:
+    """Change the balance and write the line that says why. Never below zero."""
+    done = await db.execute(
+        update(Wallet)
+        .where(Wallet.user_id == user_id, Wallet.credits + credits >= 0)
+        .values(credits=Wallet.credits + credits, updated_at=now)
+        .returning(Wallet.user_id)
+        .execution_options(synchronize_session=False)
+    )
+    if done.first() is None:
+        return False
+    db.add(
+        WalletEntry(
+            user_id=user_id, kind=kind, amount=0, credits=credits, reference=reference,
+            created_at=now,
+        )
+    )  # fmt: skip
+    return True
+
+
+# ---------------------------------------------------------------------------- adding credits
 
 
 async def _add(
@@ -84,50 +159,48 @@ async def _add(
     reference: str,
     now: datetime,
     s: Settings,
-    days: int,
+    credits: int,
     amount: int = 0,
     currency: str = "NGN",
 ) -> bool:
-    """Put days in the wallet, once per reference. The caller commits."""
-    await db.execute(
-        insert(Wallet)
-        .values(
-            user_id=user_id, days=0, start_free=False, reminded=99, updated_at=now
-        )
-        .on_conflict_do_nothing()
-    )  # fmt: skip
-    w = await get_wallet(db, user_id, lock=True)
-    assert w is not None
-    seen = await db.execute(select(WalletEntry.id).where(WalletEntry.reference == reference))
-    if seen.first() is not None:
-        return False
-    if days_left(w) == 0 and w.paid_day != await today_for(db, user_id, now):
-        w.start_free = True
-    w.days += days
-    w.reminded = 99
-    db.add(
-        WalletEntry(
-            user_id=user_id, kind=kind, amount=amount, currency=currency, days=days,
-            reference=reference, created_at=now,
-        )
-    )  # fmt: skip
-    # They paid for the higher limit, so use it. They can lower it again in their settings.
+    """Put credits in the wallet, once per reference. The caller commits."""
+    # Credits would never be used under a daily limit the free ones already fill, so it goes up to
+    # the usual one. A higher limit is the person's own choice and stays. (Before the wallet's lock:
+    # an application starting locks in the same order.)
     for model in (SearchProfile, Campaign):
         await db.execute(
             update(model)
             .where(
                 model.user_id == user_id,
-                model.daily_application_cap < s.pro_daily_applications,
+                model.daily_application_cap <= s.free_daily_applications,
                 *([Campaign.status == "active"] if model is Campaign else []),
             )
-            .values(daily_application_cap=s.pro_daily_applications)
+            .values(daily_application_cap=USUAL_CAP)
         )
+    await db.execute(
+        insert(Wallet)
+        .values(user_id=user_id, credits=0, reminded=NOT_REMINDED, updated_at=now)
+        .on_conflict_do_nothing()
+    )
+    w = await get_wallet(db, user_id, lock=True)
+    assert w is not None
+    seen = await db.execute(select(WalletEntry.id).where(WalletEntry.reference == reference))
+    if seen.first() is not None:
+        return False
+    w.credits += credits
+    w.reminded = NOT_REMINDED
+    db.add(
+        WalletEntry(
+            user_id=user_id, kind=kind, amount=amount, currency=currency, credits=credits,
+            reference=reference, created_at=now,
+        )
+    )  # fmt: skip
     return True
 
 
 async def add_topup(db: AsyncSession, pay: Payment, now: datetime, s: Settings) -> bool:
     return await _add(
-        db, pay.user_id, kind="topup", reference=f"pay:{pay.reference}", days=pay.days,
+        db, pay.user_id, kind="topup", reference=f"pay:{pay.reference}", credits=pay.credits,
         amount=pay.amount, currency=pay.currency, now=now, s=s,
     )  # fmt: skip
 
@@ -158,7 +231,7 @@ async def invites(db: AsyncSession, user_id: uuid.UUID) -> Invites:
 
 
 async def redeem_invites(db: AsyncSession, user_id: uuid.UUID, now: datetime, s: Settings) -> bool:
-    """Turn one full set of invited friends into free days. The user's row is locked and the
+    """Turn one full set of invited friends into credits. The user's row is locked and the
     reference numbered, so a double click cannot redeem twice."""
     await db.execute(select(User.id).where(User.id == user_id).with_for_update())
     i = await invites(db, user_id)
@@ -167,68 +240,34 @@ async def redeem_invites(db: AsyncSession, user_id: uuid.UUID, now: datetime, s:
         return False
     await _add(
         db, user_id, kind="referral", reference=f"ref:{user_id}:{i.redeemed + 1}",
-        days=s.referral_reward_days, now=now, s=s,
+        credits=s.referral_reward_credits, now=now, s=s,
     )  # fmt: skip
     await db.commit()
     return True
 
 
-def _due(now: datetime):  # type: ignore[no-untyped-def]
-    """Wallets whose Auto-Apply is on and whose day has not been taken yet."""
-    today = func.date(func.timezone(Campaign.timezone, now))
-    return (
-        select(Wallet.user_id)
-        .join(Campaign, Campaign.user_id == Wallet.user_id)
-        .join(SearchProfile, SearchProfile.user_id == Wallet.user_id)
-        .outerjoin(RunState, RunState.user_id == Wallet.user_id)
-        .where(
-            Campaign.status == "active",
-            Campaign.ends_at > now,
-            SearchProfile.paused.is_(False),
-            func.coalesce(RunState.stopped, False).is_(False),
-            or_(Wallet.paid_day.is_(None), Wallet.paid_day < today),
-            or_(Wallet.start_free.is_(True), Wallet.days > 0),
-        )
-    )
-
-
-async def due(db: AsyncSession, now: datetime, limit: int) -> list[uuid.UUID]:
-    rows = await db.execute(_due(now).order_by(Wallet.user_id).limit(limit))
-    return list(rows.scalars().all())
-
-
-async def take_day(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> int | None:
-    """Take today from the wallet, if today is still due. Returns the days left after it, or None
-    when nothing was taken. Commits."""
-    w = await get_wallet(db, user_id, lock=True)
-    still_due = (await db.execute(_due(now).where(Wallet.user_id == user_id))).first()
-    if w is None or still_due is None:
-        await db.rollback()
-        return None
-    tz = (
-        await db.execute(
-            select(Campaign.timezone).where(
-                Campaign.user_id == user_id, Campaign.status == "active"
-            )
-        )
-    ).scalar_one()
-    today = local_day(now, tz)
-    if w.start_free:
-        w.start_free, days, kind = False, 0, "start"
-    else:
-        w.days, days, kind = w.days - 1, -1, "day"
-    w.paid_day = today
-    db.add(
-        WalletEntry(
-            user_id=user_id, kind=kind, amount=0, days=days,
-            reference=f"day:{user_id}:{today}", created_at=now,
-        )
-    )  # fmt: skip
-    left = days_left(w)
-    await db.commit()
-    return left
+# ---------------------------------------------------------------------------- running low
 
 
 def reminder_mark(left: int) -> int:
-    """Which reminder these days left call for (99: none yet)."""
-    return next((m for m in REMIND_AT if left <= m), 99)
+    """Which reminder these credits left call for."""
+    return next((m for m in REMIND_AT if left <= m), NOT_REMINDED)
+
+
+async def running_low(db: AsyncSession, limit: int) -> list[uuid.UUID]:
+    """Wallets that reached a reminder they have not had. A credit held by an application still
+    going out may come back, so those wait."""
+    a = SubmissionAttempt
+    busy = select(a.id).where(
+        a.user_id == Wallet.user_id, a.credit.is_(True), a.state.in_(("claimed", "dispatched"))
+    )
+    rows = await db.execute(
+        select(Wallet.user_id)
+        .where(
+            or_(*(and_(Wallet.credits <= m, Wallet.reminded > m) for m in REMIND_AT)),
+            ~busy.exists(),
+        )
+        .order_by(Wallet.updated_at)
+        .limit(limit)
+    )
+    return list(rows.scalars().all())

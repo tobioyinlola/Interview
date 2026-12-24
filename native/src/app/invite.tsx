@@ -2,9 +2,10 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
+import { credits } from "@web/features/plans/money";
+
 import { post } from "@/lib/api";
 import { type Billing, client, useBilling, useChange } from "@/lib/data";
-import { days } from "@/lib/format";
 import { Check, Copy } from "@/ui/icons";
 import { Button, Fail, Note, Screen, T, Waiting, tap } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
@@ -20,7 +21,7 @@ export default function Invite() {
   const part = b.referrals_qualified % all;
   // a full set waiting to be claimed shows as full, not as one that started over
   const done = b.rewards_redeemable > 0 && part === 0 ? all : part;
-  const reward = days(b.referral_reward_days);
+  const reward = credits(b.referral_reward_credits);
   const aside = [
     b.referrals_pending > 0 && `${b.referrals_pending} yet to start`,
     b.referrals_held > 0 && `${b.referrals_held} didn't count`,

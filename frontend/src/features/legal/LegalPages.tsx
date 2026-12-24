@@ -49,18 +49,20 @@ export function TermsPage() {
       </p>
       <h2 className="text-lg font-semibold">Plans, payment and invites</h2>
       <p>
-        Auto-Apply is free for up to 3 applications a day. Pro raises that to up
-        to 20 and is paid in advance from your wallet, for at least 7 days at a
-        time. One day is taken for each calendar day, in your time zone, that
-        Auto-Apply is on, whether or not there were 20 matching jobs that day.
-        Days it is paused or stopped are not charged, and nothing renews by
-        itself. Your wallet can only be spent on Pro and is lost if you delete
-        your account, so use it or ask us for help first.
+        Auto-Apply is free for up to 3 applications a day. After that each
+        application uses 1 credit from your wallet, up to 20 applications a day
+        in total. Credits are bought in advance, in packs at the prices shown
+        when you pay, and nothing renews by itself. A credit is set aside when
+        an application starts and is returned if nothing was sent. If we cannot
+        confirm whether one went through, the credit stays used unless you tell
+        us it did not. Credits do not expire, can only be used on Auto-Apply,
+        and are lost if you delete your account, so use them or ask us for help
+        first.
       </p>
       <p>
         When five friends sign up with your referral code, confirm their email
-        and switch on Auto-Apply, you earn 7 free days of Pro. One person may
-        hold one account: second accounts of your own, or accounts made only to
+        and switch on Auto-Apply, you earn 50 free credits. One person may hold
+        one account: second accounts of your own, or accounts made only to
         collect rewards, do not count, and we may take back rewards earned that
         way.
       </p>

@@ -14,6 +14,7 @@ PUBLIC = {
     ("POST", "/api/auth/reset-password"),
     ("POST", "/api/auth/app-exchange"),
     ("GET", "/api/auth/providers"),
+    ("GET", "/api/plans"),
     ("GET", "/api/auth/google/start"),
     ("GET", "/api/auth/google/callback"),
     ("POST", "/api/auth/logout"),

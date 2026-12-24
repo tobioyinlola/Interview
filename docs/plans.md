@@ -1,30 +1,40 @@
-# Plans, wallet and referral codes
+# Credits, wallet and referral codes
 
-| | Free | Pro |
+| | Free | With credits |
 |---|---|---|
-| Applications a day (at most) | 3 | 20 |
-| In naira | nothing | ₦5,000 for 7 days, ₦10,000 for 14, ₦21,430 for 30 |
-| In dollars | nothing | $5 for 7 days, $10 for 14, $21.50 for 30 |
+| Applications a day | the first 3 | up to 20 in all, 1 credit for each after the first 3 |
 
-Each price is set once, for a week (`PRO_WEEK_KOBO`, default 500000, and `PRO_WEEK_USD_CENTS`, default
-500), and the rest follows in proportion, rounded up to ₦10 or 10 cents. The least anyone can buy is 7
-days. The wallet holds **days**, not money, so what someone bought never changes when a price does, and
-naira and dollars can be mixed.
+| Pack | Naira | Dollars | Each application |
+|---|---|---|---|
+| 50 credits | ₦5,000 | $5 | ₦100 / $0.10 |
+| 110 credits | ₦10,000 | $10 | ₦91 / $0.09 |
+| 250 credits | ₦21,000 | $21 | ₦84 / $0.08 |
+
+Packs are set with `CREDIT_PACKS_KOBO` (default `50:500000,110:1000000,250:2100000`) and
+`CREDIT_PACKS_USD_CENTS` (`50:500,110:1000,250:2100`), each `credits:price`. Only those can be bought. The
+wallet holds **credits**, not money, so what someone bought never changes when a price does, and naira and
+dollars can be mixed. Credits do not expire.
 
 Which currency people see first: the one they last paid in, else naira when their device's time zone is
 Nigeria's (`Africa/Lagos`), else dollars. A ₦/$ switch is on the screen. `PAY_CURRENCIES` (default
 `NGN,USD`) says which are offered; with one, the switch goes away.
 
-## How a day is taken
+## How a credit is used
 
-* `billing.days` runs on the worker every 5 minutes (`workers/handlers/billing.py`).
-* One day is taken per calendar day, in the person's own time zone, while Auto-Apply is on. Paused,
-  stopped or finished: nothing is taken.
-* The day someone tops up an empty wallet is not charged, so paying at 11 pm does not cost a day.
-* An email goes out when 3 days and 1 day are left, and on the last day. Then the limit is 3 again.
-* The limit is enforced where an application is claimed (`outbox.claim_next`), for the desktop app and
-  the server alike. Startup outreach and interviews are not limited by the plan.
-* Topping up or claiming free days raises the person's own daily limit to 20. They can lower it.
+* When an application starts going out (`outbox.claim_next` → `plans.cover`) it takes one of the day's free
+  places or, when those are used, a credit. This happens under a lock, for the desktop app and the
+  server alike, so two of them can never spend the same credit.
+* If nothing was sent (a failure, a skip, a question only the person can answer, a crash before sending),
+  the credit goes back by itself (`plans.give_back`).
+* If it is unclear whether one went, the credit stays used until the person says it did not go through.
+* `wallet_entries` has a line for every change, each with a unique reference, and the lines add up to
+  `wallets.credits`. The database refuses a balance below zero. People see one line a day for what they used.
+* The person's own daily limit always holds. Adding credits raises it (to 10) only when it is 3 or less,
+  where the credits would never be used.
+* An email goes out at 10 credits left and at none (`billing.wallets`, every 5 minutes on the worker).
+* Startup outreach, founder introductions and interviews do not use credits.
+
+Migration 0056 turned days of Pro into credits at the same price (7 days = 50 credits, rounded up).
 
 ## Payments (Paystack)
 
@@ -49,7 +59,7 @@ its own payment system. Google Play has a similar policy to check before publish
 
 ## Referral codes
 
-Five friends = 7 free days of Pro, claimed on the Invite friends page. The friend types the code at
+Five friends = 50 free credits (`REFERRAL_REWARD_CREDITS`), claimed on the Invite friends page. The friend types the code at
 sign-up. Old `?ref=` links still work: they fill the code in.
 
 What stops one person making five accounts:
@@ -67,6 +77,6 @@ Separately, Auto-Apply will not start on a second account with the same CV, phon
 as one in use in the last day, so nobody gets 3 free a day several times over.
 
 It cannot stop someone with a different device, phone number and a rewritten CV for each account. That
-costs more effort than the ₦5,000 week it earns. Phone verification by SMS would be the next step.
+costs more effort than the ₦5,000 of credits it earns. Phone verification by SMS would be the next step.
 
 `PLANS_ENABLED=false` turns all plan limits off.

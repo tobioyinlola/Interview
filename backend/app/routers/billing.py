@@ -1,4 +1,4 @@
-"""The person's plan and wallet, topping it up, and the reward for inviting friends."""
+"""The person's wallet, topping it up, and the reward for inviting friends."""
 
 import json
 import logging
@@ -12,12 +12,13 @@ from app.config import Settings, get_settings
 from app.db import get_db
 from app.deps import current_user
 from app.errors import ApiError
-from app.models import Payment, User, WalletEntry
+from app.models import Payment, SearchProfile, User, WalletEntry
 from app.repositories import BillingRepo
 from app.schemas.api import (
     BillingOut,
     PlanOffer,
     PlanPrice,
+    PlansOut,
     StatusOut,
     TopUpIn,
     TopUpOut,
@@ -41,12 +42,40 @@ def payments_on(settings: Settings) -> bool:
     return settings.plans_enabled and bool(settings.paystack_secret_key.get_secret_value())
 
 
+def price_list(settings: Settings) -> list[PlanPrice]:
+    return [
+        PlanPrice(
+            currency=c,
+            offers=[
+                PlanOffer(credits=n, amount=price) for n, price in plans.packs(settings, c).items()
+            ],
+        )
+        for c in plans.currencies(settings)
+    ]
+
+
+@router.get("/plans")
+async def public_plans(
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> PlansOut:
+    """What the home page says the plans are, for anyone. Nothing about a person."""
+    return PlansOut(
+        plans_enabled=settings.plans_enabled,
+        payments_enabled=payments_on(settings),
+        free_daily_applications=settings.free_daily_applications,
+        max_daily_applications=settings.max_daily_applications,
+        referrals_per_reward=max(1, settings.referrals_per_reward),
+        referral_reward_credits=settings.referral_reward_credits,
+        prices=price_list(settings),
+    )
+
+
 async def billing_out(db: AsyncSession, user: User, settings: Settings) -> BillingOut:
     per = max(1, settings.referrals_per_reward)
     s = await BillingRepo(db, user).summary()
     i = await plans.invites(db, user.id)
-    w = await plans.get_wallet(db, user.id)
-    pro = plans.is_pro(w, await plans.today_for(db, user.id, utcnow()))
+    today = await plans.today_for(db, user.id, utcnow())
+    most = settings.max_daily_applications
     last_paid = await db.execute(
         select(Payment.currency)
         .where(Payment.user_id == user.id, Payment.status == "paid")
@@ -70,26 +99,15 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         referrals_held=i.held,
         referrals_per_reward=per,
         referrals_to_next_reward=per - (i.counted % per),
-        referral_reward_days=settings.referral_reward_days,
+        referral_reward_credits=settings.referral_reward_credits,
         rewards_earned=i.counted // per,
         rewards_redeemable=max(0, i.counted // per - i.redeemed),
-        plan="pro" if pro else "free",
         plans_enabled=settings.plans_enabled,
         free_daily_applications=settings.free_daily_applications,
-        pro_daily_applications=settings.pro_daily_applications,
-        daily_applications=settings.pro_daily_applications
-        if pro
-        else settings.free_daily_applications,
-        days_left=w.days if w else 0,
-        prices=[
-            PlanPrice(
-                currency=c,
-                offers=[
-                    PlanOffer(days=d, amount=plans.price_for(settings, d, c)) for d in plans.OFFERS
-                ],
-            )
-            for c in plans.currencies(settings)
-        ],
+        max_daily_applications=settings.max_daily_applications,
+        daily_applications=await plans.daily_limit(db, user.id, most, today, settings),
+        credits=await plans.balance(db, user.id),
+        prices=price_list(settings),
         currency=last_paid.scalar(),
     )
 
@@ -108,23 +126,50 @@ async def wallet_history(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> list[WalletLine]:
-    """What went into the wallet, newest first. The daily use is not listed: days left says it."""
-    rows = await db.execute(
-        select(WalletEntry)
-        .where(WalletEntry.user_id == user.id, WalletEntry.kind.in_(("topup", "referral")))
-        .order_by(WalletEntry.created_at.desc())
+    """What went in and what was used, newest first. A day's applications are one line, without the
+    credits that came back because nothing was sent."""
+    e = WalletEntry
+    added = await db.execute(
+        select(e)
+        .where(e.user_id == user.id, e.kind.in_(("topup", "referral", "moved")), e.credits != 0)
+        .order_by(e.created_at.desc())
         .limit(100)
     )
-    return [
-        WalletLine(
-            at=e.created_at.isoformat(),
-            kind=e.kind,
-            amount=e.amount,
-            currency=e.currency,
-            days=e.days,
+    lines = [
+        (
+            x.created_at,
+            WalletLine(
+                at=x.created_at.isoformat(),
+                kind=x.kind,
+                amount=x.amount,
+                currency=x.currency,
+                credits=x.credits,
+            ),
         )
-        for e in rows.scalars()
+        for x in added.scalars()
     ]
+    tz = (
+        await db.execute(select(SearchProfile.timezone).where(SearchProfile.user_id == user.id))
+    ).scalar() or "UTC"
+    day = func.date(func.timezone(tz, e.created_at))
+    spent = await db.execute(
+        select(func.max(e.created_at), func.sum(e.credits))
+        .where(e.user_id == user.id, e.kind.in_(("used", "back")))
+        .group_by(day)
+        .having(func.sum(e.credits) != 0)
+        .order_by(func.max(e.created_at).desc())
+        .limit(100)
+    )
+    for at, total in spent.all():
+        lines.append(
+            (
+                at,
+                WalletLine(
+                    at=at.isoformat(), kind="used", amount=0, currency="", credits=int(total)
+                ),
+            )
+        )
+    return [line for _, line in sorted(lines, key=lambda x: x[0], reverse=True)[:100]]
 
 
 @router.post("/billing/redeem")
@@ -133,7 +178,7 @@ async def redeem_reward(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> BillingOut:
-    """Claim the free Pro days earned by a full set of invited friends."""
+    """Claim the credits earned by a full set of invited friends."""
     if not await plans.redeem_invites(db, user.id, utcnow(), settings):
         raise ApiError(409, "nothing_to_redeem", "You have no invite reward to claim yet.")
     await record_from(db, "reward.redeemed", user_id=user.id)
@@ -148,11 +193,14 @@ async def start_topup(
     settings: Settings = Depends(get_settings),  # noqa: B008
     gateway: payments.Gateway = Depends(get_gateway),  # noqa: B008
 ) -> TopUpOut:
-    """Start paying for a number of days. Returns the payment company's page to open."""
+    """Start paying for a pack of credits. Returns the payment company's page to open."""
     if not payments_on(settings):
         raise ApiError(503, "payments_off", "Payments are not open yet.")
     if body.currency not in plans.currencies(settings):
         raise ApiError(422, "currency_not_available", "You can't pay in that currency yet.")
+    amount = plans.packs(settings, body.currency).get(body.credits)
+    if amount is None:
+        raise ApiError(422, "no_such_pack", "That pack is not on sale. Pick another one.")
     recent = await db.execute(
         select(func.count())
         .select_from(Payment)
@@ -165,12 +213,11 @@ async def start_topup(
     if int(recent.scalar_one()) >= OPEN_TOPUPS:
         raise ApiError(429, "rate_limited", "Too many payments started. Try again in an hour.")
     ref = payments.new_reference()
-    amount = plans.price_for(settings, body.days, body.currency)
     db.add(
         Payment(
             user_id=user.id,
             reference=ref,
-            days=body.days,
+            credits=body.credits,
             amount=amount,
             currency=body.currency,
         )

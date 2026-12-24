@@ -1,175 +1,161 @@
-/** Illustrations of the product. They are drawings, not data: every one says "Example". */
+import { Bookmark, Check, X } from "lucide-react";
 
-const BARS = [
-  38, 62, 30, 80, 52, 90, 44, 70, 34, 84, 48, 66, 28, 76, 56, 40, 72, 32, 60,
-  46,
-];
-
-export function Waveform({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`flex h-10 items-center gap-[3px] ${className}`}
-      aria-hidden="true"
-    >
-      {BARS.map((h, i) => (
-        <span
-          key={i}
-          className="wave-bar w-[3px] rounded-full bg-ink/70"
-          style={{ height: `${h}%`, animationDelay: `${(i % 7) * 0.12}s` }}
-        />
-      ))}
-    </div>
-  );
-}
+/** Pictures of the product. They are drawings, not data: every one says "Example", and the
+ *  companies and people in them are made up. */
 
 function ExampleTag() {
   return (
-    <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-dark">
+    <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-muted">
       Example
     </span>
   );
 }
 
-export function Window({
-  title,
-  children,
-  className = "",
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
+const Mark = ({ name, tint }: { name: string; tint: string }) => (
+  <span
+    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-semibold text-white ${tint}`}
+  >
+    {name[0]}
+  </span>
+);
+
+const TODAY = [
+  {
+    role: "Product Designer",
+    at: "Northwind",
+    tint: "bg-gradient-to-br from-amber-400 to-orange-600",
+    state: "Interview",
+    tone: "bg-emerald-50 text-emerald-800",
+  },
+  {
+    role: "UX Designer",
+    at: "Lumen Health",
+    tint: "bg-gradient-to-br from-sky-400 to-blue-600",
+    state: "Applied",
+    tone: "bg-accent-soft text-ink",
+  },
+  {
+    role: "Senior Designer",
+    at: "Farmlane",
+    tint: "bg-gradient-to-br from-emerald-400 to-teal-600",
+    state: "Applied",
+    tone: "bg-accent-soft text-ink",
+  },
+  {
+    role: "Design Lead",
+    at: "Orbit Pay",
+    tint: "bg-gradient-to-br from-fuchsia-400 to-violet-600",
+    state: "Your call",
+    tone: "bg-amber-50 text-amber-900",
+  },
+];
+
+/** The home page's main picture: a day of applications. */
+export function ApplicationsMock() {
   return (
     <div
       aria-hidden="true"
-      className={`overflow-hidden rounded-2xl bg-surface shadow-card ${className}`}
+      className="rounded-[2rem] bg-surface p-5 shadow-lift sm:p-7"
     >
-      <div className="flex items-center gap-1.5 bg-canvas px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#FF6B7A]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#CFCFD5]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-        <span className="mx-auto font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          {title}
-        </span>
+      <div className="flex items-center justify-between">
+        <p className="text-xl font-semibold tracking-tight">Today</p>
         <ExampleTag />
       </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
-
-/** Wide "device": the live session as it looks while interviewing. */
-export function HeroDevice() {
-  return (
-    <div
-      aria-hidden="true"
-      className="mx-auto w-full max-w-3xl rounded-[28px] bg-ink p-[10px] shadow-lift"
-    >
-      <div className="overflow-hidden rounded-[18px] bg-surface">
-        <div className="grid grid-cols-[150px_1fr] max-sm:grid-cols-1">
-          <div className="bg-canvas p-4 max-sm:hidden">
-            <div className="mb-5 text-sm font-semibold">InterviewMeet</div>
-            {["Dashboard", "CV", "Companies", "Interview", "Sessions"].map(
-              (x, i) => (
-                <div
-                  key={x}
-                  className={`mb-1 rounded-lg px-3 py-2 text-xs ${
-                    i === 3
-                      ? "bg-accent-soft font-medium text-accent-dark"
-                      : "text-muted"
-                  }`}
-                >
-                  {x}
-                </div>
-              ),
-            )}
-          </div>
-          <div className="space-y-3 bg-canvas/60 p-4 sm:p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-medium">
-                <span className="h-2 w-2 rounded-full bg-accent" /> Listening to
-                your partner
-              </div>
-              <ExampleTag />
-            </div>
-            <div className="rounded-xl bg-canvas p-4">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                Partner asked
-              </p>
-              <p className="mt-1 text-sm font-medium">
-                Tell me about a time you led a project under a tight deadline.
-              </p>
-              <Waveform className="mt-3 h-7" />
-            </div>
-            <div className="rounded-xl bg-canvas p-4 text-left">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-accent-dark">
-                Answer
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-ink/90">
-                At Acme I led a migration against a hard launch date. I split
-                the work, cut scope to what mattered most, and ran daily
-                check-ins with the four engineers on it. We shipped on time, and
-                I would repeat the early scope cut.
-              </p>
-              <p className="mt-2">
-                <Cite>note: Acme migration</Cite>
-                <Cite>note: led team of 4</Cite>
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="mt-5 h-2 overflow-hidden rounded-full bg-line">
+        <div className="h-full w-2/3 rounded-full bg-glow" />
       </div>
-    </div>
-  );
-}
-
-export function Cite({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="ml-1 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent-dark">
-      {children}
-    </span>
-  );
-}
-
-export function PhoneMock() {
-  return (
-    <div
-      aria-hidden="true"
-      className="mx-auto w-[250px] rounded-[34px] bg-ink p-[9px] shadow-lift"
-    >
-      <div className="rounded-[25px] bg-canvas p-4">
-        <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-ink/80" />
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold">Review</span>
-          <ExampleTag />
-        </div>
-        <p className="mt-3 text-sm font-semibold leading-snug">
-          Strong structure. Add one number to the result.
-        </p>
-        {[
-          ["Structure", 82],
-          ["Specificity", 64],
-          ["Impact", 58],
-          ["Relevance", 88],
-          ["Pace", 76],
-        ].map(([k, v]) => (
-          <div key={k as string} className="mt-3">
-            <div className="flex justify-between text-[11px]">
-              <span className="text-muted">{k}</span>
-              <span className="font-semibold">{v}</span>
-            </div>
-            <div className="mt-1 h-1.5 rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-accent"
-                style={{ width: `${v}%` }}
-              />
-            </div>
-          </div>
+      <p className="mt-2 text-sm text-muted">2 of 3 sent</p>
+      <ul className="mt-4 divide-y divide-line">
+        {TODAY.map((j) => (
+          <li key={j.at} className="flex items-center gap-3 py-3.5">
+            <Mark name={j.at} tint={j.tint} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{j.role}</span>
+              <span className="block truncate text-sm text-muted">{j.at}</span>
+            </span>
+            <span
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${j.tone}`}
+            >
+              {j.state}
+            </span>
+          </li>
         ))}
-        <div className="mt-4 rounded-xl bg-surface p-3 text-[11px] text-muted shadow-card">
-          <b className="text-ink">Fix:</b> name the deadline and what you cut.
-        </div>
+      </ul>
+    </div>
+  );
+}
+
+/** One match, as the phone app shows it. */
+export function JobCardMock() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mx-auto w-full max-w-sm rounded-[1.75rem] bg-surface p-5 text-ink shadow-lift"
+    >
+      <div className="flex items-start justify-between">
+        <Mark
+          name="Northwind"
+          tint="bg-gradient-to-br from-amber-400 to-orange-600"
+        />
+        <ExampleTag />
       </div>
+      <p className="mt-4 text-xl font-semibold tracking-tight">
+        Product Designer
+      </p>
+      <p className="text-sm text-muted">Northwind · Remote</p>
+      <ul className="mt-4 space-y-2 text-sm">
+        {["Matches your role", "Remote, as you asked", "In your pay range"].map(
+          (x) => (
+            <li key={x} className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-emerald-700" />
+              {x}
+            </li>
+          ),
+        )}
+      </ul>
+      <div className="mt-5 flex items-center gap-3">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
+          <X className="h-5 w-5" />
+        </span>
+        <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface">
+          Apply
+        </span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
+          <Bookmark className="h-5 w-5" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function FounderNoteArt() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 flex-1 rounded-2xl bg-canvas p-5 text-sm leading-relaxed"
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-semibold">To Amara, co-founder</span>
+        <ExampleTag />
+      </div>
+      Hi Amara, your team makes payments simpler for small shops. I redesigned a
+      checkout for shops like those, and I would love to help.
+    </div>
+  );
+}
+
+export function AnswerArt() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 flex-1 rounded-2xl bg-canvas p-5 text-sm leading-relaxed"
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="font-semibold">Tell me about a hard deadline.</span>
+        <ExampleTag />
+      </div>
+      I led a launch against a fixed date. I cut the scope to what mattered,
+      checked in daily, and we shipped on time.
     </div>
   );
 }
