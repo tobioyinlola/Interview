@@ -2382,7 +2382,7 @@ export interface paths {
         put?: never;
         /**
          * Finish Mailbox
-         * @description The last step in an installed app: the ticket from the browser and the secret the app kept.
+         * @description The last step in an installed app: the browser's ticket and the secret the app kept.
          */
         post: operations["finish_mailbox_api_autoapply_mailbox_finish_post"];
         delete?: never;
