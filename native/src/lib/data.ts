@@ -30,6 +30,7 @@ import type {
 } from "@web/api/types";
 
 import { ApiError, api, post, put } from "./api";
+import { forgetPerson } from "./person";
 import { searches } from "./searches";
 import { loadToken, saveToken, token } from "./session";
 
@@ -91,7 +92,8 @@ export async function signOut() {
   await leave();
 }
 
-/** Nothing of this person stays on the phone. */
+/** Nothing of this person stays on the phone but their name and address, for coming back (see
+ *  person.ts). */
 async function leave() {
   await saveToken(null);
   await searches.clear();
@@ -105,6 +107,7 @@ export const changePassword = (b: { current_password?: string; new_password: str
 /** Deletes the account and everything in it on the server, then clears this phone. */
 export async function deleteAccount() {
   await api("/api/account", { method: "DELETE" });
+  await forgetPerson();
   await leave();
 }
 

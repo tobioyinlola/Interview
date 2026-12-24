@@ -4,27 +4,36 @@ export default {
   theme: {
     extend: {
       colors: {
-        // The brand palette: 50% canvas, 25% white, 20% ink, 5% accent.
-        canvas: "#F7F4FF",
+        // The same quiet greys, white and black as the phone app (native/src/ui/theme.ts). Black marks
+        // what is chosen and the one main action; the only colour is the gradient `glow`.
+        canvas: "#F4F4F5",
         surface: "#FFFFFF",
-        ink: "#1C1B2E",
-        accent: { DEFAULT: "#7B47F3", dark: "#6A38DD", soft: "#EFE8FF" },
+        ink: "#1A1A1C",
+        accent: { DEFAULT: "#1A1A1C", dark: "#333338", soft: "#EFEFF1" },
         // Secondary text and hairlines, derived from the ink so the palette stays one family.
-        muted: "#5E5C75",
+        muted: "#66666E",
         // The back office: a cool grey backdrop with white panels floating on it.
-        shell: "#EDECF3",
-        panel: "#F4F3F9",
-        line: "#E6E1F5",
-        "line-strong": "#D3CAEB",
+        shell: "#ECECEE",
+        panel: "#F4F4F5",
+        line: "#E9E9EC",
+        "line-strong": "#CFCFD5",
       },
       fontFamily: {
-        sans: ['"Inter Variable"', "Inter", "system-ui", "sans-serif"],
+        sans: [
+          '"Plus Jakarta Sans Variable"',
+          "Plus Jakarta Sans",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
-      borderColor: { DEFAULT: "#E6E1F5" },
+      borderColor: { DEFAULT: "#E9E9EC" },
       boxShadow: {
-        card: "0 1px 2px rgba(28,27,46,.04), 0 8px 24px rgba(28,27,46,.06)",
-        lift: "0 2px 4px rgba(28,27,46,.06), 0 18px 40px rgba(28,27,46,.12)",
+        card: "0 1px 2px rgba(26,26,28,.03)",
+        lift: "0 2px 4px rgba(26,26,28,.05), 0 18px 40px rgba(26,26,28,.12)",
+      },
+      backgroundImage: {
+        glow: "linear-gradient(100deg, #FF5A3C, #C2458F 50%, #5B4BFF)",
       },
     },
   },

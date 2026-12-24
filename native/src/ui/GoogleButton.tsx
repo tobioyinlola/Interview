@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { openGoogle } from "@/lib/browser";
 import { useProviders } from "@/lib/data";
+import { Or } from "./Auth";
 import { Button, Fail } from "./kit";
 
 /** Shown only when the server offers Google. */
@@ -32,6 +33,7 @@ export function GoogleButton({
   };
   return (
     <>
+      <Or />
       <Button
         kind="soft"
         label="Continue with Google"

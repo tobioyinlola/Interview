@@ -2,10 +2,11 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useRequestReset } from "../../api/hooks";
-import { AuthLayout } from "../../ui/AuthLayout";
+import { AuthLayout, AuthTitle } from "../../ui/AuthLayout";
+import { remembered } from "./remembered";
 
 export function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => remembered()?.email ?? "");
   const reset = useRequestReset();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -14,17 +15,20 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <div>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
+        <AuthTitle
+          line={
+            <>
+              Enter your email and we&apos;ll send you a link to choose a new
+              password.
+            </>
+          }
+        >
           Reset your password
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          Enter your email and we&apos;ll send you a link to choose a new
-          password.
-        </p>
+        </AuthTitle>
         {reset.isSuccess ? (
           <p
             role="status"
-            className="mt-6 rounded-xl bg-accent-soft p-4 text-accent-dark"
+            className="mt-6 rounded-3xl bg-surface p-5 text-center"
           >
             If that address has an account, a reset link is on its way. It works
             once and expires in 15 minutes.

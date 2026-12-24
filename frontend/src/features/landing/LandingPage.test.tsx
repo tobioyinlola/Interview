@@ -93,13 +93,15 @@ describe("landing page", () => {
 });
 
 describe("brand tokens", () => {
-  it("uses the four brand colours and Inter", async () => {
+  it("uses the same colours and lettering as the phone app", async () => {
     const cfg = tailwindConfig.toLowerCase();
-    for (const hex of ["#f7f4ff", "#ffffff", "#1c1b2e", "#7b47f3"])
+    for (const hex of ["#f4f4f5", "#ffffff", "#1a1a1c", "#66666e"])
       expect(cfg).toContain(hex);
-    expect(cfg).toContain("inter variable");
-    expect(main).toContain("@fontsource-variable/inter/wght.css");
-    expect(main).toContain("@fontsource-variable/inter/wght-italic.css");
+    expect(cfg).toContain("plus jakarta sans variable");
+    expect(main).toContain("@fontsource-variable/plus-jakarta-sans/wght.css");
+    expect(main).toContain(
+      "@fontsource-variable/plus-jakarta-sans/wght-italic.css",
+    );
   });
 });
 

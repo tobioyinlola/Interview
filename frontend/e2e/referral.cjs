@@ -78,9 +78,7 @@ const snap = async (page, name) => {
     await f
       .getByLabel("Password", { exact: true })
       .fill("correct horse battery!");
-    await f
-      .getByLabel("Confirm password", { exact: true })
-      .fill("correct horse battery!");
+    await f.getByRole("button", { name: "I have a referral code" }).click();
     await f.getByLabel(/Referral code/).fill(ref);
     await f.getByRole("checkbox", { name: /i agree/i }).check();
     await f.getByRole("button", { name: "Create account" }).click();

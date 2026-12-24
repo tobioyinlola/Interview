@@ -71,7 +71,7 @@ export function FoundersPage() {
 
       <main className="mx-auto max-w-2xl px-5 pb-20 pt-10 sm:px-6 sm:pt-16">
         <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
-          Reach a founder. <em className="text-accent">Free, every week.</em>
+          Reach a founder. <em className="text-muted">Free, every week.</em>
         </h1>
         <p className="mt-5 text-lg text-muted">
           Say the role. We find a startup that fits and write the message from

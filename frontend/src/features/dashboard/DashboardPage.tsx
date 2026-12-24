@@ -98,7 +98,7 @@ function ReadinessChecklist() {
       </ul>
       <Link
         to="/session/new"
-        className={`inline-block rounded-xl px-4 py-2.5 font-medium ${cvUploaded && canCapture ? "bg-accent text-surface hover:bg-accent-dark" : "bg-accent-soft text-accent-dark"}`}
+        className={`inline-block rounded-full px-5 py-2.5 font-medium ${cvUploaded && canCapture ? "bg-accent text-surface hover:bg-accent-dark" : "bg-accent-soft text-accent-dark"}`}
       >
         Start interview
       </Link>

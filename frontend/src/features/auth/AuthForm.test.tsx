@@ -36,7 +36,6 @@ function captureNavigation() {
 const typeEmail = async (v = "new@example.com") =>
   userEvent.type(await screen.findByLabelText("Email address"), v);
 const password = () => screen.getByLabelText("Password");
-const confirm = () => screen.getByLabelText("Confirm password");
 const agree = () => screen.getByRole("checkbox", { name: /i agree/i });
 const create = () => screen.getByRole("button", { name: "Create account" });
 
@@ -49,7 +48,6 @@ async function fillSignup() {
   );
   await typeEmail();
   await userEvent.type(password(), STRONG);
-  await userEvent.type(confirm(), STRONG);
   await userEvent.click(agree());
 }
 
@@ -66,12 +64,15 @@ describe("sign up page", () => {
     );
   });
 
-  it("asks for a password and a confirmation", async () => {
+  it("asks for a password once, and can show it", async () => {
     api(false);
     renderApp(<App />, "/signup");
     await screen.findByLabelText("Email address");
     expect(password()).toHaveAttribute("autocomplete", "new-password");
-    expect(confirm()).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.queryByLabelText("Confirm password")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Show password" }),
+    ).toBeInTheDocument();
   });
 
   it("puts the terms checkbox directly above the Create account button", async () => {
@@ -80,17 +81,17 @@ describe("sign up page", () => {
     await screen.findByLabelText("Email address");
     const label = agree().closest("label")!;
     expect(label.nextElementSibling).toBe(create());
-    // Google is offered first, above the form, and the one checkbox still covers both ways in
+    // Google comes after the form, and the one checkbox covers both ways in
     const google = await screen.findByRole("button", {
       name: /continue with google/i,
     });
     expect(
       create().compareDocumentPosition(google) &
-        Node.DOCUMENT_POSITION_PRECEDING,
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
       screen.getByLabelText("Email address").compareDocumentPosition(google) &
-        Node.DOCUMENT_POSITION_PRECEDING,
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -107,7 +108,7 @@ describe("sign up page", () => {
     ).toHaveAttribute("href", "/privacy");
   });
 
-  it("enables Create account only with a long enough, matching password and the terms accepted", async () => {
+  it("enables Create account only with a long enough password and the terms accepted", async () => {
     api(false);
     renderApp(<App />, "/signup");
     await userEvent.type(
@@ -117,17 +118,10 @@ describe("sign up page", () => {
     await typeEmail();
     expect(create()).toBeDisabled();
     await userEvent.type(password(), "short");
-    await userEvent.type(confirm(), "short");
     await userEvent.click(agree());
     expect(create()).toBeDisabled(); // under 8 characters or no symbol
     await userEvent.clear(password());
-    await userEvent.clear(confirm());
     await userEvent.type(password(), STRONG);
-    await userEvent.type(confirm(), STRONG + "x");
-    expect(create()).toBeDisabled(); // does not match
-    expect(screen.getByText("The passwords don't match.")).toBeInTheDocument();
-    await userEvent.clear(confirm());
-    await userEvent.type(confirm(), STRONG);
     expect(create()).toBeEnabled();
     await userEvent.click(agree());
     expect(create()).toBeDisabled(); // terms withdrawn
@@ -191,7 +185,6 @@ describe("sign up page: full name", () => {
     renderApp(<App />, "/signup");
     await typeEmail();
     await userEvent.type(password(), STRONG);
-    await userEvent.type(confirm(), STRONG);
     await userEvent.click(agree());
     expect(create()).toBeDisabled(); // no name yet
     await userEvent.type(fullName(), "J");
@@ -218,7 +211,6 @@ describe("sign up page: full name", () => {
     );
     await typeEmail();
     await userEvent.type(password(), STRONG);
-    await userEvent.type(confirm(), STRONG);
     await userEvent.click(agree());
     await userEvent.click(create());
     expect(await screen.findByRole("alert")).toHaveTextContent(/full name/i);
@@ -238,7 +230,7 @@ describe("sign up page: full name", () => {
 });
 
 describe("password reveal", () => {
-  it("shows and hides each field on its own", async () => {
+  it("shows and hides what was typed", async () => {
     api(false);
     renderApp(<App />, "/signup");
     await screen.findByLabelText("Email address");
@@ -246,7 +238,6 @@ describe("password reveal", () => {
     expect(password()).toHaveAttribute("type", "password");
     await userEvent.click(showPassword);
     expect(password()).toHaveAttribute("type", "text");
-    expect(confirm()).toHaveAttribute("type", "password"); // the other field is unaffected
     expect(
       screen.getByRole("button", { name: "Hide password" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -254,10 +245,6 @@ describe("password reveal", () => {
       screen.getByRole("button", { name: "Hide password" }),
     );
     expect(password()).toHaveAttribute("type", "password");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show confirm password" }),
-    );
-    expect(confirm()).toHaveAttribute("type", "text");
   });
 
   it("is on the log in page too, and does not submit the form when clicked", async () => {
@@ -405,7 +392,7 @@ describe("continue with Google", () => {
     );
   });
 
-  it("sits above the form, and on the sign up page asks for the terms before going to Google", async () => {
+  it("sits below the form, and on the sign up page asks for the terms before going to Google", async () => {
     api(true);
     const assign = captureNavigation();
     renderApp(<App />, "/signup");
@@ -416,7 +403,7 @@ describe("continue with Google", () => {
     await userEvent.click(google);
     expect(assign).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /accept the terms below/i,
+      /accept the terms first/i,
     );
     expect(agree()).toHaveFocus(); // taken to the one thing still to do
     await userEvent.click(agree());
@@ -424,7 +411,7 @@ describe("continue with Google", () => {
     expect(assign).toHaveBeenCalledTimes(1);
   });
 
-  it("is the first thing on the sign in page too", async () => {
+  it("comes after the form on the sign in page too", async () => {
     api(true);
     renderApp(<App />, "/login");
     const google = await screen.findByRole("button", {
@@ -432,7 +419,7 @@ describe("continue with Google", () => {
     });
     expect(
       screen.getByLabelText("Email address").compareDocumentPosition(google) &
-        Node.DOCUMENT_POSITION_PRECEDING,
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -588,10 +575,6 @@ describe("an invite link", () => {
     await typeEmail("new@example.com");
     await userEvent.type(
       screen.getByLabelText("Password", { exact: true }),
-      STRONG,
-    );
-    await userEvent.type(
-      screen.getByLabelText("Confirm password", { exact: true }),
       STRONG,
     );
     await userEvent.click(screen.getByRole("checkbox", { name: /i agree/i }));
@@ -823,5 +806,98 @@ describe("people who are not registered", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/not registered/i);
     expect(within(alert).getByRole("link", { name: "Sign up" })).toBeVisible();
+  });
+});
+
+describe("someone who signed in here before", () => {
+  const before = (over = {}) =>
+    localStorage.setItem(
+      "im-last-person",
+      JSON.stringify({
+        email: "ada@example.com",
+        name: "Ada Okoye",
+        password: true,
+        ...over,
+      }),
+    );
+  const back = (name = "Welcome back, Ada") =>
+    screen.findByRole("heading", { name });
+
+  it("is asked for the password alone", async () => {
+    before();
+    const calls = api(false, {
+      "POST /api/auth/login": () =>
+        apiError(401, "invalid_credentials", "Email or password is incorrect."),
+    });
+    renderApp(<App />, "/login");
+    expect(await back()).toBeInTheDocument();
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    await userEvent.type(password(), "my password!{enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/incorrect/i);
+    expect(calls.find((c) => c.key === "POST /api/auth/login")!.body).toEqual({
+      email: "ada@example.com",
+      password: "my password!",
+    });
+  });
+
+  it("can say it is not them, and is then forgotten", async () => {
+    before();
+    api(false);
+    renderApp(<App />, "/login");
+    await back();
+    await userEvent.type(password(), "half typed");
+    await userEvent.click(screen.getByRole("button", { name: "Not you?" }));
+    expect(await screen.findByLabelText("Email address")).toHaveValue("");
+    expect(password()).toHaveValue("");
+    expect(localStorage.getItem("im-last-person")).toBeNull();
+  });
+
+  it("gets a link instead when their account has no password", async () => {
+    before({ password: false });
+    const calls = api(true, {
+      "POST /api/auth/request-link": () => ({
+        status: 202,
+        json: { status: "sent" },
+      }),
+    });
+    renderApp(<App />, "/login");
+    await back();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: /continue with google/i }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Email me a sign-in link" }),
+    );
+    expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
+    expect(
+      calls.find((c) => c.key === "POST /api/auth/request-link")!.body,
+    ).toMatchObject({ email: "ada@example.com" });
+  });
+
+  it("has the address ready when resetting the password", async () => {
+    before();
+    api(false);
+    renderApp(<App />, "/forgot-password");
+    expect(await screen.findByLabelText("Email address")).toHaveValue(
+      "ada@example.com",
+    );
+  });
+
+  it("still sees the full sign-up form", async () => {
+    before();
+    api(false);
+    renderApp(<App />, "/signup");
+    expect(await screen.findByLabelText("Email address")).toHaveValue("");
+  });
+
+  it("is ignored when what was kept cannot be read", async () => {
+    localStorage.setItem("im-last-person", "{oops");
+    api(false);
+    renderApp(<App />, "/login");
+    expect(
+      await screen.findByRole("heading", { name: "Sign in" }),
+    ).toBeInTheDocument();
   });
 });

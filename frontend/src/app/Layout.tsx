@@ -110,7 +110,7 @@ function Group({
               <span className={collapsed ? "lg:sr-only" : ""}>{i.label}</span>
               {!!i.badge && (
                 <span
-                  className={`ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-surface ${
+                  className={`ml-auto rounded-full bg-[#5B4BFF] px-2 py-0.5 text-[11px] font-semibold text-surface ${
                     collapsed
                       ? "lg:absolute lg:right-1 lg:top-1 lg:ml-0 lg:px-1.5"
                       : ""

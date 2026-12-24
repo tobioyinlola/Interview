@@ -1,11 +1,16 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 
 import { API_URL, post } from "@/lib/api";
 import { newChallenge, openPage } from "@/lib/browser";
+import { AuthTop, TextLink } from "@/ui/Auth";
 import { GoogleButton } from "@/ui/GoogleButton";
 import { Button, Card, Fail, Field, Screen, T, Toggle } from "@/ui/kit";
 
 export default function SignUp() {
+  const router = useRouter();
+  const [hasCode, setHasCode] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +49,7 @@ export default function SignUp() {
     );
   return (
     <Screen>
+      <AuthTop title="Create your account" />
       <Field
         label="Full name"
         value={name}
@@ -70,25 +76,30 @@ export default function SignUp() {
         autoComplete="new-password"
         textContentType="newPassword"
       />
-      <Field
-        label="Referral code (optional)"
-        value={code}
-        onChangeText={setCode}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={16}
-      />
+      {hasCode ? (
+        <Field
+          label="Referral code (optional)"
+          value={code}
+          onChangeText={setCode}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={16}
+        />
+      ) : (
+        <View style={{ alignItems: "flex-start" }}>
+          <TextLink onPress={() => setHasCode(true)}>I have a referral code</TextLink>
+        </View>
+      )}
       <Toggle
         label="I agree to the Terms and the Privacy Notice"
         hint="Practice interviews are only with a partner who knows the assistant is on."
         value={agreed}
         onChange={setAgreed}
       />
-      <Button
-        kind="plain"
-        label="Read the terms"
-        onPress={() => void openPage(`${API_URL}/terms`)}
-      />
+      <View style={{ flexDirection: "row", gap: 24 }}>
+        <TextLink onPress={() => void openPage(`${API_URL}/terms`)}>Terms</TextLink>
+        <TextLink onPress={() => void openPage(`${API_URL}/privacy`)}>Privacy Notice</TextLink>
+      </View>
       <Fail error={error} />
       <Button
         label="Create account"
@@ -97,6 +108,11 @@ export default function SignUp() {
         onPress={() => void submit()}
       />
       <GoogleButton mode="signup" code={code.trim()} disabled={!agreed} />
+      <View style={{ alignItems: "center" }}>
+        <TextLink strong onPress={() => router.back()}>
+          I have an account
+        </TextLink>
+      </View>
     </Screen>
   );
 }

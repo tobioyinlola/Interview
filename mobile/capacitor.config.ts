@@ -13,9 +13,9 @@ const config: CapacitorConfig = {
     androidScheme: "https",
     cleartext: false,
   },
-  ios: { contentInset: "automatic", backgroundColor: "#1c1b2e" },
+  ios: { contentInset: "automatic", backgroundColor: "#f4f4f5" },
   android: {
-    backgroundColor: "#1c1b2e",
+    backgroundColor: "#f4f4f5",
     allowMixedContent: false,
     // Android 15 and later draw apps edge to edge, which put the page under the clock and network
     // icons. This keeps the page below the status bar and above the navigation bar on every phone.
@@ -28,12 +28,12 @@ const config: CapacitorConfig = {
       launchAutoHide: true,
       launchShowDuration: 6000,
       launchFadeOutDuration: 150,
-      backgroundColor: "#1c1b2e",
+      backgroundColor: "#f4f4f5",
       showSpinner: false,
     },
     // "LIGHT" means dark icons and text, for a light page. ("DARK" is the other way round, which made
     // the clock and network icons invisible on our light pages.)
-    StatusBar: { style: "LIGHT", backgroundColor: "#f7f4ff", overlaysWebView: false },
+    StatusBar: { style: "LIGHT", backgroundColor: "#f4f4f5", overlaysWebView: false },
     // New copies of the interface are fetched by our own code (frontend/src/app/liveUpdate.ts) from
     // this project's releases and switched to only when they start cleanly, otherwise the app goes
     // back to the last good copy. Everything that would talk to the plugin maker's cloud is off.

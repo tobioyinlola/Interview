@@ -1,13 +1,18 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
 import { Loading } from "../../ui/Loading";
 import { isWaiting } from "../founder/start";
 import { IdleGuard } from "./IdleGuard";
+import { remember } from "./remembered";
 
 export function AuthGuard() {
   const { data: me, isPending, isError } = useMe();
   const { pathname } = useLocation();
+  useEffect(() => {
+    if (me) remember(me); // next time only the password is asked for
+  }, [me]);
   if (isPending) return <Loading />;
   if (isError)
     return (

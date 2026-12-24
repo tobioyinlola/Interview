@@ -154,7 +154,7 @@ export function Stat({
 }) {
   const alarm = tone === "bad" || tone === "warn";
   const bg = feature
-    ? "bg-gradient-to-br from-accent to-[#5B2FD0] text-surface shadow-lift"
+    ? "bg-gradient-to-br from-accent to-[#333338] text-surface shadow-lift"
     : alarm
       ? tone === "bad"
         ? "bg-red-50 shadow-card"
@@ -509,28 +509,28 @@ export function Trendline({
         aria-label={`${label}. ${summary}`}
         className="h-40 w-full"
       >
-        <line x1="12" x2={W - 12} y1={H - 14} y2={H - 14} stroke="#E6E1F5" />
+        <line x1="12" x2={W - 12} y1={H - 14} y2={H - 14} stroke="#E9E9EC" />
         <line
           x1="12"
           x2={W - 12}
           y1={y(max / 2)}
           y2={y(max / 2)}
-          stroke="#E6E1F5"
+          stroke="#E9E9EC"
           strokeDasharray="4 4"
         />
-        <text x="12" y="10" fontSize="10" fill="#5E5C75">
+        <text x="12" y="10" fontSize="10" fill="#66666E">
           {max}
         </text>
         <defs>
           <linearGradient id="trend-fill" x1="0" x2="0" y1="0" y2="1">
             <stop
               offset="0%"
-              stopColor={series[0]?.color ?? "#7B47F3"}
+              stopColor={series[0]?.color ?? "#1A1A1C"}
               stopOpacity="0.22"
             />
             <stop
               offset="100%"
-              stopColor={series[0]?.color ?? "#7B47F3"}
+              stopColor={series[0]?.color ?? "#1A1A1C"}
               stopOpacity="0"
             />
           </linearGradient>
@@ -556,7 +556,7 @@ export function Trendline({
         ))}
         {days.length > 1 && (
           <>
-            <text x="12" y={H - 1} fontSize="10" fill="#5E5C75">
+            <text x="12" y={H - 1} fontSize="10" fill="#66666E">
               {days[0]}
             </text>
             <text
@@ -564,7 +564,7 @@ export function Trendline({
               y={H - 1}
               fontSize="10"
               textAnchor="end"
-              fill="#5E5C75"
+              fill="#66666E"
             >
               {days[days.length - 1]}
             </text>

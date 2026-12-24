@@ -103,7 +103,6 @@ describe("signing in with Google from an installed app", () => {
       await screen.findByRole("button", { name: /Continue with Google/ }),
     );
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    expect(screen.getByText(/opens in your browser/i)).toBeInTheDocument();
   });
 });
 

@@ -54,7 +54,7 @@ module.exports = {
         {
           image: "./assets/splash.png",
           imageWidth: 120,
-          backgroundColor: "#1C1B2E",
+          backgroundColor: "#F4F4F5", // the same as the app, so it opens without a flash,
         },
       ],
     ],

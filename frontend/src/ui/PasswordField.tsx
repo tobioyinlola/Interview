@@ -35,14 +35,14 @@ export function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          className="input w-full pr-11"
+          className="input w-full pr-12"
         />
         <button
           type="button"
           onClick={() => setShown((v) => !v)}
           aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
           aria-pressed={shown}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted hover:text-ink"
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-muted hover:text-ink"
         >
           {shown ? <EyeOffIcon /> : <EyeIcon />}
         </button>

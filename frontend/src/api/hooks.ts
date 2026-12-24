@@ -11,6 +11,7 @@ import { ApiError, apiFetch } from "./client";
 import { APP_SHELL, hasSessionToken } from "./session";
 import { isNativeApp } from "../app/native";
 import { newAppChallenge } from "../features/auth/nativeGoogle";
+import { forgetPerson } from "../features/auth/remembered";
 import { savedInvite, savedUtm } from "../features/referral/invite";
 import { POLL_MS, isActive } from "./polling";
 import type {
@@ -312,6 +313,7 @@ export function useDeleteAccount() {
     mutationFn: () =>
       apiFetch<{ status: string }>("/api/account", { method: "DELETE" }),
     onSuccess: () => {
+      forgetPerson();
       qc.clear();
       qc.setQueryData(["me"], null);
     },

@@ -1,20 +1,20 @@
 import { Link } from "react-router-dom";
 
 import { isNativeApp } from "../app/native";
-import { Wordmark } from "../features/landing/Logo";
-import { AuthCarousel } from "./AuthCarousel";
+import { LogoMark } from "../features/landing/Logo";
 import { PublicShell } from "./PublicShell";
 
-/** The frame for the sign-in, sign-up and password pages. On a large screen the form is on the right
- *  and a three-slide showcase of the product is on the left; on a phone or tablet there is only the
- *  form. No box around the form: it sits straight on the page, with room for the notch and the home
- *  bar. `plain` gives the old single column (used for notices that are not about signing in). */
+/** The frame for the sign-in, sign-up and password pages: the logo and one narrow column, straight
+ *  on the page, with room for the notch and the home bar. `plain` is the wider frame used for
+ *  notices that are not about signing in. */
 export function AuthLayout({
   children,
   plain = false,
+  logo = true,
 }: {
   children: React.ReactNode;
   plain?: boolean;
+  logo?: boolean; // off when the person's own initials take its place
 }) {
   if (plain)
     return (
@@ -25,53 +25,38 @@ export function AuthLayout({
       </PublicShell>
     );
   return (
-    <div className="min-h-screen bg-canvas text-ink [min-height:100dvh] lg:grid lg:grid-cols-2">
-      <aside
-        data-testid="auth-showcase"
-        className="relative hidden overflow-hidden bg-ink p-10 lg:block"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-accent/30 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-accent/20 blur-3xl"
-        />
-        <div className="relative flex h-full flex-col gap-6">
-          <Link to="/" aria-label="InterviewMeet home" className="text-surface">
-            <Wordmark />
+    <div className="flex min-h-screen flex-col bg-canvas text-ink [min-height:100dvh]">
+      <header className="flex min-h-[60px] justify-end px-5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-8">
+        {/* an installed app starts at sign-in; there is no website home to go back to */}
+        {!isNativeApp() && (
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center text-sm text-muted hover:text-ink"
+          >
+            Back to home
           </Link>
-          <div className="flex-1">
-            <AuthCarousel />
-          </div>
-        </div>
-      </aside>
-      <div className="flex min-h-screen flex-col [min-height:100dvh]">
-        <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
-          <div className="flex items-center justify-between py-2">
-            <Link
-              to="/"
-              aria-label="InterviewMeet home"
-              className="lg:invisible"
-            >
-              <Wordmark />
-            </Link>
-            {/* an installed app starts at sign-in; there is no website home to go back to */}
-            {!isNativeApp() && (
-              <Link
-                to="/"
-                className="inline-flex min-h-[44px] items-center text-sm text-muted hover:text-ink"
-              >
-                Back to home
-              </Link>
-            )}
-          </div>
-        </header>
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
-          {children}
-        </main>
-      </div>
+        )}
+      </header>
+      <main className="mx-auto flex w-full max-w-[25rem] flex-1 flex-col justify-center px-5 pb-[max(3.75rem,env(safe-area-inset-bottom))]">
+        {logo && <LogoMark className="mx-auto mb-6 h-12 w-12" />}
+        {children}
+      </main>
     </div>
   );
 }
+
+/** The heading of these pages, centred under the logo. */
+export const AuthTitle = ({
+  children,
+  line,
+}: {
+  children: React.ReactNode;
+  line?: React.ReactNode;
+}) => (
+  <div className="text-center">
+    <h1 className="break-words text-[1.75rem] font-semibold leading-tight tracking-tight">
+      {children}
+    </h1>
+    {line && <p className="mt-2 text-sm text-muted">{line}</p>}
+  </div>
+);

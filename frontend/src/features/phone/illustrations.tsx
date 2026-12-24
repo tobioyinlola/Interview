@@ -1,9 +1,9 @@
 /** Three small illustrations for the first-run welcome, drawn in the brand colours. They are SVG, so
  *  they stay sharp on any screen, and the floating bits stop moving for people who ask for less motion. */
 
-const SOFT = "#EFE8FF";
-const ACCENT = "#7B47F3";
-const INK = "#1C1B2E";
+const SOFT = "#EFEFF1";
+const ACCENT = "#5B4BFF";
+const INK = "#1A1A1C";
 
 function Frame({
   children,
@@ -43,10 +43,10 @@ export function CompanyArt() {
           strokeLinejoin="round"
         />
         <rect x="136" y="76" width="78" height="9" rx="4.5" fill={INK} />
-        <rect x="136" y="92" width="52" height="7" rx="3.5" fill="#C9C4DD" />
-        <rect x="88" y="120" width="144" height="8" rx="4" fill="#E4E0F2" />
-        <rect x="88" y="136" width="120" height="8" rx="4" fill="#E4E0F2" />
-        <rect x="88" y="152" width="136" height="8" rx="4" fill="#E4E0F2" />
+        <rect x="136" y="92" width="52" height="7" rx="3.5" fill="#C9C9CF" />
+        <rect x="88" y="120" width="144" height="8" rx="4" fill="#E4E4E8" />
+        <rect x="88" y="136" width="120" height="8" rx="4" fill="#E4E4E8" />
+        <rect x="88" y="152" width="136" height="8" rx="4" fill="#E4E4E8" />
         <rect x="88" y="172" width="64" height="22" rx="11" fill={SOFT} />
         <path
           d="M100 183h8m-4-4v8"
@@ -105,7 +105,7 @@ export function ApplyArt() {
       <rect x="82" y={y} width="156" height="54" rx="16" fill="#fff" />
       <circle cx="110" cy={y + 27} r="14" fill={tone} />
       <rect x="132" y={y + 15} width={w} height="8" rx="4" fill={INK} />
-      <rect x="132" y={y + 31} width="52" height="6" rx="3" fill="#C9C4DD" />
+      <rect x="132" y={y + 31} width="52" height="6" rx="3" fill="#C9C9CF" />
       <circle cx="218" cy={y + 27} r="9" fill="#34D399" />
       <path
         d={`M213.8 ${y + 27}l3 3 5.4-5.6`}
@@ -163,7 +163,7 @@ export function InterviewArt() {
           14
         </text>
         <rect x="140" y="66" width="82" height="9" rx="4.5" fill={INK} />
-        <rect x="140" y="82" width="56" height="7" rx="3.5" fill="#C9C4DD" />
+        <rect x="140" y="82" width="56" height="7" rx="3.5" fill="#C9C9CF" />
         <rect x="94" y="110" width="128" height="20" rx="10" fill={ACCENT} />
         <rect x="132" y="117" width="52" height="6" rx="3" fill="#fff" />
       </g>

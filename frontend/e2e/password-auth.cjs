@@ -53,17 +53,7 @@ const NEW = "a brand new passphrase!";
   await page.getByLabel("Full name").fill("  Jordan   Reyes ");
   await page.getByLabel("Email address").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASS);
-  await page.getByLabel("Confirm password", { exact: true }).fill(PASS + "x");
   const create = page.getByRole("button", { name: "Create account" });
-  ok(
-    await create.isDisabled(),
-    "Create account is disabled while the passwords differ",
-  );
-  ok(
-    await page.getByText("The passwords don't match.").isVisible(),
-    "a mismatch message is shown",
-  );
-  await page.getByLabel("Confirm password", { exact: true }).fill(PASS);
   ok(
     await create.isDisabled(),
     "Create account is disabled until the terms are accepted",

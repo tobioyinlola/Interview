@@ -131,7 +131,7 @@ export function Tour({
             height: box.height + PAD * 2,
             // a white ring with a purple edge reads on the dark sidebar and the light top bar alike
             boxShadow:
-              "0 0 0 2px #FFFFFF, 0 0 0 4px #7B47F3, 0 0 0 9999px rgba(20, 18, 40, 0.62)",
+              "0 0 0 2px #FFFFFF, 0 0 0 4px #1A1A1C, 0 0 0 9999px rgba(20, 18, 40, 0.62)",
           }}
         />
       ) : (

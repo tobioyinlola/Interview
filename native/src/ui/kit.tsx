@@ -22,7 +22,7 @@ import {
   View,
 } from "react-native";
 
-import { ChevronDown, ChevronRight } from "./icons";
+import { ChevronDown, ChevronRight, Eye, EyeOff } from "./icons";
 import { c, f } from "./theme";
 
 const TYPE = {
@@ -190,27 +190,50 @@ export function Button({
 
 export function Field({ label, hint, ...p }: TextInputProps & { label: string; hint?: string }) {
   const [on, setOn] = useState(false);
+  const [shown, setShown] = useState(false); // a password, while they look at it
+  const Glyph = shown ? EyeOff : Eye;
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 14, fontFamily: f.medium, color: c.ink }}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={c.faint}
-        {...p}
-        onFocus={(e) => {
-          setOn(true);
-          p.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setOn(false);
-          p.onBlur?.(e);
-        }}
-        style={[
-          s.input,
-          on && { borderColor: c.ink },
-          p.multiline && { minHeight: 96, textAlignVertical: "top" },
-        ]}
-      />
+      <View style={{ justifyContent: "center" }}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={c.faint}
+          {...p}
+          secureTextEntry={p.secureTextEntry && !shown}
+          onFocus={(e) => {
+            setOn(true);
+            p.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setOn(false);
+            p.onBlur?.(e);
+          }}
+          style={[
+            s.input,
+            on && { borderColor: c.ink },
+            p.multiline && { minHeight: 96, textAlignVertical: "top" },
+            p.secureTextEntry && { paddingRight: 56 },
+          ]}
+        />
+        {p.secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
+            onPress={() => setShown((v) => !v)}
+            style={{
+              position: "absolute",
+              right: 4,
+              width: 48,
+              height: 48,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Glyph color={c.muted} size={20} strokeWidth={1.7} />
+          </Pressable>
+        ) : null}
+      </View>
       {hint ? <T kind="small">{hint}</T> : null}
     </View>
   );

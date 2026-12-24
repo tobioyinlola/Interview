@@ -12,10 +12,12 @@ import {
   useSignUp,
 } from "../../api/hooks";
 import { isWaiting } from "../founder/start";
+import { Avatar } from "../phone/Avatar";
 import { savedInvite, savedUtm } from "../referral/invite";
 import { PasswordField } from "../../ui/PasswordField";
-import { AuthLayout } from "../../ui/AuthLayout";
+import { AuthLayout, AuthTitle } from "../../ui/AuthLayout";
 import { PasswordRules, passwordOk } from "./password";
+import { forgetPerson, remembered } from "./remembered";
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_failed:
@@ -72,8 +74,9 @@ function Divider() {
   );
 }
 
-/** Log in and sign up on one form component. Signing up needs an email, a password typed twice, and
- *  the terms accepted; the account only exists once the emailed link is opened. */
+/** Log in and sign up on one form component. Signing up needs a name, an email, a password and the
+ *  terms accepted; the account only exists once the emailed link is opened. Someone who signed in
+ *  here before is asked for the password alone. */
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const signup = mode === "signup";
   const { data: me } = useMe();
@@ -81,16 +84,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [params] = useSearchParams();
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [who, setWho] = useState(() => (signup ? null : remembered()));
+  const [email, setEmail] = useState(who?.email ?? "");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   // a code from an older invite link is already filled in
   const [code, setCode] = useState(() => savedInvite() ?? "");
+  const [hasCode, setHasCode] = useState(code !== "");
   const [agreed, setAgreed] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
-  const matchId = useId();
   const create = useSignUp();
   const login = useLogin();
   const link = useRequestLink();
@@ -98,9 +101,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   const urlError = GOOGLE_ERRORS[params.get("error") ?? ""];
   const longEnough = passwordOk(password);
-  const mismatch = confirm.length > 0 && confirm !== password;
   const nameOk = fullName.trim().length >= 2;
-  const canCreate = nameOk && longEnough && confirm === password && agreed;
+  const canCreate = nameOk && longEnough && agreed;
   const sent = create.isSuccess || link.isSuccess;
   const failure = (signup ? create.error : login.error) ?? link.error;
   const unregistered =
@@ -109,6 +111,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       : params.get("error") === "not_registered"
         ? GOOGLE_ERRORS.not_registered
         : null;
+
+  const noPassword = !!who && !who.password; // they come in with Google or an emailed link
+  const first = who?.name.trim().split(/\s+/)[0];
+  const someoneElse = () => {
+    forgetPerson();
+    setWho(null);
+    setEmail("");
+    setPassword("");
+    login.reset();
+    link.reset();
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -120,17 +133,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           full_name: fullName.trim(),
           ref: code.trim() || undefined,
         });
+    } else if (noPassword) {
+      link.mutate(email.trim());
     } else {
       login.mutate({ email: email.trim(), password });
     }
   };
   const emailLink = () => {
-    if (emailRef.current?.reportValidity()) link.mutate(email.trim());
+    if (who) link.mutate(who.email);
+    else if (emailRef.current?.reportValidity()) link.mutate(email.trim());
   };
   const google = () => {
     if (signup && !agreed) {
       setGoogleError(
-        "Please accept the terms below, then tap Continue with Google again.",
+        "Please accept the terms first, then tap Continue with Google again.",
       );
       termsRef.current?.focus();
       return;
@@ -161,18 +177,27 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout logo={!who}>
       <div>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
-          {signup ? "Create your account" : "Sign in"}
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          {isWaiting()
-            ? "Then we write your message to a founder."
-            : signup
-              ? "Run mock interviews on Google Meet with a partner who knows the assistant is on."
-              : "Welcome back. InterviewMeet is for mock interviews with a partner who knows the assistant is on."}
-        </p>
+        {who ? (
+          <div className="flex flex-col items-center text-center">
+            <Avatar name={who.name} email={who.email} size="lg" />
+            <h1 className="mt-4 max-w-full break-words text-[1.75rem] font-semibold leading-tight tracking-tight">
+              {first ? `Welcome back, ${first}` : "Welcome back"}
+            </h1>
+            <p className="mt-2 max-w-full break-words text-sm text-muted">
+              {who.email}
+            </p>
+          </div>
+        ) : (
+          <AuthTitle
+            line={
+              isWaiting() ? "Then we write your message to a founder." : null
+            }
+          >
+            {signup ? "Create your account" : "Sign in"}
+          </AuthTitle>
+        )}
 
         {unregistered ? (
           <NotRegistered text={unregistered} />
@@ -184,16 +209,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           )
         )}
         {!signup && params.get("idle") === "1" && (
-          <p role="status" className="notice-info mt-4">
-            You were signed out after 20 minutes of inactivity. Sign in again to
-            carry on.
+          <p role="status" className="notice-info mt-4 text-center">
+            You were signed out after 20 minutes away.
           </p>
         )}
 
         {sent ? (
           <p
             role="status"
-            className="mt-6 rounded-xl bg-accent-soft p-4 text-accent-dark"
+            className="mt-6 rounded-3xl bg-surface p-5 text-center"
           >
             Check your email for a{" "}
             {signup
@@ -209,34 +233,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </p>
         ) : (
           <>
-            {providers.data?.google && (
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={google}
-                  className="btn-secondary btn-lg w-full"
-                >
-                  <GoogleMark /> Continue with Google
-                </button>
-                {googleError && (
-                  <p role="alert" className="notice-error mt-2">
-                    {googleError}
-                  </p>
-                )}
-                {isNativeApp() && (
-                  <p className="mt-2 text-center text-xs text-muted">
-                    Google opens in your browser, then brings you back here.
-                  </p>
-                )}
-                <Divider />
-              </div>
-            )}
-            <form
-              onSubmit={submit}
-              className={
-                providers.data?.google ? "space-y-4" : "mt-6 space-y-4"
-              }
-            >
+            <form onSubmit={submit} className="mt-8 space-y-4">
               {signup && (
                 <div>
                   <label
@@ -257,73 +254,82 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   />
                 </div>
               )}
-              <div>
-                <label className="block text-sm font-medium" htmlFor="email">
-                  Email address
-                </label>
+              {who ? (
+                // for password managers: they fill the password that goes with this address
                 <input
-                  id="email"
-                  ref={emailRef}
                   type="email"
-                  required
-                  autoComplete="email"
+                  autoComplete="username"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="input mt-1 w-full"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  inputMode="email"
-                  enterKeyHint="next"
+                  readOnly
+                  hidden
                 />
-              </div>
+              ) : (
+                <div>
+                  <label className="block text-sm font-medium" htmlFor="email">
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    ref={emailRef}
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input mt-1 w-full"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    inputMode="email"
+                    enterKeyHint="next"
+                  />
+                </div>
+              )}
 
-              <PasswordField
-                label="Password"
-                value={password}
-                onChange={setPassword}
-                autoComplete={signup ? "new-password" : "current-password"}
-                describedBy={signup ? hintId : undefined}
-              />
+              {!noPassword && (
+                <PasswordField
+                  label="Password"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  describedBy={signup ? hintId : undefined}
+                />
+              )}
               {signup && (
                 <>
                   <PasswordRules password={password} id={hintId} />
-                  <PasswordField
-                    label="Confirm password"
-                    value={confirm}
-                    onChange={setConfirm}
-                    autoComplete="new-password"
-                    describedBy={matchId}
-                    invalid={mismatch}
-                  />
-                  <p
-                    id={matchId}
-                    aria-live="polite"
-                    className="-mb-1 -mt-3 min-h-4 text-xs text-red-700"
-                  >
-                    {mismatch ? "The passwords don't match." : ""}
-                  </p>
-
-                  <div>
-                    <label
-                      className="block text-sm font-medium"
-                      htmlFor="ref-code"
+                  {hasCode ? (
+                    <div>
+                      <label
+                        className="block text-sm font-medium"
+                        htmlFor="ref-code"
+                      >
+                        Referral code{" "}
+                        <span className="font-normal text-muted">
+                          (optional)
+                        </span>
+                      </label>
+                      <input
+                        id="ref-code"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        maxLength={16}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className="input mt-1 w-full uppercase"
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setHasCode(true)}
+                      className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
                     >
-                      Referral code{" "}
-                      <span className="font-normal text-muted">(optional)</span>
-                    </label>
-                    <input
-                      id="ref-code"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      maxLength={16}
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      className="input mt-1 w-full uppercase"
-                    />
-                  </div>
+                      I have a referral code
+                    </button>
+                  )}
 
                   <label className="flex items-start gap-3 py-1 text-sm leading-relaxed">
                     <input
@@ -342,8 +348,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                       <Link to="/privacy" className="underline">
                         Privacy Notice
                       </Link>
-                      , and I will only run mock interviews with a partner who
-                      knows the assistant is on.
+                      . I will only practise with a partner who knows the
+                      assistant is on.
                     </span>
                   </label>
                 </>
@@ -352,7 +358,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               <button
                 type="submit"
                 disabled={
-                  signup ? !canCreate || create.isPending : login.isPending
+                  signup
+                    ? !canCreate || create.isPending
+                    : login.isPending || (noPassword && link.isPending)
                 }
                 className="btn-primary btn-lg w-full"
               >
@@ -360,22 +368,24 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   ? create.isPending
                     ? "Creating…"
                     : "Create account"
-                  : login.isPending
-                    ? "Signing in…"
-                    : "Sign in"}
+                  : noPassword
+                    ? "Email me a sign-in link"
+                    : login.isPending
+                      ? "Signing in…"
+                      : "Sign in"}
               </button>
               {failure && !unregistered && (
-                <p role="alert" className="text-sm text-red-700">
+                <p role="alert" className="text-center text-sm text-red-700">
                   {failure.message}
                 </p>
               )}
             </form>
 
-            {!signup && (
+            {!signup && !noPassword && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Link
                   to="/forgot-password"
-                  className="inline-flex min-h-[44px] items-center text-accent-dark underline"
+                  className="inline-flex min-h-[44px] items-center text-muted hover:text-ink"
                 >
                   Forgot password?
                 </Link>
@@ -383,10 +393,27 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   type="button"
                   onClick={emailLink}
                   disabled={link.isPending}
-                  className="inline-flex min-h-[44px] items-center text-accent-dark underline disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center text-muted hover:text-ink disabled:opacity-50"
                 >
                   Email me a sign-in link
                 </button>
+              </div>
+            )}
+            {providers.data?.google && (
+              <div>
+                <Divider />
+                <button
+                  type="button"
+                  onClick={google}
+                  className="btn btn-lg w-full border border-line bg-surface text-ink hover:bg-accent-soft"
+                >
+                  <GoogleMark /> Continue with Google
+                </button>
+                {googleError && (
+                  <p role="alert" className="notice-error mt-2">
+                    {googleError}
+                  </p>
+                )}
               </div>
             )}
           </>
@@ -403,6 +430,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 Sign in
               </Link>
             </>
+          ) : who ? (
+            <button
+              type="button"
+              onClick={someoneElse}
+              className="min-h-[44px] font-medium text-ink underline"
+            >
+              Not you?
+            </button>
           ) : (
             <>
               New to InterviewMeet?{" "}

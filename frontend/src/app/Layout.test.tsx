@@ -303,7 +303,7 @@ describe("top bar on every page", () => {
       }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Sign in" }),
+      await screen.findByRole("heading", { name: /^Welcome back/ }),
     ).toBeInTheDocument();
   });
 

@@ -45,7 +45,6 @@ async function fillAndSubmit() {
     "new@example.com",
   );
   await userEvent.type(screen.getByLabelText("Password"), STRONG);
-  await userEvent.type(screen.getByLabelText("Confirm password"), STRONG);
   await userEvent.click(screen.getByRole("checkbox", { name: /i agree/i }));
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 }

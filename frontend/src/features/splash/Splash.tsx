@@ -4,8 +4,8 @@ import { isNativeApp } from "../../app/native";
 import { hideNativeSplash } from "./nativeSplash";
 
 const KEY = "im-splash";
-const HOLD_MS = 2400; // how long the sequence plays before it lifts away
-const EXIT_MS = 500;
+const HOLD_MS = 1500; // how long the sequence plays before it lifts away
+const EXIT_MS = 400;
 
 /** Should the opening animation play? Once per launch of an installed app: not on the website, not
  *  when the browser has just handed a sign-in back to the app (that must not be delayed), and not
@@ -57,31 +57,7 @@ export function Splash() {
       onClick={() => setPhase("out")}
     >
       <div className="sp-stage">
-        <svg viewBox="-8 -8 48 48" className="h-32 w-32" role="presentation">
-          <defs>
-            <radialGradient id="sp-g" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#7B47F3" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="#7B47F3" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <circle
-            className="sp-glow"
-            cx="16"
-            cy="16"
-            r="26"
-            fill="url(#sp-g)"
-          />
-          <circle
-            className="sp-ring"
-            cx="16"
-            cy="16"
-            r="21"
-            fill="none"
-            stroke="#B9A0FF"
-            strokeWidth="0.7"
-            strokeLinecap="round"
-            transform="rotate(-90 16 16)"
-          />
+        <svg viewBox="0 0 32 32" className="h-20 w-20" role="presentation">
           <g className="sp-tile">
             <rect width="32" height="32" rx="9" fill="#7B47F3" />
             <path
@@ -124,14 +100,13 @@ export function Splash() {
           {WORD.split("").map((ch, i) => (
             <span
               key={i}
-              className={`sp-letter ${i >= 9 ? "sp-meet" : ""}`}
+              className="sp-letter"
               style={{ ["--i" as string]: i }}
             >
               {ch}
             </span>
           ))}
         </p>
-        <p className="sp-line">Your interview, prepared.</p>
       </div>
     </div>
   );

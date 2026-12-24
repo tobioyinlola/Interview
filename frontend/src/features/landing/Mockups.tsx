@@ -46,7 +46,7 @@ export function Window({
     >
       <div className="flex items-center gap-1.5 bg-canvas px-4 py-2.5">
         <span className="h-2.5 w-2.5 rounded-full bg-[#FF6B7A]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#B58CFF]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#CFCFD5]" />
         <span className="h-2.5 w-2.5 rounded-full bg-accent" />
         <span className="mx-auto font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
           {title}

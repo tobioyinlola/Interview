@@ -80,7 +80,7 @@ describe("signing out after 20 minutes of inactivity", () => {
     await pass(21 * MIN);
     await waitFor(() => expect(out).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText(/signed out after 20 minutes of inactivity/),
+      await screen.findByText(/signed out after 20 minutes away/),
     ).toBeVisible();
   });
 

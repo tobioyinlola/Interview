@@ -6,7 +6,8 @@ import type { ReactElement } from "react";
 import { Keyboard, Platform, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { client, signOut, useBilling, useMe } from "@/lib/data";
+import { client, deleteAccount, signOut, useBilling, useMe } from "@/lib/data";
+import { forgetPerson, rememberPerson } from "@/lib/person";
 import { saveToken } from "@/lib/session";
 import { Screen } from "@/ui/kit";
 
@@ -37,6 +38,7 @@ import Support from "@/app/support/index";
 import DeleteAccount from "@/app/delete-account";
 import Filter from "@/app/filter";
 import Setup from "@/app/setup/[step]";
+import SignIn from "@/app/sign-in";
 import SignUp from "@/app/sign-up";
 import Welcome from "@/app/welcome";
 
@@ -103,6 +105,7 @@ it("signs up with a referral code, only after agreeing", async () => {
   await fireEvent.changeText(screen.getByLabelText("Full name"), "Ada Okoye");
   await fireEvent.changeText(screen.getByLabelText("Email address"), "ada@example.com");
   await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
+  await fireEvent.press(screen.getByRole("button", { name: "I have a referral code" }));
   await fireEvent.changeText(screen.getByLabelText("Referral code (optional)"), "ABC23XYZ");
   const button = screen.getByRole("button", { name: "Create account" });
   await fireEvent.press(button);
@@ -117,6 +120,64 @@ it("signs up with a referral code, only after agreeing", async () => {
   const sent = calls.find((c) => c.key.includes("signup"))!.body as Record<string, string>;
   expect(sent.ref).toBe("ABC23XYZ");
   expect(sent.app_challenge).toMatch(/^[\w-]{43}$/);
+});
+
+describe("coming back", () => {
+  const ME = { id: "u", email: "ada@example.com", full_name: "Ada Okoye", has_password: true };
+  const KEY = "im-last-person";
+
+  it("asks for the password alone, and forgets them if it is someone else", async () => {
+    await rememberPerson(ME as never);
+    const calls = server({
+      "GET /api/auth/providers": () => ({ json: { google: false } }),
+      "POST /api/auth/login": () => ({ json: ME }),
+    });
+    await show(<SignIn />);
+    expect(await screen.findByText("Welcome back, Ada")).toBeTruthy();
+    expect(screen.getByText("ada@example.com")).toBeTruthy();
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(calls.some((c) => c.key.includes("login"))).toBe(true));
+    expect(calls.find((c) => c.key.includes("login"))!.body).toEqual({
+      email: "ada@example.com",
+      password: "correct horse!",
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Not you?" }));
+    expect((await screen.findByLabelText("Email address")).props.value).toBe("");
+    expect(storage.get(KEY)).toBeUndefined();
+  });
+
+  it("offers a link when the account has no password", async () => {
+    await rememberPerson({ ...ME, has_password: false } as never);
+    server({ "GET /api/auth/providers": () => ({ json: { google: false } }) });
+    await show(<SignIn />);
+    expect(await screen.findByRole("button", { name: "Email me a sign-in link" })).toBeTruthy();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+  });
+
+  it("signing out keeps who they are; deleting the account does not", async () => {
+    server({
+      "POST /api/auth/logout": () => ({ json: {} }),
+      "DELETE /api/account": () => ({ json: {} }),
+    });
+    await rememberPerson(ME as never);
+    await signOut();
+    expect(storage.get(KEY)).toContain("ada@example.com");
+    expect(storage.get(KEY)).not.toMatch(/tok|token/);
+    await deleteAccount();
+    expect(storage.get(KEY)).toBeUndefined();
+  });
+
+  it("asks a new person for everything, and can show the password", async () => {
+    await forgetPerson();
+    server({ "GET /api/auth/providers": () => ({ json: { google: false } }) });
+    await show(<SignIn />);
+    expect(await screen.findByLabelText("Email address")).toBeTruthy();
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
+  });
 });
 
 it("shows the referral code and claims the free days", async () => {
