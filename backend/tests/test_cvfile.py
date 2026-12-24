@@ -60,10 +60,10 @@ def test_headings_take_the_house_names_and_the_skills_become_one_bulleted_line()
 
 def test_a_job_has_its_title_then_its_dates_then_the_company_then_its_points():
     got = lines(cvfile.render_pdf(CV))
-    i = got.index("Senior Product Manager")
-    assert got[i + 1] == "Jan 2026 – Aug 2026"  # the hyphen becomes an en dash
-    assert got[i + 2] == "Bitstac"
-    assert "Owned the consumer transaction funnel end to end." in got[i + 3]
+    # one printed line, and the hyphen becomes an en dash
+    i = got.index("Senior Product Manager Jan 2026 – Aug 2026")
+    assert got[i + 1] == "Bitstac"
+    assert "Owned the consumer transaction funnel end to end." in got[i + 2]
 
 
 def test_a_paragraph_under_a_job_becomes_one_point_per_sentence():
