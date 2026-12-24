@@ -1,5 +1,5 @@
-"""One free trial session for everyone, then a credit per session. Inviting friends earns Pro:
-five people who sign up with your code and start Auto-Apply earn seven free days, which you claim."""
+"""One free trial session for everyone, then a credit per session. Inviting friends earns credits:
+five people who sign up with your code and start Auto-Apply earn fifty credits, which you claim."""
 
 import asyncio
 import uuid
@@ -157,7 +157,7 @@ async def test_everyone_has_their_own_code(new_client, sender) -> None:
         assert ba["referral_code"] and ba["referral_code"] != bb["referral_code"]
         assert "referral_link" not in ba
         assert ba["referrals_per_reward"] == 5 and ba["referrals_to_next_reward"] == 5
-        assert ba["referral_reward_days"] == 7
+        assert ba["referral_reward_credits"] == 50
     finally:
         await c1.__aexit__(None, None, None)
         await c2.__aexit__(None, None, None)
@@ -180,9 +180,7 @@ async def test_a_sign_up_alone_is_waiting_and_counts_once_they_start(
         await c.__aexit__(None, None, None)
 
 
-async def test_five_friends_earn_a_week_of_pro_that_is_claimed_once(
-    new_client, sender, engine
-) -> None:
+async def test_five_friends_earn_credits_that_are_claimed_once(new_client, sender, engine) -> None:
     c, me = await join(new_client, sender, "a@example.com")
     try:
         code = await code_of(me)
@@ -192,16 +190,16 @@ async def test_five_friends_earn_a_week_of_pro_that_is_claimed_once(
         assert too_early.json()["error"]["code"] == "nothing_to_redeem"
         await invite(new_client, sender, engine, code, 1, prefix="fifth")
         b = (await me.get("/api/billing")).json()
-        assert b["rewards_redeemable"] == 1 and b["days_left"] == 0 and b["plan"] == "free"
+        assert b["rewards_redeemable"] == 1 and b["credits"] == 0
         results = await asyncio.gather(
             me.post("/api/billing/redeem"), me.post("/api/billing/redeem")
         )
         assert sorted(r.status_code for r in results) == [200, 409]  # a double click
         b = (await me.get("/api/billing")).json()
-        assert b["days_left"] == 7 and b["plan"] == "pro" and b["daily_applications"] == 20
+        assert b["credits"] == 50 and b["daily_applications"] == 20
         assert b["rewards_redeemable"] == 0
         [line] = (await me.get("/api/billing/history")).json()
-        assert (line["kind"], line["days"]) == ("referral", 7)
+        assert (line["kind"], line["credits"]) == ("referral", 50)
     finally:
         await c.__aexit__(None, None, None)
 
@@ -341,5 +339,5 @@ async def test_anyone_can_read_the_plans_and_they_match_what_people_are_charged(
     mine = (await me.get("/api/billing")).json()
     await c.__aexit__(None, None, None)
     assert out == {k: mine[k] for k in out}
-    assert out["free_daily_applications"] == 3 and out["pro_daily_applications"] == 20
+    assert out["free_daily_applications"] == 3 and out["max_daily_applications"] == 20
     assert "referral_code" not in out  # nothing about a person

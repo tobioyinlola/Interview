@@ -7,6 +7,7 @@ import { ROLES } from "@web/data/roles";
 import { CURRENCIES, PERIODS, stepProblem } from "@web/features/autoapply/setup/draft";
 import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
 import { QUICK } from "@web/features/autoapply/setup/quick";
+import { credits } from "@web/features/plans/money";
 
 import {
   aa,
@@ -338,7 +339,7 @@ const hour = (h: number) =>
 function ScheduleStep({ d, set, next }: Props) {
   const router = useRouter();
   const plan = useBilling().data;
-  const most = plan?.pro_daily_applications ?? 20;
+  const most = plan?.max_daily_applications ?? 20;
   const cap = Math.min(d.cap, most);
   const mails = d.channels.email || d.channels.outreach;
   const box = useMailbox(mails).data;
@@ -374,12 +375,13 @@ function ScheduleStep({ d, set, next }: Props) {
           values={range(1, most)}
           onChange={(v) => set({ cap: v })}
         />
-        {plan?.plans_enabled && cap > plan.daily_applications ? (
+        {plan?.plans_enabled && cap > plan.free_daily_applications ? (
           <>
             <Note>
-              Your free plan sends up to {plan.daily_applications} a day. Pro sends up to {most}.
+              {plan.free_daily_applications} a day are free, then 1 credit each. You have{" "}
+              {credits(plan.credits)}.
             </Note>
-            <Button kind="plain" label="See Pro" onPress={() => router.push("/plan")} />
+            <Button kind="plain" label="Add credits" onPress={() => router.push("/plan")} />
           </>
         ) : null}
         <T kind="small">We only apply to jobs that fit, so some days will have fewer.</T>

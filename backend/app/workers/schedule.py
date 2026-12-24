@@ -153,7 +153,7 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
         if name == "maintenance":
             added += await _add(db, _new(ctx, "maintenance.housekeeping", key="maintenance"), now)
         elif name == "billing":
-            added += await _add(db, _new(ctx, "billing.days", key="billing.days"), now)
+            added += await _add(db, _new(ctx, "billing.wallets", key="billing.wallets"), now)
         elif name == "marketing.tags":
             added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "autoapply":

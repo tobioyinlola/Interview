@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useIntroPreview } from "../founder/api";
-import { firstCurrency, money } from "../plans/money";
+import { credits, each, firstCurrency, money } from "../plans/money";
 import { Wordmark } from "./Logo";
 import {
   AnswerArt,
@@ -284,7 +284,7 @@ export function LandingPage() {
   );
 }
 
-/** Free and Pro, at the server's own prices: naira in Nigeria, dollars elsewhere. */
+/** Free and credits, at the server's own prices: naira in Nigeria, dollars elsewhere. */
 function PlanCards({ plans }: { plans: Plans }) {
   const currency = firstCurrency(plans);
   const offers = plans.prices.find((p) => p.currency === currency)!.offers;
@@ -315,30 +315,39 @@ function PlanCards({ plans }: { plans: Plans }) {
           </Link>
         </article>
         <article className="flex flex-col rounded-3xl bg-ink p-5 text-surface sm:p-8">
-          <h3 className="font-semibold">Pro</h3>
+          <h3 className="font-semibold">Credits</h3>
           <p className="mt-3 text-4xl font-semibold tracking-tight">
             {money(first.amount, currency)}{" "}
             <span className="text-base font-normal tracking-normal text-surface/70">
-              for {first.days} days
+              for {credits(first.credits)}
             </span>
           </p>
           <p className="mt-4 text-surface/75">
-            Up to {plans.pro_daily_applications} applications a day. Paused days
-            are not charged and nothing renews by itself.
+            1 credit sends 1 application, up to {plans.max_daily_applications} a
+            day. Nothing sent, nothing used. Credits don&apos;t expire.
           </p>
           {longer.length > 0 && (
-            <p className="mt-2 text-sm text-surface/75">
-              {longer
-                .map((o) => `${o.days} days ${money(o.amount, currency)}`)
-                .join(" · ")}
-            </p>
+            <ul className="mt-5 divide-y divide-surface/15 border-t border-surface/15 text-sm">
+              {longer.map((o) => (
+                <li key={o.credits} className="flex justify-between py-3">
+                  <span>{credits(o.credits)}</span>
+                  <span>
+                    {money(o.amount, currency)}
+                    <span className="text-surface/70">
+                      {" "}
+                      · {each(o, currency)} each
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
           {plans.payments_enabled ? (
             <Link
               to="/signup"
               className="btn btn-lg mt-8 w-full bg-surface text-ink hover:bg-canvas"
             >
-              Go Pro
+              Get credits
             </Link>
           ) : (
             <p className="mt-8 flex min-h-[52px] items-center justify-center rounded-full bg-surface/15 font-semibold">
@@ -349,7 +358,7 @@ function PlanCards({ plans }: { plans: Plans }) {
       </div>
       <p className="mt-5 text-center text-muted">
         Invite {plans.referrals_per_reward} friends who start applying, get{" "}
-        {plans.referral_reward_days} days of Pro free.
+        {credits(plans.referral_reward_credits)} free.
       </p>
     </section>
   );

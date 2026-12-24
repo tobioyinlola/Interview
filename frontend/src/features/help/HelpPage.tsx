@@ -49,7 +49,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How do free sessions work?",
-    a: "Your first session is free. After that each session will be paid for one at a time; payments are not available yet. Auto-Apply is free for up to 3 applications a day; Pro sends up to 20 and is paid from your wallet on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 7 days of Pro free.",
+    a: "Your first session is free. After that each session will be paid for one at a time; payments are not available yet. Auto-Apply is free for up to 3 applications a day; after that each application uses 1 credit, up to 20 a day. A credit is used only when an application goes out. Buy credits on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 50 free credits.",
   },
   {
     q: "Why did a friend's sign-up not count?",

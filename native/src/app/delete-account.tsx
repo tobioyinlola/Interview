@@ -1,7 +1,8 @@
 import { View } from "react-native";
 
+import { credits } from "@web/features/plans/money";
+
 import { deleteAccount, useBilling, useChange } from "@/lib/data";
-import { days } from "@/lib/format";
 import { Trash } from "@/ui/icons";
 import { Button, Fail, Note, Screen, T, s, useConfirm } from "@/ui/kit";
 import { c } from "@/ui/theme";
@@ -37,9 +38,7 @@ export default function DeleteAccount() {
           within 30 days. Auto-Apply stops.
         </T>
       </View>
-      {plan?.plan === "pro" && plan.days_left ? (
-        <Note tone="warn">You will lose {days(plan.days_left)} of Pro.</Note>
-      ) : null}
+      {plan?.credits ? <Note tone="warn">You will lose {credits(plan.credits)}.</Note> : null}
       <Fail error={del.error} />
       {dialog}
     </Screen>

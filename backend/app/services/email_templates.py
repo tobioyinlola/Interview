@@ -473,7 +473,7 @@ def friend_joined(
     friend_first: str | None,
     progress: int,
     per_reward: int,
-    reward_days: int,
+    reward: int,
 ) -> EmailMessage:
     who = _subject_word(friend_first) or "A friend"
     return _message(
@@ -481,12 +481,12 @@ def friend_joined(
         brand,
         to,
         subject=f"{who} started with your code",
-        preheader=f"{progress} of {per_reward} toward {reward_days} free days of Pro.",
+        preheader=f"{progress} of {per_reward} toward {reward} free credits.",
         heading=f"{who} started",
         blocks=[
             ("p", _greeting(name)),
             ("p", f"{who} signed up with your referral code and switched on Auto-Apply."),
-            ("p", f"That's {progress} of {per_reward} toward {reward_days} free days of Pro."),
+            ("p", f"That's {progress} of {per_reward} toward {reward} free credits."),
             ("button", "See your invites", f"{_origin(brand)}/referrals"),
         ],
         why="You got this email because someone used your referral code.",
@@ -494,59 +494,57 @@ def friend_joined(
 
 
 def reward_earned(
-    brand: Brand, to: str, name: str | None, per_reward: int, reward_days: int
+    brand: Brand, to: str, name: str | None, per_reward: int, reward: int
 ) -> EmailMessage:
     return _message(
         "reward_earned",
         brand,
         to,
-        subject=f"You earned {reward_days} free days of Pro",
+        subject=f"You earned {reward} free credits",
         preheader="Claim them whenever you're ready.",
-        heading=f"You earned {reward_days} free days of Pro",
+        heading=f"You earned {reward} free credits",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                f"{per_reward} friends have started with your code, so {reward_days} days of Pro "
-                "are yours, free.",
+                f"{per_reward} friends have started with your code, so {reward} credits are "
+                "yours, free.",
             ),
             (
                 "p",
-                "Claim them to add them to your wallet. A day is used only when Auto-Apply is on.",
+                "Claim them to add them to your wallet. One credit sends one application.",
             ),
-            ("button", "Claim your free days", f"{_origin(brand)}/referrals"),
+            ("button", "Claim your credits", f"{_origin(brand)}/referrals"),
         ],
         why="You got this email because you earned a reward by inviting friends.",
     )
 
 
-def wallet_low(
-    brand: Brand, to: str, name: str | None, days_left: int, pro: int, free: int
-) -> EmailMessage:
-    if days_left <= 0:
-        subject = "Today is your last day of Pro"
-        line = f"Your days are used up. From tomorrow Auto-Apply sends up to {free} a day."
+def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) -> EmailMessage:
+    unit = "credit" if left == 1 else "credits"
+    if left <= 0:
+        subject = "You're out of credits"
+        line = f"Auto-Apply carries on with your {free} free applications a day."
     else:
-        unit = "day" if days_left == 1 else "days"
-        subject = f"{days_left} {unit} of Pro left"
+        subject = f"{left} {unit} left"
         line = (
-            f"You have {days_left} more {unit}. After that, Auto-Apply goes from up to "
-            f"{pro} applications a day to up to {free}."
+            f"You have {left} {unit}, enough for {left} more application{'' if left == 1 else 's'} "
+            f"on top of your {free} free ones a day."
         )
     return _message(
         "wallet_low",
         brand,
         to,
         subject=subject,
-        preheader=f"Top up to keep sending up to {pro} applications a day.",
+        preheader="Top up to keep applying to more jobs each day.",
         heading=subject,
         blocks=[
             ("p", _greeting(name)),
             ("p", line),
-            ("p", "Nothing is ever charged by itself: top up if you want to carry on with Pro."),
+            ("p", "Nothing is ever charged by itself: top up if you want to send more."),
             ("button", "Top up", f"{_origin(brand)}/plans"),
         ],
-        why="You got this email because your InterviewMeet Pro days are running out.",
+        why="You got this email because your InterviewMeet credits are running low.",
     )
 
 
@@ -759,9 +757,9 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "account_deleted": lambda: account_deleted(brand, to, name),
         "brief_ready": lambda: brief_ready(brand, to, name, "Northwind Payments", "sample"),
         "review_ready": lambda: review_ready(brand, to, name, "sample", 4, 71),
-        "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 7),
-        "reward_earned": lambda: reward_earned(brand, to, name, 5, 7),
-        "wallet_low": lambda: wallet_low(brand, to, name, 3, 20, 3),
+        "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 50),
+        "reward_earned": lambda: reward_earned(brand, to, name, 5, 50),
+        "wallet_low": lambda: wallet_low(brand, to, name, 10, 3),
         "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),
         "outreach_approved": lambda: outreach_approved(brand, to, name),

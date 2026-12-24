@@ -29,3 +29,24 @@ export function firstCurrency(
   const here = zone === "Africa/Lagos" ? "NGN" : "USD";
   return has(here) ? here : b.prices[0].currency;
 }
+
+/** "50 credits", "1 credit" */
+export const credits = (n: number) =>
+  `${n.toLocaleString("en")} ${n === 1 ? "credit" : "credits"}`;
+
+/** What one application costs in a pack: "₦91", "$0.09". */
+export const each = (
+  o: { credits: number; amount: number },
+  currency: string,
+) => {
+  const unit = currency === "NGN" ? 100 : 1; // whole naira, whole cents
+  return money(Math.round(o.amount / o.credits / unit) * unit, currency);
+};
+
+/** How a line of the wallet's history reads. */
+export function lineTitle(l: { kind: string; credits: number }) {
+  if (l.kind === "used")
+    return `${-l.credits} ${l.credits === -1 ? "application" : "applications"}`;
+  if (l.kind === "referral") return "Invite reward";
+  return l.kind === "moved" ? "Your days, as credits" : "Bought";
+}

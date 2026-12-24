@@ -99,15 +99,15 @@ describe("the plans", () => {
     plans_enabled: true,
     payments_enabled: true,
     free_daily_applications: 3,
-    pro_daily_applications: 20,
+    max_daily_applications: 20,
     referrals_per_reward: 5,
-    referral_reward_days: 7,
+    referral_reward_credits: 50,
     prices: [
       {
         currency: "USD",
         offers: [
-          { days: 7, amount: 500 },
-          { days: 30, amount: 2150 },
+          { credits: 50, amount: 500 },
+          { credits: 250, amount: 2100 },
         ],
       },
     ],
@@ -128,20 +128,22 @@ describe("the plans", () => {
       )!,
     );
     expect(plans.getByText("Up to 3 applications a day.")).toBeInTheDocument();
-    expect(plans.getByText(/Up to 20 applications/)).toBeInTheDocument();
+    expect(plans.getByText(/up to 20 a day/)).toBeInTheDocument();
     expect(plans.getByText("$5")).toBeInTheDocument();
-    expect(plans.getByText("30 days $21.50")).toBeInTheDocument();
-    expect(plans.getByRole("link", { name: "Go Pro" })).toHaveAttribute(
+    expect(plans.getByText("250 credits").parentElement).toHaveTextContent(
+      "$21 · $0.08 each",
+    );
+    expect(plans.getByRole("link", { name: "Get credits" })).toHaveAttribute(
       "href",
       "/signup",
     );
-    expect(plans.getByText(/Invite 5 friends/)).toHaveTextContent("7 days");
+    expect(plans.getByText(/Invite 5 friends/)).toHaveTextContent("50 credits");
   });
 
-  it("say Pro is opening soon while nobody can pay", async () => {
+  it("say credits are opening soon while nobody can pay", async () => {
     at({ payments_enabled: false });
-    await screen.findByRole("heading", { name: "Pro" });
-    expect(screen.queryByRole("link", { name: "Go Pro" })).toBeNull();
+    await screen.findByRole("heading", { name: "Credits" });
+    expect(screen.queryByRole("link", { name: "Get credits" })).toBeNull();
     expect(screen.getByText("Opening soon")).toBeInTheDocument();
   });
 

@@ -4,8 +4,9 @@ import { Text, View } from "react-native";
 
 import { API_URL, put } from "@/lib/api";
 import { openPage } from "@/lib/browser";
+import { credits } from "@web/features/plans/money";
+
 import { type Me, client, signOut, useBilling, useChange, useMe } from "@/lib/data";
-import { days } from "@/lib/format";
 import { useUnread } from "@/lib/support";
 import { CvPanel } from "@/ui/CvCard";
 import {
@@ -104,15 +105,7 @@ function Settings({ me }: { me: Me }) {
         <Row
           icon={Wallet}
           label="Wallet"
-          detail={
-            plan?.plans_enabled
-              ? plan.plan === "pro"
-                ? plan.days_left
-                  ? `Pro · ${days(plan.days_left)}`
-                  : "Pro · last day"
-                : "Free"
-              : undefined
-          }
+          detail={plan?.plans_enabled ? credits(plan.credits) : undefined}
           onPress={() => router.push("/plan")}
         />
         <Row
@@ -125,7 +118,7 @@ function Settings({ me }: { me: Me }) {
           last
           icon={Gift}
           label="Invite friends"
-          detail={plan ? `Get ${days(plan.referral_reward_days)} free` : undefined}
+          detail={plan ? `Get ${credits(plan.referral_reward_credits)} free` : undefined}
           onPress={() => router.push("/invite")}
         />
       </List>

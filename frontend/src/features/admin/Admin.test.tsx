@@ -576,7 +576,7 @@ describe("admin console: referrals", () => {
     renderApp(<App />, "/admin/referrals");
     expect(
       await screen.findByText(
-        /3 who switch on Auto-Apply earn the inviter free days/,
+        /3 who switch on Auto-Apply earn the inviter free credits/,
       ),
     ).toBeInTheDocument();
     const top = within(screen.getByRole("table", { name: "Top inviters" }));

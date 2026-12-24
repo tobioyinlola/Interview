@@ -2633,7 +2633,8 @@ export interface paths {
         };
         /**
          * Wallet History
-         * @description What went into the wallet, newest first. The daily use is not listed: days left says it.
+         * @description What went in and what was used, newest first. A day's applications are one line, without the
+         *     credits that came back because nothing was sent.
          */
         get: operations["wallet_history_api_billing_history_get"];
         put?: never;
@@ -2675,7 +2676,7 @@ export interface paths {
         put?: never;
         /**
          * Redeem Reward
-         * @description Claim the free Pro days earned by a full set of invited friends.
+         * @description Claim the credits earned by a full set of invited friends.
          */
         post: operations["redeem_reward_api_billing_redeem_post"];
         delete?: never;
@@ -2695,7 +2696,7 @@ export interface paths {
         put?: never;
         /**
          * Start Topup
-         * @description Start paying for a number of days. Returns the payment company's page to open.
+         * @description Start paying for a pack of credits. Returns the payment company's page to open.
          */
         post: operations["start_topup_api_billing_topup_post"];
         delete?: never;
@@ -4620,12 +4621,12 @@ export interface components {
          * @description How many sessions the person can start, and how far along their invite reward is.
          */
         BillingOut: {
+            /** Credits */
+            credits: number;
             /** Currency */
             currency: string | null;
             /** Daily Applications */
             daily_applications: number;
-            /** Days Left */
-            days_left: number;
             /** Free Daily Applications */
             free_daily_applications: number;
             /**
@@ -4633,24 +4634,22 @@ export interface components {
              * @default 0
              */
             gifted_credits_available: number;
+            /** Max Daily Applications */
+            max_daily_applications: number;
             /** Paid Credits Available */
             paid_credits_available: number;
             /** Payments Enabled */
             payments_enabled: boolean;
-            /** Plan */
-            plan: string;
             /** Plans Enabled */
             plans_enabled: boolean;
             /** Prices */
             prices: components["schemas"]["PlanPrice"][];
-            /** Pro Daily Applications */
-            pro_daily_applications: number;
             /** Referral Code */
             referral_code: string;
             /** Referral Credits Available */
             referral_credits_available: number;
-            /** Referral Reward Days */
-            referral_reward_days: number;
+            /** Referral Reward Credits */
+            referral_reward_credits: number;
             /** Referrals Held */
             referrals_held: number;
             /** Referrals Pending */
@@ -6181,8 +6180,8 @@ export interface components {
         PlanOffer: {
             /** Amount */
             amount: number;
-            /** Days */
-            days: number;
+            /** Credits */
+            credits: number;
         };
         /** PlanPrice */
         PlanPrice: {
@@ -6201,16 +6200,16 @@ export interface components {
         PlansOut: {
             /** Free Daily Applications */
             free_daily_applications: number;
+            /** Max Daily Applications */
+            max_daily_applications: number;
             /** Payments Enabled */
             payments_enabled: boolean;
             /** Plans Enabled */
             plans_enabled: boolean;
             /** Prices */
             prices: components["schemas"]["PlanPrice"][];
-            /** Pro Daily Applications */
-            pro_daily_applications: number;
-            /** Referral Reward Days */
-            referral_reward_days: number;
+            /** Referral Reward Credits */
+            referral_reward_credits: number;
             /** Referrals Per Reward */
             referrals_per_reward: number;
         };
@@ -7820,14 +7819,14 @@ export interface components {
         };
         /** TopUpIn */
         TopUpIn: {
+            /** Credits */
+            credits: number;
             /**
              * Currency
              * @default NGN
              * @enum {string}
              */
             currency: "NGN" | "USD";
-            /** Days */
-            days: number;
         };
         /** TopUpOut */
         TopUpOut: {
@@ -8105,10 +8104,10 @@ export interface components {
             amount: number;
             /** At */
             at: string;
+            /** Credits */
+            credits: number;
             /** Currency */
             currency: string;
-            /** Days */
-            days: number;
             /** Kind */
             kind: string;
         };

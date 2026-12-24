@@ -316,10 +316,10 @@ async def _billing(maker: async_sessionmaker[AsyncSession], settings: Settings) 
     """The worker's billing pass, for servers that run without a worker."""
     from app.models import BgTask
     from app.workers.context import WorkerContext
-    from app.workers.handlers.billing import take_days
+    from app.workers.handlers.billing import look_after_wallets
 
     try:
-        await take_days(WorkerContext(maker, settings), BgTask(kind="billing.days"))
+        await look_after_wallets(WorkerContext(maker, settings), BgTask(kind="billing.wallets"))
     except Exception:  # noqa: BLE001
         log.exception("billing pass failed")
 

@@ -491,15 +491,14 @@ class BillingOut(BaseModel):
     referrals_held: int  # looked like the same person as the inviter or another account
     referrals_per_reward: int
     referrals_to_next_reward: int
-    referral_reward_days: int  # free days of Pro for each full set of friends
+    referral_reward_credits: int  # for each full set of friends
     rewards_earned: int
     rewards_redeemable: int  # earned and not yet claimed
-    plan: str  # free | pro
     plans_enabled: bool
     free_daily_applications: int
-    pro_daily_applications: int
-    daily_applications: int  # the most this person's plan allows today
-    days_left: int  # days of Pro in the wallet, after today
+    max_daily_applications: int  # free and paid together
+    daily_applications: int  # the most that can go out today with the credits they have
+    credits: int  # in the wallet; one for each application beyond the free ones
     prices: list["PlanPrice"]
     currency: str | None  # what they last paid in
 
@@ -508,7 +507,7 @@ Currency = Literal["NGN", "USD"]
 
 
 class PlanOffer(BaseModel):
-    days: int
+    credits: int
     amount: int  # in kobo or cents
 
 
@@ -523,14 +522,14 @@ class PlansOut(BaseModel):
     plans_enabled: bool
     payments_enabled: bool
     free_daily_applications: int
-    pro_daily_applications: int
+    max_daily_applications: int  # free and paid together
     referrals_per_reward: int
-    referral_reward_days: int
+    referral_reward_credits: int
     prices: list[PlanPrice]
 
 
 class TopUpIn(BaseModel):
-    days: int = Field(ge=7, le=365)
+    credits: int = Field(ge=1, le=100_000)  # one of the packs on sale
     currency: Currency = "NGN"
 
 
@@ -546,7 +545,7 @@ class TopUpStatus(BaseModel):
 
 class WalletLine(BaseModel):
     at: str
-    kind: str  # topup | referral
+    kind: str  # topup | referral | moved | used (a whole day's, together)
     amount: int
     currency: str
-    days: int
+    credits: int

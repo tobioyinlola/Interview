@@ -8,19 +8,25 @@ import { isIosApp } from "../../app/native";
 import { Loading } from "../../ui/Loading";
 import { openGoogleStep as openOutside } from "../auth/nativeGoogle";
 import { useStartTopUp, useTopUpStatus, useWalletHistory } from "./api";
-import { type Currency, firstCurrency, money, sign } from "./money";
-
-const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+import {
+  type Currency,
+  credits,
+  each,
+  firstCurrency,
+  lineTitle,
+  money,
+  sign,
+} from "./money";
 
 function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
   const [currency, setCurrency] = useState<Currency>(() => firstCurrency(b));
-  const [length, setLength] = useState<number | null>(null);
+  const [size, setSize] = useState<number | null>(null);
   const start = useStartTopUp();
   const price = b.prices.find((p) => p.currency === currency) ?? b.prices[0];
-  const offer = price.offers.find((o) => o.days === length) ?? price.offers[0];
+  const offer = price.offers.find((o) => o.credits === size) ?? price.offers[0];
   const go = () =>
     start.mutate(
-      { days: offer.days, currency: price.currency },
+      { credits: offer.credits, currency: price.currency },
       {
         onSuccess: (r) => {
           pay(r.reference);
@@ -29,18 +35,11 @@ function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
       },
     );
   return (
-    <section aria-labelledby="pro-h" className="space-y-3">
+    <section aria-labelledby="buy-h" className="space-y-3">
       <div className="flex min-h-[48px] items-center justify-between gap-3">
-        <div>
-          <h2 id="pro-h" className="text-lg font-semibold">
-            {b.plan === "pro" ? "Add days" : "Go Pro"}
-          </h2>
-          {b.plan !== "pro" && (
-            <p className="text-sm text-muted">
-              {b.pro_daily_applications} applications a day
-            </p>
-          )}
-        </div>
+        <h2 id="buy-h" className="text-lg font-semibold">
+          Add credits
+        </h2>
         {b.prices.length > 1 && (
           <fieldset className="flex rounded-full bg-line p-1">
             <legend className="sr-only">Currency</legend>
@@ -66,22 +65,27 @@ function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
         )}
       </div>
       <fieldset className="space-y-2.5">
-        <legend className="sr-only">How many days</legend>
+        <legend className="sr-only">How many credits</legend>
         {price.offers.map((o) => (
           <label
-            key={o.days}
-            className={`flex min-h-[64px] cursor-pointer items-center gap-3 rounded-2xl border-2 bg-surface px-5 focus-within:ring-2 focus-within:ring-accent ${
+            key={o.credits}
+            className={`flex min-h-[72px] cursor-pointer items-center gap-3 rounded-2xl border-2 bg-surface px-5 focus-within:ring-2 focus-within:ring-accent ${
               o === offer ? "border-accent" : "border-transparent"
             }`}
           >
             <input
               type="radio"
-              name="days"
+              name="credits"
               className="h-5 w-5 accent-accent"
               checked={o === offer}
-              onChange={() => setLength(o.days)}
+              onChange={() => setSize(o.credits)}
             />
-            <span className="flex-1">{days(o.days)}</span>
+            <span className="flex-1">
+              <span className="block font-medium">{credits(o.credits)}</span>
+              <span className="block text-sm text-muted">
+                {each(o, price.currency)} an application
+              </span>
+            </span>
             <span className="text-lg font-semibold">
               {money(o.amount, price.currency)}
             </span>
@@ -109,7 +113,7 @@ function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
   );
 }
 
-/** How much Pro is left, buying more, and what was added before. */
+/** How many credits are left, buying more, and where they went. */
 export function PlansPage() {
   const billing = useBilling();
   const history = useWalletHistory();
@@ -128,7 +132,6 @@ export function PlansPage() {
       </main>
     );
   const b = billing.data;
-  const pro = b.plan === "pro";
   const said = status.data?.status;
 
   return (
@@ -137,16 +140,20 @@ export function PlansPage() {
         <h1 className="sr-only">Wallet</h1>
         <div className="py-6 text-center">
           <p className="text-6xl font-semibold tracking-tight">
-            {pro ? (b.days_left ? days(b.days_left) : "Today") : "Free"}
+            {b.credits.toLocaleString("en")}
           </p>
-          <p className="mt-2 text-muted">
-            {pro && "Pro · "}
-            {b.daily_applications} applications a day
+          <p className="mt-1 text-lg">
+            {b.credits === 1 ? "credit" : "credits"}
+          </p>
+          <p className="mt-3 text-muted">
+            {b.free_daily_applications} applications a day are free.
+            <br />
+            After that, 1 credit each.
           </p>
         </div>
         {said === "paid" && (
           <p role="status" className="notice-info">
-            Paid. You&apos;re on Pro.
+            Paid. Your credits are in.
           </p>
         )}
         {said === "pending" && (
@@ -169,7 +176,7 @@ export function PlansPage() {
         >
           <Gift aria-hidden="true" size={20} />
           <span className="flex-1">
-            Get {days(b.referral_reward_days)} free
+            Get {credits(b.referral_reward_credits)} free
           </span>
           <ChevronRight aria-hidden="true" size={18} className="text-muted" />
         </Link>
@@ -190,15 +197,17 @@ export function PlansPage() {
                   className="flex min-h-[60px] items-center justify-between gap-3 py-2.5"
                 >
                   <span>
-                    +{days(l.days)}
+                    {lineTitle(l)}
                     <span className="block text-sm text-muted">
                       {new Date(l.at).toLocaleDateString()}
+                      {l.kind === "topup" &&
+                        ` · ${money(l.amount, l.currency)}`}
                     </span>
                   </span>
-                  <span className="text-muted">
-                    {l.kind === "referral"
-                      ? "Free"
-                      : money(l.amount, l.currency)}
+                  <span
+                    className={l.credits > 0 ? "font-semibold" : "text-muted"}
+                  >
+                    {l.credits > 0 ? `+${l.credits}` : `−${-l.credits}`}
                   </span>
                 </li>
               ))}

@@ -5,8 +5,9 @@ import { Link } from "react-router-dom";
 import { trackFeature } from "../../analytics";
 import { useBilling, useRedeemReward } from "../../api/hooks";
 import { Loading } from "../../ui/Loading";
+import { credits } from "../plans/money";
 
-/** Invite friends: your code, how many have started, and the free days it earns. */
+/** Invite friends: your code, how many have started, and the credits it earns. */
 export function ReferralPage() {
   const billing = useBilling();
   const redeem = useRedeemReward();
@@ -24,7 +25,7 @@ export function ReferralPage() {
   const b = billing.data;
   const code = b.referral_code.toUpperCase();
   const all = b.referrals_per_reward;
-  const reward = `${b.referral_reward_days} days`;
+  const reward = credits(b.referral_reward_credits);
   // A full set that is still waiting to be claimed shows as full, not as one that started over.
   const part = b.referrals_qualified % all;
   const done = b.rewards_redeemable > 0 && part === 0 ? all : part;

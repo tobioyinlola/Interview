@@ -126,7 +126,11 @@ async def settle(
     elif status in ("failed", "reversed"):
         pay.status = "failed"
     out, user_id = pay.status, pay.user_id
-    paid: dict[str, Any] = {"days": pay.days, "amount": pay.amount / 100, "currency": pay.currency}
+    paid: dict[str, Any] = {
+        "credits": pay.credits,
+        "amount": pay.amount / 100,
+        "currency": pay.currency,
+    }
     await db.commit()
     if out == "paid":
         await record_from(db, "wallet.topped_up", user_id=user_id, **paid)

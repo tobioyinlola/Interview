@@ -93,7 +93,7 @@ class Notifier:
 
     async def friend_joined(self, referrer_id: uuid.UUID, friend_id: uuid.UUID) -> None:
         """Tell an inviter that someone counted. When that completes a set, also say they earned
-        free days of Pro."""
+        free credits."""
         try:
             per = max(1, self.settings.referrals_per_reward)
             async with self.sf() as db:
@@ -115,7 +115,7 @@ class Notifier:
             if counted % per == 0:
                 await self._send(
                     emails.reward_earned, referrer.email, referrer.full_name, per,
-                    self.settings.referral_reward_days,
+                    self.settings.referral_reward_credits,
                 )  # fmt: skip
             else:
                 await self._send(
@@ -125,7 +125,7 @@ class Notifier:
                     first_name(friend.full_name) if friend else None,
                     counted % per,
                     per,
-                    self.settings.referral_reward_days,
+                    self.settings.referral_reward_credits,
                 )
         except Exception as exc:
             log.warning("friend email failed", extra={"fields": {"error": type(exc).__name__}})
@@ -155,8 +155,8 @@ class Notifier:
         except Exception as exc:
             log.warning("trial email failed", extra={"fields": {"error": type(exc).__name__}})
 
-    async def wallet_low(self, user_id: uuid.UUID, days_left: int) -> bool:
-        """Pro is about to run out. True when the email went out."""
+    async def wallet_low(self, user_id: uuid.UUID, left: int) -> bool:
+        """Credits are running out. True when the email went out."""
         user = await self._user(user_id)
         if user is None:
             return False
@@ -164,8 +164,7 @@ class Notifier:
             s = self.settings
             await self.sender.send(
                 emails.wallet_low(
-                    self.brand, user.email, user.full_name, days_left,
-                    s.pro_daily_applications, s.free_daily_applications,
+                    self.brand, user.email, user.full_name, left, s.free_daily_applications,
                 )
             )  # fmt: skip
         except Exception as exc:

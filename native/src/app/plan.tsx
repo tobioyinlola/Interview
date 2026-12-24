@@ -5,18 +5,18 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import type { components } from "@web/api/schema";
-import { firstCurrency, money, sign } from "@web/features/plans/money";
+import { credits, each, firstCurrency, lineTitle, money, sign } from "@web/features/plans/money";
 
 import { api, post } from "@/lib/api";
 import { client, useBilling } from "@/lib/data";
-import { day, days } from "@/lib/format";
+import { day } from "@/lib/format";
 import { Gift } from "@/ui/icons";
 import { Button, Fail, List, Note, Row, Screen, Segments, T, Waiting, s, tap } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
 
 type Schemas = components["schemas"];
 
-/** Paying for days: opens the payment page, then asks the server until it went through or not. */
+/** Paying for credits: opens the payment page, then asks the server until it went through or not. */
 function usePay() {
   const [ref, setRef] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,15 +60,14 @@ export default function Plan() {
   });
   const { pay, busy, error, status } = usePay();
   const [picked, setPicked] = useState<string | null>(null);
-  const [length, setLength] = useState<number | null>(null);
+  const [size, setSize] = useState<number | null>(null);
   if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const b = q.data;
-  const pro = b.plan === "pro";
   // Apple does not allow paying outside the App Store from an iPhone app
   const sells = b.plans_enabled && b.prices.length > 0 && Platform.OS !== "ios";
   const currency = sells ? (picked ?? firstCurrency(b)) : "";
   const price = b.prices.find((p) => p.currency === currency);
-  const offer = price?.offers.find((o) => o.days === length) ?? price?.offers[0];
+  const offer = price?.offers.find((o) => o.credits === size) ?? price?.offers[0];
   return (
     <Screen
       refresh={() => Promise.all([q.refetch(), wallet.refetch()])}
@@ -78,7 +77,7 @@ export default function Plan() {
             label={b.payments_enabled ? `Pay ${money(offer.amount, currency)}` : "Opening soon"}
             disabled={!b.payments_enabled}
             busy={busy}
-            onPress={() => void pay({ days: offer.days, currency: price.currency })}
+            onPress={() => void pay({ credits: offer.credits, currency: price.currency })}
           />
         ) : undefined
       }
@@ -94,15 +93,15 @@ export default function Plan() {
             color: c.ink,
           }}
         >
-          {pro ? (b.days_left ? days(b.days_left) : "Today") : "Free"}
+          {b.credits.toLocaleString("en")}
         </T>
-        <T style={{ color: c.muted }}>
-          {pro ? "Pro · " : ""}
-          {b.daily_applications} applications a day
+        <T>{b.credits === 1 ? "credit" : "credits"}</T>
+        <T style={{ color: c.muted, textAlign: "center", marginTop: 10 }}>
+          {b.free_daily_applications} applications a day are free.{"\n"}After that, 1 credit each.
         </T>
       </View>
 
-      {status === "paid" ? <Note tone="good">Paid. You&apos;re on Pro.</Note> : null}
+      {status === "paid" ? <Note tone="good">Paid. Your credits are in.</Note> : null}
       {status === "pending" ? <Note>Waiting for your payment…</Note> : null}
       {status === "failed" ? <Note tone="bad">Payment failed. Nothing was added.</Note> : null}
       <Fail error={error} />
@@ -110,10 +109,7 @@ export default function Plan() {
       {price && offer ? (
         <>
           <View style={[s.row, { justifyContent: "space-between", minHeight: 54 }]}>
-            <View>
-              <T kind="head">{pro ? "Add days" : "Go Pro"}</T>
-              {pro ? null : <T kind="small">{b.pro_daily_applications} applications a day</T>}
-            </View>
+            <T kind="head">Add credits</T>
             {b.prices.length > 1 ? (
               <View style={{ width: 124 }}>
                 <Segments
@@ -126,22 +122,22 @@ export default function Plan() {
           </View>
           <View style={{ gap: 10 }} accessibilityRole="radiogroup">
             {price.offers.map((o) => {
-              const on = o.days === offer.days;
+              const on = o.credits === offer.credits;
               return (
                 <Pressable
-                  key={o.days}
+                  key={o.credits}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${days(o.days)}, ${money(o.amount, currency)}`}
+                  accessibilityLabel={`${credits(o.credits)}, ${money(o.amount, currency)}`}
                   onPress={() => {
                     tap();
-                    setLength(o.days);
+                    setSize(o.credits);
                   }}
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 14,
-                    minHeight: 68,
+                    minHeight: 74,
                     paddingHorizontal: 20,
                     borderRadius: 24,
                     borderWidth: 2,
@@ -158,7 +154,10 @@ export default function Plan() {
                       borderColor: on ? c.ink : c.faint,
                     }}
                   />
-                  <T style={{ flex: 1 }}>{days(o.days)}</T>
+                  <View style={{ flex: 1 }}>
+                    <T>{credits(o.credits)}</T>
+                    <T kind="small">{each(o, currency)} an application</T>
+                  </View>
                   <T kind="head">{money(o.amount, currency)}</T>
                 </Pressable>
               );
@@ -171,7 +170,7 @@ export default function Plan() {
         <Row
           last
           icon={Gift}
-          label={`Get ${days(b.referral_reward_days)} free`}
+          label={`Get ${credits(b.referral_reward_credits)} free`}
           onPress={() => router.push("/invite")}
         />
       </List>
@@ -189,11 +188,14 @@ export default function Plan() {
                 style={[s.row, { minHeight: 62 }, i < wallet.data.length - 1 && s.divider]}
               >
                 <View style={{ flex: 1 }}>
-                  <T>+{days(l.days)}</T>
-                  <T kind="small">{day(l.at)}</T>
+                  <T>{lineTitle(l)}</T>
+                  <T kind="small">
+                    {day(l.at)}
+                    {l.kind === "topup" ? ` · ${money(l.amount, l.currency)}` : ""}
+                  </T>
                 </View>
-                <T style={{ color: c.muted }}>
-                  {l.kind === "referral" ? "Free" : money(l.amount, l.currency)}
+                <T kind={l.credits > 0 ? "head" : undefined}>
+                  {l.credits > 0 ? `+${l.credits}` : `−${-l.credits}`}
                 </T>
               </View>
             ))}
