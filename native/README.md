@@ -57,4 +57,6 @@ plugin or the module instead. `INTERVIEWMEET_URL` picks the server. Types and li
 website from `frontend/src` as `@web/*`.
 
 GitHub builds an installable Android file and an iPhone simulator build on every push
-(`.github/workflows/native.yml`). A build for real iPhones needs an Apple Developer account.
+(`.github/workflows/native.yml`). What lands on `Staging` is also published, signed with our key, at
+https://github.com/tobioyinlola/Interview/releases/download/native-latest/InterviewMeet-next.apk (to do it from
+another branch, start the workflow by hand with `release` ticked). A build for real iPhones needs an Apple Developer account.
