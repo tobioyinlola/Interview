@@ -9,7 +9,7 @@ import { VerifiedOnPhone } from "./VerifiedOnPhone";
 import { ApiError } from "../../api/client";
 import { useResetPassword } from "../../api/hooks";
 import { PasswordField } from "../../ui/PasswordField";
-import { AuthLayout } from "../../ui/AuthLayout";
+import { AuthLayout, AuthTitle } from "../../ui/AuthLayout";
 import { PasswordRules, passwordOk } from "./password";
 
 export function ResetPasswordPage() {
@@ -46,24 +46,25 @@ export function ResetPasswordPage() {
       <div>
         {dead ? (
           <>
-            <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
+            <AuthTitle line={<>It may have expired or already been used.</>}>
               That link didn&apos;t work
-            </h1>
-            <p className="mt-2 text-muted">
-              It may have expired or already been used.
-            </p>
-            <Link to="/forgot-password" className="btn-primary btn-lg mt-4">
+            </AuthTitle>
+            <Link
+              to="/forgot-password"
+              className="btn-primary btn-lg mt-6 w-full"
+            >
               Request a new reset link
             </Link>
           </>
         ) : (
           <>
-            <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
+            <AuthTitle
+              line={
+                <>You&apos;ll be signed in, and signed out everywhere else.</>
+              }
+            >
               Choose a new password
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              You&apos;ll be signed in, and signed out everywhere else.
-            </p>
+            </AuthTitle>
             <form onSubmit={submit} className="mt-6 space-y-4">
               <PasswordField
                 label="New password"

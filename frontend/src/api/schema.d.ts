@@ -2371,6 +2371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/mailbox/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Mailbox
+         * @description The last step in an installed app: the browser's ticket and the secret the app kept.
+         */
+        post: operations["finish_mailbox_api_autoapply_mailbox_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/outreach": {
         parameters: {
             query?: never;
@@ -3156,6 +3176,103 @@ export interface paths {
          * @description Carry on with outreach after pausing it.
          */
         post: operations["unpause_outreach_api_hunt_unpause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_intro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intro/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft
+         * @description Find a startup and write to it. The match is saved first with a plain message, so the
+         *     founder is held for this person while the better one is being written, and a slow model loses
+         *     nothing.
+         */
+        post: operations["draft_api_intro_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intro/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description A few startups that suit a role, for someone who has not signed up. What the startups say
+         *     about themselves in public, and never an address or a person's name.
+         */
+        get: operations["preview_api_intro_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intro/{tid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save */
+        put: operations["save_api_intro__tid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intro/{tid}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send
+         * @description Send it now, exactly as the person left it, from their own mailbox with their CV.
+         */
+        post: operations["send_api_intro__tid__send_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4792,6 +4909,16 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /**
+         * ConnectIn
+         * @description Sent by an installed app: the hash of a secret it keeps (see services/app_handoff.py).
+         */
+        ConnectIn: {
+            /** App Challenge */
+            app_challenge?: string | null;
+            /** Back */
+            back?: "founder" | null;
+        };
         /** ConnectOut */
         ConnectOut: {
             /** Connected */
@@ -4988,13 +5115,6 @@ export interface components {
         DispatchIn: {
             /** Executor Id */
             executor_id: string;
-        };
-        /** DraftIn */
-        DraftIn: {
-            /** Executor Id */
-            executor_id: string;
-            /** Questions */
-            questions?: components["schemas"]["DraftQuestion"][];
         };
         /** DraftQuestion */
         DraftQuestion: {
@@ -5264,6 +5384,13 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** FinishConnectIn */
+        FinishConnectIn: {
+            /** Ticket */
+            ticket: string;
+            /** Verifier */
+            verifier: string;
+        };
         /** FitBand */
         FitBand: {
             /** Band */
@@ -5439,6 +5566,112 @@ export interface components {
             time_zone_unclear: boolean;
             /** Title */
             title: string;
+        };
+        /** IntroDraft */
+        IntroDraft: {
+            /** Body */
+            body: string;
+            /** Country */
+            country: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** One Liner */
+            one_liner: string;
+            /** Opening */
+            opening: string | null;
+            /** Opening Url */
+            opening_url: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Startup */
+            startup: string;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
+            /** Website */
+            website: string;
+            /** Why */
+            why: string[];
+        };
+        /** IntroEdit */
+        IntroEdit: {
+            /** Body */
+            body: string;
+            /** Subject */
+            subject: string;
+        };
+        /** IntroOut */
+        IntroOut: {
+            draft: components["schemas"]["IntroDraft"] | null;
+            /** Drafts Left */
+            drafts_left: number;
+            /** Has Cv */
+            has_cv: boolean;
+            /** Mailbox */
+            mailbox: string | null;
+            /** Next At */
+            next_at: string | null;
+            /** Role */
+            role: string;
+            /** Sent */
+            sent: components["schemas"]["IntroSent"][];
+        };
+        /** IntroPreviewOut */
+        IntroPreviewOut: {
+            /** Label */
+            label: string;
+            /** Matches */
+            matches: components["schemas"]["IntroPreviewStartup"][];
+            /** Open */
+            open: boolean;
+        };
+        /** IntroPreviewStartup */
+        IntroPreviewStartup: {
+            /** Country */
+            country: string | null;
+            /** Hiring */
+            hiring: boolean;
+            /** Name */
+            name: string;
+            /** One Liner */
+            one_liner: string;
+            /** Opening */
+            opening: string | null;
+        };
+        /** IntroSent */
+        IntroSent: {
+            /** Address */
+            address: string;
+            /** Body */
+            body: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Replied At */
+            replied_at: string | null;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Startup */
+            startup: string;
+            /** State */
+            state: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
+            /** Website */
+            website: string;
         };
         /** JobOut */
         JobOut: {
@@ -5647,6 +5880,11 @@ export interface components {
             autoapply: boolean;
             /** Email */
             email: string;
+            /**
+             * Founder Intro
+             * @default false
+             */
+            founder_intro: boolean;
             /** Full Name */
             full_name?: string | null;
             /**
@@ -7891,6 +8129,13 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** DraftIn */
+        app__routers__autoapply_run__DraftIn: {
+            /** Executor Id */
+            executor_id: string;
+            /** Questions */
+            questions?: components["schemas"]["DraftQuestion"][];
+        };
         /** VersionRow */
         app__routers__hunt__VersionRow: {
             /** Positive */
@@ -7901,6 +8146,18 @@ export interface components {
             sent: number;
             /** Version */
             version: string;
+        };
+        /** DraftIn */
+        app__routers__intro__DraftIn: {
+            /**
+             * Another
+             * @default false
+             */
+            another: boolean;
+            /** Regions */
+            regions?: string[];
+            /** Role */
+            role: string;
         };
         /** StatusIn */
         app__routers__testimonials__StatusIn: {
@@ -11191,7 +11448,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DraftIn"];
+                "application/json": components["schemas"]["app__routers__autoapply_run__DraftIn"];
             };
         };
         responses: {
@@ -11794,7 +12051,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConnectIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -11803,6 +12064,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11856,6 +12126,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+        };
+    };
+    finish_mailbox_api_autoapply_mailbox_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -13187,6 +13490,161 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    read_api_intro_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroOut"];
+                };
+            };
+        };
+    };
+    draft_api_intro_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__intro__DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_intro_preview_get: {
+        parameters: {
+            query?: {
+                role?: string;
+                region?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_intro__tid__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntroEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_api_intro__tid__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntroEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

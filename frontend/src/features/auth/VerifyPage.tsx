@@ -6,6 +6,7 @@ import { isDesktopApp } from "../../app/desktop";
 import { currentEnv, isSupported } from "../../app/browserSupport";
 import { isMobileApp } from "../../app/native";
 import { AuthLayout } from "../../ui/AuthLayout";
+import { cameForFounder } from "../founder/start";
 import { VerifiedOnPhone } from "./VerifiedOnPhone";
 
 const appLink = (code: string) =>
@@ -25,7 +26,10 @@ export function VerifyPage() {
   const code =
     verify.data && "app_code" in verify.data ? verify.data.app_code : null;
   const canUseSite =
-    isSupported(currentEnv()) || isMobileApp() || isDesktopApp();
+    isSupported(currentEnv()) ||
+    isMobileApp() ||
+    isDesktopApp() ||
+    cameForFounder(); // that page works in any browser
 
   useEffect(() => {
     if (token && !started.current) {

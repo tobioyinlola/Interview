@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { aa, client, useChange, useDashboard, useMe, useSearchProfile } from "@/lib/data";
 import { day } from "@/lib/format";
+import { useAppEmail } from "@/lib/outreach";
 import {
   Bar,
   Button,
@@ -34,6 +35,7 @@ export default function Jobs() {
   const search = useChange(aa.search);
   const add = useChange(aa.addJob);
   const profile = useSearchProfile().data;
+  const email = useAppEmail(!!profile?.channels.email).data;
   const pick = useChange(aa.pickFirst);
   const [url, setUrl] = useState("");
 
@@ -102,6 +104,13 @@ export default function Jobs() {
         )}
         <Fail error={campaign.error ?? search.error} />
       </Card>
+
+      {profile?.channels.email && email?.ready === false ? (
+        <Card title="Write your first email">
+          <T kind="small">Jobs that ask for an email are waiting for it.</T>
+          <Button label="Write it" onPress={() => router.push("/application-email")} />
+        </Card>
+      ) : null}
 
       {d.counts ? (
         <View style={{ flexDirection: "row", gap: 12 }}>

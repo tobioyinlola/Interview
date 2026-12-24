@@ -128,12 +128,12 @@ export function OverviewPage() {
                 {
                   name: "Sign-ups",
                   values: d.series.map((p) => p.signups),
-                  color: "#7B47F3",
+                  color: "#1A1A1C",
                 },
                 {
                   name: "Interviews",
                   values: d.series.map((p) => p.sessions),
-                  color: "#1C1B2E",
+                  color: "#1A1A1C",
                 },
                 {
                   name: "Active people",

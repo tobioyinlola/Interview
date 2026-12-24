@@ -9,13 +9,7 @@ import {
   Switch,
 } from "../autoapply/setup/controls";
 import { useSaveHuntSettings, type HuntSettings } from "./api";
-
-const REGIONS = [
-  { id: "us", label: "United States" },
-  { id: "eu", label: "Europe" },
-  { id: "uk", label: "United Kingdom" },
-  { id: "africa", label: "Africa (Nigeria, Kenya, Ghana, South Africa…)" },
-];
+import { REGIONS } from "./outreach";
 
 const STEPS = ["What you want", "How you sound", "Sending"];
 

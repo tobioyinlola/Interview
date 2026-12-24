@@ -7,7 +7,7 @@ name: native
 # Set the repository variable INTERVIEWMEET_NATIVE_URL to point a build at another server.
 on:
   push:
-    paths: ["native/**", "frontend/src/data/**", "frontend/src/api/**", "frontend/src/features/autoapply/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "frontend/src/data/**", "frontend/src/api/**", "frontend/src/audio/**", "frontend/src/features/**", ".github/workflows/native.yml"]
   workflow_dispatch:
 
 defaults:

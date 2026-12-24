@@ -21,6 +21,8 @@ export type Feature =
   | "autoapply_applied_by_you"
   | "autoapply_recheck_skipped"
   | "outreach_request"
+  | "founder_draft"
+  | "founder_send"
   | "referral_copy"
   | "app_update"
   | "privacy_toggle"

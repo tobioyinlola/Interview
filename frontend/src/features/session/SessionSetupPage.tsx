@@ -20,7 +20,7 @@ import {
   TECH_LEVELS,
 } from "./modes";
 import { isMobileApp } from "../../app/native";
-import { daysSince } from "../companies/ResearchStatus";
+import { daysSince } from "../companies/status";
 
 const NONE = "none";
 

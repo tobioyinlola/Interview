@@ -46,7 +46,7 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
             x2={W - PAD.r}
             y1={y(max * t)}
             y2={y(max * t)}
-            stroke="#E6E1F5"
+            stroke="#E9E9EC"
             strokeDasharray="4 4"
           />
           <text
@@ -54,7 +54,7 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
             y={y(max * t) + 4}
             textAnchor="end"
             fontSize="10"
-            fill="#5E5C75"
+            fill="#66666E"
           >
             {Math.round(max * t)}
           </text>
@@ -62,15 +62,15 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
       ))}
       <defs>
         <linearGradient id="pc-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#7B47F3" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#7B47F3" stopOpacity="0" />
+          <stop offset="0%" stopColor="#1A1A1C" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#1A1A1C" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#pc-fill)" />
       <path
         d={line}
         fill="none"
-        stroke="#7B47F3"
+        stroke="#1A1A1C"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
@@ -81,7 +81,7 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
             cy={y(s.question_count)}
             r="4"
             fill="#FFFFFF"
-            stroke="#7B47F3"
+            stroke="#1A1A1C"
             strokeWidth="2"
           >
             <title>{`${day(s.started_at)}: ${s.question_count} questions`}</title>
@@ -92,7 +92,7 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
               y={H - 8}
               textAnchor="middle"
               fontSize="10"
-              fill="#5E5C75"
+              fill="#66666E"
             >
               {day(s.started_at)}
             </text>

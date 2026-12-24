@@ -220,8 +220,12 @@ async def test_the_numbers_across_devices(boss, engine) -> None:
     assert feats[("feature", "cv_upload")]["uses"] == 1
     assert d["errors"][0]["kind"] == "typeerror" and d["errors"][0]["route"] == "/session/:id"
     assert d["load"] == [{"platform": "ios", "p50_ms": 1200, "p95_ms": 1200, "samples": 1}]
-    today = d["series"][-1]
-    assert today["users"] == 2 and today["devices"] == 4
+    # by calendar day: just after midnight UTC some of these fall on the day before
+    for point in d["series"]:
+        that_day = [r for r in rows if r.ts.astimezone(UTC).date().isoformat() == point["day"]]
+        assert point["users"] == len({r.user_id for r in that_day if r.user_id})
+        assert point["devices"] == len({r.device_id for r in that_day})
+    assert sum(p["devices"] for p in d["series"]) >= 4
 
 
 async def test_retention_counts_from_sign_up(boss, engine) -> None:

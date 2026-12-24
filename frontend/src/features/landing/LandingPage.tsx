@@ -97,7 +97,7 @@ function Heading({ eyebrow, a, b }: { eyebrow: string; a: string; b: string }) {
         {eyebrow}
       </p>
       <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
-        {a} <em className="text-accent">{b}</em>
+        {a} <em className="text-muted">{b}</em>
       </h2>
     </div>
   );
@@ -144,7 +144,7 @@ export function LandingPage() {
             </Link>
             <Link
               to="/signup"
-              className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-surface hover:bg-ink/90"
+              className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface hover:bg-ink/90"
             >
               Get started
             </Link>
@@ -160,7 +160,7 @@ export function LandingPage() {
           </span>
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
             Ace every interview,{" "}
-            <em className="text-accent">answer with confidence</em>
+            <em className="text-muted">answer with confidence</em>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted">
             Rehearse on a real Meet call with a friend. InterviewMeet listens to
@@ -171,7 +171,7 @@ export function LandingPage() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/signup"
-              className="w-full rounded-xl bg-ink px-7 py-3.5 font-medium text-surface shadow-card hover:bg-ink/90 sm:w-auto"
+              className="w-full rounded-full bg-ink px-7 py-3.5 font-medium text-surface shadow-card hover:bg-ink/90 sm:w-auto"
             >
               Get started
             </Link>
@@ -450,7 +450,7 @@ export function LandingPage() {
           <div className="rounded-[28px] bg-ink px-6 py-16 text-center text-surface shadow-lift sm:px-12">
             <h2 className="text-4xl font-semibold tracking-tight sm:text-6xl">
               Your next interview{" "}
-              <em className="text-[#A98BFF]">starts here.</em>
+              <em className="text-surface/60">starts here.</em>
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-surface/80">
               Create your account, upload your CV and add a company, and run

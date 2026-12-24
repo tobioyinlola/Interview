@@ -11,6 +11,7 @@ jest.mock("expo-crypto", () => {
   return {
     CryptoDigestAlgorithm: { SHA256: "sha256" },
     CryptoEncoding: { BASE64: "base64" },
+    randomUUID: () => require("node:crypto").randomUUID(),
     getRandomBytes: (n: number) => new Uint8Array(randomBytes(n)),
     digestStringAsync: async (_: string, v: string, o?: { encoding: "base64" }) =>
       createHash("sha256")
@@ -61,6 +62,35 @@ jest.mock("expo-haptics", () => ({
   selectionAsync: async () => {},
 }));
 
+/** A pretend microphone: tests decide whether it is allowed and what it hears. */
+const mockMic = {
+  granted: true,
+  on: false,
+  heard: undefined as undefined | ((b: { data: ArrayBuffer; sampleRate: number }) => void),
+  state: undefined as undefined | ((s: { isStreaming: boolean }) => void),
+};
+jest.mock("expo-audio", () => ({
+  requestRecordingPermissionsAsync: async () => ({ granted: mockMic.granted, canAskAgain: true }),
+}));
+jest.mock("expo-audio/build/AudioModule", () => ({
+  __esModule: true,
+  default: {
+    AudioStream: class {
+      addListener(name: string, fn: never) {
+        if (name === "audioStreamBuffer") mockMic.heard = fn;
+        else mockMic.state = fn;
+        return { remove: () => {} };
+      }
+      start = async () => void (mockMic.on = true);
+      stop = () => void (mockMic.on = false);
+      release = () => {};
+    },
+  },
+}));
+jest.mock("expo-keep-awake", () => ({ useKeepAwake: () => {} }));
+
+export const mic = mockMic;
+
 export type Call = {
   key: string;
   body: unknown;
@@ -70,6 +100,7 @@ type Answer = {
   status?: number;
   json?: unknown;
   headers?: Record<string, string>;
+  stream?: string[]; // sent piece by piece, as an answer is
 };
 
 export const storage = mockSaved;
@@ -93,6 +124,16 @@ export function server(routes: Record<string, (c: Call) => Answer>): Call[] {
       status,
       headers: new Map(Object.entries(a.headers ?? {})),
       json: async () => a.json,
+      text: async () => String(a.json),
+      body: a.stream && {
+        getReader: () => {
+          const left = a.stream!.map((x) => new TextEncoder().encode(x));
+          return {
+            read: async () => ({ done: !left.length, value: left.shift() }),
+            cancel: async () => {},
+          };
+        },
+      },
     };
   }) as never;
   return calls;

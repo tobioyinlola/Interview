@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { SettingsPage } from "../features/account/SettingsPage";
 import { AuthGuard } from "../features/auth/AuthGuard";
@@ -17,6 +17,7 @@ import { AutoApplyPage } from "../features/autoapply/AutoApplyPage";
 import { StartupsPage } from "../features/startups/StartupsPage";
 import { SetupPage } from "../features/autoapply/SetupPage";
 import { PrivacyPage, TermsPage } from "../features/legal/LegalPages";
+import { cameForFounder } from "../features/founder/start";
 import { useMe } from "../api/hooks";
 import { LandingPage } from "../features/landing/LandingPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
@@ -41,6 +42,7 @@ import { OfflineBanner } from "./OfflineBanner";
 import { confirmReady } from "./liveUpdate";
 import { isMobileApp, isNativeApp } from "./native";
 import { Loading } from "../ui/Loading";
+import { PublicShell } from "../ui/PublicShell";
 
 /** Pages most people never open (the back office, live interviews, help) load only when visited, so
  *  the app's first download, and its opening animation, are not held up by them. */
@@ -71,6 +73,14 @@ const RunPage = lazyPage(
 const HelpPage = lazyPage(
   () => import("../features/help/HelpPage"),
   "HelpPage",
+);
+const FoundersPage = lazyPage(
+  () => import("../features/founder/FoundersPage"),
+  "FoundersPage",
+);
+const FounderPage = lazyPage(
+  () => import("../features/founder/FounderPage"),
+  "FounderPage",
 );
 const PlansPage = lazyPage(
   () => import("../features/plans/PlansPage"),
@@ -194,10 +204,30 @@ function Home() {
 /** The website needs desktop Chromium (tab audio capture); the phone app is allowed in too, without
  *  live interviews. The landing and legal pages need neither. */
 function SupportedBrowser() {
-  return isSupported(currentEnv()) || isMobileApp() ? (
-    <Outlet />
+  const { pathname } = useLocation();
+  if (isSupported(currentEnv()) || isMobileApp()) return <Outlet />;
+  // Someone who came to write to a founder needs nothing special: that page, and signing in to it,
+  // work in any browser, a phone's included. Every other page would not, so they are brought back.
+  if (cameForFounder())
+    return ANY_BROWSER.includes(pathname) ? (
+      <Outlet />
+    ) : (
+      <Navigate to="/founder" replace />
+    );
+  return <BrowserNotice />;
+}
+
+const ANY_BROWSER = ["/founder", "/login", "/signup", "/forgot-password"];
+
+/** The app's frame. In a browser that can only show the founder page there is nothing to navigate to. */
+function Frame() {
+  if (isMobileApp()) return <PhoneLayout />;
+  return isSupported(currentEnv()) ? (
+    <Layout />
   ) : (
-    <BrowserNotice />
+    <PublicShell>
+      <Outlet />
+    </PublicShell>
   );
 }
 
@@ -230,6 +260,7 @@ function AppRoutes() {
         <Route path="/login/verify" element={<VerifyPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/welcome" element={<Welcome />} />
+        <Route path="/founders" element={<FoundersPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/admin/login" element={<StaffLoginPage />} />
@@ -270,7 +301,7 @@ function AppRoutes() {
                 <>
                   <AccessToast />
                   <EmailsPrompt />
-                  {isMobileApp() ? <PhoneLayout /> : <Layout />}
+                  <Frame />
                 </>
               }
             >
@@ -309,6 +340,7 @@ function AppRoutes() {
                 path="/auto-apply/email"
                 element={<ApplicationEmailPage />}
               />
+              <Route path="/founder" element={<FounderPage />} />
               <Route path="/startups" element={<StartupsPage />} />
               <Route
                 path="/auto-apply/startups"

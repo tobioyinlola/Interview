@@ -4,7 +4,7 @@ import { ScrollView, View } from "react-native";
 
 import { ALL_COUNTRIES, COUNTRIES, REGIONS } from "@web/data/countries";
 import { ROLES } from "@web/data/roles";
-import { CURRENCIES, PERIODS } from "@web/features/autoapply/setup/draft";
+import { CURRENCIES, PERIODS, stepProblem } from "@web/features/autoapply/setup/draft";
 import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
 import { QUICK } from "@web/features/autoapply/setup/quick";
 
@@ -20,9 +20,12 @@ import {
 } from "@/lib/data";
 import { type Draft, saveDraft, useDraft } from "@/lib/draft";
 import { words } from "@/lib/format";
+import { useAppEmail, useMailbox } from "@/lib/outreach";
 import { CvCard } from "@/ui/CvCard";
 import { Facts } from "@/ui/Facts";
 import { PickMany } from "@/ui/PickMany";
+import { Stepper, range } from "@/ui/Stepper";
+import { ZonePicker } from "@/ui/ZonePicker";
 import {
   Bar,
   Button,
@@ -148,7 +151,12 @@ function RoleStep({ d, set, next }: Props) {
           onChange={(locationsReq) => set({ locationsReq })}
         />
       </Card>
-      <Card title="How do you like to work?">
+      <Want
+        title="How do you like to work?"
+        chosen={d.arrangement.length > 0}
+        must={d.arrangementReq}
+        setMust={(arrangementReq) => set({ arrangementReq })}
+      >
         <View style={s.wrap}>
           {STYLES.map(([id, label]) => (
             <Chip
@@ -165,8 +173,7 @@ function RoleStep({ d, set, next }: Props) {
             />
           ))}
         </View>
-        <T kind="small">Choose none if it does not matter.</T>
-      </Card>
+      </Want>
       <SaveAndGo
         next={next}
         problem={
@@ -328,32 +335,21 @@ const Slide = ({ children }: { children: ReactNode }) => (
 const hour = (h: number) =>
   h % 24 === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`;
 
-const Stepper = ({
-  label,
-  text,
-  less,
-  more,
-}: {
-  label: string;
-  text: string;
-  less?: () => void;
-  more?: () => void;
-}) => (
-  <View style={s.row}>
-    <View style={{ flex: 1 }}>
-      <T>{label}</T>
-      <T kind="strong">{text}</T>
-    </View>
-    <Button kind="soft" label="−" disabled={!less} onPress={() => less?.()} />
-    <Button kind="soft" label="+" disabled={!more} onPress={() => more?.()} />
-  </View>
-);
-
 function ScheduleStep({ d, set, next }: Props) {
   const router = useRouter();
   const plan = useBilling().data;
   const most = plan?.pro_daily_applications ?? 20;
   const cap = Math.min(d.cap, most);
+  const mails = d.channels.email || d.channels.outreach;
+  const box = useMailbox(mails).data;
+  const email = useAppEmail(d.channels.email).data;
+  // not known yet is not a problem: only a clear no holds them up
+  const ctx = {
+    factsConfirmed: true,
+    hasCv: true,
+    mailbox: box?.connected ?? true,
+    firstEmail: email?.ready ?? true,
+  };
   return (
     <>
       <Card title="Who picks the jobs?">
@@ -374,9 +370,9 @@ function ScheduleStep({ d, set, next }: Props) {
       <Card title="Applications a day">
         <Stepper
           label="At most"
-          text={`${cap} a day`}
-          less={cap > 1 ? () => set({ cap: cap - 1 }) : undefined}
-          more={cap < most ? () => set({ cap: cap + 1 }) : undefined}
+          value={cap}
+          values={range(1, most)}
+          onChange={(v) => set({ cap: v })}
         />
         {plan?.plans_enabled && cap > plan.daily_applications ? (
           <>
@@ -394,19 +390,21 @@ function ScheduleStep({ d, set, next }: Props) {
           <>
             <Stepper
               label="From"
-              text={hour(d.start)}
-              less={d.start > 0 ? () => set({ start: d.start - 1 }) : undefined}
-              more={d.start < 23 ? () => set({ start: d.start + 1 }) : undefined}
+              value={d.start}
+              values={range(0, 23)}
+              show={hour}
+              onChange={(start) => set({ start })}
             />
             <Stepper
               label="Until"
-              text={hour(d.end)}
-              less={d.end > 0 ? () => set({ end: d.end - 1 }) : undefined}
-              more={d.end < 24 ? () => set({ end: d.end + 1 }) : undefined}
+              value={d.end}
+              values={range(0, 24)}
+              show={hour}
+              onChange={(end) => set({ end })}
             />
           </>
         )}
-        <T kind="small">Your time zone: {d.timezone.replace(/_/g, " ")}.</T>
+        <ZonePicker value={d.timezone} onChange={(timezone) => set({ timezone })} />
       </Card>
       <Card title="How we apply">
         <Toggle
@@ -415,24 +413,47 @@ function ScheduleStep({ d, set, next }: Props) {
           value={d.channels.form}
           onChange={(form) => set({ channels: { ...d.channels, form } })}
         />
-        {d.channels.email ? (
-          <Toggle
-            label="By email, from your address"
-            value
-            onChange={(email) => set({ channels: { ...d.channels, email } })}
+        <Toggle
+          label="By email, from your address"
+          hint="When a job asks for one."
+          value={d.channels.email}
+          onChange={(email) => set({ channels: { ...d.channels, email } })}
+        />
+        <Toggle
+          label="A note to the hiring contact"
+          hint="One short note, when the job names someone."
+          value={d.channels.outreach}
+          onChange={(outreach) => set({ channels: { ...d.channels, outreach } })}
+        />
+        {d.channels.outreach ? (
+          <Stepper
+            label="Notes a day"
+            value={d.outreachCap}
+            values={range(1, 10)}
+            onChange={(outreachCap) => set({ outreachCap })}
+          />
+        ) : null}
+        {mails && box && !box.connected ? (
+          <Button
+            kind="soft"
+            label={
+              box.status === "reauth_needed" ? "Connect your email again" : "Connect your email"
+            }
+            onPress={() => router.push("/email")}
+          />
+        ) : null}
+        {d.channels.email && email ? (
+          <Button
+            kind="soft"
+            label={email.ready ? "Change your email" : "Write your email"}
+            onPress={() => router.push("/application-email")}
           />
         ) : null}
       </Card>
       <SaveAndGo
         also={{ cap }}
         next={next}
-        problem={
-          !d.anyHours && d.start === d.end
-            ? "Choose different start and end hours."
-            : !d.channels.form && !d.channels.email
-              ? "Choose at least one way to apply."
-              : null
-        }
+        problem={stepProblem("schedule", d, ctx) ?? stepProblem("apply", d, ctx)}
       />
     </>
   );

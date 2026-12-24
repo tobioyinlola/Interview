@@ -50,6 +50,7 @@ export async function api<T>(
     method?: string;
     body?: unknown;
     raw?: Uint8Array;
+    text?: boolean; // the answer is plain text, not JSON
     headers?: Record<string, string>;
   } = {},
 ): Promise<T> {
@@ -88,14 +89,15 @@ export async function api<T>(
     } catch {
       /* not one of our error bodies */
     }
-    // only if it was this sign-in that was refused, not one made since
-    if (res.status === 401 && sent && sent === token()) {
+    // only if it was this sign-in that was refused: not one made since, nor a mistyped password
+    if (res.status === 401 && code !== "wrong_password" && sent && sent === token()) {
       await saveToken(null);
       onSignedOut();
     }
     throw new ApiError(res.status, code, message);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  if (res.status === 204) return undefined as T;
+  return (init.text ? await res.text() : await res.json()) as T;
 }
 
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: "POST", body });

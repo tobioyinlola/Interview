@@ -3,7 +3,9 @@ reaches Google: see docs/auto-apply.md for what live verification still needs.""
 
 import base64
 import email as emaillib
+import html
 import json
+import re
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -14,6 +16,7 @@ from sqlalchemy import select
 from app.autoapply.adapters import AdapterError, MailAttachment
 from app.autoapply.gmail import STATE_COOKIE, GmailAdapter, GmailOAuth
 from app.models import MailboxConnection
+from app.services.app_handoff import challenge_of
 
 
 @pytest.fixture
@@ -231,6 +234,49 @@ async def test_someone_elses_callback_cannot_attach_a_mailbox_to_this_account(
         assert r.headers["location"].endswith("?mailbox=failed")
     async with maker() as db:
         assert (await db.execute(select(MailboxConnection))).first() is None
+
+
+async def test_an_installed_app_connects_gmail_without_a_browser_cookie(
+    ada, gmail_settings, new_client, sign_in, maker, monkeypatch
+):
+    async def fake_exchange(self, code):
+        assert code == "good-code"
+        return "ada@gmail.example", "refresh-secret"
+
+    monkeypatch.setattr(GmailOAuth, "exchange", fake_exchange)
+    verifier = "v" * 64
+    r = await ada.post(
+        "/api/autoapply/mailbox/connect", json={"app_challenge": challenge_of(verifier)}
+    )
+    state = parse_qs(urlsplit(r.json()["url"]).query)["state"][0]
+    assert "set-cookie" not in r.headers
+    callback = "/api/autoapply/mailbox/callback"
+    async with new_client() as browser:  # not signed in, no cookies
+        page = await browser.get(callback, params={"code": "good-code", "state": state})
+        refused = await browser.get(callback, params={"error": "access_denied", "state": state})
+        forged = await browser.get(callback, params={"code": "good-code", "state": "app.forged"})
+    for bad in (refused, forged):
+        assert "error=mailbox" in bad.text and "Almost done" not in bad.text
+    link = html.unescape(re.search(r'href="(interviewmeet://auth[^"]+)"', page.text)[1])
+    ticket = parse_qs(urlsplit(link).query)["mailbox"][0]
+    assert "good-code" not in page.text  # Google's code itself is never shown
+
+    finish = "/api/autoapply/mailbox/finish"
+    async with new_client() as eve:  # someone who approved, or caught, another person's request
+        await sign_in(eve, "eve@example.com")
+        r = await eve.post(finish, json={"ticket": ticket, "verifier": verifier})
+        assert r.status_code == 400
+    assert (
+        await ada.post(finish, json={"ticket": ticket, "verifier": "w" * 64})
+    ).status_code == 400
+    assert (
+        await ada.post(finish, json={"ticket": state[4:], "verifier": verifier})
+    ).status_code == 400
+    async with maker() as db:
+        assert (await db.execute(select(MailboxConnection))).first() is None
+
+    r = await ada.post(finish, json={"ticket": ticket, "verifier": verifier})
+    assert r.status_code == 200 and r.json()["address"] == "ada@gmail.example"
 
 
 async def test_connecting_says_so_when_email_is_not_set_up(ada, settings):

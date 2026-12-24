@@ -1,22 +1,8 @@
 import type { ResearchJob } from "../../api/types";
 import { isActive } from "../../api/polling";
-
-const STEPS = [
-  ["queued", "Queued"],
-  ["reading_pages", "Reading pages"],
-  ["searching", "Searching the web"],
-  ["writing", "Writing the brief"],
-] as const;
+import { STEPS, daysSince } from "./status";
 
 const STALE_DAYS = 7;
-
-export function daysSince(
-  iso: string | null | undefined,
-  now = Date.now(),
-): number | null {
-  if (!iso) return null;
-  return Math.floor((now - new Date(iso).getTime()) / 86_400_000);
-}
 
 interface Props {
   job: ResearchJob | null;

@@ -74,11 +74,7 @@ export function ProfilePage() {
           label="Settings"
           hint="Your details, password and CV"
         />
-        <Row
-          to="/plans"
-          icon={<Wallet className={icon} />}
-          label="Wallet"
-        />
+        <Row to="/plans" icon={<Wallet className={icon} />} label="Wallet" />
         <Row
           to="/sessions"
           icon={<History className={icon} />}

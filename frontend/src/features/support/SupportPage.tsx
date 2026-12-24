@@ -12,21 +12,13 @@ import {
   useTickets,
 } from "./api";
 import { lastPage } from "./lastPage";
+import { CATEGORIES, STATUS_LABEL } from "./options";
 
-const CATEGORIES: [string, string][] = [
-  ["question", "A question"],
-  ["bug", "Something is not working"],
-  ["billing", "Billing"],
-  ["account", "My account"],
-  ["feedback", "An idea or feedback"],
-  ["other", "Something else"],
-];
-
-const STATUS: Record<string, { label: string; tone: string }> = {
-  open: { label: "Waiting for us", tone: "bg-amber-50 text-amber-800" },
-  answered: { label: "We replied", tone: "bg-accent-soft text-accent-dark" },
-  resolved: { label: "Resolved", tone: "bg-emerald-50 text-emerald-700" },
-  closed: { label: "Closed", tone: "bg-line text-muted" },
+const STATUS: Record<string, { tone: string }> = {
+  open: { tone: "bg-amber-50 text-amber-800" },
+  answered: { tone: "bg-accent-soft text-accent-dark" },
+  resolved: { tone: "bg-emerald-50 text-emerald-700" },
+  closed: { tone: "bg-line text-muted" },
 };
 
 function StatusChip({ status }: { status: string }) {
@@ -35,7 +27,7 @@ function StatusChip({ status }: { status: string }) {
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${s.tone}`}
     >
-      {s.label}
+      {STATUS_LABEL[status] ?? STATUS_LABEL.open}
     </span>
   );
 }

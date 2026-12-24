@@ -128,6 +128,7 @@ class MeOut(BaseModel):
     tour_done: bool = True  # false until the first-time tour was finished or skipped
     autoapply: bool = False  # the Auto-Apply feature is switched on for this server
     startup_outreach: bool = False  # startup outreach is switched on for this server
+    founder_intro: bool = False  # this person may use the free weekly introduction to a founder
     outreach_access: str = "none"  # none | requested | active: by invitation, per person
     has_password: bool = False  # false for people who only use email links or Google
     phone: str | None = None

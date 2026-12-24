@@ -1,15 +1,19 @@
 import { useState } from "react";
 
 import { post } from "@/lib/api";
-import { Button, Fail, Field, Note, Screen, T } from "@/ui/kit";
+import { usePerson } from "@/lib/person";
+import { AuthTop } from "@/ui/Auth";
+import { Button, Fail, Field, Note, Screen } from "@/ui/kit";
 
 export default function Forgot() {
-  const [email, setEmail] = useState("");
+  const known = usePerson().data?.email;
+  const [typed, setEmail] = useState<string | null>(null);
+  const email = typed ?? known ?? "";
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState<unknown>(null);
   return (
     <Screen>
-      <T>We will email you a link to choose a new password.</T>
+      <AuthTop title="Reset your password" line="We will email you a link." />
       <Field
         label="Email address"
         value={email}

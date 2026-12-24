@@ -1,13 +1,15 @@
-import { server } from "./setup";
+import { server, storage } from "./setup";
 
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { Platform, Text } from "react-native";
+import { Keyboard, Platform, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { client, signOut, useBilling, useMe } from "@/lib/data";
+import { client, deleteAccount, signOut, useBilling, useMe } from "@/lib/data";
+import { forgetPerson, rememberPerson } from "@/lib/person";
 import { saveToken } from "@/lib/session";
+import { Screen } from "@/ui/kit";
 
 const mockRouter = {
   push: jest.fn(),
@@ -23,12 +25,20 @@ jest.mock("expo-router", () => ({
 }));
 
 import Application from "@/app/application/[id]";
+import Founder from "@/app/founder";
 import Home from "@/app/(tabs)/index";
 import Search from "@/app/search";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
+import ApplicationEmail from "@/app/application-email";
+import Password from "@/app/password";
+import Ticket from "@/app/support/[id]";
+import NewMessage from "@/app/support/new";
+import Support from "@/app/support/index";
+import DeleteAccount from "@/app/delete-account";
 import Filter from "@/app/filter";
 import Setup from "@/app/setup/[step]";
+import SignIn from "@/app/sign-in";
 import SignUp from "@/app/sign-up";
 import Welcome from "@/app/welcome";
 
@@ -95,6 +105,7 @@ it("signs up with a referral code, only after agreeing", async () => {
   await fireEvent.changeText(screen.getByLabelText("Full name"), "Ada Okoye");
   await fireEvent.changeText(screen.getByLabelText("Email address"), "ada@example.com");
   await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
+  await fireEvent.press(screen.getByRole("button", { name: "I have a referral code" }));
   await fireEvent.changeText(screen.getByLabelText("Referral code (optional)"), "ABC23XYZ");
   const button = screen.getByRole("button", { name: "Create account" });
   await fireEvent.press(button);
@@ -109,6 +120,64 @@ it("signs up with a referral code, only after agreeing", async () => {
   const sent = calls.find((c) => c.key.includes("signup"))!.body as Record<string, string>;
   expect(sent.ref).toBe("ABC23XYZ");
   expect(sent.app_challenge).toMatch(/^[\w-]{43}$/);
+});
+
+describe("coming back", () => {
+  const ME = { id: "u", email: "ada@example.com", full_name: "Ada Okoye", has_password: true };
+  const KEY = "im-last-person";
+
+  it("asks for the password alone, and forgets them if it is someone else", async () => {
+    await rememberPerson(ME as never);
+    const calls = server({
+      "GET /api/auth/providers": () => ({ json: { google: false } }),
+      "POST /api/auth/login": () => ({ json: ME }),
+    });
+    await show(<SignIn />);
+    expect(await screen.findByText("Welcome back, Ada")).toBeTruthy();
+    expect(screen.getByText("ada@example.com")).toBeTruthy();
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(calls.some((c) => c.key.includes("login"))).toBe(true));
+    expect(calls.find((c) => c.key.includes("login"))!.body).toEqual({
+      email: "ada@example.com",
+      password: "correct horse!",
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Not you?" }));
+    expect((await screen.findByLabelText("Email address")).props.value).toBe("");
+    expect(storage.get(KEY)).toBeUndefined();
+  });
+
+  it("offers a link when the account has no password", async () => {
+    await rememberPerson({ ...ME, has_password: false } as never);
+    server({ "GET /api/auth/providers": () => ({ json: { google: false } }) });
+    await show(<SignIn />);
+    expect(await screen.findByRole("button", { name: "Email me a sign-in link" })).toBeTruthy();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+  });
+
+  it("signing out keeps who they are; deleting the account does not", async () => {
+    server({
+      "POST /api/auth/logout": () => ({ json: {} }),
+      "DELETE /api/account": () => ({ json: {} }),
+    });
+    await rememberPerson(ME as never);
+    await signOut();
+    expect(storage.get(KEY)).toContain("ada@example.com");
+    expect(storage.get(KEY)).not.toMatch(/tok|token/);
+    await deleteAccount();
+    expect(storage.get(KEY)).toBeUndefined();
+  });
+
+  it("asks a new person for everything, and can show the password", async () => {
+    await forgetPerson();
+    server({ "GET /api/auth/providers": () => ({ json: { google: false } }) });
+    await show(<SignIn />);
+    expect(await screen.findByLabelText("Email address")).toBeTruthy();
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(false);
+  });
 });
 
 it("shows the referral code and claims the free days", async () => {
@@ -466,4 +535,311 @@ it("asks a new person the welcome questions, only the ones for the help they wan
   });
   await fireEvent.press(screen.getByRole("button", { name: "Set up my job search" }));
   expect(mockRouter.push).toHaveBeenCalledWith("/setup/details");
+});
+
+it("deletes the account only after a clear yes, and leaves nothing on the phone", async () => {
+  const old = Platform.OS;
+  Platform.OS = "android";
+  let answer = { status: 500 } as { status: number; json?: unknown };
+  const calls = server({
+    "GET /api/billing": () => ({ json: { ...BILLING, plan: "pro", days_left: 9 } }),
+    "DELETE /api/account": () => answer,
+  });
+  client.setQueryData(["me"], { id: "1" });
+  const deleted = () => calls.filter((c) => c.key.startsWith("DELETE")).length;
+  const sure = async () => {
+    await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+  };
+  await show(<DeleteAccount />);
+  expect(await screen.findByText("You will lose 9 days of Pro.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+  expect(deleted()).toBe(0);
+  await sure(); // the server fails: still signed in, and told so
+  expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
+  expect(storage.has("im-session-token")).toBe(true);
+  answer = { status: 202, json: { status: "accepted" } };
+  await sure();
+  await waitFor(() => expect(client.getQueryData(["me"])).toBeNull());
+  expect(storage.has("im-session-token")).toBe(false);
+  expect(storage.has("im-recent-searches")).toBe(false);
+  expect(deleted()).toBe(2);
+  Platform.OS = old;
+});
+
+it("applying by email needs a connected address and a written email", async () => {
+  mockParams = { step: "schedule" };
+  let connected = false;
+  let ready = false;
+  const calls = server({
+    "GET /api/autoapply/profile": () => ({
+      json: {
+        version: 3,
+        criteria: {},
+        timezone: "Africa/Lagos",
+        active_hours: {},
+        channels: { form: true, email: false, outreach: false },
+        daily_application_cap: 5,
+        daily_outreach_cap: 3,
+      },
+    }),
+    "GET /api/me": () => ({ json: { id: "1" } }),
+    "GET /api/notes": () => ({ json: { role: "", content: "cv" } }),
+    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/autoapply/mailbox": () => ({ json: { connected, status: "none" } }),
+    "GET /api/autoapply/email": () => ({ json: { ready } }),
+    "PUT /api/autoapply/profile": () => ({ json: {} }),
+  });
+  await show(<Setup />);
+  const next = () => screen.getByRole("button", { name: "Next" }).props.accessibilityState.disabled;
+  await fireEvent(await screen.findByLabelText("By email, from your address"), "valueChange", true);
+  await fireEvent.press(await screen.findByRole("button", { name: "Connect your email" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/email");
+  expect(next()).toBe(true);
+  connected = true;
+  await act(() => client.invalidateQueries({ queryKey: ["aa"] }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Write your email" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/application-email");
+  expect(next()).toBe(true);
+  ready = true;
+  await act(() => client.invalidateQueries({ queryKey: ["aa"] }));
+  expect(await screen.findByRole("button", { name: "Change your email" })).toBeTruthy();
+
+  await fireEvent(screen.getByLabelText("A note to the hiring contact"), "valueChange", true);
+  await fireEvent.press(await screen.findByRole("button", { name: "Notes a day: less" }));
+  await fireEvent.press(screen.getByRole("button", { name: /Time zone/ }));
+  await fireEvent.changeText(screen.getByLabelText("City or country"), "ghana");
+  await fireEvent.press(screen.getByRole("button", { name: /Accra/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/answers"));
+  expect(calls.find((c) => c.key.startsWith("PUT"))!.body).toMatchObject({
+    timezone: "Africa/Accra",
+    channels: { form: true, email: true, outreach: true },
+    daily_outreach_cap: 2,
+  });
+});
+
+it("writes the email jobs ask for, starting from an example", async () => {
+  const calls = server({
+    "GET /api/autoapply/email": () => ({
+      json: {
+        subject: "",
+        body: "",
+        variables: { phone: "+234 801" },
+        ready: false,
+        starter: { subject: "Application: {{job_title}}", body: "Hello {{company}}" },
+        job_builtin: { job_title: "" },
+      },
+    }),
+    "POST /api/autoapply/email/preview": () => ({
+      json: { subject: "Application: Designer", body: "Hello Acme", missing: [] },
+    }),
+    "PUT /api/autoapply/email": () => ({ json: {} }),
+  });
+  await show(<ApplicationEmail />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Start from an example" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Preview" }));
+  expect(await screen.findByText("Application: Designer")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  expect(calls.find((c) => c.key.startsWith("PUT"))!.body).toEqual({
+    subject: "Application: {{job_title}}",
+    body: "Hello {{company}}",
+    variables: { phone: "+234 801" },
+  });
+});
+
+it("a mistyped current password is said so, and does not sign the person out", async () => {
+  let right = false;
+  const me = { id: "1", has_password: true };
+  const calls = server({
+    "GET /api/me": () => ({ json: me }),
+    "PUT /api/account/password": () =>
+      right
+        ? { json: me, headers: { "x-session-token": "fresh" } }
+        : { status: 401, json: { error: { code: "wrong_password", message: "Not right." } } },
+  });
+  client.setQueryData(["me"], me);
+  await show(<Password />);
+  const press = () => fireEvent.press(screen.getByRole("button", { name: "Change password" }));
+  await fireEvent.changeText(screen.getByLabelText("Current password"), "old one!");
+  await fireEvent.changeText(screen.getByLabelText("New password"), "longenough");
+  await press(); // no symbol yet
+  expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
+  await fireEvent.changeText(screen.getByLabelText("New password"), "longenough!");
+  await press();
+  expect(await screen.findByText("Not right.")).toBeTruthy();
+  expect(storage.get("im-session-token")).toBe("tok");
+  right = true;
+  await press();
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect(storage.get("im-session-token")).toBe("fresh"); // the other sign-ins, this old one too, ended
+  expect(calls.filter((c) => c.key.startsWith("PUT")).at(-1)!.body).toEqual({
+    current_password: "old one!",
+    new_password: "longenough!",
+  });
+});
+
+const TICKET = {
+  id: "t1",
+  subject: "Wallet",
+  category: "billing",
+  status: "answered",
+  unread: true,
+  created_at: "2026-12-20T09:00:00Z",
+  updated_at: "2026-12-21T09:00:00Z",
+  last_message: "It is there now.",
+};
+
+it("writes to support", async () => {
+  const calls = server({
+    "GET /api/support/tickets": () => ({ json: { items: [TICKET] } }),
+    "POST /api/support/tickets": () => ({ status: 201, json: { ...TICKET, messages: [] } }),
+  });
+  await show(<Support />);
+  expect(await screen.findByRole("button", { name: "Wallet, new reply" })).toBeTruthy();
+  expect(screen.getByText("We replied")).toBeTruthy();
+  await screen.unmount();
+  await show(<NewMessage />);
+  await fireEvent.press(screen.getByRole("button", { name: "Billing" }));
+  await fireEvent.changeText(screen.getByLabelText("Subject"), "Wallet");
+  await fireEvent.changeText(screen.getByLabelText("Message"), "Where is my top-up?");
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/support/t1"));
+  expect(calls.find((c) => c.key.startsWith("POST"))!.body).toMatchObject({
+    subject: "Wallet",
+    category: "billing",
+    body: "Where is my top-up?",
+  });
+});
+
+it("answers in a support conversation, and keeps the words when sending fails", async () => {
+  mockParams = { id: "t1" };
+  let up = false;
+  const said = [
+    { id: "m1", kind: "user", author: "You", body: "Where is it?", created_at: TICKET.created_at },
+    {
+      id: "m2",
+      kind: "staff",
+      author: "Support team",
+      body: "Here.",
+      created_at: TICKET.updated_at,
+    },
+  ];
+  const detail = () => ({ json: { ...TICKET, messages: said } });
+  const calls = server({
+    "GET /api/support/tickets/t1": detail,
+    "POST /api/support/tickets/t1/messages": ({ body }) => {
+      if (!up) return { status: 500 };
+      said.push({ ...said[0], id: "m3", body: (body as { body: string }).body });
+      return detail();
+    },
+    "POST /api/support/tickets/t1/resolve": detail,
+  });
+  await show(<Ticket />);
+  expect(await screen.findByText("Here.")).toBeTruthy();
+  const box = screen.getByLabelText("Write a message");
+  await fireEvent.changeText(box, "Thank you");
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
+  expect(box.props.value).toBe("Thank you");
+  up = true;
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("Thank you")).toBeTruthy();
+  await waitFor(() => expect(screen.getByLabelText("Write a message").props.value).toBe(""));
+  await fireEvent.press(screen.getByRole("button", { name: "This is sorted out" }));
+  await waitFor(() => expect(calls.some((c) => c.key.endsWith("/resolve"))).toBe(true));
+});
+
+it("on iPhone, what sits at the bottom of a screen rises with the keyboard", async () => {
+  expect(Platform.OS).toBe("ios");
+  let move: (e: object) => void = () => {};
+  jest.spyOn(Keyboard, "scheduleLayoutAnimation").mockImplementation(() => {});
+  const listen = jest.spyOn(Keyboard, "addListener").mockImplementation((_, fn) => {
+    move = fn as never;
+    return { remove: () => {} } as never;
+  });
+  await show(
+    <Screen footer={<View testID="foot" />}>
+      <Text>Hello</Text>
+    </Screen>,
+  );
+  const gap = () =>
+    StyleSheet.flatten(screen.getByTestId("foot").parent!.props.style).paddingBottom as number;
+  const rest = gap();
+  await act(async () => move({ endCoordinates: { screenY: 0 } }));
+  expect(gap()).toBeGreaterThan(rest + 100);
+  await act(async () => move({ endCoordinates: { screenY: 100_000 } }));
+  expect(gap()).toBe(rest);
+  listen.mockRestore();
+});
+
+describe("reach a founder", () => {
+  const draft = {
+    id: "d1",
+    startup: "Acme",
+    website: "https://acme.io",
+    one_liner: "Payments for marketplaces",
+    country: null,
+    opening: "Product Manager",
+    opening_url: null,
+    why: [],
+    to: "Grace Hopper, CEO",
+    subject: "Product Manager for Acme",
+    body: "Hi Grace",
+    status: "drafted",
+    reason: null,
+  };
+  const now = {
+    has_cv: true,
+    role: "Product Manager",
+    mailbox: "ada@example.com",
+    draft: null,
+    next_at: null,
+    drafts_left: 5,
+    sent: [],
+  };
+
+  it("writes a message, and sends the person's own wording", async () => {
+    const calls = server({
+      "GET /api/intro": () => ({ json: now }),
+      "POST /api/intro/draft": () => ({ json: { ...now, draft } }),
+      "POST /api/intro/d1/send": () => ({
+        json: { ...now, next_at: "2026-12-31T09:00:00Z" },
+      }),
+    });
+    await show(<Founder />);
+    await fireEvent.press(await screen.findByText("Write my message"));
+    await screen.findByText("To Grace Hopper, CEO");
+    await fireEvent.changeText(screen.getByLabelText("Message"), "Mine");
+    await fireEvent.press(screen.getByText("Send"));
+    await screen.findByText(/next one opens/);
+    expect(calls.find((c) => c.key === "POST /api/intro/d1/send")?.body).toEqual({
+      subject: draft.subject,
+      body: "Mine",
+    });
+  });
+
+  it("saves the wording before going to connect an email", async () => {
+    const calls = server({
+      "GET /api/intro": () => ({ json: { ...now, mailbox: null, draft } }),
+      "PUT /api/intro/d1": () => ({ json: { ...now, mailbox: null, draft } }),
+    });
+    await show(<Founder />);
+    await fireEvent.press(await screen.findByText("Connect your email to send"));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/email"));
+    expect(calls.some((c) => c.key === "PUT /api/intro/d1")).toBe(true);
+  });
+
+  it("says so when it is not open", async () => {
+    server({
+      "GET /api/intro": () => ({
+        status: 403,
+        json: { error: { code: "intro_not_open", message: "x" } },
+      }),
+    });
+    await show(<Founder />);
+    await screen.findByText(/not open yet/);
+  });
 });

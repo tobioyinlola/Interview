@@ -14,6 +14,7 @@ Object.assign(timing, {
 });
 
 afterEach(() => {
+  localStorage.removeItem("im-last-person"); // nobody signed in here before, unless a test says so
   delete (window as unknown as { interviewMeetDesktop?: unknown })
     .interviewMeetDesktop;
   delete (window as unknown as { interviewDesktop?: unknown }).interviewDesktop;

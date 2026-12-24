@@ -117,7 +117,7 @@ export function PhoneHome() {
         aria-label={next.title}
         className="flex items-center gap-4 overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-ink via-ink to-accent-dark p-4 text-surface shadow-lift active:scale-[0.99]"
       >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-glow">
           <Sparkles className="h-6 w-6" />
         </span>
         <span className="min-w-0 flex-1">

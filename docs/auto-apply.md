@@ -183,6 +183,26 @@ to its test list; setting `STARTUP_OUTREACH_ANY_RECIPIENT=true` says, on purpose
 real startups (startup notes only).
 
 
+## Reach a founder (one free introduction a week)
+
+`hunt/intro.py`, `/api/intro`, the public page `/founders` and the signed-in page `/founder`. A person
+gives a CV and a role; a startup that suits them is picked, a short message is written from their CV
+(anything the CV or the startup's own text does not say is rejected, and a plain message is used), and
+they edit it and press Send. It goes from their own mailbox. Nothing is sent by itself, and there is no
+automatic follow-up.
+
+| Setting | Meaning |
+| --- | --- |
+| `FOUNDER_INTRO_ENABLED` | Off: only people startup outreach is switched on for. On: everyone |
+| `FOUNDER_INTRO_PER_WEEK` (1) | Introductions a person may send in any seven days |
+| `FOUNDER_INTRO_DRAFTS_PER_WEEK` (5) | Messages written for one person ("someone else") |
+| `FOUNDER_INTRO_DAILY_DRAFTS` (1000) | Messages written for everyone in a day: the cost ceiling |
+
+It needs `STARTUP_OUTREACH_ENABLED`, and real sending needs the same switches as startup notes. The
+14-day rest per address and the weekly share per startup are shared with startup outreach, so many
+people using both compete for the same founders. A founder who replies "no thanks" to an introduction
+is never written to again by anyone.
+
 ## Jobs in Africa
 
 African tech companies' own boards are read for everyone (`registry.AFRICA_BOARDS`, on by default

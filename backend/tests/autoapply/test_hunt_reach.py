@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from app.adapters.fakes import FakeLlmProvider
 from app.autoapply.adapters import InboundMessage
 from app.hunt import engine, health
-from app.models import HuntSettings, HuntTarget, Startup, StartupContact
+from app.models import HuntSettings, HuntTarget, Startup, StartupContact, User
 from tests.autoapply.test_hunt import NOW, seed, setup  # noqa: F401
 
 
@@ -321,3 +321,12 @@ async def test_reach_is_saved_with_the_settings(ada, maker, mailbox):
     bad = await ada.put("/api/hunt/settings", json={**cur, "reach": "all"})
     assert bad.status_code == 422
     _ = json, update, FakeLlmProvider
+
+
+async def test_results_open_before_anything_is_set_up(ada, maker):
+    async with maker() as db:
+        await db.execute(update(User).values(outreach_access="active"))
+        await db.commit()
+    r = await ada.get("/api/hunt/funnel")
+    assert r.status_code == 200
+    assert r.json()["sent"] == 0 and r.json()["daily_limit"] > 0
