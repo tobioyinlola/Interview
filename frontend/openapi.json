@@ -6825,6 +6825,53 @@
         "title": "PlanPrice",
         "type": "object"
       },
+      "PlansOut": {
+        "description": "The plans as anyone may see them, signed in or not.",
+        "properties": {
+          "free_daily_applications": {
+            "title": "Free Daily Applications",
+            "type": "integer"
+          },
+          "payments_enabled": {
+            "title": "Payments Enabled",
+            "type": "boolean"
+          },
+          "plans_enabled": {
+            "title": "Plans Enabled",
+            "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPrice"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "pro_daily_applications": {
+            "title": "Pro Daily Applications",
+            "type": "integer"
+          },
+          "referral_reward_days": {
+            "title": "Referral Reward Days",
+            "type": "integer"
+          },
+          "referrals_per_reward": {
+            "title": "Referrals Per Reward",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plans_enabled",
+          "payments_enabled",
+          "free_daily_applications",
+          "pro_daily_applications",
+          "referrals_per_reward",
+          "referral_reward_days",
+          "prices"
+        ],
+        "title": "PlansOut",
+        "type": "object"
+      },
       "PostingOut": {
         "properties": {
           "application_url": {
@@ -20058,6 +20105,28 @@
         "summary": "Save Onboarding",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/plans": {
+      "get": {
+        "description": "What the home page says the plans are, for anyone. Nothing about a person.",
+        "operationId": "public_plans_api_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public Plans",
+        "tags": [
+          "billing"
         ]
       }
     },

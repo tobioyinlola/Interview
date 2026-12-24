@@ -21,7 +21,7 @@ export const sign = (currency: string) => SIGN[currency] ?? currency;
 /** What to show first: what they paid in before, else naira in Nigeria and dollars elsewhere. The
  *  device's own time zone says where it is, so nobody is asked and nothing is looked up. */
 export function firstCurrency(
-  b: Pick<Billing, "currency" | "prices">,
+  b: { currency?: Billing["currency"]; prices: Price[] },
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): Currency {
   const has = (c?: string | null) => b.prices.some((p) => p.currency === c);

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
 import {
   ME,
@@ -29,7 +29,7 @@ describe("landing page", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /ace every interview/i,
+        name: /find the jobs and apply for you/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("InterviewMeet").length).toBeGreaterThan(0);
@@ -38,6 +38,9 @@ describe("landing page", () => {
     }
     for (const link of screen.getAllByRole("link", { name: /^sign in$/i })) {
       expect(link).toHaveAttribute("href", "/login");
+    }
+    for (const link of screen.getAllByRole("link", { name: /founder/i })) {
+      expect(link).toHaveAttribute("href", "/founders");
     }
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
       "href",
@@ -78,17 +81,75 @@ describe("landing page", () => {
       expect(text).not.toMatch(invented);
     }
     expect(text).toMatch(/partner who knows/i); // the consent positioning is on the page
+    expect(text).not.toMatch(/no feature to hide/i); // not true of the apps
   });
 
   it("marks every illustration as an example", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     const { container } = renderApp(<App />, "/");
     await screen.findByRole("heading", { level: 1 });
-    const windows = container.querySelectorAll(
-      '[aria-hidden="true"].shadow-card, [aria-hidden="true"].shadow-lift',
-    );
+    const windows = container.querySelectorAll('div[aria-hidden="true"]');
     expect(windows.length).toBeGreaterThan(0);
     windows.forEach((w) => expect(w.textContent).toMatch(/example/i));
+  });
+});
+
+describe("the plans", () => {
+  const PLANS = {
+    plans_enabled: true,
+    payments_enabled: true,
+    free_daily_applications: 3,
+    pro_daily_applications: 20,
+    referrals_per_reward: 5,
+    referral_reward_days: 7,
+    prices: [
+      {
+        currency: "USD",
+        offers: [
+          { days: 7, amount: 500 },
+          { days: 30, amount: 2150 },
+        ],
+      },
+    ],
+  };
+  const at = (over: object) => {
+    mockApi({
+      "GET /api/me": () => UNAUTH,
+      "GET /api/plans": () => ({ json: { ...PLANS, ...over } }),
+    });
+    renderApp(<App />, "/");
+  };
+
+  it("are the server's own limits and prices", async () => {
+    at({});
+    const plans = within(
+      (await screen.findByRole("heading", { name: "Free to start." })).closest(
+        "section",
+      )!,
+    );
+    expect(plans.getByText("Up to 3 applications a day.")).toBeInTheDocument();
+    expect(plans.getByText(/Up to 20 applications/)).toBeInTheDocument();
+    expect(plans.getByText("$5")).toBeInTheDocument();
+    expect(plans.getByText("30 days $21.50")).toBeInTheDocument();
+    expect(plans.getByRole("link", { name: "Go Pro" })).toHaveAttribute(
+      "href",
+      "/signup",
+    );
+    expect(plans.getByText(/Invite 5 friends/)).toHaveTextContent("7 days");
+  });
+
+  it("say Pro is opening soon while nobody can pay", async () => {
+    at({ payments_enabled: false });
+    await screen.findByRole("heading", { name: "Pro" });
+    expect(screen.queryByRole("link", { name: "Go Pro" })).toBeNull();
+    expect(screen.getByText("Opening soon")).toBeInTheDocument();
+  });
+
+  it("are left out when they are off", async () => {
+    at({ plans_enabled: false });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("Free to start.")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
   });
 });
 

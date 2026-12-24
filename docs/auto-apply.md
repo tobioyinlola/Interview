@@ -94,10 +94,12 @@ Fixture mode (default) → allowlisted test recipients → opt-in production. To
 `global` switch (or flip `AUTOAPPLY_ENABLED` off to hide the feature): new sends stop at once,
 history stays, and in-flight attempts keep being settled.
 
-## The tailored CV: one house layout
+## The CV that is sent
 
 Every CV that leaves (email attachment, form upload, startup note, the download button on the
-application page) is a PDF in one layout, set from a reference CV (`backend/app/autoapply/cvfile.py`):
+application page) is **the file the candidate uploaded, unchanged** (`cvfile.sent_cv`). Only when no
+file was kept (pasted text, or an upload from before files were kept) is a PDF made from the CV text
+instead, in one layout, set from a reference CV (`backend/app/autoapply/cvfile.py`):
 US Letter, Times, the name in capitals and centred over one contact line (place, phone, email, links),
 section headings in bold capitals with a rule under them (Professional Summary, Core Competencies,
 Professional Experience, Education and any other section), each job as a bold title with its dates in

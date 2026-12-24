@@ -3361,6 +3361,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Plans
+         * @description What the home page says the plans are, for anyone. Nothing about a person.
+         */
+        get: operations["public_plans_api_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -6173,6 +6193,26 @@ export interface components {
             currency: "NGN" | "USD";
             /** Offers */
             offers: components["schemas"]["PlanOffer"][];
+        };
+        /**
+         * PlansOut
+         * @description The plans as anyone may see them, signed in or not.
+         */
+        PlansOut: {
+            /** Free Daily Applications */
+            free_daily_applications: number;
+            /** Payments Enabled */
+            payments_enabled: boolean;
+            /** Plans Enabled */
+            plans_enabled: boolean;
+            /** Prices */
+            prices: components["schemas"]["PlanPrice"][];
+            /** Pro Daily Applications */
+            pro_daily_applications: number;
+            /** Referral Reward Days */
+            referral_reward_days: number;
+            /** Referrals Per Reward */
+            referrals_per_reward: number;
         };
         /** PostingOut */
         PostingOut: {
@@ -13791,6 +13831,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_plans_api_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
                 };
             };
         };

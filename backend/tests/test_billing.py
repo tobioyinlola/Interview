@@ -328,3 +328,18 @@ async def test_sessions_are_free_while_testing(new_client, sender, settings) -> 
 
 def test_credits_are_not_enforced_by_default() -> None:
     assert Settings(environment="local").enforce_session_credits is False  # type: ignore[call-arg]
+
+
+async def test_anyone_can_read_the_plans_and_they_match_what_people_are_charged(  # type: ignore[no-untyped-def]
+    new_client, sender
+):
+    async with new_client() as visitor:
+        r = await visitor.get("/api/plans")
+    assert r.status_code == 200
+    out = r.json()
+    c, me = await join(new_client, sender, "someone@example.com")
+    mine = (await me.get("/api/billing")).json()
+    await c.__aexit__(None, None, None)
+    assert out == {k: mine[k] for k in out}
+    assert out["free_daily_applications"] == 3 and out["pro_daily_applications"] == 20
+    assert "referral_code" not in out  # nothing about a person

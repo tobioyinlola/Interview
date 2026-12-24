@@ -18,6 +18,7 @@ from app.schemas.api import (
     BillingOut,
     PlanOffer,
     PlanPrice,
+    PlansOut,
     StatusOut,
     TopUpIn,
     TopUpOut,
@@ -39,6 +40,34 @@ def get_gateway(settings: Settings = Depends(get_settings)) -> payments.Gateway:
 
 def payments_on(settings: Settings) -> bool:
     return settings.plans_enabled and bool(settings.paystack_secret_key.get_secret_value())
+
+
+def price_list(settings: Settings) -> list[PlanPrice]:
+    return [
+        PlanPrice(
+            currency=c,
+            offers=[
+                PlanOffer(days=d, amount=plans.price_for(settings, d, c)) for d in plans.OFFERS
+            ],
+        )
+        for c in plans.currencies(settings)
+    ]
+
+
+@router.get("/plans")
+async def public_plans(
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> PlansOut:
+    """What the home page says the plans are, for anyone. Nothing about a person."""
+    return PlansOut(
+        plans_enabled=settings.plans_enabled,
+        payments_enabled=payments_on(settings),
+        free_daily_applications=settings.free_daily_applications,
+        pro_daily_applications=settings.pro_daily_applications,
+        referrals_per_reward=max(1, settings.referrals_per_reward),
+        referral_reward_days=settings.referral_reward_days,
+        prices=price_list(settings),
+    )
 
 
 async def billing_out(db: AsyncSession, user: User, settings: Settings) -> BillingOut:
@@ -81,15 +110,7 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         if pro
         else settings.free_daily_applications,
         days_left=w.days if w else 0,
-        prices=[
-            PlanPrice(
-                currency=c,
-                offers=[
-                    PlanOffer(days=d, amount=plans.price_for(settings, d, c)) for d in plans.OFFERS
-                ],
-            )
-            for c in plans.currencies(settings)
-        ],
+        prices=price_list(settings),
         currency=last_paid.scalar(),
     )
 

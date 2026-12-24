@@ -517,6 +517,18 @@ class PlanPrice(BaseModel):
     offers: list[PlanOffer]
 
 
+class PlansOut(BaseModel):
+    """The plans as anyone may see them, signed in or not."""
+
+    plans_enabled: bool
+    payments_enabled: bool
+    free_daily_applications: int
+    pro_daily_applications: int
+    referrals_per_reward: int
+    referral_reward_days: int
+    prices: list[PlanPrice]
+
+
 class TopUpIn(BaseModel):
     days: int = Field(ge=7, le=365)
     currency: Currency = "NGN"
