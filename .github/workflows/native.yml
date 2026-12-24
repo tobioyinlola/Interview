@@ -52,8 +52,14 @@ jobs:
         run: grep -q "LayoutParams.FLAG_SECURE" android/app/src/main/java/com/interviewmeet/next/MainActivity.kt
       - name: Build the app
         working-directory: native/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+        # Phones only (no x86_64, which is for computers) and with its libraries compressed: a third of the
+        # size. A big file cut short on a phone's connection fails with "problem parsing the package".
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Pexpo.useLegacyPackaging=true
       - run: cp android/app/build/outputs/apk/release/app-release.apk InterviewMeet-next.apk
+      - name: Keep the download small
+        run: |
+          SIZE=$(stat -c %s InterviewMeet-next.apk); echo "$SIZE bytes"
+          [ "$SIZE" -lt 40000000 ] || { echo "::error::The app is over 40 MB"; exit 1; }
       # The same key as the current app. A phone installs an update only if its key matches the one
       # already there, and the key the build used so far is a public test key.
       - name: Sign with our key, if there is one
@@ -76,8 +82,36 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: InterviewMeet-next-android, path: native/InterviewMeet-next.apk, if-no-files-found: error }
 
+  # Installed and opened on real Android versions, exactly as a person would, before anyone can download it.
+  install:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]   # these can run an app made for phones; older emulators cannot
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: InterviewMeet-next-android }
+      - name: Let the emulator use the machine's fast mode
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: native/scripts/install-check.sh InterviewMeet-next.apk
+
   publish:
-    needs: [check, android]
+    needs: [check, android, install]
     if: (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging')
     runs-on: ubuntu-latest
     permissions:
@@ -103,7 +137,7 @@ jobs:
           gh release upload native-latest InterviewMeet-next.apk --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit native-latest --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "InterviewMeet Next for Android $APP_VERSION" \
-            --notes "The new Android app to try, version $APP_VERSION. It installs beside the current app. Open the file on your phone and allow installs from this source if asked."
+            --notes "The new Android app to try, version $APP_VERSION. It installs beside the current app and needs Android 7 or newer. The file is $(( $(stat -c %s InterviewMeet-next.apk) / 1000000 )) MB: if your phone says there was a problem parsing the package, the download was cut short, so delete it and download it again. Open the file on your phone and allow installs from this source if asked."
 
   ios:
     runs-on: macos-latest
