@@ -1702,6 +1702,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose
+         * @description A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no
+         *     leaves it alone. The last one can be taken back until it starts going out.
+         */
+        post: operations["choose_api_autoapply_applications__application_id__choose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/cv.pdf": {
         parameters: {
             query?: never;
@@ -1902,6 +1923,26 @@ export interface paths {
          * @description Next interview, what needs the candidate, and recent applications, in that order.
          */
         get: operations["read_dashboard_api_autoapply_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/deck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deck
+         * @description The matches to swipe through. Empty for someone who lets us apply to every match.
+         */
+        get: operations["deck_api_autoapply_deck_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4135,6 +4176,13 @@ export interface components {
              * @default
              */
             description: string;
+            /** Fit */
+            fit?: number | null;
+            /**
+             * Fits
+             * @default []
+             */
+            fits: string[];
             /** History */
             history: components["schemas"]["ApplicationEventOut"][];
             /** Id */
@@ -4154,6 +4202,11 @@ export interface components {
             } | null;
             /** Package Frozen At */
             package_frozen_at: string | null;
+            /**
+             * Picked
+             * @default false
+             */
+            picked: boolean;
             posting: components["schemas"]["PostingOut"];
             /** Proof */
             proof?: {
@@ -4260,12 +4313,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Fit */
+            fit?: number | null;
+            /**
+             * Fits
+             * @default []
+             */
+            fits: string[];
             /** Id */
             id: string;
             /** Needs Input */
             needs_input: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Picked
+             * @default false
+             */
+            picked: boolean;
             posting: components["schemas"]["PostingOut"];
             /** Recruiting Stage */
             recruiting_stage: string | null;
@@ -4630,6 +4695,14 @@ export interface components {
             /** Signups */
             signups: number;
         };
+        /** ChooseIn */
+        ChooseIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "apply" | "pass" | "undo";
+        };
         /** ClaimIn */
         ClaimIn: {
             /** Executor Id */
@@ -4818,7 +4891,22 @@ export interface components {
             } | null;
             /** State */
             state: string;
+            /**
+             * To Choose
+             * @default 0
+             */
+            to_choose: number;
             usage: components["schemas"]["UsageOut"] | null;
+        };
+        /**
+         * DeckOut
+         * @description The matches still waiting for a yes or a no, best first.
+         */
+        DeckOut: {
+            /** Items */
+            items: components["schemas"]["ApplicationOut"][];
+            /** Total */
+            total: number;
         };
         /** DeliveryOut */
         DeliveryOut: {
@@ -5974,6 +6062,11 @@ export interface components {
             daily_outreach_cap: number;
             /** Paused */
             paused: boolean;
+            /**
+             * Pick First
+             * @default false
+             */
+            pick_first: boolean;
             /** Timezone */
             timezone: string;
             /** Version */
@@ -6503,6 +6596,8 @@ export interface components {
             daily_application_cap?: number | null;
             /** Daily Outreach Cap */
             daily_outreach_cap?: number | null;
+            /** Pick First */
+            pick_first?: boolean | null;
             /** Timezone */
             timezone?: string | null;
         };
@@ -10461,7 +10556,10 @@ export interface operations {
                 limit?: number;
                 before?: string | null;
                 q?: string | null;
-                arrangement?: ("remote" | "hybrid" | "onsite") | null;
+                arrangement?: string | null;
+                contract?: string | null;
+                seniority?: string | null;
+                paid?: boolean;
                 saved?: boolean;
             };
             header?: never;
@@ -10665,6 +10763,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_api_autoapply_applications__application_id__choose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseIn"];
             };
         };
         responses: {
@@ -10995,6 +11128,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    deck_api_autoapply_deck_get: {
+        parameters: {
+            query?: {
+                arrangement?: string | null;
+                contract?: string | null;
+                seniority?: string | null;
+                paid?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

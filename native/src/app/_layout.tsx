@@ -9,6 +9,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { whenSignedOut } from "@/lib/api";
 import { client, forget, useMe } from "@/lib/data";
@@ -34,6 +35,7 @@ function Screens() {
   // no answer at all (offline on a first open): not signed out, just not known yet
   if (me.isError && !me.data) return <Waiting error={me.error} retry={() => void me.refetch()} />;
   const signedIn = !!me.data;
+  const ready = !!me.data?.onboarded;
   return (
     <Stack
       screenOptions={{
@@ -46,6 +48,9 @@ function Screens() {
       }}
     >
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={ready} redirectTo={signedIn ? "/welcome" : "/sign-in"}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="application/[id]"
@@ -54,6 +59,17 @@ function Screens() {
             presentation: "formSheet",
             headerShown: false,
             sheetAllowedDetents: [0.78, 1],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 34,
+            contentStyle: { backgroundColor: c.surface },
+          }}
+        />
+        <Stack.Screen
+          name="filter"
+          options={{
+            presentation: "formSheet",
+            headerShown: false,
+            sheetAllowedDetents: [0.85],
             sheetGrabberVisible: true,
             sheetCornerRadius: 34,
             contentStyle: { backgroundColor: c.surface },
@@ -93,9 +109,11 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
   return (
-    <QueryClientProvider client={client}>
-      <StatusBar style="dark" />
-      <Screens />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={client}>
+        <StatusBar style="dark" />
+        <Screens />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

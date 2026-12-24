@@ -32,7 +32,7 @@ export default function Search() {
         style={{
           backgroundColor: c.canvas,
           paddingTop: top + 12,
-          paddingHorizontal: 18,
+          paddingHorizontal: 20,
           paddingBottom: asked ? 8 : 26,
           gap: 20,
           borderBottomLeftRadius: 36,

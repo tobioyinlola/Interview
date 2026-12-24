@@ -1,5 +1,6 @@
 module.exports = {
   preset: "jest-expo",
+  setupFiles: ["react-native-gesture-handler/jestSetup"],
   roots: [
     "<rootDir>/src",
     "<rootDir>/test",

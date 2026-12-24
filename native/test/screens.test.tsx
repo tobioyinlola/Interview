@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Platform, Text } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { client, signOut, useBilling, useMe } from "@/lib/data";
 import { saveToken } from "@/lib/session";
@@ -12,6 +13,7 @@ const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),
   dismissTo: jest.fn(),
+  back: jest.fn(),
 };
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
@@ -25,11 +27,17 @@ import Home from "@/app/(tabs)/index";
 import Search from "@/app/search";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
+import Filter from "@/app/filter";
 import Setup from "@/app/setup/[step]";
 import SignUp from "@/app/sign-up";
+import Welcome from "@/app/welcome";
 
 const show = (ui: ReactElement) =>
-  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  render(
+    <GestureHandlerRootView>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </GestureHandlerRootView>,
+  );
 
 const BILLING = {
   referral_code: "abc23xyz",
@@ -188,7 +196,7 @@ it("saves what they want and keeps choices this app does not show", async () => 
   await fireEvent.changeText(await screen.findByLabelText("Type a country or region"), "ghan");
   await fireEvent.press(screen.getByRole("button", { name: "Ghana" }));
   await fireEvent.press(screen.getByRole("button", { name: "Next" }));
-  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/schedule"));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/preferences"));
   const body = calls.find((c) => c.key === "PUT /api/autoapply/profile")!.body as {
     criteria: Record<string, { value: string }[]>;
     channels: object;
@@ -248,6 +256,7 @@ const HOME = {
       usage: { applications_used: 1, applications_cap: 3 },
     },
   }),
+  "GET /api/autoapply/profile": () => ({ json: { pick_first: false } }),
   "GET /api/autoapply/applications": () => ({ json: { items: [JOB], next_cursor: null } }),
 };
 
@@ -257,9 +266,10 @@ it("shows a job with its salary, and bookmarks it", async () => {
     "POST /api/autoapply/applications/j1/save": () => ({ json: {} }),
   });
   await show(<Home />);
+  await fireEvent.press(await screen.findByRole("tab", { name: "All jobs" }));
   expect(await screen.findByText("Motion Designer")).toBeTruthy();
   expect(screen.getByText("$4,500 – $6,000")).toBeTruthy();
-  expect(await screen.findByText("2 left today")).toBeTruthy();
+  expect(await screen.findByText("1 sent today. 2 left")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Save Motion Designer" }));
   expect(
     await screen.findByRole("button", { name: "Remove Motion Designer from saved" }),
@@ -270,6 +280,7 @@ it("shows a job with its salary, and bookmarks it", async () => {
 it("puts the bookmark back when the server says no", async () => {
   server({ ...HOME, "POST /api/autoapply/applications/j1/save": () => ({ status: 500 }) });
   await show(<Home />);
+  await fireEvent.press(await screen.findByRole("tab", { name: "All jobs" }));
   await fireEvent.press(await screen.findByRole("button", { name: "Save Motion Designer" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Save Motion Designer" })).toBeTruthy(),
@@ -291,4 +302,113 @@ it("searches, and remembers it for next time", async () => {
   await view.unmount();
   await show(<Search />);
   expect(await screen.findByRole("button", { name: "Search figma" })).toBeTruthy();
+});
+
+const match = (id: string, title: string) => ({
+  ...JOB,
+  id,
+  status: "eligible",
+  picked: false,
+  fits: ["role", "location"],
+  posting: { ...JOB.posting, title },
+});
+
+it("swiping: right applies, left passes, and the last one can be taken back", async () => {
+  let items = [match("m1", "First job"), match("m2", "Second job")];
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/profile": () => ({ json: { pick_first: true } }),
+    "GET /api/autoapply/deck": () => ({ json: { items, total: items.length } }),
+    "POST /api/autoapply/applications/m1/choose": ({ body }) => {
+      const undo = (body as { choice: string }).choice === "undo";
+      items = [...(undo ? [match("m1", "First job")] : []), match("m2", "Second job")];
+      return { json: {} };
+    },
+    "POST /api/autoapply/applications/m2/choose": () => {
+      items = items.filter((x) => x.id !== "m2");
+      return { json: {} };
+    },
+  });
+  const sent = () => calls.filter((c) => c.key.endsWith("/choose")).map((c) => c.body);
+  await show(<Home />);
+  const card = await screen.findByRole("button", { name: /First job at/ });
+  expect(screen.getAllByText("Fits your role and place").length).toBeGreaterThan(0);
+  expect(await screen.findByRole("tab", { name: "For you · 2" })).toBeTruthy();
+  // the same as swiping right, for someone using a screen reader
+  await fireEvent(card, "accessibilityAction", { nativeEvent: { actionName: "apply" } });
+  expect(await screen.findByRole("button", { name: /Second job at/ })).toBeTruthy();
+  await waitFor(() => expect(sent()).toEqual([{ choice: "apply" }]));
+  await fireEvent.press(screen.getByRole("button", { name: "Undo applying to First job" }));
+  expect(await screen.findByRole("button", { name: /First job at/ })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Pass" }));
+  await screen.findByRole("button", { name: /Second job at/ });
+  await fireEvent.press(screen.getByRole("button", { name: "Pass" }));
+  await waitFor(() =>
+    expect(sent().map((b) => (b as { choice: string }).choice)).toEqual([
+      "apply",
+      "undo",
+      "pass",
+      "pass",
+    ]),
+  );
+});
+
+it("filters change nothing until they are applied, then narrow the jobs", async () => {
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/applications?arrangement=remote%2Chybrid&seniority=senior": () => ({
+      json: { items: [JOB], next_cursor: null },
+    }),
+  });
+  await show(<Filter />);
+  for (const name of ["Remote", "Hybrid", "Senior"])
+    await fireEvent.press(await screen.findByRole("button", { name }));
+  expect(client.getQueryData(["filters"])).toMatchObject({ arrangement: "" });
+  await fireEvent.press(screen.getByRole("button", { name: "Show jobs" }));
+  expect(mockRouter.back).toHaveBeenCalled();
+  await screen.unmount();
+  await show(<Home />);
+  await fireEvent.press(await screen.findByRole("tab", { name: "All jobs" }));
+  expect(await screen.findByText("Motion Designer")).toBeTruthy();
+  expect(calls.some((c) => c.key.includes("arrangement=remote%2Chybrid&seniority=senior"))).toBe(
+    true,
+  );
+  expect(screen.getByRole("button", { name: "Filters, 3 on" })).toBeTruthy();
+});
+
+it("asks a new person the welcome questions, only the ones for the help they want", async () => {
+  const me = { id: "1", email: "a@b.c", full_name: "Ada Okoye", autoapply: true, onboarded: false };
+  const calls = server({
+    "GET /api/me": () => ({ json: me }),
+    "PUT /api/onboarding": () => ({ json: { ...me, onboarded: true } }),
+  });
+  client.setQueryData(["me"], me);
+  await show(<Welcome />);
+  const next = () => fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  await next(); // nothing chosen yet: stays
+  await fireEvent.press(screen.getByRole("radio", { name: /A new job/ }));
+  await next();
+  await fireEvent.changeText(screen.getByLabelText(/What role/), "Designer");
+  await fireEvent.press(screen.getByRole("radio", { name: /Senior/ }));
+  await next();
+  expect(
+    screen.getByRole("checkbox", { name: /apply to jobs/ }).props.accessibilityState.checked,
+  ).toBe(true);
+  await next();
+  await fireEvent.press(screen.getByRole("radio", { name: /Right now/ }));
+  await next();
+  await fireEvent.press(screen.getByRole("checkbox", { name: /Remote/ }));
+  await next();
+  expect(await screen.findByText(/Nice to meet you, Ada/)).toBeTruthy();
+  expect(calls.find((c) => c.key === "PUT /api/onboarding")!.body).toMatchObject({
+    skipped: false,
+    goal: "new_job",
+    level: "senior",
+    role: "Designer",
+    help: ["auto_apply"],
+    search: "now",
+    arrangement: ["remote"],
+  });
+  await fireEvent.press(screen.getByRole("button", { name: "Set up my job search" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/setup/details");
 });

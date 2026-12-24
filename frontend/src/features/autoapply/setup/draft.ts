@@ -26,6 +26,8 @@ export interface Draft {
   end: number;
   cap: number;
   outreachCap: number;
+  /** they say yes to each job (by swiping in the app) before we apply */
+  pickFirst: boolean;
   channels: { form: boolean; email: boolean; outreach: boolean };
 }
 
@@ -89,6 +91,7 @@ export function fromProfile(p: AAProfile): Draft {
     end: hasHours ? hours.end : 18,
     cap: p.daily_application_cap,
     outreachCap: p.daily_outreach_cap,
+    pickFirst: p.pick_first ?? false,
     channels: {
       form: !!p.channels.form,
       email: !!p.channels.email,
@@ -122,6 +125,7 @@ export function toProfileIn(d: Draft): AAProfileIn {
     channels: d.channels,
     daily_application_cap: d.cap,
     daily_outreach_cap: d.outreachCap,
+    pick_first: d.pickFirst,
   };
 }
 

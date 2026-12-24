@@ -595,6 +595,8 @@ class SearchProfile(Base):
     daily_outreach_cap: Mapped[int] = mapped_column(Integer, default=3)
     policy_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     authorized_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # they swipe through the matches: only a job they said yes to is applied to
+    pick_first: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     paused_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)  # bumps when criteria change

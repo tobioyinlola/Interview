@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, not_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,6 +32,7 @@ from app.models import (
 from app.services import plans
 
 USER_SKIPPED = "You skipped this role."
+PICKED = "approve:pick"  # in Application.answers: the candidate swiped right on this job
 OPEN_STATES = ("discovered", "eligible", "needs_input", "queued")
 
 
@@ -151,6 +152,20 @@ def fit_settings() -> Any:
     from app.config import get_settings
 
     return get_settings()
+
+
+def unpicked(app: Application, profile: SearchProfile) -> bool:
+    """A match that waits for the candidate to say yes or no."""
+    return bool(profile.pick_first) and PICKED not in (app.answers or {})
+
+
+def awaiting_choice(user_id: uuid.UUID) -> Any:
+    """The same, as a condition for a query. Only for someone who chooses first."""
+    return and_(
+        Application.user_id == user_id,
+        Application.status == "eligible",
+        not_(Application.answers.has_key(PICKED)),
+    )
 
 
 def overrides(app: Application) -> set[str]:
@@ -322,6 +337,12 @@ async def process(
             ]
             await log(db, app, "needs_input", fit=pct)
             return app, "needs_input"
+    if unpicked(app, ctx.profile):
+        # nothing is written or sent until they say yes
+        if app.status != "eligible":
+            app.status, app.needs_input, app.skip_reason = "eligible", [], None
+            await log(db, app, "matched")
+        return app, "eligible"
     if ctx.prepare_room is not None and ctx.prepare_room <= 0 and app.status != "queued":
         # a match, but enough are already prepared: keep it, prepare it when there is room
         if app.status != "eligible":
@@ -405,11 +426,12 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
     """Prepare the best-scoring matches that were kept waiting, as far as there is room."""
     if ctx.prepare_room is None or ctx.prepare_room <= 0:
         return 0
+    chosen = [Application.answers.has_key(PICKED)] if ctx.profile.pick_first else []
     rows = (
         await db.execute(
             select(Application, JobPosting)
             .join(JobPosting, JobPosting.id == Application.posting_id)
-            .where(Application.user_id == ctx.user_id, Application.status == "eligible")
+            .where(Application.user_id == ctx.user_id, Application.status == "eligible", *chosen)
             .order_by(Application.score.desc(), Application.created_at)
             .limit(ctx.prepare_room)
         )

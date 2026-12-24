@@ -1,52 +1,9 @@
 import { MultiPick } from "../../../ui/Pickers";
 import { Block, Pill, Priority, Segmented } from "./controls";
 import { CURRENCIES, type Draft, PERIODS } from "./draft";
+import { CONTRACTS, INDUSTRIES, SENIORITY } from "./options";
 
-const SENIORITY = ["intern", "junior", "mid", "senior", "lead", "executive"];
-const CONTRACTS = ["full_time", "part_time", "contract", "internship"];
 const label = (v: string) => v.replace("_", " ");
-const INDUSTRIES = [
-  "Fintech",
-  "Healthcare",
-  "Education",
-  "E-commerce",
-  "Software",
-  "Logistics",
-  "Media",
-  "Energy",
-  "Telecoms",
-  "Agriculture",
-  "Government",
-  "Non-profit",
-  "AI and machine learning",
-  "Banking and finance",
-  "Insurance",
-  "Real estate and property",
-  "Construction and engineering",
-  "Manufacturing",
-  "Retail and consumer goods",
-  "Hospitality and travel",
-  "Food and beverage",
-  "Marketing and advertising",
-  "Consulting",
-  "Legal",
-  "Human resources and recruiting",
-  "Cybersecurity",
-  "Cloud and infrastructure",
-  "Data and analytics",
-  "Gaming",
-  "Entertainment and sport",
-  "Biotech and pharma",
-  "Medical devices",
-  "Clean energy and climate",
-  "Automotive and mobility",
-  "Aerospace and defence",
-  "Mining and natural resources",
-  "Creative and design",
-  "Blockchain and crypto",
-  "Public sector and development",
-  "Research and science",
-];
 
 /** Step 3: everything else they care about. All optional. */
 export function StepPreferences({

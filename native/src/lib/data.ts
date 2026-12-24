@@ -15,6 +15,7 @@ import type {
   AAApplication,
   AAApplicationDetail,
   AAApplicationPage,
+  AADeck,
   AACampaign,
   AADashboard,
   AADisclosure,
@@ -25,6 +26,7 @@ import type {
   CvUpload,
   Me,
   Notes,
+  OnboardingInput,
 } from "@web/api/types";
 
 import { ApiError, api, post, put } from "./api";
@@ -57,6 +59,13 @@ export const useMe = () =>
         throw e;
       }
     },
+  });
+
+/** The answers given after signing up. The new account record lets the rest of the app open. */
+export const useOnboard = () =>
+  useMutation({
+    mutationFn: (b: OnboardingInput) => put<Me>("/api/onboarding", b),
+    onSuccess: (me) => client.setQueryData(["me"], me),
   });
 
 export const useProviders = () =>
@@ -124,7 +133,88 @@ export const useDashboard = (enabled = true) =>
     refetchInterval: 60_000,
     enabled,
   });
-export type Look = { status?: string; arrangement?: string; q?: string; saved?: boolean };
+/** What to narrow the jobs by. Several values are separated by commas. */
+export type Look = {
+  status?: string;
+  arrangement?: string;
+  contract?: string;
+  seniority?: string;
+  paid?: boolean;
+  q?: string;
+  saved?: boolean;
+};
+
+export type Filters = Required<Omit<Look, "q" | "saved">>;
+export const NO_FILTERS: Filters = {
+  status: "",
+  arrangement: "",
+  contract: "",
+  seniority: "",
+  paid: false,
+};
+const FILTERS = ["filters"];
+
+/** Home's filters, shared with the sheet that edits them. Nothing is fetched: it only lives here
+ *  while the app is open. */
+export const useFilters = () =>
+  useQuery({
+    queryKey: FILTERS,
+    enabled: false,
+    gcTime: Infinity,
+    queryFn: () => NO_FILTERS,
+    initialData: NO_FILTERS,
+  }).data;
+export const setFilters = (f: Partial<Filters>) =>
+  client.setQueryData<Filters>(FILTERS, (old) => ({ ...NO_FILTERS, ...old, ...f }));
+
+const query = (o: object) => {
+  const q = Object.entries(o)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+  return q.length ? `?${q.join("&")}` : "";
+};
+
+const DECK = ["aa", "deck"];
+
+/** Today's matches, waiting for a swipe. */
+export const useDeck = ({ status: _, ...narrow }: Filters, enabled: boolean) =>
+  useQuery({
+    queryKey: [...DECK, narrow],
+    enabled,
+    placeholderData: keepPreviousData,
+    // an empty deck may be the first search still running
+    refetchInterval: (q) => (q.state.data?.total ? 60_000 : 8_000),
+    queryFn: () => api<AADeck>(`${P}/deck${query(narrow)}`),
+  });
+
+export type Choice = "apply" | "pass" | "undo";
+
+/** A swipe. The card goes at once; if the server says no, the deck is read again. */
+export function useChoose() {
+  return useMutation({
+    mutationKey: DECK,
+    mutationFn: (v: { a: AAApplication; choice: Choice }) =>
+      post<AAApplication>(`${P}/applications/${v.a.id}/choose`, { choice: v.choice }),
+    onMutate: async ({ a, choice }) => {
+      await client.cancelQueries({ queryKey: DECK });
+      client.setQueriesData<AADeck>({ queryKey: DECK }, (old) => {
+        if (!old) return old;
+        const rest = old.items.filter((x) => x.id !== a.id);
+        const back = choice === "undo";
+        const was = rest.length < old.items.length;
+        return {
+          items: back ? [a, ...rest] : rest,
+          total: Math.max(0, old.total + (back ? (was ? 0 : 1) : was ? -1 : 0)),
+        };
+      });
+    },
+    // only after the last of several quick swipes, or a card just swiped could come back
+    onSettled: () => {
+      if (client.isMutating({ mutationKey: DECK }) === 1)
+        void client.invalidateQueries({ queryKey: ["aa"] });
+    },
+  });
+}
 
 /** The jobs we found, newest first, narrowed by whatever is asked for. */
 export const useJobs = (look: Look, enabled = true) =>
@@ -134,10 +224,7 @@ export const useJobs = (look: Look, enabled = true) =>
     initialPageParam: "",
     placeholderData: keepPreviousData, // changing a filter does not flash an empty screen
     queryFn: ({ pageParam }) => {
-      const q = Object.entries({ ...look, before: pageParam })
-        .filter(([, v]) => v)
-        .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
-      return api<AAApplicationPage>(`${P}/applications${q.length ? `?${q.join("&")}` : ""}`);
+      return api<AAApplicationPage>(`${P}/applications${query({ ...look, before: pageParam })}`);
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
@@ -179,8 +266,9 @@ export const useApplication = (id: string) =>
     queryKey: ["aa", "application", id],
     queryFn: () => api<AAApplicationDetail>(`${P}/applications/${id}`),
   });
-export const useSearchProfile = () =>
+export const useSearchProfile = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ["aa", "profile"],
     queryFn: () => api<AAProfile>(`${P}/profile`),
   });
@@ -201,6 +289,7 @@ export const useDisclosure = () =>
   });
 
 export const aa = {
+  pickFirst: (on: boolean) => put<AAProfile>(`${P}/profile`, { pick_first: on }),
   saveProfile: (b: AAProfileIn) => put<AAProfile>(`${P}/profile`, b),
   readCv: () => post<AAFacts>(`${P}/facts/extract`),
   saveFacts: (data: unknown) => put<AAFacts>(`${P}/facts`, { data, verified: true }),

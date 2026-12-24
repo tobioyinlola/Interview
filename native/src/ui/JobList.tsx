@@ -18,7 +18,7 @@ export function JobList({
   look: Look;
   enabled?: boolean;
   header?: ReactElement;
-  empty: string;
+  empty: string | ReactElement; // words, or something of its own to show
   tab?: boolean;
 }) {
   const inset = useSafeAreaInsets();
@@ -53,12 +53,14 @@ export function JobList({
       ListHeaderComponent={header}
       ListEmptyComponent={
         q.error ? (
-          <View style={{ padding: 18, gap: 12 }}>
+          <View style={{ padding: 20, gap: 12 }}>
             <Fail error={q.error} />
             <Button kind="soft" label="Try again" onPress={() => void q.refetch()} />
           </View>
         ) : enabled && q.isPending ? (
           <ActivityIndicator style={{ padding: 32 }} color={c.ink} accessibilityLabel="Loading" />
+        ) : typeof empty !== "string" ? (
+          empty
         ) : (
           <T kind="small" style={{ textAlign: "center", padding: 32 }}>
             {empty}

@@ -7,7 +7,7 @@ import { openPage } from "@/lib/browser";
 import { type Me, client, signOut, useBilling, useChange, useMe } from "@/lib/data";
 import { days } from "@/lib/format";
 import { CvPanel } from "@/ui/CvCard";
-import { FileText, Gift, Shield, Wallet } from "@/ui/icons";
+import { FileText, Gift, Shield, Wallet, Sliders } from "@/ui/icons";
 import { Button, Fail, Field, List, Note, Row, Screen, Segments, T, s, useConfirm } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
 
@@ -73,6 +73,12 @@ function Settings() {
               : undefined
           }
           onPress={() => router.push("/plan")}
+        />
+        <Row
+          icon={Sliders}
+          label="Your goals"
+          detail="What you told us when you joined"
+          onPress={() => router.push("/welcome")}
         />
         <Row
           last

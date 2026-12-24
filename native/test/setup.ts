@@ -27,6 +27,34 @@ jest.mock(
   "react-native-safe-area-context",
   () => require("react-native-safe-area-context/jest/mock").default,
 );
+// animations finish at once
+jest.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (...a: unknown[]) => void, ...a: unknown[]) => fn(...a),
+}));
+jest.mock("react-native-reanimated", () => {
+  const { useRef } = require("react");
+  return {
+    __esModule: true,
+    default: { View: require("react-native").View, createAnimatedComponent: (x: unknown) => x },
+    Extrapolation: {},
+    FadeInRight: { duration: () => undefined },
+    interpolate: () => 0,
+    isSharedValue: () => false,
+    useEvent: () => () => {},
+    useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (first: number) => {
+      const at = useRef(first);
+      return { get: () => at.current, set: (v: number) => (at.current = v) };
+    },
+    withSpring: (v: number) => v,
+    withTiming: (v: number, _: unknown, then?: () => void) => {
+      then?.();
+      return v;
+    },
+  };
+});
+
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light" },
   impactAsync: async () => {},

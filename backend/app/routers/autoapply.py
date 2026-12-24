@@ -6,7 +6,7 @@ import textwrap
 import uuid
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -49,10 +49,12 @@ from app.autoapply.schemas import (
     AttemptOut,
     CampaignOut,
     CandidateApp,
+    ChooseIn,
     ConfirmTimeIn,
     ConnectOut,
     ConnectSmtpIn,
     DashboardOut,
+    DeckOut,
     Disclosure,
     EnableIn,
     FactsIn,
@@ -237,6 +239,7 @@ def _profile_out(p: SearchProfile) -> ProfileOut:
         daily_outreach_cap=p.daily_outreach_cap,
         paused=p.paused,
         version=p.version,
+        pick_first=bool(p.pick_first),
     )
 
 
@@ -602,11 +605,26 @@ def _posting_out(p: JobPosting) -> PostingOut:
     )
 
 
+# what counts as a reason to apply: "still open" and "has a form" are not
+GOOD_SIGNS = {
+    "role", "location", "arrangement", "seniority", "contract", "industry", "salary", "sponsorship",
+}  # fmt: skip
+
+
 def _app_out(a: Application, p: JobPosting) -> ApplicationOut:
+    match = a.match or {}
+    fit = match.get("fit")
     return ApplicationOut(
         id=str(a.id),
         status=a.status,
         saved=a.saved,
+        picked=pipeline.PICKED in (a.answers or {}),
+        fit=round(fit["score"]) if fit else None,
+        fits=[
+            r["key"]
+            for r in match.get("rules") or []
+            if r.get("status") == "pass" and r.get("stated") and r.get("key") in GOOD_SIGNS
+        ],
         channel=a.channel,
         posting=_posting_out(p),
         score=a.score,
@@ -689,6 +707,10 @@ async def add_job(
     if found is None:
         raise ApiError(422, "unreadable_job", "That job page could not be read.")
     app, _outcome = found
+    prof = await camp.get_profile(db, user.id)
+    if app.status == "eligible" and prof is not None and pipeline.unpicked(app, prof):
+        app.answers = {**(app.answers or {}), pipeline.PICKED: "yes"}  # adding it is the yes
+        await db.commit()
     posting = await db.get(JobPosting, app.posting_id)
     assert posting is not None
     return _app_out(app, posting)
@@ -713,13 +735,110 @@ async def _owned(
     return row[0], row[1]
 
 
+def _any(values: set[str]) -> str:
+    """One or more of these, separated by commas."""
+    one = "|".join(sorted(values))
+    return f"^({one})(,({one}))*$"
+
+
+def _narrow(
+    q: Any, arrangement: str | None, contract: str | None, seniority: str | None, paid: bool
+) -> Any:
+    for column, chosen in (
+        (JobPosting.arrangement, arrangement),
+        (JobPosting.contract, contract),
+        (JobPosting.seniority, seniority),
+    ):
+        if chosen:
+            q = q.where(column.in_(chosen.split(",")))
+    if paid:  # the listing says what it pays
+        q = q.where(or_(JobPosting.salary_min.is_not(None), JobPosting.salary_max.is_not(None)))
+    return q
+
+
+DECK = 30
+
+
+@router.get("/deck")
+async def deck(
+    arrangement: str | None = Query(None, pattern=_any(rules.ARRANGEMENTS)),
+    contract: str | None = Query(None, pattern=_any(rules.CONTRACTS)),
+    seniority: str | None = Query(None, pattern=_any(rules.SENIORITY)),
+    paid: bool = False,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+) -> DeckOut:
+    """The matches to swipe through. Empty for someone who lets us apply to every match."""
+    prof = await camp.get_profile(db, user.id)
+    if prof is None or not prof.pick_first:
+        return DeckOut(items=[], total=0)
+    q = (
+        select(Application, JobPosting)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(
+            pipeline.awaiting_choice(user.id),
+            or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now),
+        )
+    )
+    q = _narrow(q, arrangement, contract, seniority, paid)
+    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
+    q = q.order_by(Application.score.desc(), Application.created_at.desc(), Application.id)
+    rows = (await db.execute(q.limit(DECK))).all()
+    return DeckOut(items=[_app_out(a, p) for a, p in rows], total=total)
+
+
+@router.post("/applications/{application_id}/choose")
+async def choose(
+    application_id: str,
+    body: ChooseIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> ApplicationOut:
+    """A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no
+    leaves it alone. The last one can be taken back until it starts going out."""
+    a, p = await _owned(db, user.id, application_id)
+    await db.refresh(a, with_for_update=True)  # the sender may be about to take it
+    picked = pipeline.PICKED in (a.answers or {})
+    late = ApiError(409, "too_late", "This one has already moved on.")
+    if body.choice == "undo":
+        passed = (
+            a.status == "skipped"
+            and a.skip_reason == pipeline.USER_SKIPPED
+            and (a.match or {}).get("decision") == "eligible"
+        )
+        if not passed and not (picked and a.status in ("eligible", "queued")):
+            raise late
+        a.answers = {k: v for k, v in (a.answers or {}).items() if k != pipeline.PICKED}
+        a.status, a.skip_reason = "eligible", None
+        await pipeline.log(db, a, "choice_undone")
+    elif body.choice == "apply" and picked and a.status in ("eligible", "queued"):
+        pass  # the same swipe sent twice
+    elif a.status != "eligible":
+        raise late
+    elif body.choice == "apply":
+        c = await camp.current(db, user.id)
+        if c is None or c.status != "active":
+            raise ApiError(409, "not_active", "Auto-Apply is not running.")
+        a.answers = {**(a.answers or {}), pipeline.PICKED: "yes"}
+        await pipeline.log(db, a, "picked")
+    else:
+        a.status, a.skip_reason, a.needs_input = "skipped", pipeline.USER_SKIPPED, []
+        await pipeline.log(db, a, "skipped", reason="by you")
+    await db.commit()
+    return _app_out(a, p)
+
+
 @router.get("/applications")
 async def list_applications(
     status: str | None = None,
     limit: int = 30,
     before: str | None = None,
     q: str | None = Query(None, max_length=100),
-    arrangement: Literal["remote", "hybrid", "onsite"] | None = None,
+    arrangement: str | None = Query(None, pattern=_any(rules.ARRANGEMENTS)),
+    contract: str | None = Query(None, pattern=_any(rules.CONTRACTS)),
+    seniority: str | None = Query(None, pattern=_any(rules.SENIORITY)),
+    paid: bool = False,
     saved: bool = False,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
@@ -734,8 +853,7 @@ async def list_applications(
     )
     if status:
         found = found.where(Application.status.in_(status.split(",")))
-    if arrangement:
-        found = found.where(JobPosting.arrangement == arrangement)
+    found = _narrow(found, arrangement, contract, seniority, paid)
     if saved:
         found = found.where(Application.saved.is_(True))
     for word in (q or "").split()[:8]:
@@ -900,7 +1018,8 @@ async def approve_rule(
     open_rules = {n.get("field") for n in a.needs_input or []}
     if a.status != "needs_input" or body.rule not in open_rules:
         raise ApiError(409, "not_waiting", "That is not something this application is waiting on.")
-    a.answers = {**(a.answers or {}), f"approve:{body.rule}": "yes"}
+    # saying "go ahead" to a doubt is also a yes to the job
+    a.answers = {**(a.answers or {}), f"approve:{body.rule}": "yes", pipeline.PICKED: "yes"}
     await pipeline.log(db, a, "approved", rule=body.rule)
     await db.commit()
     return await _rerun(db, user.id, a, p, llm, form, now)
@@ -1627,6 +1746,15 @@ async def read_dashboard(
             .group_by(Application.status)
         )
     ).all()
+    to_choose = 0
+    if prof is not None and prof.pick_first:
+        to_choose = (
+            await db.execute(
+                select(func.count())
+                .select_from(Application)
+                .where(pipeline.awaiting_choice(user.id))
+            )
+        ).scalar_one()
     run = await _last_run(db, user.id)
     run_count = (
         await db.execute(
@@ -1699,6 +1827,7 @@ async def read_dashboard(
         needs_input=[_app_out(a, p) for a, p in waiting],
         recent=[_app_out(a, p) for a, p in recent],
         counts={status: n for status, n in counts_rows},
+        to_choose=to_choose,
         review_count=review,
         startups=(await _startup_counts(db, settings, user.id)),
         startup_recent=await _startup_recent(db, settings, user.id),

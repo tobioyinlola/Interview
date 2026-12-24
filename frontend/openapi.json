@@ -1425,6 +1425,25 @@
             "title": "Description",
             "type": "string"
           },
+          "fit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          },
+          "fits": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/ApplicationEventOut"
@@ -1482,6 +1501,11 @@
               }
             ],
             "title": "Package Frozen At"
+          },
+          "picked": {
+            "default": false,
+            "title": "Picked",
+            "type": "boolean"
           },
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
@@ -1718,6 +1742,25 @@
             "title": "Created At",
             "type": "string"
           },
+          "fit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          },
+          "fits": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1729,6 +1772,11 @@
             },
             "title": "Needs Input",
             "type": "array"
+          },
+          "picked": {
+            "default": false,
+            "title": "Picked",
+            "type": "boolean"
           },
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
@@ -2685,6 +2733,24 @@
         "title": "ChannelRow",
         "type": "object"
       },
+      "ChooseIn": {
+        "properties": {
+          "choice": {
+            "enum": [
+              "apply",
+              "pass",
+              "undo"
+            ],
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "ChooseIn",
+        "type": "object"
+      },
       "ClaimIn": {
         "properties": {
           "executor_id": {
@@ -3244,6 +3310,11 @@
             "title": "State",
             "type": "string"
           },
+          "to_choose": {
+            "default": 0,
+            "title": "To Choose",
+            "type": "integer"
+          },
           "usage": {
             "anyOf": [
               {
@@ -3273,6 +3344,28 @@
           "review_count"
         ],
         "title": "DashboardOut",
+        "type": "object"
+      },
+      "DeckOut": {
+        "description": "The matches still waiting for a yes or a no, best first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "DeckOut",
         "type": "object"
       },
       "DeliveryOut": {
@@ -6764,6 +6857,11 @@
             "title": "Paused",
             "type": "boolean"
           },
+          "pick_first": {
+            "default": false,
+            "title": "Pick First",
+            "type": "boolean"
+          },
           "timezone": {
             "title": "Timezone",
             "type": "string"
@@ -8175,6 +8273,17 @@
               }
             ],
             "title": "Daily Outreach Cap"
+          },
+          "pick_first": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pick First"
           },
           "timezone": {
             "anyOf": [
@@ -15438,11 +15547,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "remote",
-                    "hybrid",
-                    "onsite"
-                  ],
+                  "pattern": "^(hybrid|onsite|remote)(,(hybrid|onsite|remote))*$",
                   "type": "string"
                 },
                 {
@@ -15450,6 +15555,50 @@
                 }
               ],
               "title": "Arrangement"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contract",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(contract|full_time|internship|part_time)(,(contract|full_time|internship|part_time))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(executive|intern|junior|lead|mid|senior)(,(executive|intern|junior|lead|mid|senior))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paid",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Paid",
+              "type": "boolean"
             }
           },
           {
@@ -15761,6 +15910,59 @@
           }
         },
         "summary": "Approve Rule",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/applications/{application_id}/choose": {
+      "post": {
+        "description": "A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no\nleaves it alone. The last one can be taken back until it starts going out.",
+        "operationId": "choose_api_autoapply_applications__application_id__choose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose",
         "tags": [
           "autoapply"
         ]
@@ -16173,6 +16375,101 @@
           }
         },
         "summary": "Read Dashboard",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/deck": {
+      "get": {
+        "description": "The matches to swipe through. Empty for someone who lets us apply to every match.",
+        "operationId": "deck_api_autoapply_deck_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "arrangement",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(hybrid|onsite|remote)(,(hybrid|onsite|remote))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Arrangement"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contract",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(contract|full_time|internship|part_time)(,(contract|full_time|internship|part_time))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seniority",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(executive|intern|junior|lead|mid|senior)(,(executive|intern|junior|lead|mid|senior))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seniority"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paid",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Paid",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deck",
         "tags": [
           "autoapply"
         ]

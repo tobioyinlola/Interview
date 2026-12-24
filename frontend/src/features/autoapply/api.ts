@@ -374,6 +374,12 @@ export function useApplicationActions(id: string) {
         post<AAApplication>(`/applications/${id}/approve`, { rule }),
       ...opts,
     }),
+    /** Yes to a match, for someone who picks the jobs before we apply. */
+    pick: useMutation({
+      mutationFn: () =>
+        post<AAApplication>(`/applications/${id}/choose`, { choice: "apply" }),
+      ...opts,
+    }),
     skip: useMutation({
       mutationFn: () => post<AAApplication>(`/applications/${id}/skip`),
       ...opts,

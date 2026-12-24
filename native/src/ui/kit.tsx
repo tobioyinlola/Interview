@@ -49,8 +49,10 @@ export function Screen({
   refresh,
   tab = false,
   sheet = false,
+  footer,
 }: {
   children: ReactNode;
+  footer?: ReactNode; // stays at the bottom while the rest scrolls
   refresh?: () => Promise<unknown>;
   tab?: boolean; // draws its own header and leaves room for the floating bar
   sheet?: boolean; // white, inside a sheet
@@ -69,7 +71,7 @@ export function Screen({
         keyboardDismissMode="interactive"
         contentContainerStyle={[
           s.screen,
-          { paddingBottom: inset.bottom + (tab ? 120 : 32) },
+          { paddingBottom: footer ? 24 : inset.bottom + (tab ? 120 : 32) },
           tab && { paddingTop: inset.top + 12 },
           sheet && { paddingTop: 28 },
         ]}
@@ -91,6 +93,9 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View style={[s.footer, { paddingBottom: Math.max(inset.bottom, 16) }]}>{footer}</View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -201,6 +206,7 @@ export const Toggle = ({
       onValueChange={onChange}
       trackColor={{ true: c.ink, false: c.line }}
       thumbColor={Platform.OS === "android" ? c.surface : undefined}
+      {...(Platform.OS === "web" ? { activeThumbColor: c.surface } : null)}
     />
   </View>
 );
@@ -506,7 +512,7 @@ export function Fold({
 }
 
 export const s = StyleSheet.create({
-  screen: { padding: 18, gap: 16, width: "100%", maxWidth: 680, alignSelf: "center" },
+  screen: { padding: 20, gap: 16, width: "100%", maxWidth: 680, alignSelf: "center" },
   card: { backgroundColor: c.surface, borderRadius: 28, padding: 20, gap: 12 },
   button: {
     minHeight: 54,
@@ -529,6 +535,14 @@ export const s = StyleSheet.create({
     fontSize: 16,
     fontFamily: f.regular,
     color: c.ink,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    gap: 4,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { ScrollView, View } from "react-native";
 
 import { ALL_COUNTRIES, COUNTRIES, REGIONS } from "@web/data/countries";
 import { ROLES } from "@web/data/roles";
+import { CURRENCIES, PERIODS } from "@web/features/autoapply/setup/draft";
+import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
 import { QUICK } from "@web/features/autoapply/setup/quick";
 
 import {
@@ -17,6 +19,7 @@ import {
   useNotes,
 } from "@/lib/data";
 import { type Draft, saveDraft, useDraft } from "@/lib/draft";
+import { words } from "@/lib/format";
 import { CvCard } from "@/ui/CvCard";
 import { Facts } from "@/ui/Facts";
 import { PickMany } from "@/ui/PickMany";
@@ -35,12 +38,13 @@ import {
   s,
 } from "@/ui/kit";
 
-export const STEPS = ["details", "role", "schedule", "answers", "review"] as const;
+export const STEPS = ["details", "role", "preferences", "schedule", "answers", "review"] as const;
 type Step = (typeof STEPS)[number];
 const TITLE: Record<Step, string> = {
   details: "Your details",
   role: "What you want",
-  schedule: "How often",
+  preferences: "Your preferences",
+  schedule: "How we apply",
   answers: "Quick answers",
   review: "Check and start",
 };
@@ -170,6 +174,150 @@ function RoleStep({ d, set, next }: Props) {
   );
 }
 
+const SPONSOR = [
+  ["", "Does not matter"],
+  ["needed", "I need it"],
+  ["not_needed", "I don't need it"],
+] as const;
+
+/** One preference: the choices, and once something is chosen, how strict it is. */
+const Want = ({
+  title,
+  chosen,
+  must,
+  setMust,
+  children,
+}: {
+  title: string;
+  chosen: boolean;
+  must: boolean;
+  setMust: (v: boolean) => void;
+  children: ReactNode;
+}) => (
+  <Card title={title}>
+    {children}
+    {chosen ? (
+      <Toggle
+        label="Must have"
+        hint={must ? "Jobs that don't match are left alone." : "Better matches come first."}
+        value={must}
+        onChange={setMust}
+      />
+    ) : null}
+  </Card>
+);
+
+function PreferencesStep({ d, set, next }: Props) {
+  const flip = (key: "seniority" | "contract", v: string) =>
+    set({ [key]: d[key].includes(v) ? d[key].filter((x) => x !== v) : [...d[key], v] });
+  return (
+    <>
+      <T kind="small">All optional. The more you say, the better your matches.</T>
+      <Want
+        title="Level"
+        chosen={d.seniority.length > 0}
+        must={d.seniorityReq}
+        setMust={(seniorityReq) => set({ seniorityReq })}
+      >
+        <View style={s.wrap}>
+          {SENIORITY.map((v) => (
+            <Chip
+              key={v}
+              label={words(v)}
+              on={d.seniority.includes(v)}
+              onPress={() => flip("seniority", v)}
+            />
+          ))}
+        </View>
+      </Want>
+      <Want
+        title="Type of work"
+        chosen={d.contract.length > 0}
+        must={d.contractReq}
+        setMust={(contractReq) => set({ contractReq })}
+      >
+        <View style={s.wrap}>
+          {CONTRACTS.map((v) => (
+            <Chip
+              key={v}
+              label={words(v)}
+              on={d.contract.includes(v)}
+              onPress={() => flip("contract", v)}
+            />
+          ))}
+        </View>
+      </Want>
+      <Want
+        title="Industries you like"
+        chosen={d.industries.length > 0}
+        must={d.industriesReq}
+        setMust={(industriesReq) => set({ industriesReq })}
+      >
+        <PickMany
+          label="Type an industry"
+          values={d.industries}
+          onChange={(industries) => set({ industries })}
+          options={INDUSTRIES}
+        />
+      </Want>
+      <Want
+        title="Lowest pay you will take"
+        chosen={Number(d.salaryFloor) > 0}
+        must={d.salaryReq}
+        setMust={(salaryReq) => set({ salaryReq })}
+      >
+        <Field
+          label={`${d.currency} a ${d.period}`}
+          keyboardType="decimal-pad"
+          placeholder="90000"
+          value={d.salaryFloor}
+          onChangeText={(v) => set({ salaryFloor: v.replace(/[^\d.]/g, "") })}
+        />
+        <Slide>
+          {CURRENCIES.map((v) => (
+            <Chip key={v} label={v} on={d.currency === v} onPress={() => set({ currency: v })} />
+          ))}
+        </Slide>
+        <View style={s.wrap}>
+          {PERIODS.slice(2).map((v) => (
+            <Chip
+              key={v}
+              label={v === "week" ? "Weekly" : v === "month" ? "Monthly" : "Yearly"}
+              on={d.period === v}
+              onPress={() => set({ period: v })}
+            />
+          ))}
+        </View>
+      </Want>
+      <Want
+        title="Visa sponsorship"
+        chosen={!!d.need}
+        must={d.sponsorReq}
+        setMust={(sponsorReq) => set({ sponsorReq })}
+      >
+        <View style={s.wrap}>
+          {SPONSOR.map(([k, label]) => (
+            <Chip key={label} label={label} on={d.need === k} onPress={() => set({ need: k })} />
+          ))}
+        </View>
+      </Want>
+      <SaveAndGo d={d} next={next} />
+    </>
+  );
+}
+
+/** Chips in one line that slides sideways, out to the edges of the card. */
+const Slide = ({ children }: { children: ReactNode }) => (
+  <ScrollView
+    horizontal
+    showsHorizontalScrollIndicator={false}
+    style={{ marginHorizontal: -20 }}
+    contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+  >
+    {children}
+  </ScrollView>
+);
+
 const hour = (h: number) =>
   h % 24 === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`;
 
@@ -201,6 +349,21 @@ function ScheduleStep({ d, set, next }: Props) {
   const cap = Math.min(d.cap, most);
   return (
     <>
+      <Card title="Who picks the jobs?">
+        <View style={s.wrap}>
+          <Chip label="I swipe" on={d.pickFirst} onPress={() => set({ pickFirst: true })} />
+          <Chip
+            label="Apply to every match"
+            on={!d.pickFirst}
+            onPress={() => set({ pickFirst: false })}
+          />
+        </View>
+        <T kind="small">
+          {d.pickFirst
+            ? "We show you new matches every day. Swipe right and we apply, swipe left to pass."
+            : "We apply to every job that fits, without asking."}
+        </T>
+      </Card>
       <Card title="Applications a day">
         <Stepper
           label="At most"
@@ -362,7 +525,7 @@ function ReviewStep({ d }: Props) {
         disabled={!agree || x.problems.length > 0}
         onPress={() =>
           enable.mutate(x.policy_version, {
-            onSuccess: () => router.dismissTo("/jobs"),
+            onSuccess: () => router.dismissTo("/"),
           })
         }
       />
@@ -373,6 +536,7 @@ function ReviewStep({ d }: Props) {
 const BODY = {
   details: DetailsStep,
   role: RoleStep,
+  preferences: PreferencesStep,
   schedule: ScheduleStep,
   answers: AnswersStep,
   review: ReviewStep,

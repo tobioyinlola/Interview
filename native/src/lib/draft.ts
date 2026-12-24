@@ -27,6 +27,10 @@ export function useDraft() {
       if (profile.version === 0) {
         // a first search starts from what they said when they signed up
         if (!d.arrangement.length) d.arrangement = [...(me.onboarding?.arrangement ?? [])];
+        // near misses are still worth seeing, so their level only puts better matches first
+        const level = me.onboarding?.level;
+        if (!d.seniority.length && level) d.seniority = [level === "entry" ? "junior" : level];
+        d.pickFirst = true;
         if (!d.roles.length && notes.role.trim()) d.roles = [notes.role.trim()];
       }
       return d;

@@ -2,9 +2,22 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { aa, client, useChange, useDashboard, useMe } from "@/lib/data";
+import { aa, client, useChange, useDashboard, useMe, useSearchProfile } from "@/lib/data";
 import { day } from "@/lib/format";
-import { Bar, Button, Card, Fail, Field, Note, Pill, Screen, T, Waiting, s } from "@/ui/kit";
+import {
+  Bar,
+  Button,
+  Card,
+  Fail,
+  Field,
+  Note,
+  Pill,
+  Screen,
+  T,
+  Toggle,
+  Waiting,
+  s,
+} from "@/ui/kit";
 
 const STATE = {
   active: { tone: "good", label: "Running" },
@@ -20,6 +33,8 @@ export default function Jobs() {
   const campaign = useChange(aa.campaign);
   const search = useChange(aa.search);
   const add = useChange(aa.addJob);
+  const profile = useSearchProfile().data;
+  const pick = useChange(aa.pickFirst);
   const [url, setUrl] = useState("");
 
   if (!me?.autoapply)
@@ -103,6 +118,22 @@ export default function Jobs() {
             </View>
           ))}
         </View>
+      ) : null}
+
+      {live && profile ? (
+        <Card>
+          <Toggle
+            label="I choose the jobs"
+            hint={
+              profile.pick_first
+                ? "We only apply to jobs you swipe right on."
+                : "We apply to every job that fits. Turn on to swipe through them first."
+            }
+            value={pick.isPending ? pick.variables : !!profile.pick_first}
+            onChange={(on) => pick.mutate(on)}
+          />
+          <Fail error={pick.error} />
+        </Card>
       ) : null}
 
       {live ? (

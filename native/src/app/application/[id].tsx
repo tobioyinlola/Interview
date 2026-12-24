@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { openPage } from "@/lib/browser";
-import { aa, useApplication, useChange, useSave } from "@/lib/data";
+import { aa, useApplication, useChange, useChoose, useDashboard, useSave } from "@/lib/data";
 import { salary, when, words } from "@/lib/format";
 import { Bookmark, Briefcase, Building, MapPin, Money } from "@/ui/icons";
 import { Status, Tile } from "@/ui/JobCard";
@@ -158,6 +158,9 @@ export default function Application() {
     aa.application(id, v.what, v.body),
   );
   const save = useSave();
+  const choose = useChoose();
+  const router = useRouter();
+  const choosing = !!useDashboard().data?.to_choose;
   const { ask, dialog } = useConfirm();
   if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const a = q.data;
@@ -169,8 +172,28 @@ export default function Application() {
   const pay = salary(a.posting);
   const sent = ["submitted", "sent_email", "confirmation_pending"].includes(a.status);
   const skip = () => ask("Skip this role?", "We will not apply to it.", "Skip", () => act("skip"));
+  const decide = (choice: "apply" | "pass") =>
+    choose.mutate({ a, choice }, { onSuccess: () => router.back() });
   return (
-    <Screen sheet refresh={() => q.refetch()}>
+    <Screen
+      sheet
+      refresh={() => q.refetch()}
+      footer={
+        choosing && a.status === "eligible" && !a.picked ? (
+          <View style={[s.row, { gap: 12 }]}>
+            <Button
+              kind="soft"
+              label="Pass"
+              disabled={choose.isPending}
+              onPress={() => decide("pass")}
+            />
+            <View style={{ flex: 1 }}>
+              <Button label="Apply" busy={choose.isPending} onPress={() => decide("apply")} />
+            </View>
+          </View>
+        ) : null
+      }
+    >
       <View style={s.row}>
         <T kind="head" style={{ flex: 1 }}>
           Job details
@@ -214,7 +237,7 @@ export default function Application() {
         />
       </View>
       {a.skip_reason ? <Note tone="muted">{a.skip_reason}</Note> : null}
-      <Fail error={change.error} />
+      <Fail error={change.error ?? choose.error} />
 
       {proof ? (
         <Card outline title="Proof it was delivered">
