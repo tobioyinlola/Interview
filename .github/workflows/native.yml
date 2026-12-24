@@ -52,10 +52,18 @@ jobs:
         run: grep -q "LayoutParams.FLAG_SECURE" android/app/src/main/java/com/interviewmeet/next/MainActivity.kt
       - name: Build the app
         working-directory: native/android
-        # Phones only (no x86_64, which is for computers) and with its libraries compressed: a third of the
-        # size. A big file cut short on a phone's connection fails with "problem parsing the package".
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Pexpo.useLegacyPackaging=true
-      - run: cp android/app/build/outputs/apk/release/app-release.apk InterviewMeet-next.apk
+        # Libraries compressed, to keep the download small.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Pexpo.useLegacyPackaging=true
+      # Two files from the one build: the download, without the x86_64 code only computers use, and a copy
+      # with it, so the app can also be tried on emulators of older Androids. A big file cut short on a
+      # phone's connection fails with "problem parsing the package".
+      - name: Make the download, and the copy for emulators
+        run: |
+          ZIPALIGN=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)
+          cp android/app/build/outputs/apk/release/app-release.apk emulator.apk
+          cp emulator.apk slim.apk
+          zip -q -d slim.apk 'lib/x86_64/*'
+          "$ZIPALIGN" -f -p 4 slim.apk InterviewMeet-next.apk
       - name: Keep the download small
         run: |
           SIZE=$(stat -c %s InterviewMeet-next.apk); echo "$SIZE bytes"
@@ -74,13 +82,18 @@ jobs:
             echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
             "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:KS_PASS --key-pass env:KEY_PASS InterviewMeet-next.apk
-            rm -f "$RUNNER_TEMP/release.keystore" InterviewMeet-next.apk.idsig
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS emulator.apk
+            rm -f "$RUNNER_TEMP/release.keystore" InterviewMeet-next.apk.idsig emulator.apk.idsig
           else
             echo "::warning title=Test signing key::No signing key is set, so this build cannot be published."
+            "$APKSIGNER" sign --ks android/app/debug.keystore --ks-pass pass:android InterviewMeet-next.apk
           fi
           "$APKSIGNER" verify --print-certs InterviewMeet-next.apk | tee signer.txt
       - uses: actions/upload-artifact@v4
         with: { name: InterviewMeet-next-android, path: native/InterviewMeet-next.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: InterviewMeet-next-emulator, path: native/emulator.apk, if-no-files-found: error, retention-days: 7 }
 
   # Installed and opened on real Android versions, exactly as a person would, before anyone can download it.
   install:
@@ -90,14 +103,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34, 36]   # these can run an app made for phones; older emulators cannot
+        # the download itself, where the emulator can run an app made for phones; its twin on older ones
+        include:
+          - { api: 26, name: InterviewMeet-next-emulator, file: emulator.apk }
+          - { api: 30, name: InterviewMeet-next-emulator, file: emulator.apk }
+          - { api: 34, name: InterviewMeet-next-android, file: InterviewMeet-next.apk }
+          - { api: 36, name: InterviewMeet-next-android, file: InterviewMeet-next.apk }
     defaults:
       run:
         working-directory: .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: InterviewMeet-next-android }
+        with: { name: "${{ matrix.name }}" }
       - name: Let the emulator use the machine's fast mode
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -108,7 +126,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: native/scripts/install-check.sh InterviewMeet-next.apk
+          script: native/scripts/install-check.sh ${{ matrix.file }}
 
   publish:
     needs: [check, android, install]

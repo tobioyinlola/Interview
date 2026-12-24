@@ -17,7 +17,8 @@ adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 for _ in $(seq 12); do sleep 5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q "Sign in\|Next\|Get started" && break; done
 if ! adb shell pidof "$PKG" >/dev/null; then
   echo "::error::It installed but closed when opened"
-  adb logcat -d | grep -E "AndroidRuntime|FATAL|SoLoader|ReactNative|linker" | tail -60
+  adb logcat -b crash -d | tail -60
+  adb logcat -d | grep -E "FATAL|SoLoader|ReactNative|linker|libc  |DEBUG |ActivityManager.*$PKG" | grep -v uiautomator | head -60
   exit 1
 fi
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
