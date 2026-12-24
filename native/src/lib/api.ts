@@ -50,6 +50,7 @@ export async function api<T>(
     method?: string;
     body?: unknown;
     raw?: Uint8Array;
+    text?: boolean; // the answer is plain text, not JSON
     headers?: Record<string, string>;
   } = {},
 ): Promise<T> {
@@ -95,7 +96,8 @@ export async function api<T>(
     }
     throw new ApiError(res.status, code, message);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  if (res.status === 204) return undefined as T;
+  return (init.text ? await res.text() : await res.json()) as T;
 }
 
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: "POST", body });

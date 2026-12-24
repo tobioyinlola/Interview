@@ -7,17 +7,7 @@ import type {
   BriefSection,
   Source,
 } from "../../api/types";
-
-const LABELS: Record<string, string> = {
-  from_you: "From you",
-  pasted_by_you: "Pasted by you",
-  suggestion: "Suggestion",
-};
-
-/** Only real web links become clickable. The server already enforces this; checking again keeps
- *  a stored `javascript:` URL from ever becoming a link. */
-export const isWebUrl = (url: string | null | undefined): url is string =>
-  !!url && /^https?:\/\//i.test(url);
+import { LABELS, isWebUrl } from "./status";
 
 function sourceName(s: Source): string {
   if (s.kind === "known") return "From you";

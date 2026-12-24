@@ -3046,6 +3046,25 @@
         "title": "ConfirmTimeIn",
         "type": "object"
       },
+      "ConnectIn": {
+        "description": "Sent by an installed app: the hash of a secret it keeps (see services/app_handoff.py).",
+        "properties": {
+          "app_challenge": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{43}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Challenge"
+          }
+        },
+        "title": "ConnectIn",
+        "type": "object"
+      },
       "ConnectOut": {
         "properties": {
           "connected": {
@@ -4402,6 +4421,27 @@
           "ops"
         ],
         "title": "FieldOut",
+        "type": "object"
+      },
+      "FinishConnectIn": {
+        "properties": {
+          "ticket": {
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Ticket",
+            "type": "string"
+          },
+          "verifier": {
+            "pattern": "^[A-Za-z0-9_-]{43,128}$",
+            "title": "Verifier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "verifier"
+        ],
+        "title": "FinishConnectIn",
         "type": "object"
       },
       "FitBand": {
@@ -17331,6 +17371,23 @@
       "post": {
         "description": "Gmail: returns the Google address to approve access at. Fixture mode connects at once.",
         "operationId": "connect_mailbox_api_autoapply_mailbox_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -17341,6 +17398,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Connect Mailbox",
@@ -17408,6 +17475,48 @@
           }
         },
         "summary": "Disconnect Mailbox",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/mailbox/finish": {
+      "post": {
+        "description": "The last step in an installed app: the browser's ticket and the secret the app kept.",
+        "operationId": "finish_mailbox_api_autoapply_mailbox_finish_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Finish Mailbox",
         "tags": [
           "autoapply"
         ]

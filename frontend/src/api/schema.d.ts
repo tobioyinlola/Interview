@@ -2371,6 +2371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/mailbox/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Mailbox
+         * @description The last step in an installed app: the ticket from the browser and the secret the app kept.
+         */
+        post: operations["finish_mailbox_api_autoapply_mailbox_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/outreach": {
         parameters: {
             query?: never;
@@ -4792,6 +4812,14 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /**
+         * ConnectIn
+         * @description Sent by an installed app: the hash of a secret it keeps (see services/app_handoff.py).
+         */
+        ConnectIn: {
+            /** App Challenge */
+            app_challenge?: string | null;
+        };
         /** ConnectOut */
         ConnectOut: {
             /** Connected */
@@ -5263,6 +5291,13 @@ export interface components {
             options: components["schemas"]["FieldOption"][];
             /** Unit */
             unit: string;
+        };
+        /** FinishConnectIn */
+        FinishConnectIn: {
+            /** Ticket */
+            ticket: string;
+            /** Verifier */
+            verifier: string;
         };
         /** FitBand */
         FitBand: {
@@ -11794,7 +11829,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConnectIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -11803,6 +11842,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11856,6 +11904,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+        };
+    };
+    finish_mailbox_api_autoapply_mailbox_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

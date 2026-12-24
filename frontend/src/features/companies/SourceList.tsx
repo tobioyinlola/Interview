@@ -1,23 +1,5 @@
 import type { Source } from "../../api/types";
-import { isWebUrl } from "./BriefView";
-
-const KIND: Record<string, string> = {
-  website: "Website",
-  job_posting: "Job posting",
-  extra_link: "Link",
-  search_result: "Web search",
-  pasted: "Pasted by you",
-  known: "From you",
-};
-
-const STATUS_TEXT: Record<string, string> = {
-  ok: "Read",
-  blocked: "Could not read",
-  login_required: "Needs sign-in",
-  too_large: "Too large",
-  timeout: "Timed out",
-  disallowed: "Not allowed by the site",
-};
+import { KIND, STATUS_TEXT, isWebUrl } from "./status";
 
 interface Props {
   sources: Source[];

@@ -41,6 +41,15 @@ module.exports = {
       "expo-localization",
       "expo-web-browser",
       [
+        "expo-audio",
+        {
+          microphonePermission:
+            "InterviewMeet listens to your interview to write it down and help you answer. The sound is not kept.",
+          enableBackgroundRecording: false,
+          enableBackgroundPlayback: false,
+        },
+      ],
+      [
         "expo-splash-screen",
         {
           image: "./assets/splash.png",

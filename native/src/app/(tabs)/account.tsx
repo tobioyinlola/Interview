@@ -7,7 +7,7 @@ import { openPage } from "@/lib/browser";
 import { type Me, client, signOut, useBilling, useChange, useMe } from "@/lib/data";
 import { days } from "@/lib/format";
 import { CvPanel } from "@/ui/CvCard";
-import { FileText, Gift, Shield, Wallet, Sliders } from "@/ui/icons";
+import { Building, FileText, Gift, Mail, Mic, Rocket, Shield, Sliders, Wallet } from "@/ui/icons";
 import { Button, Fail, Field, List, Note, Row, Screen, Segments, T, s, useConfirm } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
 
@@ -55,12 +55,28 @@ function About({ me }: { me: Me }) {
   );
 }
 
-function Settings() {
+function Settings({ me }: { me: Me }) {
   const router = useRouter();
   const plan = useBilling().data;
+  const sends = me.autoapply || me.startup_outreach; // what an email address is for
   const { ask, dialog } = useConfirm();
   return (
     <>
+      <List>
+        <Row icon={Mic} label="Interviews" onPress={() => router.push("/interviews")} />
+        <Row
+          last={!sends}
+          icon={Building}
+          label="Companies"
+          onPress={() => router.push("/companies")}
+        />
+        {me.startup_outreach ? (
+          <Row icon={Rocket} label="Startups" onPress={() => router.push("/startups")} />
+        ) : null}
+        {sends ? (
+          <Row last icon={Mail} label="Your email" onPress={() => router.push("/email")} />
+        ) : null}
+      </List>
       <List>
         <Row
           icon={Wallet}
@@ -135,7 +151,7 @@ export default function Profile() {
         </View>
       </View>
       <Segments options={PARTS} value={part} onChange={setPart} />
-      {part === "about" ? <About me={me} /> : part === "cv" ? <CvPanel /> : <Settings />}
+      {part === "about" ? <About me={me} /> : part === "cv" ? <CvPanel /> : <Settings me={me} />}
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.email import EmailSender
@@ -29,6 +29,7 @@ from app.schemas.api import (
 )
 from app.security import COOKIE_NAME, SESSION_TOKEN_HEADER, session_token, wants_token
 from app.services import email_templates as emails
+from app.services.app_handoff import CHALLENGE, app_handoff, challenge_of
 from app.services.devices import observe_device
 from app.services.events import record_from
 from app.services.google_oauth import (
@@ -53,8 +54,6 @@ REF_COOKIE = "invite_code"
 UTM_COOKIE = "utm_tags"
 MODE_COOKIE = "oauth_mode"  # signin: only existing accounts; signup: may create one
 APP_COOKIE = "oauth_app"  # an installed app started this sign-in; holds the app's challenge
-APP_SCHEME = "interviewmeet"  # the address the system browser hands the result to
-CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")  # base64url of a SHA-256 hash
 
 
 _TAG_OK = re.compile(r"[^A-Za-z0-9_.\- ]")
@@ -409,35 +408,6 @@ async def providers(google: GoogleOAuth = Depends(get_google)) -> ProvidersOut: 
     return ProvidersOut(google=google.enabled)
 
 
-def _app_handoff(params: dict[str, str]) -> HTMLResponse:
-    """The page the system browser shows after Google, which passes the result to the installed app
-    through its own address (interviewmeet://...). It opens by itself, and has a button for browsers
-    that want a tap first. Plain markup only: no script, no stylesheet."""
-    from html import escape
-    from urllib.parse import urlencode
-
-    link = escape(f"{APP_SCHEME}://auth?{urlencode(params)}", quote=True)
-    ok = "code" in params
-    body = (
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        "<title>InterviewMeet</title>"
-        f'<meta http-equiv="refresh" content="0;url={link}"></head>'
-        '<body style="font-family:system-ui,sans-serif;background:#f7f4ff;color:#1b1830;margin:0;'
-        'min-height:100vh;display:grid;place-items:center;text-align:center">'
-        '<main style="max-width:24rem;padding:1.5rem">'
-        f"<h1>{'You are signed in' if ok else 'Sign-in did not finish'}</h1>"
-        f"<p>{'Return to the app to continue.' if ok else 'Go back to the app to try again.'}</p>"
-        f'<p><a href="{link}" style="display:inline-block;background:#7b47f3;color:#fff;'
-        'text-decoration:none;padding:.9rem 1.6rem;border-radius:12px">Open InterviewMeet</a></p>'
-        "</main></body></html>"
-    )
-    r = HTMLResponse(body)
-    r.headers["Cache-Control"] = "no-store"
-    r.headers["Referrer-Policy"] = "no-referrer"
-    return r
-
-
 @router.post("/auth/app-exchange")
 async def app_exchange(
     body: AppExchangeIn,
@@ -448,14 +418,7 @@ async def app_exchange(
 ) -> StatusOut:
     """An installed app swaps the one-time code from the system browser, plus the secret it made
     before leaving, for its own session. The code alone is worthless."""
-    import base64
-    import hashlib
-
-    challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(body.verifier.encode()).digest())
-        .rstrip(b"=")
-        .decode()
-    )
+    challenge = challenge_of(body.verifier)
     repo = AuthRepo(db, settings.cookie_secret.get_secret_value())
     user_id = await repo.redeem_app_code(body.code, challenge)
     if user_id is None:
@@ -499,7 +462,7 @@ async def google_start(
         # say so now: after Google the account exists and the code could no longer be used
         if not await AuthRepo(db, settings.cookie_secret.get_secret_value()).code_exists(ref):
             if app == "1":
-                return _app_handoff({"error": "bad_code"})
+                return app_handoff({"error": "bad_code"})
             return RedirectResponse(f"{settings.web_origin}/signup?error=bad_code", 303)
     url, cookie = google.begin()
     response = RedirectResponse(url, status_code=302)
@@ -585,7 +548,7 @@ async def google_callback(
         if app_challenge:
             # the app is waiting, so tell it what went wrong instead of showing a page
             reason = path.split("error=")[-1] if "error=" in path else "google_failed"
-            r = _app_handoff({"error": reason})
+            r = app_handoff({"error": reason})
         else:
             r = RedirectResponse(f"{settings.web_origin}{path}", status_code=303)
         clear(r)
@@ -636,7 +599,7 @@ async def google_callback(
         db, repo, notifier, user, existed=existed, method="google", attribution=attribution
     )
     if app_challenge:  # an installed app is waiting: give it a code, not a cookie in this browser
-        handoff = _app_handoff({"code": await repo.issue_app_code(user.id, app_challenge)})
+        handoff = app_handoff({"code": await repo.issue_app_code(user.id, app_challenge)})
         clear(handoff)
         return handoff
     ttl = timedelta(days=settings.session_ttl_days)

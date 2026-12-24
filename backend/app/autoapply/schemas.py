@@ -234,6 +234,17 @@ class MailboxCheckOut(MailboxOut):
     checked_at: datetime | None = None  # when we last logged in to confirm it works
 
 
+class ConnectIn(BaseModel):
+    """Sent by an installed app: the hash of a secret it keeps (see services/app_handoff.py)."""
+
+    app_challenge: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43}$")
+
+
+class FinishConnectIn(BaseModel):
+    ticket: str = Field(min_length=20, max_length=4000)
+    verifier: str = Field(pattern=r"^[A-Za-z0-9_-]{43,128}$")
+
+
 class ConnectOut(BaseModel):
     connected: bool
     url: str | None = None  # where to send the browser to approve access

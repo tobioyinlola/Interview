@@ -118,6 +118,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
               auto_send: auto,
               sender_name: s.sender_name,
               postal_address: s.postal_address,
+              reach: s.reach, // left out, the server would put it back to "most"
             },
             {
               onSuccess: () => {

@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from app.autoapply import crypto
 from app.autoapply.adapters import AdapterError, InboundMessage, MailAttachment, SentMessage
 from app.config import Settings
 
@@ -27,6 +28,7 @@ SCOPES = (
 )
 STATE_COOKIE = "aa_mailbox_state"
 STATE_TTL = 600
+APP_STATE = "app."
 
 
 def _b64(data: bytes) -> str:
@@ -71,6 +73,9 @@ class GmailOAuth:
         state = secrets.token_urlsafe(32)
         expires = int(time.time()) + STATE_TTL
         body = f"{state}.{user_id}.{expires}"
+        return self._address(state, login_hint), f"{body}.{self._sign(body)}"
+
+    def _address(self, state: str, login_hint: str) -> str:
         params = {
             "client_id": self.client_id,
             "redirect_uri": self.redirect_uri,
@@ -82,8 +87,39 @@ class GmailOAuth:
         }
         if login_hint:  # opens on the account they signed up with, so it is one tap
             params["login_hint"] = login_hint
-        query = urlencode(params)
-        return f"{self.s.google_auth_url}?{query}", f"{body}.{self._sign(body)}"
+        return f"{self.s.google_auth_url}?{urlencode(params)}"
+
+    # An installed app has no cookie in the browser Google opens in, so there the state itself says
+    # (encrypted) who started and the hash of a secret only their app holds. The callback connects
+    # nothing: it hands the app a ticket, which that person's app must bring back with the secret.
+    # Someone tricked into approving another person's request therefore gives nothing away.
+
+    def begin_app(self, user_id: str, challenge: str, login_hint: str = "") -> str:
+        state = self._seal({"for": "state", "user": user_id, "challenge": challenge})
+        return self._address(APP_STATE + state, login_hint)
+
+    def ticket(self, state: str, code: str) -> str | None:
+        """What the app is handed after Google, or None if the state is not one of ours."""
+        started = self._open(state.removeprefix(APP_STATE), "state")
+        return self._seal({**started, "for": "ticket", "code": code}) if started else None
+
+    def redeem(self, ticket: str, user_id: str, challenge: str) -> str | None:
+        """Google's code, only for the person and the app that started."""
+        t = self._open(ticket, "ticket")
+        if not t or t["user"] != user_id or not hmac.compare_digest(t["challenge"], challenge):
+            return None
+        return str(t["code"])
+
+    def _seal(self, data: dict[str, Any]) -> str:
+        return crypto.encrypt(self.s, json.dumps({"until": time.time() + STATE_TTL, **data}))
+
+    def _open(self, sealed: str, purpose: str) -> dict[str, Any] | None:
+        try:
+            data: dict[str, Any] = json.loads(crypto.decrypt(self.s, sealed))
+        except (crypto.CryptoError, ValueError):
+            return None
+        good = isinstance(data, dict) and data.get("for") == purpose
+        return data if good and data["until"] >= time.time() else None
 
     def check_state(self, cookie: str | None, state: str, user_id: str) -> bool:
         if not cookie:

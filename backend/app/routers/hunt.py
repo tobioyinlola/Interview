@@ -323,7 +323,9 @@ async def funnel(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
 ) -> FunnelOut:
-    st = await engine.get_settings(db, user.id) or HuntSettings(user_id=user.id)
+    st = await engine.get_settings(db, user.id) or HuntSettings(
+        user_id=user.id, regions=[], daily_cap=SettingsIn.model_fields["daily_cap"].default
+    )  # nothing saved yet: the page still opens
     rows = (
         (await db.execute(select(HuntTarget).where(HuntTarget.user_id == user.id))).scalars().all()
     )

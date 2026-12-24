@@ -3,7 +3,12 @@
   "compilerOptions": {
     "strict": true,
     "types": ["jest", "node"],
-    "paths": { "@/*": ["./src/*"], "@web/*": ["../frontend/src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@web/*": ["../frontend/src/*"],
+      "zustand": ["./node_modules/zustand"],
+      "@tanstack/react-query": ["./node_modules/@tanstack/react-query"]
+    }
   },
   "include": ["src", "test", "expo-env.d.ts"]
 }

@@ -2,21 +2,10 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useCompanies, useCreateCompany, useNotes } from "../../api/hooks";
-import { isActive } from "../../api/polling";
 import type { CompanyInput } from "../../api/types";
 import { CompanyForm } from "./CompanyForm";
-import { daysSince } from "./ResearchStatus";
+import { statusText } from "./status";
 import { LoadingRows } from "../../ui/Loading";
-
-function statusText(status: string | null, last: string | null): string {
-  if (isActive(status)) return "Researching…";
-  if (status === "failed") return "Research failed";
-  const age = daysSince(last);
-  if (age === null) return "Not researched";
-  return age === 0
-    ? "Researched today"
-    : `Researched ${age} day${age === 1 ? "" : "s"} ago`;
-}
 
 export function CompaniesPage() {
   const companies = useCompanies();

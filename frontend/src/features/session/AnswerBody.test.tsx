@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
-import { AnswerBody, splitAnswer } from "./AnswerBody";
+import { AnswerBody } from "./AnswerBody";
+import { splitAnswer } from "./splitAnswer";
 
 const CODE = "def f(x):\n    return x + 1";
 

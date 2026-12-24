@@ -20,3 +20,23 @@ export function answerOf(text: string, streaming = false): string {
   else if (streaming) body = body.replace(PARTIAL_HEADING, "");
   return body.trim();
 }
+
+const SOURCE = /\[((?:note|brief)\s*:[^\]]*)\]/gi;
+
+/** A finished answer as it is kept: what to say, and where its facts came from. */
+export function savedAnswer(text: string): {
+  answer: string;
+  sources: string[];
+} {
+  return {
+    answer: answerOf(text)
+      .replace(SOURCE, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .trim(),
+    sources: [
+      ...new Set(
+        [...text.matchAll(SOURCE)].map((m) => m[1].replace(/\s+/g, " ").trim()),
+      ),
+    ],
+  };
+}

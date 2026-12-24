@@ -12,27 +12,15 @@ import { GapList } from "../review/GapList";
 import { ScoreCards } from "../review/ScoreCards";
 import { formatWhen } from "../review/format";
 import { AnswerBody } from "./AnswerBody";
-import { answerOf } from "./answerText";
+import { savedAnswer } from "./answerText";
 import { Loading } from "../../ui/Loading";
 
 const RATING = { up: "Marked useful", down: "Marked not useful" } as const;
 
-/** Replay a finished session: transcript with each outline beside its question, answer scores
- *  with fixes, the gap finder, and a download. */
-const SOURCE = /\[((?:note|brief)\s*:[^\]]*)\]/gi;
-
 /** The answer that was shown for a question: the spoken answer in plain type, and where its facts
  *  came from as small labels. The model's own headings are never shown. */
 function SavedAnswer({ text }: { text: string }) {
-  const sources = [
-    ...new Set(
-      [...text.matchAll(SOURCE)].map((m) => m[1].replace(/\s+/g, " ").trim()),
-    ),
-  ];
-  const answer = answerOf(text)
-    .replace(SOURCE, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .trim();
+  const { answer, sources } = savedAnswer(text);
   return (
     <div className="mt-3 rounded-xl bg-canvas p-3.5">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -61,6 +49,8 @@ function SavedAnswer({ text }: { text: string }) {
   );
 }
 
+/** Replay a finished session: transcript with each outline beside its question, answer scores
+ *  with fixes, the gap finder, and a download. */
 export function ReviewPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();

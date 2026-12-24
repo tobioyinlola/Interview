@@ -36,7 +36,7 @@ from app.autoapply import mailbox as mbx
 from app.autoapply import smtpmail as smtp
 from app.autoapply.adapters import AdapterError, DiscoveryAdapter, FormAdapter, MailboxAdapter
 from app.autoapply.discovery import source_labels
-from app.autoapply.gmail import STATE_COOKIE, GmailOAuth
+from app.autoapply.gmail import APP_STATE, STATE_COOKIE, GmailOAuth
 from app.autoapply.schemas import (
     AnswerApplicationIn,
     AnswerIn,
@@ -51,6 +51,7 @@ from app.autoapply.schemas import (
     CandidateApp,
     ChooseIn,
     ConfirmTimeIn,
+    ConnectIn,
     ConnectOut,
     ConnectSmtpIn,
     DashboardOut,
@@ -59,6 +60,7 @@ from app.autoapply.schemas import (
     EnableIn,
     FactsIn,
     FactsOut,
+    FinishConnectIn,
     InterviewOut,
     JobUrlIn,
     LinkEventIn,
@@ -86,7 +88,7 @@ from app.autoapply.schemas import (
 )
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.deps import current_user, get_notifier, get_runner
+from app.deps import current_user, get_notifier, get_runner, maybe_user
 from app.errors import ApiError
 from app.hunt import engine as hunt_engine
 from app.hunt import template as email_template
@@ -109,6 +111,7 @@ from app.models import (
 from app.repositories import CompaniesRepo, UsageRepo
 from app.schemas.api import StatusOut as Ok
 from app.services import invites, people, plans
+from app.services.app_handoff import app_handoff, challenge_of
 from app.services.events import record_from
 from app.services.notify import Notifier
 from app.services.providers import build_answer_llm
@@ -1331,6 +1334,7 @@ async def check_mailbox(
 @router.post("/mailbox/connect")
 async def connect_mailbox(
     response: Response,
+    body: ConnectIn | None = None,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
@@ -1341,6 +1345,9 @@ async def connect_mailbox(
         oauth = GmailOAuth(settings)
         if not oauth.enabled:
             raise ApiError(503, "mailbox_unavailable", "Email connection is not set up yet.")
+        if body and body.app_challenge:
+            url = oauth.begin_app(str(user.id), body.app_challenge, login_hint=user.email)
+            return ConnectOut(connected=False, url=url)
         url, cookie = oauth.begin(str(user.id), login_hint=user.email)
         response.set_cookie(
             STATE_COOKIE,
@@ -1366,14 +1373,22 @@ async def mailbox_callback(
     code: str = "",
     state: str = "",
     error: str = "",
-    user: User = Depends(current_user),  # noqa: B008
+    user: User | None = Depends(maybe_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
-) -> RedirectResponse:
+) -> Response:
     """Google sends the browser back here. The state must match the cookie set when this person
     started, and that cookie must name this very account."""
     oauth = GmailOAuth(settings)
+    if state.startswith(APP_STATE):  # an installed app is waiting: only it can finish
+        ticket = oauth.ticket(state, code) if code and not error else None
+        return app_handoff(
+            {"mailbox": ticket} if ticket else {"mailbox": "", "error": "mailbox"},
+            done="Almost done",
+        )
+    if user is None:
+        raise ApiError(401, "not_authenticated", "Please sign in.")
     back = f"{settings.web_origin}/auto-apply"
     resp = RedirectResponse(f"{back}?mailbox=failed", status_code=303)
     if not oauth.check_state(request.cookies.get(STATE_COOKIE), state, str(user.id)):
@@ -1390,6 +1405,29 @@ async def mailbox_callback(
     )
     resp.headers["location"] = f"{back}?mailbox=connected"
     return resp
+
+
+@router.post("/mailbox/finish")
+async def finish_mailbox(
+    body: FinishConnectIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+) -> MailboxOut:
+    """The last step in an installed app: the browser's ticket and the secret the app kept."""
+    oauth = GmailOAuth(settings)
+    code = oauth.redeem(body.ticket, str(user.id), challenge_of(body.verifier))
+    if code is None:
+        raise ApiError(400, "invalid_ticket", "That took too long. Connect Gmail again.")
+    try:
+        address, credential = await oauth.exchange(code)
+    except AdapterError as exc:
+        raise ApiError(503 if exc.transient else 422, "mailbox_rejected", str(exc)) from None
+    await mbx.connect(
+        db, settings, user.id, provider="gmail", address=address, credential=credential, now=now
+    )
+    return await read_mailbox(user, db, settings)
 
 
 @router.post("/mailbox/disconnect")

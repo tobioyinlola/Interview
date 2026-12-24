@@ -54,4 +54,12 @@ describe("the app is hidden from screen capture at all times", () => {
         /clearFlags|allowScreenCapture|ExperimentalStack/,
       );
   });
+
+  it("listening to a call takes sound only, never a picture of the screen", () => {
+    const kotlin = read(
+      "modules/call-audio/android/src/main/java/com/interviewmeet/callaudio/CallAudioModule.kt",
+    );
+    expect(kotlin).toContain("setAudioPlaybackCaptureConfig");
+    expect(kotlin).not.toMatch(/createVirtualDisplay|ImageReader|FLAG_SECURE/);
+  });
 });

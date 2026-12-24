@@ -88,6 +88,19 @@ function Screens() {
         <Stack.Screen name="plan" options={{ title: "Wallet" }} />
         <Stack.Screen name="invite" options={{ title: "Invite friends" }} />
         <Stack.Screen name="cv" options={{ title: "Your CV" }} />
+        <Stack.Screen name="interviews" options={{ title: "Interviews" }} />
+        <Stack.Screen name="interview/new" options={{ title: "New interview" }} />
+        {/* only End leaves it: a stray swipe must not stop an interview */}
+        <Stack.Screen
+          name="live/[id]"
+          options={{ title: "Interview", gestureEnabled: false, headerBackVisible: false }}
+        />
+        <Stack.Screen name="session/[id]" options={{ title: "Review" }} />
+        <Stack.Screen name="companies" options={{ title: "Companies" }} />
+        <Stack.Screen name="company/new" options={{ title: "Company" }} />
+        <Stack.Screen name="company/[id]" options={{ title: "" }} />
+        <Stack.Screen name="startups" options={{ title: "Startups" }} />
+        <Stack.Screen name="email" options={{ title: "Your email" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/">
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

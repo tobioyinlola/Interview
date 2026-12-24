@@ -3,17 +3,7 @@ import { useState } from "react";
 import { Linkify } from "../../ui/Linkify";
 import { useAddJob } from "../autoapply/api";
 import { useHuntDelivery, useTargetActions, type HuntTarget } from "./api";
-
-export const STATUS: Record<string, string> = {
-  drafted: "Waiting for you",
-  approved: "Sending soon",
-  sending: "Sending",
-  sent: "Sent",
-  replied: "They replied",
-  declined: "They said no",
-  skipped: "Skipped",
-  failed: "Did not send",
-};
+import { STATUS, followLine, stamp } from "./outreach";
 
 /** The status of a note. An approved note is "Sending soon" only while nothing is in the way; when
  *  something is (see the notice at the top), it says "Held back" instead of promising it. */
@@ -282,40 +272,6 @@ export function HistoryRow({ t }: { t: HuntTarget }) {
       )}
     </li>
   );
-}
-
-const stamp = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-/** When the second email is expected, said plainly, for the first one that went. */
-function followLine(
-  first: HuntTarget,
-  follow: HuntTarget | undefined,
-  days: number,
-  on: boolean,
-): string {
-  if (follow) {
-    if (follow.sent_at) return `Sent ${stamp(follow.sent_at)}`;
-    if (follow.status === "drafted") return "Written, waiting for your review";
-    if (follow.status === "approved")
-      return "Approved, goes out in the next sending window";
-    if (follow.status === "skipped") return "Skipped";
-    return "Not sent";
-  }
-  if (first.status === "replied") return "Not needed: they replied";
-  if (first.status === "declined") return "Not sent: they asked you to stop";
-  if (!first.sent_at) return "After the first email goes";
-  if (!on) return "Follow-ups are switched off";
-  const due = new Date(first.sent_at);
-  due.setDate(due.getDate() + days);
-  return `Due about ${stamp(due.toISOString())}, if they have not replied`;
 }
 
 /** One outreach: who it went to, when the first email was sent and when the second was, side by
