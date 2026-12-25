@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
     // Small fonts and captions must stay files: the site's security policy blocks embedded ones.
     build: { assetsInlineLimit: 0 },
     test: {
+      // Style files read as text (?raw) keep their text; the rest stay blank.
+      css: { include: [/\?raw/] },
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test-setup.ts'],
