@@ -1,4 +1,4 @@
-import { ANDROID_DOWNLOAD_URL } from "../landing/LandingPage";
+import { ANDROID_DOWNLOAD_URL } from "../landing/downloads";
 
 const onAndroid = () => /Android/i.test(navigator.userAgent);
 

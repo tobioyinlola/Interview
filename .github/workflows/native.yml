@@ -1,14 +1,20 @@
 name: native
 
 # The React Native phone app in native/. It installs beside the current app ("InterviewMeet Next") until
-# it has every feature, so nothing here publishes to the download page.
-#  - Android: an APK to download from the run page and install on a phone.
+# it has every feature, so it has a download of its own (the release native-latest) and is not on the website.
+#  - Android: an APK, on the run page for every push. What lands on Staging is also published to that
+#    download once the checks pass; so is a run started by hand with "release" ticked.
 #  - iOS: a simulator build. A build for a real iPhone needs an Apple Developer account.
 # Set the repository variable INTERVIEWMEET_NATIVE_URL to point a build at another server.
 on:
   push:
     paths: ["native/**", "frontend/src/data/**", "frontend/src/api/**", "frontend/src/audio/**", "frontend/src/features/**", ".github/workflows/native.yml"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish the Android app to its download (native-latest)"
+        type: boolean
+        default: false
 
 defaults:
   run:
@@ -44,13 +50,112 @@ jobs:
       - run: npx expo prebuild --no-install --platform android
       - name: The window must be hidden from screen capture
         run: grep -q "LayoutParams.FLAG_SECURE" android/app/src/main/java/com/interviewmeet/next/MainActivity.kt
-      # signed with a throwaway key: fine for trying on a phone, not for the Play Store
       - name: Build the app
         working-directory: native/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-      - run: cp android/app/build/outputs/apk/release/app-release.apk InterviewMeet-next.apk
+        # Libraries compressed, to keep the download small.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Pexpo.useLegacyPackaging=true
+      # Two files from the one build: the download, without the x86_64 code only computers use, and a copy
+      # with it, so the app can also be tried on emulators of older Androids. A big file cut short on a
+      # phone's connection fails with "problem parsing the package".
+      - name: Make the download, and the copy for emulators
+        run: |
+          ZIPALIGN=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)
+          cp android/app/build/outputs/apk/release/app-release.apk emulator.apk
+          cp emulator.apk slim.apk
+          zip -q -d slim.apk 'lib/x86_64/*'
+          "$ZIPALIGN" -f -p 4 slim.apk InterviewMeet-next.apk
+      - name: Keep the download small
+        run: |
+          SIZE=$(stat -c %s InterviewMeet-next.apk); echo "$SIZE bytes"
+          [ "$SIZE" -lt 40000000 ] || { echo "::error::The app is over 40 MB"; exit 1; }
+      # The same key as the current app. A phone installs an update only if its key matches the one
+      # already there, and the key the build used so far is a public test key.
+      - name: Sign with our key, if there is one
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS InterviewMeet-next.apk
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS emulator.apk
+            rm -f "$RUNNER_TEMP/release.keystore" InterviewMeet-next.apk.idsig emulator.apk.idsig
+          else
+            echo "::warning title=Test signing key::No signing key is set, so this build cannot be published."
+            "$APKSIGNER" sign --ks android/app/debug.keystore --ks-pass pass:android InterviewMeet-next.apk
+          fi
+          "$APKSIGNER" verify --print-certs InterviewMeet-next.apk | tee signer.txt
       - uses: actions/upload-artifact@v4
         with: { name: InterviewMeet-next-android, path: native/InterviewMeet-next.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: InterviewMeet-next-emulator, path: native/emulator.apk, if-no-files-found: error, retention-days: 7 }
+
+  # Installed and opened on real Android versions, exactly as a person would, before anyone can download it.
+  install:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # the download itself, where the emulator can run an app made for phones; its twin on older ones
+        include:
+          - { api: 26, name: InterviewMeet-next-emulator, file: emulator.apk }
+          - { api: 30, name: InterviewMeet-next-emulator, file: emulator.apk }
+          - { api: 34, name: InterviewMeet-next-android, file: InterviewMeet-next.apk }
+          - { api: 36, name: InterviewMeet-next-android, file: InterviewMeet-next.apk }
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: "${{ matrix.name }}" }
+      - name: Let the emulator use the machine's fast mode
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: native/scripts/install-check.sh ${{ matrix.file }}
+
+  publish:
+    needs: [check, android, install]
+    if: (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && github.ref == 'refs/heads/Staging')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to publish the download
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: InterviewMeet-next-android }
+      - name: Never publish one signed with the test key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs InterviewMeet-next.apk > signer.txt
+          if grep -q "CN=Android Debug" signer.txt; then echo "Signed with the test key"; exit 1; fi
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view native-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create native-latest --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "InterviewMeet Next for Android" --notes "placeholder"
+          gh release upload native-latest InterviewMeet-next.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit native-latest --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "InterviewMeet Next for Android $APP_VERSION" \
+            --notes "The new Android app to try, version $APP_VERSION. It installs beside the current app and needs Android 7 or newer. The file is $(( $(stat -c %s InterviewMeet-next.apk) / 1000000 )) MB: if your phone says there was a problem parsing the package, the download was cut short, so delete it and download it again. Open the file on your phone and allow installs from this source if asked."
 
   ios:
     runs-on: macos-latest

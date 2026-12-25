@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { Handshake, Wallet } from "lucide-react";
 
@@ -26,7 +20,6 @@ import {
   CloseIcon,
   GearIcon,
   HomeIcon,
-  ListIcon,
   LogoutIcon,
   MenuIcon,
   MicIcon,
@@ -41,7 +34,7 @@ type Item = {
   to: string;
   label: string;
   icon: React.ReactNode;
-  end?: boolean;
+  also?: string[]; // other places this link stands for
   badge?: number; // a small count on the link, for something waiting for the person
 };
 
@@ -49,13 +42,16 @@ const item = (
   to: string,
   label: string,
   icon: React.ReactNode,
-  end = false,
+  also?: string[],
 ): Item => ({
   to,
   label,
   icon,
-  end,
+  also,
 });
+
+const isHere = (i: Item, path: string) =>
+  [i.to, ...(i.also ?? [])].some((p) => path === p || path.startsWith(`${p}/`));
 
 const COLLAPSE_KEY = "meet-practice-sidebar-collapsed";
 const readCollapsed = (): boolean => {
@@ -68,16 +64,14 @@ const readCollapsed = (): boolean => {
 
 /** The collapsed sidebar (large screens only) shows icons; the names stay available to screen
  *  readers and as tooltips. On a phone the menu is a drawer and is never collapsed. */
-const linkClass =
-  (collapsed: boolean) =>
-  ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-      collapsed ? "lg:justify-center lg:px-0" : ""
-    } ${
-      isActive
-        ? "bg-surface font-medium text-ink shadow-card"
-        : "text-surface/75 hover:bg-surface/10 hover:text-surface"
-    }`;
+const linkClass = (collapsed: boolean, isActive: boolean) =>
+  `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+    collapsed ? "lg:justify-center lg:px-0" : ""
+  } ${
+    isActive
+      ? "bg-surface font-medium text-ink shadow-card"
+      : "text-surface/75 hover:bg-surface/10 hover:text-surface"
+  }`;
 
 function Group({
   title,
@@ -88,6 +82,7 @@ function Group({
   items: Item[];
   collapsed: boolean;
 }) {
+  const { pathname } = useLocation();
   return (
     <div className="mt-6">
       <p
@@ -99,10 +94,10 @@ function Group({
       <ul className="space-y-1">
         {items.map((i) => (
           <li key={i.to}>
-            <NavLink
+            <Link
               to={i.to}
-              end={i.end}
-              className={linkClass(collapsed)}
+              aria-current={isHere(i, pathname) ? "page" : undefined}
+              className={linkClass(collapsed, isHere(i, pathname))}
               data-tour={`nav${i.to.replace(/\W+/g, "-")}`}
               title={collapsed ? i.label : undefined}
             >
@@ -120,11 +115,41 @@ function Group({
                   {i.badge}
                 </span>
               )}
-            </NavLink>
+            </Link>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Reaching one founder by hand, or many startups: shown on both pages when both are open. */
+function OutreachTabs() {
+  const { data: me } = useMe();
+  const { pathname } = useLocation();
+  const tabs = [
+    ["/founder", "One introduction"],
+    ["/startups", "Startup outreach"],
+  ];
+  if (!me?.founder_intro || !me.startup_outreach) return null;
+  if (!tabs.some(([to]) => to === pathname)) return null;
+  return (
+    <nav aria-label="Reach a founder" className="px-4 pt-2 sm:px-5 lg:px-6">
+      <span className="inline-flex gap-1 rounded-full bg-line p-1">
+        {tabs.map(([to, name]) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={to === pathname ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center rounded-full px-5 text-sm font-medium ${
+              to === pathname ? "bg-surface shadow-card" : "text-muted"
+            }`}
+          >
+            {name}
+          </Link>
+        ))}
+      </span>
+    </nav>
   );
 }
 
@@ -150,12 +175,12 @@ export function Layout() {
   const unread = useUnread(Boolean(me));
 
   const menu = [
-    item("/dashboard", "Overview", <HomeIcon />, true),
-    item("/session/new", "Interview", <MicIcon />),
+    item("/dashboard", "Overview", <HomeIcon />),
     ...(me?.autoapply
       ? [item("/auto-apply", "Auto-Apply", <RocketIcon />)]
       : []),
-    ...(me?.startup_outreach
+    // one founder or many: two ways to do the same thing, so one link (see OutreachTabs)
+    ...(me?.startup_outreach && !me.founder_intro
       ? [item("/startups", "Startup", <SendIcon />)]
       : []),
     ...(me?.founder_intro
@@ -164,17 +189,16 @@ export function Layout() {
             "/founder",
             "Reach a founder",
             <Handshake size={20} aria-hidden="true" />,
+            ["/startups"],
           ),
         ]
       : []),
-    item("/referrals", "Invite friends", <GiftIcon />),
+    item("/session/new", "Interview", <MicIcon />, ["/sessions", "/session"]),
   ];
   const account = [
     item("/plans", "Wallet", <Wallet size={20} aria-hidden="true" />),
-    item("/sessions", "History", <ListIcon />),
+    item("/referrals", "Invite friends", <GiftIcon />),
     item("/settings", "Settings", <GearIcon />),
-  ];
-  const support = [
     {
       ...item("/support", "Contact support", <MailIcon />),
       badge: unread.data?.count,
@@ -274,7 +298,6 @@ export function Layout() {
               >
                 <Group title="Menu" items={menu} collapsed={collapsed} />
                 <Group title="Account" items={account} collapsed={collapsed} />
-                <Group title="Support" items={support} collapsed={collapsed} />
               </nav>
               <div className="mt-6 pt-4">
                 <p
@@ -334,6 +357,7 @@ export function Layout() {
                 {location.pathname !== "/dashboard" && <ProfileMenu />}
               </header>
             )}
+            {!hud && <OutreachTabs />}
             <Outlet />
           </div>
         </div>

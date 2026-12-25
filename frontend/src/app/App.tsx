@@ -19,7 +19,6 @@ import { SetupPage } from "../features/autoapply/SetupPage";
 import { PrivacyPage, TermsPage } from "../features/legal/LegalPages";
 import { cameForFounder } from "../features/founder/start";
 import { useMe } from "../api/hooks";
-import { LandingPage } from "../features/landing/LandingPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { SessionsPage } from "../features/session/SessionsPage";
 import { OnboardingPage } from "../features/onboarding/OnboardingPage";
@@ -54,6 +53,8 @@ function lazyPage<M extends Record<string, ComponentType<any>>>(
   return lazy(async () => ({ default: (await load())[name] }));
 }
 
+const loadLanding = () => import("../features/landing/LandingPage");
+const LandingPage = lazyPage(loadLanding, "LandingPage");
 const SupportPage = lazyPage(
   () => import("../features/support/SupportPage"),
   "SupportPage",
@@ -189,6 +190,10 @@ const SessionSetupPage = lazyPage(
 
 /** The landing page is for signed-out visitors; signed-in users go straight to the dashboard. */
 function Home() {
+  // Fetched while we find out who is here, so it is ready the moment it is needed.
+  useEffect(() => {
+    if (!isNativeApp()) void loadLanding();
+  }, []);
   const { data: me, isPending } = useMe();
   // The installed apps say something is happening; an empty screen while the first call is slow
   // looked like a freeze. (The website keeps showing nothing for the instant before its landing page.)

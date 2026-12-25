@@ -39,7 +39,7 @@ describe("app shell", () => {
     );
   });
 
-  it("groups navigation into Menu, Account and Support and marks the current page", async () => {
+  it("groups navigation into Menu and Account and marks the current page", async () => {
     signedIn();
     renderApp(<App />, "/dashboard");
     const nav = within(await screen.findByRole("navigation", { name: "Main" }));
@@ -47,13 +47,12 @@ describe("app shell", () => {
       "Overview",
       "Startup",
       "Interview",
-      "History",
       "Settings",
       "Contact support",
     ]) {
       expect(nav.getByRole("link", { name })).toBeInTheDocument();
     }
-    for (const group of ["Menu", "Account", "Support"])
+    for (const group of ["Menu", "Account"])
       expect(nav.getByText(group)).toBeInTheDocument();
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "aria-current",
@@ -61,6 +60,32 @@ describe("app shell", () => {
     );
     expect(nav.getByRole("link", { name: "Startup" })).not.toHaveAttribute(
       "aria-current",
+    );
+  });
+
+  it("keeps past interviews under Interview, and both ways to reach founders under one link", async () => {
+    signedIn({ ...ME, startup_outreach: true, founder_intro: true });
+    renderApp(<App />, "/sessions");
+    const nav = within(await screen.findByRole("navigation", { name: "Main" }));
+    expect(await nav.findByRole("link", { name: "Interview" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(nav.queryByRole("link", { name: "Startup" })).toBeNull();
+    await userEvent.click(nav.getByRole("link", { name: "Reach a founder" }));
+    const tabs = within(
+      await screen.findByRole("navigation", { name: "Reach a founder" }),
+    );
+    expect(
+      tabs.getByRole("link", { name: "One introduction" }),
+    ).toHaveAttribute("aria-current", "page");
+    await userEvent.click(tabs.getByRole("link", { name: "Startup outreach" }));
+    expect(
+      await screen.findByText("Startup outreach is by invitation"),
+    ).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: "Reach a founder" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   });
 

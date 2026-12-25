@@ -19,6 +19,10 @@ import {
   type IntroSent,
 } from "./words";
 
+/** On a computer: what you choose on the left, the message on the right. */
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)]";
+
 type Actions = ReturnType<typeof useIntroActions>;
 
 /** Reach a founder: one free introduction a week. Say the role, read the message, send it. */
@@ -32,7 +36,7 @@ export function FounderPage() {
     intro.error instanceof ApiError && [403, 404].includes(intro.error.status);
   const now = intro.data;
   return (
-    <main className="page-reading !max-w-3xl">
+    <main className="page-wide">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Reach a founder
@@ -66,12 +70,17 @@ export function FounderPage() {
               Your next one opens {day(now.next_at)}.
             </p>
           ) : (
-            <Choose
-              now={now}
-              actions={actions}
-              done={() => setChoosing(false)}
-              cancel={now.draft ? () => setChoosing(false) : undefined}
-            />
+            <div className={COLUMNS}>
+              <Choose
+                now={now}
+                actions={actions}
+                done={() => setChoosing(false)}
+                cancel={now.draft ? () => setChoosing(false) : undefined}
+              />
+              <p className="hidden min-h-[24rem] items-center justify-center rounded-3xl border-2 border-dashed border-line p-8 text-center text-muted lg:flex">
+                Your message appears here. Nothing is sent until you say so.
+              </p>
+            </div>
           )}
           {actions.send.isError && !now.draft && (
             <p role="alert" className="notice-warn">
@@ -220,7 +229,7 @@ function Draft({
   const ready = Boolean(subject.trim() && body.trim());
   const edit = { id: d.id, subject, body };
   return (
-    <section aria-label="Your message" className="space-y-4">
+    <section aria-label="Your message" className={COLUMNS}>
       <div className="card">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-xl font-semibold">
@@ -265,65 +274,67 @@ function Draft({
         </button>
       </div>
 
-      <form
-        className="card space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (now.mailbox && ready) send.mutate(edit);
-        }}
-      >
-        <p className="text-sm">
-          <span className="text-muted">To</span>{" "}
-          <span className="font-medium">{d.to}</span>
-        </p>
-        <label className="block text-sm font-medium">
-          Subject
-          <input
-            className="input mt-1 w-full font-normal"
-            maxLength={300}
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm font-medium">
-          Message
-          <textarea
-            className="input mt-1 min-h-[16rem] w-full font-normal leading-relaxed [field-sizing:content]"
-            rows={Math.min(20, Math.max(12, body.split("\n").length + 5))}
-            maxLength={4000}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </label>
-        {(send.isError || d.reason) && (
-          <p role="alert" className="notice-warn">
-            {send.error?.message ?? d.reason}
+      <div className="space-y-4">
+        <form
+          className="card space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (now.mailbox && ready) send.mutate(edit);
+          }}
+        >
+          <p className="text-sm">
+            <span className="text-muted">To</span>{" "}
+            <span className="font-medium">{d.to}</span>
           </p>
-        )}
-        {now.mailbox && (
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              className="btn-primary btn-lg"
-              disabled={!ready || send.isPending}
-            >
-              {send.isPending ? "Sending…" : "Send"}
-            </button>
-            <p className="min-w-0 break-words text-sm text-muted">
-              From {now.mailbox}, with your CV
+          <label className="block text-sm font-medium">
+            Subject
+            <input
+              className="input mt-1 w-full font-normal"
+              maxLength={300}
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Message
+            <textarea
+              className="input mt-1 min-h-[16rem] w-full font-normal leading-relaxed [field-sizing:content]"
+              rows={Math.min(20, Math.max(12, body.split("\n").length + 5))}
+              maxLength={4000}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </label>
+          {(send.isError || d.reason) && (
+            <p role="alert" className="notice-warn">
+              {send.error?.message ?? d.reason}
             </p>
-          </div>
+          )}
+          {now.mailbox && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                className="btn-primary btn-lg"
+                disabled={!ready || send.isPending}
+              >
+                {send.isPending ? "Sending…" : "Send"}
+              </button>
+              <p className="min-w-0 break-words text-sm text-muted">
+                From {now.mailbox}, with your CV
+              </p>
+            </div>
+          )}
+        </form>
+        {!now.mailbox && (
+          <Connect
+            busy={save.isPending}
+            error={save.error?.message}
+            // Google is a trip away from this page: their wording is saved first
+            before={(then) => save.mutate(edit, { onSuccess: then })}
+            done={actions.refresh}
+          />
         )}
-      </form>
-      {!now.mailbox && (
-        <Connect
-          busy={save.isPending}
-          error={save.error?.message}
-          // Google is a trip away from this page: their wording is saved first
-          before={(then) => save.mutate(edit, { onSuccess: then })}
-          done={actions.refresh}
-        />
-      )}
+      </div>
     </section>
   );
 }

@@ -1050,6 +1050,120 @@ describe("the applications list", () => {
   });
 });
 
+describe("the applications table, on a computer", () => {
+  const asked = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map((c) => new URL(String(c[0])))
+      .filter((u) => u.pathname === "/api/autoapply/applications")
+      .map((u) => u.searchParams);
+  const table = (route = "/auto-apply/applications", width = 1440) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: width >= Number(/\d+/.exec(query)?.[0] ?? 0),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    base({
+      "GET /api/autoapply/dashboard": () => ({
+        json: dash({ counts: { submitted: 4, skipped: 9 } }),
+      }),
+      "GET /api/autoapply/applications": () => ({
+        json: { items: [app()], next_cursor: null },
+      }),
+      "GET /api/autoapply/applications/a1": () => ({
+        json: {
+          ...app(),
+          match: { rules: [] },
+          package: null,
+          package_frozen_at: null,
+          attempts: [],
+          outreach: null,
+          history: [],
+        },
+      }),
+    });
+    renderApp(<App />, route);
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sorts the whole list by a column, then the other way", async () => {
+    table();
+    const by = await screen.findByRole("columnheader", { name: "Company" });
+    expect(by).toHaveAttribute("aria-sort", "none");
+    expect(screen.getByRole("columnheader", { name: "Date" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+    await userEvent.click(within(by).getByRole("button"));
+    expect(by).toHaveAttribute("aria-sort", "ascending");
+    await waitFor(() => expect(asked().at(-1)?.get("sort")).toBe("company"));
+    await userEvent.click(within(by).getByRole("button"));
+    await waitFor(() => expect(asked().at(-1)?.get("sort")).toBe("-company"));
+  });
+
+  it("searches once typing stops, and filters by work style", async () => {
+    table();
+    await screen.findByRole("table");
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search applications" }),
+      "figma",
+    );
+    await waitFor(() => expect(asked().at(-1)?.get("q")).toBe("figma"));
+    expect(asked().some((q) => q.get("q") === "fig")).toBe(false);
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Work style" }),
+      "Remote",
+    );
+    await waitFor(() =>
+      expect(asked().at(-1)?.get("arrangement")).toBe("remote"),
+    );
+    expect(asked().at(-1)?.get("q")).toBe("figma");
+  });
+
+  it("opens an application beside the list, and Escape goes back to its row", async () => {
+    table();
+    const row = await screen.findByRole("link", {
+      name: "Senior Product Manager",
+    });
+    await userEvent.click(row);
+    const panel = await screen.findByRole("complementary", {
+      name: "Application details",
+    });
+    expect(
+      await within(panel).findByRole("heading", {
+        name: "Senior Product Manager",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument(); // the list is still there
+    expect(row).toHaveAttribute("aria-current", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("complementary", { name: "Application details" }),
+    ).toBeNull();
+    expect(row).toHaveFocus();
+  });
+
+  it("goes to the application's own page when there is no room beside the list", async () => {
+    table(undefined, 1024);
+    await userEvent.click(
+      await screen.findByRole("link", { name: "Senior Product Manager" }),
+    );
+    expect(
+      await screen.findByRole("link", { name: "All applications" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("opens straight on an application from a link", async () => {
+    table("/auto-apply/applications?open=a1");
+    expect(
+      await screen.findByRole("complementary", {
+        name: "Application details",
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("setting up: the guided flow", () => {
   const profile = (over: object = {}) => ({
     criteria: {

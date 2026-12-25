@@ -404,7 +404,7 @@ describe("ReviewPage: delete", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
     expect(
-      await screen.findByRole("heading", { name: "Sessions" }),
+      await screen.findByRole("heading", { name: "Interviews" }),
     ).toBeInTheDocument();
     expect(deleted).toBe(true);
   });

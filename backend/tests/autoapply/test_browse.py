@@ -1,5 +1,7 @@
 """Looking through the jobs we found: what a card shows, search, filters and bookmarks."""
 
+import uuid
+
 import pytest
 
 from .conftest import job, start
@@ -67,3 +69,47 @@ async def test_bookmarks(ada, found, new_client, sign_in):
         assert r.status_code == 404
     await ada.post(f"{LIST}/{first['id']}/save", json={"saved": False})
     assert await titles(ada, saved=True) == []
+
+
+async def test_the_list_sorts_as_a_whole_not_page_by_page(ada, discovery_source, tick):
+    names = ["globex", "Acme | Co", "Zeta", "Initech", "acme | co"]
+    discovery_source.postings = [
+        job(i, company=n, description=f"Role {i}") for i, n in enumerate(names, 1)
+    ]
+    await start(ada)
+    await tick()
+
+    async def walk(sort: str) -> list[str]:
+        got, before = [], None
+        while True:
+            params = {"sort": sort, "limit": 2} | ({"before": before} if before else {})
+            r = await ada.get(LIST, params=params)
+            assert r.status_code == 200, r.text
+            page = r.json()
+            got += [(a["id"], a["posting"]["company"]) for a in page["items"]]
+            before = page["next_cursor"]
+            if before is None:
+                assert len({i for i, _ in got}) == len(got) == len(names)
+                return [n for _, n in got]
+
+    az = [n.lower() for n in await walk("company")]
+    assert az == sorted(n.lower() for n in names)  # capitals do not matter
+    assert [n.lower() for n in await walk("-company")] == az[::-1]
+    assert await walk("date") == (await walk("-date"))[::-1]
+    assert len(await walk("title")) == len(names)  # equal titles are neither lost nor repeated
+    assert (await ada.get(LIST, params={"sort": "salary"})).status_code == 422
+    bad = await ada.get(LIST, params={"before": "nonsense"})
+    assert bad.status_code == 422
+
+
+async def test_the_dashboard_lists_what_employers_answered(ada, found, maker):
+    from app.models import Application
+
+    dash = "/api/autoapply/dashboard"
+    assert (await ada.get(dash)).json()["replies"] == []
+    first = (await ada.get(LIST)).json()["items"][0]
+    async with maker() as db:
+        (await db.get(Application, uuid.UUID(first["id"]))).recruiting_stage = "invited"
+        await db.commit()
+    got = (await ada.get(dash)).json()["replies"]
+    assert [(a["id"], a["recruiting_stage"]) for a in got] == [(first["id"], "invited")]

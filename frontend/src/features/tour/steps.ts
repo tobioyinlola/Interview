@@ -39,14 +39,13 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "review",
-    target: "nav-sessions",
     title: "3. Review your sessions",
-    body: "After a session, read the transcript, score your answers and see where your CV has gaps.",
+    body: "Past interviews are beside the Interview page. Read the transcript, score your answers and see where your CV has gaps.",
   },
   {
     id: "invite",
     target: "nav-referrals",
-    title: "Free Pro days",
+    title: "Free credits",
     body: "Share your code. When five friends start using Auto-Apply, you get free credits.",
   },
   {

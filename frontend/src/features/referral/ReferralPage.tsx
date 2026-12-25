@@ -41,88 +41,92 @@ export function ReferralPage() {
 
   return (
     <main className="page-narrow">
-      <div className="mx-auto max-w-md space-y-6 text-center">
-        <h1 className="pt-6 text-4xl font-semibold leading-tight tracking-tight">
-          Invite {all} friends,
-          <br />
-          get {reward} free
-        </h1>
-        <div
-          role="progressbar"
-          aria-label="Friends who started"
-          aria-valuemin={0}
-          aria-valuemax={all}
-          aria-valuenow={done}
-          className="flex justify-center gap-2.5 py-2"
-        >
-          {Array.from({ length: all }, (_, i) => (
-            <span
-              key={i}
-              className={`flex h-12 w-12 items-center justify-center rounded-full font-medium ${
-                i < done ? "bg-accent text-surface" : "bg-line text-muted"
-              }`}
-            >
-              {i < done ? <Check aria-hidden="true" size={20} /> : i + 1}
-            </span>
-          ))}
+      <div className="mx-auto grid max-w-md gap-6 text-center lg:mx-0 lg:max-w-6xl lg:grid-cols-2 lg:items-center lg:gap-10">
+        <div className="space-y-6 lg:text-left">
+          <h1 className="pt-6 text-4xl lg:pt-0 lg:text-5xl font-semibold leading-tight tracking-tight">
+            Invite {all} friends,
+            <br />
+            get {reward} free
+          </h1>
+          <div
+            role="progressbar"
+            aria-label="Friends who started"
+            aria-valuemin={0}
+            aria-valuemax={all}
+            aria-valuenow={done}
+            className="flex justify-center gap-2.5 py-2 lg:justify-start"
+          >
+            {Array.from({ length: all }, (_, i) => (
+              <span
+                key={i}
+                className={`flex h-12 w-12 items-center justify-center rounded-full font-medium ${
+                  i < done ? "bg-accent text-surface" : "bg-line text-muted"
+                }`}
+              >
+                {i < done ? <Check aria-hidden="true" size={20} /> : i + 1}
+              </span>
+            ))}
+          </div>
         </div>
-        <p
-          aria-label={`Referral code ${code.split("").join(" ")}`}
-          className="select-all rounded-3xl bg-surface py-7 text-3xl font-bold tracking-[0.18em]"
-        >
-          {code}
-        </p>
-        {b.rewards_redeemable > 0 && (
+        <div className="space-y-6 lg:rounded-3xl lg:bg-surface lg:p-8 lg:shadow-card">
+          <p
+            aria-label={`Referral code ${code.split("").join(" ")}`}
+            className="select-all rounded-3xl bg-surface py-7 text-3xl lg:bg-canvas font-bold tracking-[0.18em]"
+          >
+            {code}
+          </p>
+          {b.rewards_redeemable > 0 && (
+            <button
+              type="button"
+              className="btn-primary btn-lg w-full"
+              disabled={redeem.isPending}
+              onClick={() => redeem.mutate()}
+            >
+              {redeem.isPending ? "Adding…" : `Claim ${reward} free`}
+            </button>
+          )}
           <button
             type="button"
-            className="btn-primary btn-lg w-full"
-            disabled={redeem.isPending}
-            onClick={() => redeem.mutate()}
+            className={`btn-lg w-full ${b.rewards_redeemable > 0 ? "btn-secondary" : "btn-primary"}`}
+            onClick={copy}
           >
-            {redeem.isPending ? "Adding…" : `Claim ${reward} free`}
+            {copied === "yes" ? (
+              <Check aria-hidden="true" size={18} />
+            ) : (
+              <Copy aria-hidden="true" size={18} />
+            )}
+            {copied === "yes" ? "Copied" : "Copy code"}
           </button>
-        )}
-        <button
-          type="button"
-          className={`btn-lg w-full ${b.rewards_redeemable > 0 ? "btn-secondary" : "btn-primary"}`}
-          onClick={copy}
-        >
-          {copied === "yes" ? (
-            <Check aria-hidden="true" size={18} />
-          ) : (
-            <Copy aria-hidden="true" size={18} />
+          {copied === "no" && (
+            <p role="status" className="text-sm">
+              Couldn&apos;t copy. Press and hold the code.
+            </p>
           )}
-          {copied === "yes" ? "Copied" : "Copy code"}
-        </button>
-        {copied === "no" && (
-          <p role="status" className="text-sm">
-            Couldn&apos;t copy. Press and hold the code.
-          </p>
-        )}
-        {redeem.isSuccess && (
-          <p role="status" className="notice-info">
-            {reward} added.
-          </p>
-        )}
-        {redeem.isError && (
-          <p role="alert" className="notice-error">
-            {redeem.error.message}
-          </p>
-        )}
-        <p className="text-sm text-muted">
-          A friend counts once they turn on Auto-Apply.
-          {b.referrals_pending > 0 && (
-            <span className="block">{b.referrals_pending} yet to start</span>
+          {redeem.isSuccess && (
+            <p role="status" className="notice-info">
+              {reward} added.
+            </p>
           )}
-          {b.referrals_held > 0 && (
-            <span role="note" className="block">
-              {b.referrals_held} didn&apos;t count.{" "}
-              <Link to="/support" className="underline">
-                Ask why
-              </Link>
-            </span>
+          {redeem.isError && (
+            <p role="alert" className="notice-error">
+              {redeem.error.message}
+            </p>
           )}
-        </p>
+          <p className="text-sm text-muted">
+            A friend counts once they turn on Auto-Apply.
+            {b.referrals_pending > 0 && (
+              <span className="block">{b.referrals_pending} yet to start</span>
+            )}
+            {b.referrals_held > 0 && (
+              <span role="note" className="block">
+                {b.referrals_held} didn&apos;t count.{" "}
+                <Link to="/support" className="underline">
+                  Ask why
+                </Link>
+              </span>
+            )}
+          </p>
+        </div>
       </div>
     </main>
   );

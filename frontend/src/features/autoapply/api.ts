@@ -1,6 +1,7 @@
 import { trackFeature } from "../../analytics";
 import { openGoogleStep } from "../auth/nativeGoogle";
 import {
+  type InfiniteData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -271,13 +272,21 @@ export function useAddJob() {
   });
 }
 
-export const useApplications = (status: string) =>
+export type ListOptions = { q?: string; arrangement?: string; sort?: string };
+
+export const useApplications = (status: string, more: ListOptions = {}) =>
   useInfiniteQuery<AAApplicationPage>({
-    queryKey: ["aa", "applications", status],
+    queryKey: ["aa", "applications", status, more],
+    // typing or sorting keeps the rows on screen until the new ones arrive; another tab does not
+    placeholderData: (before, query) =>
+      query?.queryKey[2] === status
+        ? (before as InfiniteData<AAApplicationPage> | undefined)
+        : undefined,
     initialPageParam: "",
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams();
       if (status) q.set("status", status);
+      for (const [k, v] of Object.entries(more)) if (v) q.set(k, v);
       if (pageParam) q.set("before", String(pageParam));
       const s = q.toString();
       return apiFetch(`${P}/applications${s ? `?${s}` : ""}`);

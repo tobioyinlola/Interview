@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, tuple_
+from sqlalchemy import func, literal, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.interfaces import LlmProvider
@@ -832,6 +832,10 @@ async def choose(
     return _app_out(a, p)
 
 
+# What the list can be ordered by. A leading "-" turns it round (Z to A, newest first).
+SORTS = ("date", "company", "title")
+
+
 @router.get("/applications")
 async def list_applications(
     status: str | None = None,
@@ -843,15 +847,22 @@ async def list_applications(
     seniority: str | None = Query(None, pattern=_any(rules.SENIORITY)),
     paid: bool = False,
     saved: bool = False,
+    sort: str = Query("-date", pattern=rf"^-?({'|'.join(SORTS)})$"),
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ) -> ApplicationPage:
     limit = max(1, min(limit, 100))
+    down, by = sort.startswith("-"), sort.removeprefix("-")
+    key = {
+        "date": Application.created_at,
+        "company": func.lower(JobPosting.company),
+        "title": func.lower(JobPosting.title),
+    }[by]
     found = (
-        select(Application, JobPosting)
+        select(Application, JobPosting, key)
         .join(JobPosting, JobPosting.id == Application.posting_id)
         .where(Application.user_id == user.id)
-        .order_by(Application.created_at.desc(), Application.id.desc())
+        .order_by(*((key.desc(), Application.id.desc()) if down else (key, Application.id)))
         .limit(limit + 1)
     )
     if status:
@@ -877,18 +888,22 @@ async def list_applications(
         )
     if before:
         try:
-            ts, ident = before.split("|")
-            found = found.where(
-                tuple_(Application.created_at, Application.id)
-                < tuple_(datetime.fromisoformat(ts), uuid.UUID(ident))
+            last, ident = before.rsplit("|", 1)  # a company's name may have a "|" of its own
+            here = tuple_(key, Application.id)
+            mark = tuple_(
+                literal(datetime.fromisoformat(last) if by == "date" else last), uuid.UUID(ident)
             )
+            found = found.where(here < mark if down else here > mark)
         except ValueError:
             raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
     rows = (await db.execute(found)).all()
     more = len(rows) > limit
     rows = rows[:limit]
-    cursor = f"{rows[-1][0].created_at.isoformat()}|{rows[-1][0].id}" if more and rows else None
-    return ApplicationPage(items=[_app_out(a, p) for a, p in rows], next_cursor=cursor)
+    cursor = None
+    if more and rows:
+        a, _, last = rows[-1]
+        cursor = f"{last.isoformat() if by == 'date' else last}|{a.id}"
+    return ApplicationPage(items=[_app_out(a, p) for a, p, _ in rows], next_cursor=cursor)
 
 
 @router.get("/applications/{application_id}")
@@ -1792,6 +1807,15 @@ async def read_dashboard(
             .limit(10)
         )
     ).all()
+    replies = (
+        await db.execute(
+            select(Application, JobPosting)
+            .join(JobPosting, JobPosting.id == Application.posting_id)
+            .where(Application.user_id == user.id, Application.recruiting_stage.is_not(None))
+            .order_by(Application.updated_at.desc())
+            .limit(5)
+        )
+    ).all()
     counts_rows = (
         await db.execute(
             select(Application.status, func.count())
@@ -1879,6 +1903,7 @@ async def read_dashboard(
         open_invites=[_interview_out(link, p, now) for link, p in invites],
         needs_input=[_app_out(a, p) for a, p in waiting],
         recent=[_app_out(a, p) for a, p in recent],
+        replies=[_app_out(a, p) for a, p in replies],
         counts={status: n for status, n in counts_rows},
         to_choose=to_choose,
         review_count=review,
