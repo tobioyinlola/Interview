@@ -62,7 +62,7 @@ export function Today({ d, cv }: { d: AADashboard; cv: boolean }) {
               className="h-2 flex-1 overflow-hidden rounded-full bg-surface/15"
             >
               <div
-                className="h-full rounded-full bg-glow"
+                className="h-full rounded-full bg-accent"
                 style={{ width: `${Math.min(100, (used / cap) * 100)}%` }}
               />
             </div>
@@ -70,10 +70,7 @@ export function Today({ d, cv }: { d: AADashboard; cv: boolean }) {
           </div>
         )}
       </div>
-      <Link
-        to={go.to}
-        className="btn btn-lg bg-surface text-ink hover:bg-canvas"
-      >
+      <Link to={go.to} className="btn-primary btn-lg">
         {go.label}
         <ArrowIcon className="h-4 w-4" />
       </Link>

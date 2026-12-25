@@ -175,22 +175,23 @@ export function StealthTerminalHud({
         width: "100%",
         height: "100vh",
         boxSizing: "border-box",
-        backgroundColor: `rgba(28, 27, 46, ${opacity / 100})`,
+        backgroundColor: `rgba(26, 26, 28, ${opacity / 100})`,
         color: "#f8fafc",
         display: "flex",
         flexDirection: "column",
         borderRadius: "16px",
         border: stealthState.clickThrough
-          ? "1px solid rgba(123, 71, 243, 0.7)"
+          ? "1px solid rgba(255, 77, 31, 0.7)"
           : "1px solid rgba(255, 255, 255, 0.12)",
         boxShadow: stealthState.clickThrough
-          ? "0 0 25px rgba(123, 71, 243, 0.35), 0 25px 60px -15px rgba(0, 0, 0, 0.85)"
+          ? "0 0 25px rgba(255, 77, 31, 0.35), 0 25px 60px -15px rgba(0, 0, 0, 0.85)"
           : "0 25px 60px -15px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
         backdropFilter: "blur(28px)",
         WebkitBackdropFilter: "blur(28px)",
         overflow: "hidden",
         userSelect: stealthState.clickThrough ? "none" : "text",
-        fontFamily: "Inter, system-ui, sans-serif",
+        fontFamily:
+          '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif',
       }}
     >
       {/* Top Apple Terminal Title & Controls Bar */}
@@ -223,10 +224,10 @@ export function StealthTerminalHud({
               fontSize: "11px",
               fontWeight: 700,
               letterSpacing: "0.04em",
-              color: "#c4b5fd",
+              color: "#ffbea8",
             }}
           >
-            <span style={{ color: "#7b47f3" }}>●</span>
+            <span style={{ color: "#ff4d1f" }}>●</span>
             <span>LIVE HUD</span>
           </div>
 
@@ -256,10 +257,10 @@ export function StealthTerminalHud({
               fontSize: "10px",
               fontWeight: 600,
               backgroundColor: stealthState.clickThrough
-                ? "#7b47f3"
+                ? "#ff4d1f"
                 : "rgba(255, 255, 255, 0.08)",
-              color: stealthState.clickThrough ? "#ffffff" : "#cbd5e1",
-              border: `1px solid ${stealthState.clickThrough ? "#9061f9" : "rgba(255, 255, 255, 0.12)"}`,
+              color: stealthState.clickThrough ? "#1a1a1c" : "#cbd5e1",
+              border: `1px solid ${stealthState.clickThrough ? "#ff714a" : "rgba(255, 255, 255, 0.12)"}`,
               borderRadius: "6px",
               cursor: "pointer",
               transition: "all 0.15s ease",
@@ -312,13 +313,13 @@ export function StealthTerminalHud({
               borderRadius: "6px",
               border:
                 activeTab === "copilot"
-                  ? "1px solid rgba(123, 71, 243, 0.5)"
+                  ? "1px solid rgba(255, 77, 31, 0.5)"
                   : "1px solid transparent",
               backgroundColor:
                 activeTab === "copilot"
-                  ? "rgba(123, 71, 243, 0.25)"
+                  ? "rgba(255, 77, 31, 0.25)"
                   : "transparent",
-              color: activeTab === "copilot" ? "#c4b5fd" : "#94a3b8",
+              color: activeTab === "copilot" ? "#ffbea8" : "#94a3b8",
               cursor: "pointer",
             }}
           >
@@ -335,13 +336,13 @@ export function StealthTerminalHud({
               borderRadius: "6px",
               border:
                 activeTab === "transcript"
-                  ? "1px solid rgba(56, 189, 248, 0.4)"
+                  ? "1px solid rgba(255, 190, 168, 0.4)"
                   : "1px solid transparent",
               backgroundColor:
                 activeTab === "transcript"
-                  ? "rgba(56, 189, 248, 0.15)"
+                  ? "rgba(255, 190, 168, 0.15)"
                   : "transparent",
-              color: activeTab === "transcript" ? "#38bdf8" : "#94a3b8",
+              color: activeTab === "transcript" ? "#ffbea8" : "#94a3b8",
               cursor: "pointer",
             }}
           >
@@ -410,8 +411,8 @@ export function StealthTerminalHud({
                 padding: "4px 10px",
                 fontSize: "11px",
                 fontWeight: 600,
-                backgroundColor: "#7b47f3",
-                color: "#ffffff",
+                backgroundColor: "#ff4d1f",
+                color: "#1a1a1c",
                 border: "none",
                 borderRadius: "6px",
                 cursor: "pointer",
@@ -427,7 +428,7 @@ export function StealthTerminalHud({
           <div
             style={{
               padding: "12px 14px",
-              backgroundColor: "rgba(30, 41, 59, 0.7)",
+              backgroundColor: "rgba(51, 51, 56, 0.7)",
               border: "1px solid rgba(245, 158, 11, 0.35)",
               borderLeft: "4px solid #f59e0b",
               borderRadius: "10px",
@@ -469,9 +470,9 @@ export function StealthTerminalHud({
               <div
                 style={{
                   padding: "16px",
-                  backgroundColor: "rgba(18, 17, 34, 0.85)",
-                  border: "1px solid rgba(123, 71, 243, 0.4)",
-                  borderLeft: "4px solid #7b47f3",
+                  backgroundColor: "rgba(20, 20, 22, 0.85)",
+                  border: "1px solid rgba(255, 77, 31, 0.4)",
+                  borderLeft: "4px solid #ff4d1f",
                   borderRadius: "12px",
                   color: "#f1f5f9",
                   whiteSpace: "pre-wrap",
@@ -484,7 +485,7 @@ export function StealthTerminalHud({
                     fontSize: "10px",
                     textTransform: "uppercase",
                     letterSpacing: "0.08em",
-                    color: "#a78bfa",
+                    color: "#ff9676",
                     marginBottom: "8px",
                     fontWeight: 700,
                     display: "flex",
@@ -548,8 +549,8 @@ export function StealthTerminalHud({
                     style={{
                       flex: 1,
                       padding: "8px 12px",
-                      backgroundColor: "#7b47f3",
-                      color: "#ffffff",
+                      backgroundColor: "#ff4d1f",
+                      color: "#1a1a1c",
                       border: "none",
                       borderRadius: "8px",
                       fontWeight: 600,
@@ -617,9 +618,9 @@ export function StealthTerminalHud({
                       onClick={() => void controller.share()}
                       style={{
                         padding: "8px 14px",
-                        backgroundColor: "#7b47f3",
-                        color: "#ffffff",
-                        border: "1px solid #9061f9",
+                        backgroundColor: "#ff4d1f",
+                        color: "#1a1a1c",
+                        border: "1px solid #ff714a",
                         borderRadius: "8px",
                         fontSize: "12px",
                         fontWeight: 600,
@@ -649,10 +650,10 @@ export function StealthTerminalHud({
                   style={{
                     padding: "8px 12px",
                     backgroundColor: isYou
-                      ? "rgba(123, 71, 243, 0.12)"
-                      : "rgba(30, 41, 59, 0.5)",
-                    border: `1px solid ${isYou ? "rgba(123, 71, 243, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
-                    borderLeft: `4px solid ${isYou ? "#a78bfa" : "#64748b"}`,
+                      ? "rgba(255, 77, 31, 0.12)"
+                      : "rgba(51, 51, 56, 0.5)",
+                    border: `1px solid ${isYou ? "rgba(255, 77, 31, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
+                    borderLeft: `4px solid ${isYou ? "#ff9676" : "#64748b"}`,
                     borderRadius: "8px",
                     fontSize: "12px",
                   }}
@@ -661,7 +662,7 @@ export function StealthTerminalHud({
                     style={{
                       fontSize: "10px",
                       fontWeight: 700,
-                      color: isYou ? "#c4b5fd" : "#cbd5e1",
+                      color: isYou ? "#ffbea8" : "#cbd5e1",
                       marginBottom: "2px",
                     }}
                   >
@@ -697,9 +698,9 @@ export function StealthTerminalHud({
                   style={{
                     padding: "8px 12px",
                     backgroundColor: isYou
-                      ? "rgba(123, 71, 243, 0.12)"
-                      : "rgba(30, 41, 59, 0.4)",
-                    border: `1px solid ${isYou ? "rgba(123, 71, 243, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
+                      ? "rgba(255, 77, 31, 0.12)"
+                      : "rgba(51, 51, 56, 0.4)",
+                    border: `1px solid ${isYou ? "rgba(255, 77, 31, 0.25)" : "rgba(255, 255, 255, 0.08)"}`,
                     borderRadius: "8px",
                   }}
                 >
@@ -707,7 +708,7 @@ export function StealthTerminalHud({
                     style={{
                       fontSize: "10px",
                       fontWeight: 700,
-                      color: isYou ? "#c4b5fd" : "#94a3b8",
+                      color: isYou ? "#ffbea8" : "#94a3b8",
                       marginBottom: "2px",
                     }}
                   >
@@ -723,7 +724,7 @@ export function StealthTerminalHud({
                   padding: "8px 12px",
                   fontStyle: "italic",
                   color: "#94a3b8",
-                  backgroundColor: "rgba(30, 41, 59, 0.3)",
+                  backgroundColor: "rgba(51, 51, 56, 0.3)",
                   borderRadius: "8px",
                 }}
               >
@@ -758,7 +759,7 @@ export function StealthTerminalHud({
               }}
             >
               <span>Glassmorphism Opacity</span>
-              <span style={{ color: "#c4b5fd", fontWeight: 600 }}>
+              <span style={{ color: "#ffbea8", fontWeight: 600 }}>
                 {opacity}%
               </span>
             </div>
@@ -770,7 +771,7 @@ export function StealthTerminalHud({
               onChange={(e) => setOpacity(Number(e.target.value))}
               style={{
                 width: "100%",
-                accentColor: "#7b47f3",
+                accentColor: "#ff4d1f",
                 cursor: "pointer",
               }}
             />
@@ -795,10 +796,10 @@ export function StealthTerminalHud({
                     borderRadius: "4px",
                     border:
                       fontSize === s
-                        ? "1px solid #7b47f3"
+                        ? "1px solid #ff4d1f"
                         : "1px solid rgba(255, 255, 255, 0.12)",
-                    backgroundColor: fontSize === s ? "#7b47f3" : "transparent",
-                    color: "#ffffff",
+                    backgroundColor: fontSize === s ? "#ff4d1f" : "transparent",
+                    color: fontSize === s ? "#1a1a1c" : "#ffffff",
                     fontSize: "10px",
                     cursor: "pointer",
                   }}
@@ -831,7 +832,7 @@ export function StealthTerminalHud({
           style={{
             background: "none",
             border: "none",
-            color: showPreferences ? "#c4b5fd" : "#94a3b8",
+            color: showPreferences ? "#ffbea8" : "#94a3b8",
             cursor: "pointer",
             fontSize: "11px",
             display: "flex",
@@ -888,7 +889,7 @@ export function StealthTerminalHud({
                   style={{
                     height: "100%",
                     width: `${Math.min(100, Math.round(micLevel * 400))}%`,
-                    backgroundColor: "#7b47f3",
+                    backgroundColor: "#ff4d1f",
                     transition: "width 0.1s ease",
                   }}
                 />

@@ -141,7 +141,7 @@ export function StepSchedule({
             <p className="mt-2 text-sm">
               {free} a day are free, then 1 credit each. You have{" "}
               {credits(plan.credits)}.{" "}
-              <Link to="/plans" className="text-accent-dark underline">
+              <Link to="/plans" className="text-ink underline">
                 Add credits
               </Link>
             </p>

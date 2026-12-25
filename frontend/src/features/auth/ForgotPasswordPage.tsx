@@ -68,7 +68,7 @@ export function ForgotPasswordPage() {
           </form>
         )}
         <p className="mt-6 text-center text-sm text-muted">
-          <Link to="/login" className="font-medium text-accent-dark underline">
+          <Link to="/login" className="font-medium text-ink underline">
             Back to sign in
           </Link>
         </p>

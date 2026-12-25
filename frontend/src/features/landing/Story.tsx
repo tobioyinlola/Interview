@@ -63,7 +63,7 @@ export function Story() {
                   >
                     <span className="relative w-1 shrink-0 overflow-hidden rounded-full bg-line">
                       <span
-                        className={`absolute inset-0 origin-top bg-ink transition-transform duration-700 ${i <= at ? "scale-y-100" : "scale-y-0"}`}
+                        className={`absolute inset-0 origin-top bg-accent transition-transform duration-700 ${i <= at ? "scale-y-100" : "scale-y-0"}`}
                       />
                     </span>
                     <span>
@@ -134,7 +134,7 @@ function CvScene() {
           />
         ))}
         <m.span
-          className="absolute inset-x-0 h-20 bg-gradient-to-b from-transparent to-[#5B4BFF]/30"
+          className="absolute inset-x-0 h-20 bg-gradient-to-b from-transparent to-accent/30"
           initial={{ top: "-40%" }}
           animate={{ top: "110%" }}
           transition={{ duration: 1.3, ease: "easeInOut", delay: 0.2 }}

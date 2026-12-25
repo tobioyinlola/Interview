@@ -9,7 +9,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-ink text-surface [min-height:100dvh] lg:grid lg:grid-cols-2">
       <aside
         aria-hidden="true"
-        className="relative hidden overflow-hidden bg-gradient-to-br from-ink via-ink to-accent-dark p-12 lg:flex lg:flex-col lg:justify-between"
+        className="relative hidden overflow-hidden bg-gradient-to-br from-ink via-ink to-graphite p-12 lg:flex lg:flex-col lg:justify-between"
       >
         <div className="flex items-center gap-3">
           <Wordmark />

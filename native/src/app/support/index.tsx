@@ -40,7 +40,7 @@ export default function Support() {
             <View style={[s.row, { gap: 10 }]}>
               {t.unread ? (
                 <View
-                  style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.glow[2] }}
+                  style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.brand }}
                 />
               ) : null}
               <T kind="strong" numberOfLines={1} style={{ flex: 1 }}>

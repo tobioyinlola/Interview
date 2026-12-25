@@ -55,11 +55,11 @@ export function PrivacyNotice() {
       </ul>
       <p className="text-sm">
         Read the full{" "}
-        <Link to="/privacy" className="text-accent-dark underline">
+        <Link to="/privacy" className="text-ink underline">
           privacy notice
         </Link>{" "}
         and the{" "}
-        <Link to="/terms" className="text-accent-dark underline">
+        <Link to="/terms" className="text-ink underline">
           terms of use
         </Link>
         .

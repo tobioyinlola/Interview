@@ -131,7 +131,7 @@ function Ring({
             strokeLinecap="round"
             strokeDasharray={circ}
             strokeDashoffset={circ * (1 - share)}
-            className="stroke-surface transition-all duration-700"
+            className="stroke-accent transition-all duration-700"
           />
         )}
       </svg>
@@ -191,12 +191,12 @@ function Hero({
     last_run:
       "Today's search found no roles that fit. You may want to widen it.",
   };
-  const cta = "btn btn-lg bg-surface text-ink hover:bg-canvas";
+  const cta = "btn-primary btn-lg";
   const phone = isMobileApp(); // the phone app keeps this card short: no long text, no big ring
   return (
     <section
       aria-label="What to do next"
-      className={`overflow-hidden bg-gradient-to-br from-ink via-ink to-accent-dark text-surface shadow-lift ${
+      className={`overflow-hidden bg-gradient-to-br from-ink via-ink to-graphite text-surface shadow-lift ${
         phone ? "rounded-[1.75rem] p-5" : "rounded-3xl p-6 sm:p-8"
       }`}
     >
@@ -488,7 +488,7 @@ export function AutoApplyPage() {
                       <li key={a.id} className="space-y-1">
                         <Link
                           to={`/auto-apply/applications/${a.id}`}
-                          className="font-medium text-accent-dark underline"
+                          className="font-medium text-ink underline"
                         >
                           {a.posting.title} at {a.posting.company}
                         </Link>
@@ -605,7 +605,7 @@ export function AutoApplyPage() {
               )}
               <Link
                 to="/auto-apply/applications"
-                className="inline-flex min-h-[44px] items-center text-sm text-accent-dark hover:underline"
+                className="inline-flex min-h-[44px] items-center text-sm text-ink hover:underline"
               >
                 See all applications →
               </Link>

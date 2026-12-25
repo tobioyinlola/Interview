@@ -62,15 +62,15 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
       ))}
       <defs>
         <linearGradient id="pc-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#1A1A1C" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#1A1A1C" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FF4D1F" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#FF4D1F" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#pc-fill)" />
       <path
         d={line}
         fill="none"
-        stroke="#1A1A1C"
+        stroke="#FF4D1F"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
@@ -81,7 +81,7 @@ export function PracticeChart({ sessions }: { sessions: SessionSummary[] }) {
             cy={y(s.question_count)}
             r="4"
             fill="#FFFFFF"
-            stroke="#1A1A1C"
+            stroke="#FF4D1F"
             strokeWidth="2"
           >
             <title>{`${day(s.started_at)}: ${s.question_count} questions`}</title>

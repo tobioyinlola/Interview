@@ -1,8 +1,8 @@
 /** Three small illustrations for the first-run welcome, drawn in the brand colours. They are SVG, so
  *  they stay sharp on any screen, and the floating bits stop moving for people who ask for less motion. */
 
-const SOFT = "#EFEFF1";
-const ACCENT = "#5B4BFF";
+const SOFT = "#FFF1EC";
+const ACCENT = "#FF4D1F";
 const INK = "#1A1A1C";
 
 function Frame({
@@ -120,7 +120,7 @@ export function ApplyArt() {
   return (
     <Frame label="Applications going out one after another">
       {card(150, "#F59E0B", 60, -5)}
-      {card(104, "#38BDF8", 74, 2)}
+      {card(104, "#FFBEA8", 74, 2)}
       <g className="wl-float">{card(58, ACCENT, 68, -1)}</g>
       <g className="wl-float wl-delay">
         <circle cx="258" cy="70" r="30" fill={INK} />

@@ -220,7 +220,7 @@ function Composer({
               onClick={() => set("kind", k)}
               className={`min-h-[40px] rounded-full px-4 text-sm ${
                 f.kind === k
-                  ? "bg-accent font-medium text-surface"
+                  ? "bg-accent font-medium text-ink"
                   : "bg-panel text-muted hover:text-ink"
               }`}
             >

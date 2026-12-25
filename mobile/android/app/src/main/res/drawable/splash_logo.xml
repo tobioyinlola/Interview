@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The RoleQuiver logo on the opening screen, 86dp wide like the loading logo that follows it
+     (frontend/src/ui/Loading.tsx). The orange square blinks while the app starts. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <group
+                android:scaleX="0.86"
+                android:scaleY="0.86"
+                android:translateX="101"
+                android:translateY="101">
+                <path
+                    android:fillColor="#1A1A1C"
+                    android:pathData="M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z" />
+                <path
+                    android:name="block"
+                    android:fillColor="#FF4D1F"
+                    android:pathData="M68 60H92A8 8 0 0 1 100 68V92A8 8 0 0 1 92 100H68A8 8 0 0 1 60 92V68A8 8 0 0 1 68 60Z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="block">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="250"
+                android:propertyName="fillAlpha"
+                android:repeatCount="3"
+                android:repeatMode="reverse"
+                android:valueFrom="1"
+                android:valueTo="0.15"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

@@ -98,7 +98,7 @@ function Option({
         borderRadius: 24,
         backgroundColor: c.surface,
         borderWidth: 2,
-        borderColor: on ? c.ink : c.surface,
+        borderColor: on ? c.brand : c.surface,
         opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
       })}
     >
@@ -109,10 +109,10 @@ function Option({
           borderRadius: 22,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: on ? c.ink : c.soft,
+          backgroundColor: on ? c.brand : c.soft,
         }}
       >
-        <Glyph size={20} strokeWidth={1.8} color={on ? c.surface : c.ink} />
+        <Glyph size={20} strokeWidth={1.8} color={c.ink} />
       </View>
       <View style={{ flex: 1 }}>
         <T kind="strong">{choice.label}</T>
@@ -125,7 +125,7 @@ function Option({
           borderRadius: many ? 8 : 12,
           borderWidth: on ? 0 : 1.5,
           borderColor: "#C9C9CF",
-          backgroundColor: on ? c.ink : "transparent",
+          backgroundColor: on ? c.brand : "transparent",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -254,8 +254,8 @@ export default function Welcome() {
           <Card>
             {NEXT.map(([Glyph, title, line], i) => (
               <View key={title} style={[s.row, { gap: 14, paddingVertical: 6 }]}>
-                <View style={[s.round, { backgroundColor: i === 2 ? c.ink : c.soft }]}>
-                  <Glyph size={20} strokeWidth={1.8} color={i === 2 ? c.surface : c.ink} />
+                <View style={[s.round, { backgroundColor: i === 2 ? c.brand : c.soft }]}>
+                  <Glyph size={20} strokeWidth={1.8} color={c.ink} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <T kind="strong">{title}</T>

@@ -13,7 +13,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark font-semibold text-surface ${
+      className={`flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-dark ${
         size === "lg" ? "h-16 w-16 text-xl" : "h-11 w-11 text-sm"
       }`}
     >

@@ -51,7 +51,7 @@ function SourceLinks({
               : {})}
             title={name}
             aria-label={`Source ${n}: ${name}`}
-            className="ml-1 text-xs text-accent-dark underline"
+            className="ml-1 text-xs text-ink underline"
           >
             [{n}]
           </a>

@@ -114,7 +114,7 @@ export function EngagementPage() {
                 {
                   name: "People",
                   values: d.series.map((p) => p.users),
-                  color: "#1A1A1C",
+                  color: "#FF4D1F",
                 },
                 {
                   name: "Visits",

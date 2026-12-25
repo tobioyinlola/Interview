@@ -313,7 +313,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
         ))}
         . <code>{"{{company}}"}</code> is always the startup the email goes to.
       </p>
-      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-accent-dark">
+      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">
         <strong>Auto-Apply uses your first email too.</strong> When a job is
         applied for by email, the email says what you wrote here, with the job
         filled in:{" "}

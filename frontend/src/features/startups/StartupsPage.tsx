@@ -115,7 +115,7 @@ function StartupsBoard() {
       {s.mailbox && (
         <p className="text-sm text-muted">
           Pitches go from <span className="font-medium">{s.mailbox}</span>.{" "}
-          <Link to="/settings/email" className="text-accent-dark underline">
+          <Link to="/settings/email" className="text-ink underline">
             Change email
           </Link>
         </p>

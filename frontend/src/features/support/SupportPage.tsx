@@ -16,7 +16,7 @@ import { CATEGORIES, STATUS_LABEL } from "./options";
 
 const STATUS: Record<string, { tone: string }> = {
   open: { tone: "bg-amber-50 text-amber-800" },
-  answered: { tone: "bg-accent-soft text-accent-dark" },
+  answered: { tone: "bg-line text-ink" },
   resolved: { tone: "bg-emerald-50 text-emerald-700" },
   closed: { tone: "bg-line text-muted" },
 };
@@ -137,7 +137,7 @@ export function SupportPage() {
       <h1 className="text-3xl font-semibold tracking-tight">Support</h1>
       <p className="text-sm text-muted">
         Need a hand? Write to the team. You can also look through{" "}
-        <Link to="/help" className="text-accent-dark underline">
+        <Link to="/help" className="text-ink underline">
           Help
         </Link>{" "}
         for quick answers.

@@ -75,7 +75,7 @@ function Option({
       <span
         aria-hidden="true"
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-          checked ? "bg-accent text-surface" : "bg-line text-transparent"
+          checked ? "bg-accent text-ink" : "bg-line text-transparent"
         }`}
       >
         <CheckIcon className="h-3.5 w-3.5" />

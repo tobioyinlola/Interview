@@ -13,7 +13,7 @@ export function AuthGuard() {
   useEffect(() => {
     if (me) remember(me); // next time only the password is asked for
   }, [me]);
-  if (isPending) return <Loading />;
+  if (isPending) return <Loading full />;
   if (isError)
     return (
       <p className="p-8 text-muted">

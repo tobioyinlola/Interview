@@ -195,10 +195,7 @@ function Home() {
     if (!isNativeApp()) void loadLanding();
   }, []);
   const { data: me, isPending } = useMe();
-  // The installed apps say something is happening; an empty screen while the first call is slow
-  // looked like a freeze. (The website keeps showing nothing for the instant before its landing page.)
-  if (isPending)
-    return isNativeApp() ? <Loading label="Opening RoleQuiver" /> : null;
+  if (isPending) return <Loading full label="Opening RoleQuiver" />;
   if (me) return <Navigate to="/dashboard" replace />;
   // The installed apps are not a website: they open straight on sign-in, not the marketing page.
   if (isMobileApp() && !welcomeSeen())
@@ -258,7 +255,7 @@ export function App() {
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<Loading label="Loading" />}>
+    <Suspense fallback={<Loading full label="Loading" />}>
       <Routes>
         <Route path="/" element={<Home />} />
         {/* Pages opened from an email must work in any browser, a phone's included. */}

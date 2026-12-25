@@ -31,13 +31,15 @@ def app_handoff(params: dict[str, str], done: str = "You are signed in") -> HTML
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         "<title>RoleQuiver</title>"
         f'<meta http-equiv="refresh" content="0;url={link}"></head>'
-        '<body style="font-family:system-ui,sans-serif;background:#f4f4f5;color:#1a1a1c;margin:0;'
+        "<body style=\"font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f4f4f5;"
+        "color:#1a1a1c;margin:0;"
         'min-height:100vh;display:grid;place-items:center;text-align:center">'
         '<main style="max-width:24rem;padding:1.5rem">'
         f"<h1>{done if ok else 'That did not finish'}</h1>"
         f"<p>{'Return to the app to continue.' if ok else 'Go back to the app to try again.'}</p>"
-        f'<p><a href="{link}" style="display:inline-block;background:#1a1a1c;color:#fff;'
-        'text-decoration:none;padding:.9rem 1.6rem;border-radius:999px">Open RoleQuiver</a></p>'
+        f'<p><a href="{link}" style="display:inline-block;background:#ff4d1f;color:#1a1a1c;'
+        'font-weight:600;text-decoration:none;padding:.9rem 1.6rem;border-radius:999px">'
+        "Open RoleQuiver</a></p>"
         "</main></body></html>"
     )
     r = HTMLResponse(body)

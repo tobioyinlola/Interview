@@ -184,8 +184,8 @@ export function Regions({
             key={r.id}
             className={`flex min-h-[44px] cursor-pointer items-center rounded-full px-4 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-accent ${
               value === r.id
-                ? "bg-ink text-surface"
-                : "bg-accent-soft text-accent-dark hover:bg-accent/15"
+                ? "bg-accent text-ink"
+                : "bg-canvas text-ink hover:bg-line"
             }`}
           >
             <input

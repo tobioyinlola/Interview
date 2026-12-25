@@ -130,7 +130,7 @@ export function Clips({ onWatch }: { onWatch: () => void }) {
           >
             <span className="mb-3 block h-1 overflow-hidden rounded-full bg-line-strong">
               <span
-                className="block h-full origin-left bg-ink"
+                className="block h-full origin-left bg-accent"
                 style={{
                   transform: `scaleX(${i === at ? Math.min(time / length, 1) : i < at ? 1 : 0})`,
                 }}

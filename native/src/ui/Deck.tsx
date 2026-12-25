@@ -238,7 +238,7 @@ const Big = ({
   onPress: () => void;
 }) => {
   const Glyph = dark ? Send : X;
-  const color = dark ? c.surface : c.ink;
+  const color = c.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -253,7 +253,7 @@ const Big = ({
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        backgroundColor: dark ? c.ink : c.surface,
+        backgroundColor: dark ? c.brand : c.surface,
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >

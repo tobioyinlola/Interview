@@ -21,7 +21,7 @@ function Shell({
           {children}
         </div>
         <p className="text-sm">
-          <Link to="/" className="text-accent-dark underline">
+          <Link to="/" className="text-ink underline">
             Back to the app
           </Link>
         </p>

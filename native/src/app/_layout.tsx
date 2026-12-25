@@ -32,17 +32,26 @@ function Screens() {
     [f.semi]: PlusJakartaSans_600SemiBold,
     [f.bold]: PlusJakartaSans_700Bold,
   });
-  const settled = !me.isPending && (fonts || !!fontError);
+  const lettered = fonts || !!fontError;
   useEffect(() => {
-    if (settled) void SplashScreen.hideAsync().catch(() => {});
-  }, [settled]);
-  if (!settled) return null; // the splash is still up
+    if (lettered) void SplashScreen.hideAsync().catch(() => {});
+  }, [lettered]);
+  if (!lettered) return null; // the phone's own splash is still up
+  return (
+    <>
+      <App me={me} />
+      <Opening ready={!me.isPending} />
+    </>
+  );
+}
+
+function App({ me }: { me: ReturnType<typeof useMe> }) {
+  if (me.isPending) return null; // the opening covers the screen until we know who this is
   // no answer at all (offline on a first open): not signed out, just not known yet
   if (me.isError && !me.data) return <Waiting error={me.error} retry={() => void me.refetch()} />;
   const signedIn = !!me.data;
   const ready = !!me.data?.onboarded;
   return (
-    <>
       <Stack
         screenOptions={{
           headerTintColor: c.ink,
@@ -122,8 +131,6 @@ function Screens() {
         </Stack.Protected>
         <Stack.Screen name="auth" options={{ headerShown: false }} />
       </Stack>
-      <Opening />
-    </>
   );
 }
 

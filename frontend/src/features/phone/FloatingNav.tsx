@@ -16,7 +16,7 @@ export function FloatingNav({
     on ? (
       <span
         aria-hidden="true"
-        className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent-dark"
+        className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent"
       />
     ) : null;
   return (
@@ -46,8 +46,8 @@ export function FloatingNav({
             to={autoapply ? "/auto-apply" : "/sessions"}
             aria-label={autoapply ? "Auto-Apply" : "Sessions"}
             className={({ isActive }) =>
-              `flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-ink to-accent-dark text-surface shadow-lift ring-[6px] ring-canvas transition-transform active:scale-95 ${
-                isActive ? "to-accent" : ""
+              `flex h-16 w-16 items-center justify-center rounded-full bg-accent text-ink shadow-lift ring-[6px] ring-canvas transition-transform active:scale-95 ${
+                isActive ? "bg-accent-light" : ""
               }`
             }
           >

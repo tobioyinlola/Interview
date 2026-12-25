@@ -33,7 +33,7 @@ function SessionsCard() {
         <h2 id="sessions-left-h" className="text-lg font-semibold">
           Your sessions
         </h2>
-        <Link to="/referrals" className="text-sm text-accent-dark underline">
+        <Link to="/referrals" className="text-sm text-ink underline">
           Invite friends
         </Link>
       </div>
@@ -76,7 +76,7 @@ function FocusCard() {
         <h2 id="focus-h" className="text-lg font-semibold">
           Your focus
         </h2>
-        <Link to="/onboarding" className="text-sm text-accent-dark underline">
+        <Link to="/onboarding" className="text-sm text-ink underline">
           Update
         </Link>
       </div>
@@ -118,16 +118,13 @@ function Hero({ cv, sessions }: { cv: boolean; sessions: number }) {
   return (
     <section
       aria-label="What to do next"
-      className="overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-ink to-accent-dark p-6 text-surface shadow-lift sm:p-8"
+      className="overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-ink to-graphite p-6 text-surface shadow-lift sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 flex-1 basis-72">
           <p className="text-sm text-surface/70">Next step</p>
           <p className="mt-1 max-w-md text-xl font-semibold">{next.line}</p>
-          <Link
-            to={next.to}
-            className="btn btn-lg mt-5 bg-surface text-ink hover:bg-canvas"
-          >
+          <Link to={next.to} className="btn-primary btn-lg mt-5">
             {next.cta}
             <ArrowIcon className="h-4 w-4" />
           </Link>

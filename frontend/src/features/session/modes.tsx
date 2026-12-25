@@ -27,9 +27,7 @@ export function AssistantStatus({
       aria-label="Assistant status"
       data-testid="assistant-status"
       className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium ${
-        mode === "standard"
-          ? "bg-canvas text-ink"
-          : "bg-accent-soft text-accent-dark"
+        mode === "standard" ? "bg-canvas text-ink" : "bg-line text-ink"
       }`}
     >
       <span

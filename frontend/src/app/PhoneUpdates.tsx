@@ -170,7 +170,7 @@ export function PhoneUpdates() {
 
   if (hidden) return null;
   const bar =
-    "flex flex-wrap items-center justify-between gap-2 bg-accent-soft px-4 py-2.5 text-sm text-accent-dark";
+    "flex flex-wrap items-center justify-between gap-2 bg-accent-soft px-4 py-2.5 text-sm text-ink";
 
   if (waiting && step.kind === "idle")
     return (

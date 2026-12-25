@@ -76,7 +76,7 @@ export function ReferralsAdminPage() {
                 <td className="px-4 py-3">
                   <Link
                     to={`/admin/users/${r.user_id}`}
-                    className="text-accent-dark underline"
+                    className="text-ink underline"
                   >
                     {r.email}
                   </Link>

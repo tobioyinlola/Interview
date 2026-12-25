@@ -45,7 +45,7 @@ describe("the opening animation", () => {
     expect(screen.getByTestId("splash")).toBeInTheDocument();
     expect(screen.getByTestId("splash").textContent).toContain("RoleQuiver"); // the name, letter by letter
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1500); // the sequence plays, then it lifts away
+      await vi.advanceTimersByTimeAsync(1700); // the sequence plays, then it lifts away
     });
     expect(screen.getByTestId("splash").className).toContain("sp-out");
     await act(async () => {

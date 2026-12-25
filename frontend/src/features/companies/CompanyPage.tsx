@@ -44,7 +44,7 @@ export function CompanyPage() {
             ? "That company was not found."
             : "Couldn't load this company."}
         </p>
-        <Link to="/companies" className="text-accent-dark underline">
+        <Link to="/companies" className="text-ink underline">
           Back to companies
         </Link>
       </main>
@@ -55,7 +55,7 @@ export function CompanyPage() {
   return (
     <main className="page-reading">
       <div>
-        <Link to="/companies" className="text-sm text-accent-dark underline">
+        <Link to="/companies" className="text-sm text-ink underline">
           ← Companies
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">

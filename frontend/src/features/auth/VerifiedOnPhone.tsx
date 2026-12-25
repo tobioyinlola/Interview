@@ -32,7 +32,7 @@ export function VerifiedOnPhone({
           <a
             href={ANDROID_DOWNLOAD_URL}
             rel="noopener"
-            className="font-medium text-accent-dark underline"
+            className="font-medium text-ink underline"
           >
             Download it for Android
           </a>

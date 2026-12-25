@@ -252,10 +252,7 @@ function Last() {
           <h2 className="text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-8xl">
             <Rise>Start today.</Rise>
           </h2>
-          <Link
-            to="/signup"
-            className="btn btn-lg mt-10 bg-surface !px-9 text-ink hover:bg-canvas"
-          >
+          <Link to="/signup" className="btn-primary btn-lg mt-10 !px-9">
             Get started free
           </Link>
         </div>

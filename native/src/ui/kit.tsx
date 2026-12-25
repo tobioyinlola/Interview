@@ -23,6 +23,7 @@ import {
 } from "react-native";
 
 import { ChevronDown, ChevronRight, Eye, EyeOff } from "./icons";
+import { LogoLoader } from "./LogoLoader";
 import { c, f } from "./theme";
 
 const TYPE = {
@@ -105,8 +106,8 @@ export function Screen({
           refresh ? (
             <RefreshControl
               refreshing={busy}
-              tintColor={c.ink}
-              colors={[c.ink]}
+              tintColor={c.brand}
+              colors={[c.brand]}
               onRefresh={async () => {
                 setBusy(true);
                 await refresh().catch(() => {});
@@ -161,7 +162,8 @@ export function Button({
   disabled?: boolean;
 }) {
   const off = busy || disabled;
-  const color = kind === "primary" ? c.surface : kind === "danger" ? c.bad : c.ink;
+  const grey = disabled && !busy && kind === "primary"; // a faded orange looks like an error
+  const color = grey ? c.muted : kind === "danger" ? c.bad : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -175,10 +177,10 @@ export function Button({
       }}
       style={({ pressed }) => [
         s.button,
-        kind === "primary" && { backgroundColor: c.ink },
+        kind === "primary" && { backgroundColor: grey ? c.press : c.brand },
         kind === "soft" && { backgroundColor: c.press },
         kind === "danger" && { backgroundColor: c.surface },
-        off && { opacity: 0.5 },
+        off && !grey && { opacity: 0.5 },
         pressed && Platform.OS === "ios" && { opacity: 0.7 },
       ]}
     >
@@ -211,7 +213,7 @@ export function Field({ label, hint, ...p }: TextInputProps & { label: string; h
           }}
           style={[
             s.input,
-            on && { borderColor: c.ink },
+            on && { borderColor: c.brandStrong },
             p.multiline && { minHeight: 96, textAlignVertical: "top" },
             p.secureTextEntry && { paddingRight: 56 },
           ]}
@@ -259,7 +261,7 @@ export const Toggle = ({
       accessibilityLabel={label}
       value={value}
       onValueChange={onChange}
-      trackColor={{ true: c.ink, false: c.line }}
+      trackColor={{ true: c.brand, false: c.line }}
       thumbColor={Platform.OS === "android" ? c.surface : undefined}
       {...(Platform.OS === "web" ? { activeThumbColor: c.surface } : null)}
     />
@@ -282,9 +284,9 @@ export const Chip = ({
       if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
       onPress();
     }}
-    style={[s.chip, on && { backgroundColor: c.ink }]}
+    style={[s.chip, on && { backgroundColor: c.brand, borderColor: c.brand }]}
   >
-    <Text style={{ color: on ? c.surface : c.ink, fontSize: 15, fontFamily: f.medium }}>
+    <Text style={{ color: c.ink, fontSize: 15, fontFamily: f.medium }}>
       {label}
     </Text>
   </Pressable>
@@ -373,7 +375,7 @@ export const Fail = ({ error }: { error: unknown }) =>
     <Note tone="bad">{error instanceof Error ? error.message : "Something went wrong."}</Note>
   ) : null;
 
-/** What a screen shows until its first answer arrives: a spinner, or why not and a way to retry. */
+/** What a screen shows until its first answer arrives: the logo at work, or why not and a way to retry. */
 export const Waiting = ({ error, retry }: { error?: unknown; retry?: () => void }) => (
   <View style={s.waiting}>
     {error ? (
@@ -382,7 +384,7 @@ export const Waiting = ({ error, retry }: { error?: unknown; retry?: () => void 
         {retry ? <Button kind="soft" label="Try again" onPress={retry} /> : null}
       </>
     ) : (
-      <ActivityIndicator size="large" color={c.ink} accessibilityLabel="Loading" />
+      <LogoLoader />
     )}
   </View>
 );
@@ -403,7 +405,7 @@ export const Bar = ({ value, label }: { value: number; label: string }) => (
       style={{
         height: 8,
         width: `${Math.min(1, Math.max(0, value)) * 100}%`,
-        backgroundColor: c.ink,
+        backgroundColor: c.brand,
       }}
     />
   </View>
@@ -626,7 +628,7 @@ export const s = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: c.glow[0],
+    backgroundColor: c.brand,
     borderWidth: 1.5,
     borderColor: c.surface,
   },

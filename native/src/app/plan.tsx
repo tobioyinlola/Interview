@@ -141,7 +141,7 @@ export default function Plan() {
                     paddingHorizontal: 20,
                     borderRadius: 24,
                     borderWidth: 2,
-                    borderColor: on ? c.ink : c.surface,
+                    borderColor: on ? c.brand : c.surface,
                     backgroundColor: c.surface,
                   }}
                 >
@@ -151,7 +151,7 @@ export default function Plan() {
                       height: 22,
                       borderRadius: 11,
                       borderWidth: on ? 7 : 1.5,
-                      borderColor: on ? c.ink : c.faint,
+                      borderColor: on ? c.brand : c.faint,
                     }}
                   />
                   <View style={{ flex: 1 }}>

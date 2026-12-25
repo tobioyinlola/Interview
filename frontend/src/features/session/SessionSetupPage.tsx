@@ -497,7 +497,7 @@ export function SessionSetupPage() {
                           onClick={() => toggleStack(f.id)}
                           className={`rounded-full px-3 py-1 text-sm ${
                             on
-                              ? "bg-accent text-white"
+                              ? "bg-accent text-ink"
                               : "bg-canvas text-ink disabled:opacity-40"
                           }`}
                         >
@@ -597,10 +597,7 @@ export function SessionSetupPage() {
                 <Tick ok={cvUploaded}>
                   CV uploaded{" "}
                   {!cvUploaded && (
-                    <Link
-                      to="/settings/cv"
-                      className="text-accent-dark underline"
-                    >
+                    <Link to="/settings/cv" className="text-ink underline">
                       Upload your CV
                     </Link>
                   )}

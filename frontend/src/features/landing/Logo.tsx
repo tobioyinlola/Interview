@@ -11,7 +11,7 @@ export function LogoMark({
   blockClass,
 }: {
   className?: string;
-  /** For the opening animation, which moves the two parts separately. */
+  /** For the loading logo, which moves the two parts separately. */
   ringClass?: string;
   blockClass?: string;
 }) {

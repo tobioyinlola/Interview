@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { isNativeApp } from "../../app/native";
-import { LogoMark } from "../landing/Logo";
+import { LogoLoader } from "../../ui/Loading";
 import { hideNativeSplash } from "./nativeSplash";
 
 const KEY = "im-splash";
-const HOLD_MS = 1500; // how long the sequence plays before it lifts away
+const HOLD_MS = 1700; // one turn of the logo, then it lifts away
 const EXIT_MS = 400;
 
 /** Should the opening animation play? Once per launch of an installed app: not on the website, not
@@ -31,7 +31,8 @@ function shouldPlay(): boolean {
 
 const WORD = "RoleQuiver";
 
-/** The apps' opening animation: the logo draws itself in, then the app appears. Tap to skip. */
+/** The apps' opening: the logo takes one turn with the name rising under it, then the app appears
+ *  (or, if it is not ready, the same logo keeps turning in the same place). Tap to skip. */
 export function Splash() {
   const [phase, setPhase] = useState<"play" | "out" | "gone">(() =>
     shouldPlay() ? "play" : "gone",
@@ -52,29 +53,19 @@ export function Splash() {
   if (phase === "gone") return null;
   return (
     <div
-      className={`sp ${phase === "out" ? "sp-out" : ""}`}
+      className={`ql-full sp ${phase === "out" ? "sp-out" : ""}`}
       data-testid="splash"
       aria-hidden="true"
       onClick={() => setPhase("out")}
     >
-      <div className="sp-stage">
-        <LogoMark
-          className="h-20 w-20"
-          ringClass="sp-ring"
-          blockClass="sp-block"
-        />
-        <p className="sp-word">
-          {WORD.split("").map((ch, i) => (
-            <span
-              key={i}
-              className="sp-letter"
-              style={{ ["--i" as string]: i }}
-            >
-              {ch}
-            </span>
-          ))}
-        </p>
-      </div>
+      <LogoLoader className="h-24 w-24" />
+      <p className="sp-word">
+        {WORD.split("").map((ch, i) => (
+          <span key={i} className="sp-letter" style={{ ["--i" as string]: i }}>
+            {ch}
+          </span>
+        ))}
+      </p>
     </div>
   );
 }

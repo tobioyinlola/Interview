@@ -253,7 +253,7 @@ function Draft({
                 href={d.opening_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accent-dark underline"
+                className="text-ink underline"
               >
                 {d.opening}
               </a>
@@ -420,7 +420,7 @@ function Sent({ items }: { items: IntroSent[] }) {
                   className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     t.state === "replied"
                       ? "bg-emerald-50 text-emerald-800"
-                      : "bg-accent-soft text-accent-dark"
+                      : "bg-line text-ink"
                   }`}
                 >
                   {SENT_STATE[t.state] ?? t.state}

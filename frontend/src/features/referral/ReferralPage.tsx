@@ -60,7 +60,7 @@ export function ReferralPage() {
               <span
                 key={i}
                 className={`flex h-12 w-12 items-center justify-center rounded-full font-medium ${
-                  i < done ? "bg-accent text-surface" : "bg-line text-muted"
+                  i < done ? "bg-accent text-ink" : "bg-line text-muted"
                 }`}
               >
                 {i < done ? <Check aria-hidden="true" size={20} /> : i + 1}

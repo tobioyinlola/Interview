@@ -69,7 +69,7 @@ export function ReviewPage() {
             ? "That session was not found."
             : "Couldn't load this session."}
         </p>
-        <Link to="/sessions" className="text-accent-dark underline">
+        <Link to="/sessions" className="text-ink underline">
           Back to sessions
         </Link>
       </main>
@@ -92,7 +92,7 @@ export function ReviewPage() {
   return (
     <main className="page-reading">
       <div>
-        <Link to="/sessions" className="text-sm text-accent-dark underline">
+        <Link to="/sessions" className="text-sm text-ink underline">
           ← Sessions
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">

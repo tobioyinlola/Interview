@@ -11,6 +11,7 @@ import { when } from "@/lib/format";
 import { interviews, useSessions, useUpcoming } from "@/lib/interviews";
 import { Tile } from "@/ui/JobCard";
 import { Button, Card, Fail, List, Row, T, s } from "@/ui/kit";
+import { LogoLoader } from "@/ui/LogoLoader";
 import { c } from "@/ui/theme";
 
 /** One an employer offered through Auto-Apply. */
@@ -87,8 +88,8 @@ export default function Interviews() {
               void client.invalidateQueries({ queryKey: ["sessions"] });
               void client.invalidateQueries({ queryKey: ["aa", "interviews"] });
             }}
-            tintColor={c.ink}
-            colors={[c.ink]}
+            tintColor={c.brand}
+            colors={[c.brand]}
           />
         }
         ListHeaderComponent={
@@ -129,7 +130,7 @@ export default function Interviews() {
               <Button kind="soft" label="Try again" onPress={() => void past.refetch()} />
             </View>
           ) : past.isPending ? (
-            <ActivityIndicator color={c.ink} accessibilityLabel="Loading" style={{ padding: 32 }} />
+            <LogoLoader />
           ) : (
             <T kind="small" style={{ textAlign: "center", padding: 32 }}>
               Practice once, and it is kept here with your scores.
@@ -137,7 +138,7 @@ export default function Interviews() {
           )
         }
         ListFooterComponent={
-          past.isFetchingNextPage ? <ActivityIndicator color={c.ink} /> : undefined
+          past.isFetchingNextPage ? <ActivityIndicator color={c.brand} /> : undefined
         }
         onEndReached={() => {
           if (past.hasNextPage && !past.isFetchingNextPage) void past.fetchNextPage();

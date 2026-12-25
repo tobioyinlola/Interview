@@ -8,7 +8,7 @@ const TONES: Record<string, string> = {
   good: "bg-emerald-100 text-emerald-900",
   warn: "bg-amber-100 text-amber-900",
   bad: "bg-red-100 text-red-900",
-  info: "bg-accent-soft text-accent-dark",
+  info: "bg-line text-ink",
   muted: "bg-line text-muted",
 };
 

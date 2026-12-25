@@ -13,8 +13,11 @@ from typing import Any
 from app.adapters.email import EmailMessage
 from app.services.names import first_name
 
-ACCENT, INK, MUTED, CANVAS, LINE = "#1A1A1C", "#1A1A1C", "#66666E", "#F4F4F5", "#E9E9EC"
-FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+# Role Orange with ink words on it (white is too faint to read there); LINK is the same orange, deep
+# enough for words on white. Inboxes without our font show their own.
+ACCENT, LINK, SOFT = "#FF4D1F", "#B02C09", "#FFF1EC"
+INK, MUTED, CANVAS, LINE = "#1A1A1C", "#66666E", "#F4F4F5", "#E9E9EC"
+FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 PRACTICE_RULE = "RoleQuiver is for mock interviews with a partner who knows the assistant is on."
 
 
@@ -59,11 +62,11 @@ def _button_html(label: str, url: str) -> str:
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px">'
         f'<tr><td bgcolor="{ACCENT}" class="bt" style="border-radius:999px">'
         f'<a href="{_e(_check_url(url))}" class="ba" style="display:inline-block;padding:14px 28px;'
-        f"font-family:{FONT};font-size:16px;font-weight:600;line-height:1.2;color:#FFFFFF;"
+        f"font-family:{FONT};font-size:16px;font-weight:600;line-height:1.2;color:{INK};"
         f'text-decoration:none;border-radius:999px">{_e(label)}</a></td></tr></table>'
         f'<p class="m" style="margin:14px 0 0;font-size:13px;line-height:1.5;color:{MUTED}">'
         "Button not working? Paste this link into your browser:<br>"
-        f'<a href="{_e(url)}" class="lk" style="color:{ACCENT};word-break:break-all">{_e(url)}</a></p>'
+        f'<a href="{_e(url)}" class="lk" style="color:{LINK};word-break:break-all">{_e(url)}</a></p>'
     )
 
 
@@ -82,7 +85,7 @@ def _render_html(
             rows = "".join(
                 "<tr>"
                 f'<td valign="top" style="padding:0 14px 16px 0"><div style="width:28px;height:28px;'
-                f"border-radius:14px;background:{CANVAS};color:{ACCENT};font-family:{FONT};"
+                f"border-radius:14px;background:{SOFT};color:{LINK};font-family:{FONT};"
                 f'font-size:14px;font-weight:700;line-height:28px;text-align:center">{i}</div></td>'
                 f'<td valign="top" style="padding:0 0 16px"><div class="t" style="font-size:16px;'
                 f'font-weight:600;line-height:1.4;color:{INK}">{_e(title)}</div>'
@@ -101,7 +104,7 @@ def _render_html(
                 f'font-size:14px;line-height:1.55;color:{MUTED}">{_e(block[1])}</p>'
             )
     support = (
-        f'Questions? Write to <a href="mailto:{_e(brand.support_email)}" class="lk" style="color:{ACCENT}">'
+        f'Questions? Write to <a href="mailto:{_e(brand.support_email)}" class="lk" style="color:{LINK}">'
         f"{_e(brand.support_email)}</a>."
         if brand.support_email
         else ""
@@ -116,8 +119,7 @@ def _render_html(
 @media (prefers-color-scheme: dark) {{
   .bg {{ background:#111113 !important }} .card {{ background:#1F1F22 !important }}
   .t {{ color:#F4F4F5 !important }} .m {{ color:#B4B4BC !important }}
-  .bt {{ background:#F4F4F5 !important }} .ba {{ color:#1A1A1C !important }}
-  .rule {{ border-top-color:#3A3A40 !important }} .lk {{ color:#F4F4F5 !important }} .fl {{ color:#B4B4BC !important }}
+  .rule {{ border-top-color:#3A3A40 !important }} .lk {{ color:#FF9676 !important }} .fl {{ color:#B4B4BC !important }}
 }}
 @media only screen and (max-width:600px) {{ .card {{ padding:24px 20px !important }} }}
 </style></head>

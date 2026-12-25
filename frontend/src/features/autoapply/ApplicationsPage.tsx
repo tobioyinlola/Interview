@@ -104,7 +104,7 @@ export function ApplicationsPage() {
       <h1 className="text-3xl font-semibold tracking-tight">Applications</h1>
       <p className="text-sm text-muted">
         Everything Auto-Apply found, sent or skipped, and why.{" "}
-        <Link to="/auto-apply" className="text-accent-dark underline">
+        <Link to="/auto-apply" className="text-ink underline">
           Back to Auto-Apply
         </Link>
       </p>
@@ -301,7 +301,7 @@ export function ApplicationsPage() {
               <div className="min-w-0 flex-1">
                 <Link
                   to={`/auto-apply/applications/${a.id}`}
-                  className="font-medium text-accent-dark underline"
+                  className="font-medium text-ink underline"
                 >
                   {a.posting.title}
                 </Link>

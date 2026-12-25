@@ -69,7 +69,7 @@ const linkClass = (collapsed: boolean, isActive: boolean) =>
     collapsed ? "lg:justify-center lg:px-0" : ""
   } ${
     isActive
-      ? "bg-surface font-medium text-ink shadow-card"
+      ? "bg-surface/10 font-medium text-surface [&>svg]:text-accent"
       : "text-surface/75 hover:bg-surface/10 hover:text-surface"
   }`;
 
@@ -105,7 +105,7 @@ function Group({
               <span className={collapsed ? "lg:sr-only" : ""}>{i.label}</span>
               {!!i.badge && (
                 <span
-                  className={`ml-auto rounded-full bg-[#5B4BFF] px-2 py-0.5 text-[11px] font-semibold text-surface ${
+                  className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold text-ink bg-accent ${
                     collapsed
                       ? "lg:absolute lg:right-1 lg:top-1 lg:ml-0 lg:px-1.5"
                       : ""

@@ -125,7 +125,7 @@ function WelcomeSlides() {
             <button
               type="button"
               onClick={() => leave("/signup")}
-              className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-gradient-to-br from-ink to-accent-dark text-lg font-semibold text-surface shadow-lift active:scale-[0.98]"
+              className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-accent text-lg font-semibold text-ink shadow-lift active:scale-[0.98]"
             >
               Get started
             </button>
@@ -141,7 +141,7 @@ function WelcomeSlides() {
           <button
             type="button"
             onClick={() => go(index + 1)}
-            className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-ink text-lg font-semibold text-surface shadow-card active:scale-[0.98]"
+            className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-accent text-lg font-semibold text-ink shadow-card active:scale-[0.98]"
           >
             Next
           </button>

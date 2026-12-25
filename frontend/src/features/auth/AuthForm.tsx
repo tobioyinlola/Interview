@@ -423,10 +423,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {signup ? (
             <>
               Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-medium text-accent-dark underline"
-              >
+              <Link to="/login" className="font-medium text-ink underline">
                 Sign in
               </Link>
             </>
@@ -441,10 +438,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           ) : (
             <>
               New to RoleQuiver?{" "}
-              <Link
-                to="/signup"
-                className="font-medium text-accent-dark underline"
-              >
+              <Link to="/signup" className="font-medium text-ink underline">
                 Create an account
               </Link>
             </>

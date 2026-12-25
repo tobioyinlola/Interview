@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Navigate } from "react-router-dom";
 
+import { Loading } from "../../ui/Loading";
 import { PasswordField } from "../../ui/PasswordField";
 import { StaffShell } from "./StaffShell";
 import { useStaff, useStaffLink, useStaffLogin } from "./staff";
@@ -13,7 +14,7 @@ export function StaffLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  if (isPending) return null;
+  if (isPending) return <Loading full />;
   if (staff) return <Navigate to="/admin" replace />;
 
   const submit = (e: FormEvent) => {

@@ -129,9 +129,9 @@ export function Tour({
             left: box.left - PAD,
             width: box.width + PAD * 2,
             height: box.height + PAD * 2,
-            // a white ring with a purple edge reads on the dark sidebar and the light top bar alike
+            // a white ring with a orange edge reads on the dark sidebar and the light top bar alike
             boxShadow:
-              "0 0 0 2px #FFFFFF, 0 0 0 4px #1A1A1C, 0 0 0 9999px rgba(20, 18, 40, 0.62)",
+              "0 0 0 2px #FFFFFF, 0 0 0 4px #FF4D1F, 0 0 0 9999px rgba(26, 26, 28, 0.62)",
           }}
         />
       ) : (

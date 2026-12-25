@@ -196,7 +196,7 @@ function createWindow() {
     // The Tauri app works because it uses transparent:false.
     // For semi-transparent HUD appearance, use CSS (rgba / opacity) in the renderer.
     transparent: false,
-    backgroundColor: "#0f172a",
+    backgroundColor: "#1a1a1c",
     frame: false,
     hasShadow: false,
     thickFrame: false,

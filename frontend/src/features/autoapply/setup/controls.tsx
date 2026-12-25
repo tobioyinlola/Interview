@@ -83,7 +83,7 @@ export function Pill({
       onClick={onClick}
       className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-sm transition-all ${
         selected
-          ? "bg-accent font-medium text-surface shadow-card"
+          ? "bg-accent font-medium text-ink shadow-card"
           : "bg-canvas text-ink hover:bg-accent-soft"
       }`}
     >
@@ -135,7 +135,7 @@ export function OptionTile({
         <span
           aria-hidden="true"
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl ${
-            selected ? "bg-accent text-surface" : "bg-surface"
+            selected ? "bg-accent text-ink" : "bg-surface"
           }`}
         >
           {icon}
@@ -148,7 +148,7 @@ export function OptionTile({
           aria-hidden="true"
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm ${
             stacked ? "absolute right-3 top-3" : ""
-          } ${selected ? "bg-accent text-surface" : "bg-line text-transparent"}`}
+          } ${selected ? "bg-accent text-ink" : "bg-line text-transparent"}`}
         >
           ✓
         </span>
@@ -232,7 +232,7 @@ export function StepHeader({
     <header className="flex items-start gap-4">
       <span
         aria-hidden="true"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-lg font-semibold text-surface shadow-card"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-lg font-semibold text-ink shadow-card"
       >
         {n}
       </span>

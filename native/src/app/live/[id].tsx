@@ -263,7 +263,7 @@ function Live({ id, rate, mode, sound, by }: Params & { mode: InterviewMode }) {
               width: 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: mode === "standard" ? c.faint : c.glow[2],
+              backgroundColor: mode === "standard" ? c.faint : c.brand,
             }}
           />
           <T kind="small" style={{ flex: 1 }} numberOfLines={2}>

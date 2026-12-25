@@ -135,7 +135,7 @@ export function MultiPick({
           {values.map((v) => (
             <li
               key={v}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1 text-sm text-accent-dark"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1 text-sm text-ink"
             >
               {v}
               <button

@@ -22,7 +22,7 @@ export function MarketingNav() {
           className={({ isActive }) =>
             `inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm transition-colors ${
               isActive
-                ? "bg-accent text-surface font-medium"
+                ? "bg-accent text-ink font-medium"
                 : "bg-surface text-muted shadow-card hover:text-ink"
             }`
           }

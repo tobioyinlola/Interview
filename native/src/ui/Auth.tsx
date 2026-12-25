@@ -22,12 +22,12 @@ export const AuthTop = ({
           height: 72,
           borderRadius: 36,
           marginBottom: 8,
-          backgroundColor: c.ink,
+          backgroundColor: c.brandSoft,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: c.surface, fontSize: 24, fontFamily: f.semi }}>{initials}</Text>
+        <Text style={{ color: c.brandDeep, fontSize: 24, fontFamily: f.semi }}>{initials}</Text>
       </View>
     ) : (
       <Image
