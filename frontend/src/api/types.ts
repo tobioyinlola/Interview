@@ -81,6 +81,7 @@ export type SupportTicket = S["TicketOut"];
 export type SupportTicketDetail = S["TicketDetailOut"];
 export type SupportMessage = S["MessageOut"];
 export type SupportTicketInput = S["TicketIn"];
+export type ContactInput = S["ContactIn"];
 export type AdminSupportList = S["AdminTicketListOut"];
 export type AdminSupportTicket = S["AdminTicketOut"];
 export type AdminSupportDetail = S["AdminTicketDetailOut"];

@@ -193,7 +193,7 @@ class Notifier:
         try:
             async with self.sf() as db:
                 ticket = await db.get(SupportTicket, ticket_id)
-                user = await db.get(User, ticket.user_id) if ticket else None
+                user = await db.get(User, ticket.user_id) if ticket and ticket.user_id else None
                 first = (
                     await db.execute(
                         select(SupportMessage.body)
@@ -202,14 +202,15 @@ class Notifier:
                         .limit(1)
                     )
                 ).scalar_one_or_none()
-            if ticket is None or user is None:
+            sender = user.email if user else ticket.guest_email if ticket else None
+            if ticket is None or sender is None:
                 return
             platform = str((ticket.context or {}).get("platform") or "")
             for to in self._support_recipients():
                 await self._send(
                     emails.support_new,
                     to,
-                    user.email,
+                    sender,
                     ticket.subject,
                     first or "",
                     ticket.category,
@@ -224,15 +225,16 @@ class Notifier:
         try:
             async with self.sf() as db:
                 ticket = await db.get(SupportTicket, ticket_id)
-                user = await db.get(User, ticket.user_id) if ticket else None
-            if ticket and user:
+                user = await db.get(User, ticket.user_id) if ticket and ticket.user_id else None
+            to = user.email if user else ticket.guest_email if ticket else None
+            if ticket and to:
                 await self._send(
                     emails.support_reply,
-                    user.email,
-                    user.full_name,
+                    to,
+                    user.full_name if user else ticket.guest_name,
                     ticket.subject,
                     reply,
-                    str(ticket.id),
+                    str(ticket.id) if user else None,  # without an account there is no page to open
                 )
         except Exception as exc:
             log.warning("support email failed", extra={"fields": {"error": type(exc).__name__}})

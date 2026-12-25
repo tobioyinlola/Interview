@@ -91,6 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runner.notifier = notifier
     scorer.notifier = notifier
     await purge_old_events(get_sessionmaker(), settings.event_retention_days)
+    await support.purge_guest_messages(get_sessionmaker())
     await purge_old_client_events(get_sessionmaker(), settings.analytics_retention_days)
     autoapply_task: asyncio.Task[None] | None = None
     # BACKGROUND_MODE=worker: the unified worker service (app/workers/main.py) does this instead

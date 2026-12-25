@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+Disallow: /login/verify
+Disallow: /reset-password

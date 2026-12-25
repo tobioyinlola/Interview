@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   domAnimation,
   LazyMotion,
@@ -10,33 +9,41 @@ import {
 } from "motion/react";
 import * as m from "motion/react-m";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
-import { apiFetch } from "../../api/client";
 import { useIntroPreview } from "../founder/api";
+import { usePublicPlans } from "../site/plans";
+import { SiteFooter, SiteHeader, SkipLink } from "../site/Site";
 import { Clips, Tour } from "./Clips";
 import { Downloads } from "./Downloads";
 import { Features } from "./Features";
 import { Hero } from "./Hero";
-import { Wordmark } from "./Logo";
 import { BIG, Rise, Still, useStill } from "./motion";
 import { PlanCards, type Plans } from "./PlanCards";
 import { Story } from "./Story";
 
-const usePlans = () =>
-  useQuery<Plans>({
-    queryKey: ["plans"],
-    staleTime: 600_000,
-    queryFn: () => apiFetch<Plans>("/api/plans"),
-  });
+/** Goes to the part of the page a link asked for ("/#plans"). The plans arrive late and push down
+ *  what is under them, so it goes there once more then, unless the person has already moved on. */
+function useJump(ready: unknown) {
+  const { hash, key } = useLocation();
+  const moved = useRef("");
+  useEffect(() => {
+    if (!hash || moved.current === key) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    const stop = () => (moved.current = key);
+    const own = ["wheel", "touchmove", "keydown", "pointerdown"];
+    own.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    return () => own.forEach((e) => window.removeEventListener(e, stop));
+  }, [hash, key, ready]);
+}
 
 const PROMISE =
   "Employers get the exact CV you uploaded. Every note comes from your real experience. Nothing is made up. Pause or stop at any time.";
 
 export function LandingPage() {
-  const plans = usePlans().data;
+  const plans = usePublicPlans();
+  useJump(plans);
   const intro = useIntroPreview("", "").data;
-  const showPlans = plans?.plans_enabled === true && plans.prices.length > 0;
   const [touring, setTouring] = useState(false);
   const watch = useCallback(() => setTouring(true), []);
   const calm = useReducedMotion() === true;
@@ -47,16 +54,11 @@ export function LandingPage() {
       <MotionConfig reducedMotion={still ? "always" : "never"}>
         <Still.Provider value={still}>
           <div className="min-h-screen bg-canvas text-ink">
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
-            >
-              Skip to content
-            </a>
-            <Header showPlans={showPlans} />
+            <SkipLink />
+            <SiteHeader />
             <main id="main">
               <Hero
-                free={showPlans ? plans.free_daily_applications : undefined}
+                free={plans?.free_daily_applications}
                 onWatch={watch}
                 onStill={() => setChosen(!still)}
               />
@@ -65,7 +67,7 @@ export function LandingPage() {
               <Features
                 founderOpen={!intro || intro.open}
                 invite={
-                  showPlans
+                  plans
                     ? {
                         friends: plans.referrals_per_reward,
                         credits: plans.referral_reward_credits,
@@ -74,63 +76,17 @@ export function LandingPage() {
                 }
               />
               <Vow />
-              {showPlans && <PlanCards plans={plans} />}
-              <Questions plans={showPlans ? plans : undefined} />
+              {plans && <PlanCards plans={plans} />}
+              <Questions plans={plans} />
               <Downloads />
               <Last />
             </main>
-            <Footer />
-            <PhoneAction />
+            <SiteFooter />
           </div>
           <Tour open={touring} onClose={() => setTouring(false)} />
         </Still.Provider>
       </MotionConfig>
     </LazyMotion>
-  );
-}
-
-function Header({ showPlans }: { showPlans: boolean }) {
-  return (
-    <header className="pt-[max(1rem,env(safe-area-inset-top))]">
-      <nav
-        aria-label="Main"
-        className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"
-      >
-        <Link to="/" aria-label="RoleQuiver home">
-          <Wordmark collapseOnTiny />
-        </Link>
-        <div className="hidden items-center gap-7 text-sm text-muted md:flex">
-          <a href="#how" className="hover:text-ink">
-            How it works
-          </a>
-          <a href="#features" className="hover:text-ink">
-            Features
-          </a>
-          <Link to="/founders" className="hover:text-ink">
-            Reach a founder
-          </Link>
-          {showPlans && (
-            <a href="#plans" className="hover:text-ink">
-              Plans
-            </a>
-          )}
-          <a href="#download" className="hover:text-ink">
-            Download
-          </a>
-        </div>
-        <div className="flex items-center gap-1">
-          <Link
-            to="/login"
-            className="inline-flex min-h-[44px] items-center px-3 text-sm font-medium hover:text-muted"
-          >
-            Sign in
-          </Link>
-          <Link to="/signup" className="btn-primary whitespace-nowrap">
-            Get started
-          </Link>
-        </div>
-      </nav>
-    </header>
   );
 }
 
@@ -204,8 +160,9 @@ function Questions({ plans }: { plans?: Plans }) {
   ];
   return (
     <section
+      id="questions"
       aria-labelledby="faq-h"
-      className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.4fr]"
+      className="mx-auto grid scroll-mt-16 max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.4fr]"
     >
       <h2 id="faq-h" className={BIG}>
         <Rise>Good</Rise> <Rise delay={0.1}>questions.</Rise>
@@ -225,6 +182,12 @@ function Questions({ plans }: { plans?: Plans }) {
             <p className="max-w-xl pb-6 text-lg text-muted">{a}</p>
           </details>
         ))}
+        <p className="py-6 text-muted">
+          Something else?{" "}
+          <Link to="/contact" className="font-medium text-ink underline">
+            Contact us
+          </Link>
+        </p>
       </div>
     </section>
   );
@@ -258,47 +221,5 @@ function Last() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 text-sm text-muted max-md:pb-24 sm:px-6">
-      <span>© 2026 RoleQuiver</span>
-      <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-        <Link className="py-3 hover:text-ink" to="/founders">
-          Reach a founder
-        </Link>
-        <Link className="py-3 hover:text-ink" to="/terms">
-          Terms
-        </Link>
-        <Link className="py-3 hover:text-ink" to="/privacy">
-          Privacy
-        </Link>
-      </nav>
-    </footer>
-  );
-}
-
-/** On a phone, the way in stays in reach once the first one has scrolled away. */
-function PhoneAction() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const look = () => {
-      const left =
-        document.documentElement.scrollHeight - window.innerHeight - scrollY;
-      setShow(scrollY > window.innerHeight * 0.9 && left > 700);
-    };
-    look();
-    window.addEventListener("scroll", look, { passive: true });
-    return () => window.removeEventListener("scroll", look);
-  }, []);
-  if (!show) return null;
-  return (
-    <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex justify-center md:hidden">
-      <Link to="/signup" className="btn-primary btn-lg !px-8 shadow-lift">
-        Get started free
-      </Link>
-    </div>
   );
 }

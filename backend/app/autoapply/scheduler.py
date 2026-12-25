@@ -289,6 +289,7 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
     from sqlalchemy import delete
 
     from app.models import AuthSession
+    from app.routers.support import purge_guest_messages
     from app.services.analytics import purge_old_client_events
     from app.services.events import purge_old_events
 
@@ -299,6 +300,7 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
     except Exception:  # noqa: BLE001
         log.exception("expired sign-in clean-up failed")
     await purge_old_events(maker, settings.event_retention_days)
+    await purge_guest_messages(maker)
     await purge_old_client_events(maker, settings.analytics_retention_days)
     from app.autoapply import runlog
 

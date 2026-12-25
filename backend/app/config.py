@@ -163,6 +163,7 @@ class Settings(BaseSettings):
     trust_proxy_headers: bool = False  # read the client IP from X-Forwarded-For (behind a proxy)
     rate_limit_per_minute: int = 600  # general /api limit per client
     rate_limit_auth_per_minute: int = 30  # sign-in endpoints, stricter
+    rate_limit_contact_per_minute: int = 5  # the public contact form: it emails the team
     rate_limit_analytics_per_minute: int = 60  # usage statistics batches: their own bucket
     max_body_bytes: int = 1_000_000
     max_audio_body_bytes: int = 2 * 1024 * 1024 + 4096  # POST .../segment

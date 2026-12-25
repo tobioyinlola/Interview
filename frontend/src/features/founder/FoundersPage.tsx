@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
 import { RoleInput } from "../../ui/Pickers";
-import { Wordmark } from "../landing/Logo";
+import { SitePage } from "../site/Site";
 import { REGIONS } from "../startups/outreach";
 import { useIntroPreview } from "./api";
 import { saveStart, savedStart } from "./start";
@@ -36,14 +36,6 @@ export function FoundersPage() {
   const mine = me?.founder_intro === true;
   const open = mine || found.data?.open === true;
 
-  useEffect(() => {
-    const before = document.title;
-    document.title = "Reach a startup founder, free | RoleQuiver";
-    return () => {
-      document.title = before;
-    };
-  }, []);
-
   const go = () => {
     saveStart({ role: role.trim(), region });
     navigate(me ? "/founder" : "/signup");
@@ -51,24 +43,10 @@ export function FoundersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink [min-height:100dvh]">
-      <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="mx-auto flex max-w-5xl items-center justify-between py-2">
-          <Link to="/" aria-label="RoleQuiver home">
-            <Wordmark />
-          </Link>
-          {!me && (
-            <Link
-              to="/login"
-              onClick={() => saveStart({ role: role.trim(), region })}
-              className="inline-flex min-h-[44px] items-center text-sm font-medium hover:text-accent-dark"
-            >
-              Sign in
-            </Link>
-          )}
-        </div>
-      </header>
-
+    <SitePage
+      title="Reach a startup founder, free"
+      about="Say the role you want. We find a startup that fits and write the message from your CV. You send it."
+    >
       <main className="mx-auto max-w-2xl px-5 pb-20 pt-10 sm:px-6 sm:pt-16">
         <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
           Reach a founder. <em className="text-muted">Free, every week.</em>
@@ -159,7 +137,7 @@ export function FoundersPage() {
           </Link>
         </p>
       </main>
-    </div>
+    </SitePage>
   );
 }
 

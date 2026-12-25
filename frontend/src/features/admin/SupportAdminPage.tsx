@@ -61,11 +61,20 @@ function Thread({ id }: { id: string }) {
             {t.subject}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            <Link to={`/admin/users/${t.user_id}`} className="underline">
-              {t.user_name ? `${t.user_name} · ` : ""}
-              {t.user_email}
-            </Link>{" "}
-            · joined {when(t.user_joined)}
+            {t.user_id && t.user_joined ? (
+              <>
+                <Link to={`/admin/users/${t.user_id}`} className="underline">
+                  {t.user_name ? `${t.user_name} · ` : ""}
+                  {t.user_email}
+                </Link>{" "}
+                · joined {when(t.user_joined)}
+              </>
+            ) : (
+              <>
+                {t.user_name} · {t.user_email} · wrote from the website, no
+                account
+              </>
+            )}
           </p>
           <p className="mt-1 text-xs text-muted">
             {t.category}
@@ -138,7 +147,9 @@ function Thread({ id }: { id: string }) {
           onChange={(e) => setText(e.target.value)}
           placeholder={
             mode === "reply"
-              ? "They get this here and by email."
+              ? t.user_id
+                ? "They get this here and by email."
+                : "They get this by email."
               : "Only the team sees this."
           }
         />

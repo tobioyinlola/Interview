@@ -67,7 +67,6 @@ describe("landing page", () => {
     expect(
       await screen.findByRole("heading", { level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/isn't supported/i)).not.toBeInTheDocument();
   });
 
   it("states only what the product does: no invented statistics, ratings or logos", async () => {

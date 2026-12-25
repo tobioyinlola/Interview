@@ -1277,15 +1277,24 @@ class BgSchedule(Base):
 
 class SupportTicket(Base):
     """A person asking the team for help. One thread of messages; staff answer it in the back
-    office. Deleted with the account."""
+    office. Deleted with the account. Someone without one (the website's contact page) has a name
+    and an address here instead, and is answered by email."""
 
     __tablename__ = "support_tickets"
     __table_args__ = (
+        CheckConstraint(
+            "(user_id IS NULL) <> (guest_email IS NULL)", name="ck_support_tickets_sender"
+        ),
+        Index("ix_support_tickets_guest", "guest_email", "created_at"),
         Index("ix_support_tickets_user", "user_id", "updated_at"),
         Index("ix_support_tickets_status", "status", "updated_at"),
     )
     id: Mapped[uuid.UUID] = _pk()
-    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+    )
+    guest_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    guest_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     subject: Mapped[str] = mapped_column(String(160))
     category: Mapped[str] = mapped_column(String(16), default="question")
     # open: waiting for the team | answered: waiting for the person | resolved | closed

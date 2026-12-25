@@ -1,12 +1,14 @@
 """Support: a person writes to the team from any app; staff answer in the back office."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.models import SupportMessage, SupportTicket
+from app.routers.support import purge_guest_messages
 
 
 @pytest.fixture
@@ -160,3 +162,72 @@ async def test_text_is_cleaned_before_it_is_kept(new_client, sign_in, maker):
         assert r.json()["messages"][0]["body"] == "abc"
     async with maker() as db:
         assert (await db.execute(select(SupportMessage))).scalars().all()
+
+
+HELLO = {
+    "name": "Kofi Mensah",
+    "email": "Kofi@example.com",
+    "category": "question",
+    "message": "Can I use RoleQuiver from Ghana?",
+}
+
+
+async def test_anyone_can_write_from_the_website_and_is_answered_by_email(
+    new_client, sign_in, boss, sender
+):
+    async with new_client() as anon:
+        r = await anon.post("/api/support/contact", json=HELLO)
+        assert r.status_code == 202 and r.json() == {"status": "sent"}
+    told = [m for m in sender.messages if m.kind == "support_new"]
+    assert told and "kofi@example.com" in told[0].text
+    assert not [m for m in sender.messages if m.to == "kofi@example.com"]  # nothing unasked for
+    item = (await boss.get("/api/admin/support?q=kofi")).json()["items"][0]
+    assert item["user_id"] is None and item["user_name"] == "Kofi Mensah"
+    assert item["platform"] == "website"
+    detail = (await boss.get(f"/api/admin/support/{item['id']}")).json()
+    assert detail["thread"][0]["author"] == "Kofi Mensah" and detail["user_joined"] is None
+    r = await boss.post(f"/api/admin/support/{item['id']}/reply", json={"body": "Yes, you can."})
+    assert r.status_code == 201
+    done = await boss.post(f"/api/admin/support/{item['id']}/status", json={"status": "resolved"})
+    assert done.json()["status"] == "resolved"
+    mail = [m for m in sender.messages if m.kind == "support_reply"]
+    assert mail[0].to == "kofi@example.com" and "Yes, you can." in mail[0].text
+    assert "/support/" not in mail[0].text and "/contact" in mail[0].text
+    # the address was only typed in: an account with it is not shown the message
+    async with new_client() as c:
+        await sign_in(c, "kofi@example.com")
+        assert (await c.get("/api/support/tickets")).json()["items"] == []
+
+
+async def test_the_contact_page_stops_robots_floods_and_nonsense(new_client, maker, sender):
+    async with new_client() as c:
+        bot = await c.post("/api/support/contact", json={**HELLO, "website": "http://spam"})
+        assert bot.status_code == 202
+        for bad in ({"email": "nope"}, {"message": "hi"}, {"name": ""}, {"message": " " * 20}):
+            r = await c.post("/api/support/contact", json={**HELLO, **bad})
+            assert r.status_code == 422, bad
+        async with maker() as db:
+            assert (await db.execute(select(SupportTicket))).first() is None
+        assert sender.messages == []
+
+
+async def test_one_address_can_only_write_so_often(new_client, settings):
+    settings.rate_limit_contact_per_minute = 100
+    codes = []
+    async with new_client() as c:
+        for _ in range(6):
+            codes.append((await c.post("/api/support/contact", json=HELLO)).status_code)
+    assert codes[-1] == 429 and codes[0] == 202
+
+
+async def test_messages_without_an_account_are_deleted_after_a_year(new_client, sign_in, maker):
+    async with new_client() as c:
+        await c.post("/api/support/contact", json=HELLO)
+        await sign_in(c, "ada@example.com")
+        await c.post("/api/support/tickets", json=NEW)
+    assert await purge_guest_messages(maker) == 0
+    async with maker() as db:
+        old = datetime.now(UTC) - timedelta(days=400)
+        await db.execute(update(SupportTicket).values(updated_at=old))
+        await db.commit()
+    assert await purge_guest_messages(maker) == 1  # the one from an account stays with it

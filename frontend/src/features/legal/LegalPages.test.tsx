@@ -17,52 +17,59 @@ describe("terms and privacy", () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/terms");
     expect(
-      await screen.findByRole("heading", { name: "Terms of use" }),
+      await screen.findByRole("heading", { name: "Terms and Conditions" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Sign in" })).toBeNull();
   });
 
-  it("state the practice-only rule, consent, the law and that there is no concealment feature", async () => {
+  it("say when interview help may be used, that others must be told, and what the apps hide", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/terms");
-    await screen.findByRole("heading", { name: "Terms of use" });
-    expect(
-      screen.getByText(
-        /for mock interviews with a friend, mentor or peer who knows/,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/no feature to hide the assistant/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/get their agreement\. You agree to this once/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/differ by country and state/)).toBeInTheDocument();
-    expect(screen.getByText(/never signs in anywhere/)).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Terms and Conditions" });
+    for (const said of [
+      /mock interviews with a friend, mentor or peer who knows/,
+      /has allowed the assistant/,
+      /tell everyone on the call .* and get their agreement/,
+      /differ by country and state/,
+      /never signs in anywhere/,
+      /keep their own windows out of screen recordings and screen sharing/,
+    ])
+      expect(screen.getByText(said)).toBeInTheDocument();
+    // the apps do hide their windows, so the page must never say they cannot
+    expect(document.body).not.toHaveTextContent(/no feature to hide/i);
   });
 
-  it("the privacy notice says audio is not stored and names the third party", async () => {
+  it("the privacy page names everyone who receives something, and what is not kept", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/privacy");
-    expect(
-      await screen.findByRole("heading", { name: "Privacy" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Audio\. It is relayed for transcription and discarded/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/sent to OpenAI/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/within 30 days|storage within 30 days/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/never content/)).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Privacy" });
+    const text = document.body.textContent ?? "";
+    for (const who of [
+      "Employers",
+      "OpenAI",
+      "Deepgram",
+      "Google",
+      "Resend",
+      "Paystack",
+      "Railway",
+    ])
+      expect(text).toContain(who);
+    expect(text).toMatch(/turned into text and then discarded/);
+    expect(text).toMatch(/the file you upload/); // employers get it, so it is kept
+    expect(text).toMatch(/backups within 30 days/);
+    expect(text).toMatch(/Limited Use/);
   });
 
-  it("are clearly marked as a draft needing legal review", async () => {
+  it("every line in the contents goes to a part of the page", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
-    renderApp(<App />, "/privacy");
-    expect(await screen.findByRole("note")).toHaveTextContent(
-      /needs review by a lawyer/,
-    );
+    const { container } = renderApp(<App />, "/privacy");
+    await screen.findByRole("heading", { name: "Privacy" });
+    const links = container.querySelectorAll('main a[href^="#"]');
+    expect(links.length).toBeGreaterThan(10);
+    for (const a of links)
+      expect(
+        container.querySelector(a.getAttribute("href")!),
+      ).toBeInTheDocument();
   });
 
   it("the sign-in page links to both before the user agrees", async () => {

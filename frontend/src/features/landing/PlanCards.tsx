@@ -15,7 +15,7 @@ export function PlanCards({ plans }: { plans: Plans }) {
     <section
       id="plans"
       aria-labelledby="plans-h"
-      className="mx-auto max-w-6xl scroll-mt-6 px-4 py-10 sm:py-14 sm:px-6"
+      className="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 sm:py-14 sm:px-6"
     >
       <h2 id="plans-h" className={BIG}>
         Free to start.

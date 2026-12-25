@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import { SettingsPage } from "../features/account/SettingsPage";
 import { AuthGuard } from "../features/auth/AuthGuard";
@@ -17,7 +17,6 @@ import { AutoApplyPage } from "../features/autoapply/AutoApplyPage";
 import { StartupsPage } from "../features/startups/StartupsPage";
 import { SetupPage } from "../features/autoapply/SetupPage";
 import { PrivacyPage, TermsPage } from "../features/legal/LegalPages";
-import { cameForFounder } from "../features/founder/start";
 import { useMe } from "../api/hooks";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { SessionsPage } from "../features/session/SessionsPage";
@@ -43,7 +42,6 @@ import { OfflineBanner } from "./OfflineBanner";
 import { confirmReady } from "./liveUpdate";
 import { isMobileApp, isNativeApp } from "./native";
 import { Loading } from "../ui/Loading";
-import { PublicShell } from "../ui/PublicShell";
 
 /** Pages most people never open (the back office, live interviews, help) load only when visited, so
  *  the app's first download, and its opening animation, are not held up by them. */
@@ -76,6 +74,10 @@ const RunPage = lazyPage(
 const HelpPage = lazyPage(
   () => import("../features/help/HelpPage"),
   "HelpPage",
+);
+const ContactPage = lazyPage(
+  () => import("../features/contact/ContactPage"),
+  "ContactPage",
 );
 const FoundersPage = lazyPage(
   () => import("../features/founder/FoundersPage"),
@@ -205,35 +207,15 @@ function Home() {
   return isNativeApp() ? <Navigate to="/login" replace /> : <LandingPage />;
 }
 
-/** The website needs desktop Chromium (tab audio capture); the phone app is allowed in too, without
- *  live interviews. The landing and legal pages need neither. */
-function SupportedBrowser() {
-  const { pathname } = useLocation();
+/** A live interview needs desktop Chromium (tab audio capture) or an installed app. Everything else
+ *  works in any browser, a phone's included. */
+function LiveInterview() {
   if (isSupported(currentEnv()) || isMobileApp()) return <Outlet />;
-  // Someone who came to write to a founder needs nothing special: that page, and signing in to it,
-  // work in any browser, a phone's included. Every other page would not, so they are brought back.
-  if (cameForFounder())
-    return ANY_BROWSER.includes(pathname) ? (
-      <Outlet />
-    ) : (
-      <Navigate to="/founder" replace />
-    );
   return <BrowserNotice />;
 }
 
-const ANY_BROWSER = ["/founder", "/login", "/signup", "/forgot-password"];
-
-/** The app's frame. In a browser that can only show the founder page there is nothing to navigate to. */
-function Frame() {
-  if (isMobileApp()) return <PhoneLayout />;
-  return isSupported(currentEnv()) ? (
-    <Layout />
-  ) : (
-    <PublicShell>
-      <Outlet />
-    </PublicShell>
-  );
-}
+/** The app's frame. */
+const Frame = () => (isMobileApp() ? <PhoneLayout /> : <Layout />);
 
 export function App() {
   // a new copy of the interface that gets this far is a good one; without this the phone app goes
@@ -267,6 +249,7 @@ function AppRoutes() {
         <Route path="/founders" element={<FoundersPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/admin/login" element={<StaffLoginPage />} />
         <Route path="/admin/verify" element={<StaffVerifyPage />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -293,35 +276,35 @@ function AppRoutes() {
           <Route path="startups/roles" element={<OpenRolesPage />} />
           <Route path="usage" element={<UsagePage />} />
         </Route>
-        <Route element={<SupportedBrowser />}>
-          <Route path="/login" element={<SignInForm />} />
-          <Route path="/signup" element={<SignUpForm />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/auth/app" element={<AppReturnPage />} />
-          <Route element={<AuthGuard />}>
-            <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/login" element={<SignInForm />} />
+        <Route path="/signup" element={<SignUpForm />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/auth/app" element={<AppReturnPage />} />
+        <Route element={<AuthGuard />}>
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route
+            element={
+              <>
+                <AccessToast />
+                <EmailsPrompt />
+                <Frame />
+              </>
+            }
+          >
             <Route
-              element={
-                <>
-                  <AccessToast />
-                  <EmailsPrompt />
-                  <Frame />
-                </>
-              }
-            >
-              <Route
-                path="/dashboard"
-                element={isMobileApp() ? <PhoneHome /> : <DashboardPage />}
-              />
-              <Route path="/needs-you" element={<NeedsYouPage />} />
-              <Route path="/saved" element={<SavedPage />} />
-              <Route path="/me" element={<ProfilePage />} />
-              <Route
-                path="/notes"
-                element={<Navigate to="/settings/cv" replace />}
-              />
-              <Route path="/companies" element={<CompaniesPage />} />
-              <Route path="/companies/:id" element={<CompanyPage />} />
+              path="/dashboard"
+              element={isMobileApp() ? <PhoneHome /> : <DashboardPage />}
+            />
+            <Route path="/needs-you" element={<NeedsYouPage />} />
+            <Route path="/saved" element={<SavedPage />} />
+            <Route path="/me" element={<ProfilePage />} />
+            <Route
+              path="/notes"
+              element={<Navigate to="/settings/cv" replace />}
+            />
+            <Route path="/companies" element={<CompaniesPage />} />
+            <Route path="/companies/:id" element={<CompanyPage />} />
+            <Route element={<LiveInterview />}>
               <Route path="/session/new" element={<SessionSetupPage />} />
               <Route
                 path="/session/:id"
@@ -329,40 +312,40 @@ function AppRoutes() {
                   isMobileApp() ? <PhoneSessionPage /> : <LiveSessionPage />
                 }
               />
-              <Route path="/sessions" element={<SessionsPage />} />
-              <Route path="/sessions/:id" element={<ReviewPage />} />
-              <Route path="/auto-apply" element={<AutoApplyPage />} />
-              <Route path="/auto-apply/setup" element={<SetupPage />} />
-              <Route
-                path="/auto-apply/applications"
-                element={<ApplicationsPage />}
-              />
-              <Route
-                path="/auto-apply/applications/:id"
-                element={<ApplicationPage />}
-              />
-              <Route path="/auto-apply/run" element={<RunPage />} />
-              <Route
-                path="/auto-apply/email"
-                element={<ApplicationEmailPage />}
-              />
-              <Route path="/founder" element={<FounderPage />} />
-              <Route path="/startups" element={<StartupsPage />} />
-              <Route
-                path="/auto-apply/startups"
-                element={<Navigate to="/startups" replace />}
-              />
-              <Route path="/plans" element={<PlansPage />} />
-              <Route path="/referrals" element={<ReferralPage />} />
-              <Route path="/help" element={<HelpPage />} />
-              <Route path="/support" element={<SupportPage />} />
-              <Route path="/support/:id" element={<SupportThreadPage />} />
-              <Route
-                path="/settings"
-                element={<Navigate to="/settings/profile" replace />}
-              />
-              <Route path="/settings/:tab" element={<SettingsPage />} />
             </Route>
+            <Route path="/sessions" element={<SessionsPage />} />
+            <Route path="/sessions/:id" element={<ReviewPage />} />
+            <Route path="/auto-apply" element={<AutoApplyPage />} />
+            <Route path="/auto-apply/setup" element={<SetupPage />} />
+            <Route
+              path="/auto-apply/applications"
+              element={<ApplicationsPage />}
+            />
+            <Route
+              path="/auto-apply/applications/:id"
+              element={<ApplicationPage />}
+            />
+            <Route path="/auto-apply/run" element={<RunPage />} />
+            <Route
+              path="/auto-apply/email"
+              element={<ApplicationEmailPage />}
+            />
+            <Route path="/founder" element={<FounderPage />} />
+            <Route path="/startups" element={<StartupsPage />} />
+            <Route
+              path="/auto-apply/startups"
+              element={<Navigate to="/startups" replace />}
+            />
+            <Route path="/plans" element={<PlansPage />} />
+            <Route path="/referrals" element={<ReferralPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/support/:id" element={<SupportThreadPage />} />
+            <Route
+              path="/settings"
+              element={<Navigate to="/settings/profile" replace />}
+            />
+            <Route path="/settings/:tab" element={<SettingsPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

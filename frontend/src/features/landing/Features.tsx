@@ -19,7 +19,7 @@ export function Features({
     <section
       id="features"
       aria-labelledby="features-h"
-      className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-16 sm:px-6 sm:pb-28"
+      className="mx-auto max-w-6xl scroll-mt-16 px-4 pb-16 sm:px-6 sm:pb-28"
     >
       <h2 id="features-h" className={BIG}>
         <Rise>From search</Rise> <Rise delay={0.1}>to interview.</Rise>
