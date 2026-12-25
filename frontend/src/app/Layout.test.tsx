@@ -396,7 +396,6 @@ describe("the phone app's tab bar", () => {
       "Home",
       "Startups",
       "Auto-Apply",
-      "Saved",
       "Profile",
     ]);
     expect(within(tabs).getByRole("link", { name: "Home" })).toHaveAttribute(

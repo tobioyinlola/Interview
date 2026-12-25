@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bookmark,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -96,7 +97,7 @@ function useNext(d?: AADashboard) {
   return null;
 }
 
-/** `quiet` is for under the cards, where a black card would run into the black tab bar. */
+/** `quiet` is for under the cards: white, and on a phone far enough down to clear the tab bar. */
 function NextStep({ d, quiet }: { d?: AADashboard; quiet?: boolean }) {
   const next = useNext(d);
   if (!next) return null;
@@ -104,7 +105,7 @@ function NextStep({ d, quiet }: { d?: AADashboard; quiet?: boolean }) {
     <Link
       to={next.to}
       aria-label={next.title}
-      className={`flex items-center gap-4 rounded-[1.75rem] p-5 transition-opacity hover:opacity-90 ${quiet ? "bg-surface text-ink" : "bg-ink text-surface"}`}
+      className={`flex items-center gap-4 rounded-[1.75rem] p-5 transition-opacity hover:opacity-90 ${quiet ? "bg-surface text-ink max-lg:!mt-24" : "bg-ink text-surface"}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{next.title}</span>
@@ -228,6 +229,30 @@ function ForYou({
   );
 }
 
+/** How much of today is used, as a line around the person's circle. The words beside it say the same. */
+const DayRing = ({ part }: { part: number }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 100 100"
+    className="pointer-events-none absolute -inset-[5px] -rotate-90"
+    fill="none"
+    strokeWidth="5"
+    strokeLinecap="round"
+  >
+    <circle cx="50" cy="50" r="47" className="stroke-[#DDDDE2]" />
+    {part > 0 && (
+      <circle
+        cx="50"
+        cy="50"
+        r="47"
+        pathLength={100}
+        strokeDasharray={`${Math.min(1, part) * 100} 200`}
+        className="stroke-accent"
+      />
+    )}
+  </svg>
+);
+
 /** Home, the same screen as in the phone app: the day's count, search, what needs the person, then
  *  the jobs. `profile` is the person's circle, which does something different on a phone. */
 export function HomeFeed({ profile }: { profile: ReactNode }) {
@@ -269,7 +294,14 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
   return (
     <div className="space-y-4">
       <header className="flex items-center gap-3">
-        {profile}
+        <span className="relative flex shrink-0">
+          {profile}
+          {running && (
+            <DayRing
+              part={used / Math.max(1, d?.usage?.applications_cap ?? 1)}
+            />
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-medium leading-tight">
             {first ? `Hi, ${first}` : "Hi"}
@@ -325,31 +357,46 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
           </div>
 
           {!q && (
-            <div
-              role="group"
-              aria-label="Which jobs"
-              className="flex rounded-full bg-[#E8E8EB] p-1"
-            >
-              {(
-                [
-                  ["new", matches ? `For you · ${matches}` : "For you"],
-                  ["all", "All jobs"],
-                ] as const
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={view === k}
-                  onClick={() =>
-                    set({ view: k, ...(k === "new" && { status: "" }) })
-                  }
-                  className={`min-h-[44px] flex-1 rounded-full text-sm font-medium transition-colors ${
-                    view === k ? "bg-surface shadow-card" : "text-muted"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="flex items-center gap-5">
+              <div
+                role="group"
+                aria-label="Which jobs"
+                className="flex flex-1 gap-5"
+              >
+                {(
+                  [
+                    ["new", "For you", matches],
+                    ["all", "All jobs", 0],
+                  ] as const
+                ).map(([k, label, n]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={view === k}
+                    aria-label={n ? `${label} · ${n}` : label}
+                    onClick={() =>
+                      set({ view: k, ...(k === "new" && { status: "" }) })
+                    }
+                    className={`flex min-h-[44px] items-center gap-2 text-[1.4rem] font-semibold tracking-tight transition-colors ${
+                      view === k ? "text-ink" : "text-[#74747C] hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                    {n > 0 && (
+                      <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold tracking-normal text-ink">
+                        {n > 99 ? "99+" : n}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <Link
+                to="/saved"
+                aria-label="Saved jobs"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-line lg:hidden"
+              >
+                <Bookmark aria-hidden="true" size={21} strokeWidth={1.7} />
+              </Link>
             </div>
           )}
 

@@ -482,6 +482,20 @@ it("swiping: right applies, left passes, and the last one can be taken back", as
   );
 });
 
+it("saves the job on top without answering it", async () => {
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/profile": () => ({ json: { pick_first: true } }),
+    "GET /api/autoapply/deck": () => ({ json: { items: [match("m1", "First job")], total: 1 } }),
+    "POST /api/autoapply/applications/m1/save": () => ({ json: {} }),
+  });
+  await show(<Home />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Save this job" }));
+  expect(await screen.findByRole("button", { name: "Remove from saved" })).toBeTruthy();
+  expect(calls.find((c) => c.key.endsWith("/m1/save"))?.body).toEqual({ saved: true });
+  expect(screen.getByRole("button", { name: /First job at/ })).toBeTruthy();
+});
+
 it("filters change nothing until they are applied, then narrow the jobs", async () => {
   const calls = server({
     ...HOME,
@@ -891,12 +905,10 @@ describe("the bell", () => {
 
 it("has startups in the tabs, and no notifications tab", async () => {
   const go = jest.fn();
-  await show(
-    <TabBar routes={["index", "startups", "jobs", "saved", "account"]} active="index" go={go} />,
-  );
-  for (const name of ["Home", "Startups", "Auto-Apply", "Saved", "Profile"])
+  await show(<TabBar routes={["index", "startups", "jobs", "account"]} active="index" go={go} />);
+  for (const name of ["Home", "Startups", "Auto-Apply", "Profile"])
     expect(screen.getByLabelText(name)).toBeTruthy();
-  expect(screen.queryByLabelText(/Needs you/)).toBeNull();
+  expect(screen.queryByLabelText(/Needs you|Saved/)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Startups"));
   expect(go).toHaveBeenCalledWith("startups");
 });

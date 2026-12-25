@@ -149,6 +149,22 @@ describe("choosing jobs", () => {
     expect(sent().at(-1)?.body).toEqual({ choice: "pass" });
   });
 
+  it("saves the job on top without answering it", async () => {
+    const calls = signedIn();
+    renderApp(<App />, "/dashboard");
+    const save = await screen.findByRole("button", { name: "Save Designer" });
+    await userEvent.click(save);
+    await waitFor(() => expect(save).toHaveAttribute("aria-pressed", "true"));
+    expect(calls.find((c) => c.key.endsWith("/a/save"))?.body).toEqual({
+      saved: true,
+    });
+    expect(screen.getByRole("link", { name: "Designer" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Saved jobs" })).toHaveAttribute(
+      "href",
+      "/saved",
+    );
+  });
+
   it("keeps the buttons in reach: what is waiting goes under the cards, not above them", async () => {
     signedIn({ waiting: 2 });
     renderApp(<App />, "/dashboard");

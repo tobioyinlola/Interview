@@ -6,7 +6,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
 import { DISC, H, STAR, STEP, outline, width } from "@web/features/phone/bar";
 
-import { Bookmark, House, PenLine, Rocket } from "./icons";
+import { House, PenLine, Rocket } from "./icons";
 import { tap } from "./kit";
 import { c } from "./theme";
 
@@ -14,7 +14,6 @@ const TABS: Record<string, { label: string; icon?: LucideIcon }> = {
   index: { label: "Home", icon: House },
   startups: { label: "Startups", icon: Rocket },
   jobs: { label: "Auto-Apply" }, // the gradient star
-  saved: { label: "Saved", icon: Bookmark },
   account: { label: "Profile", icon: PenLine },
 };
 const Star = () => (

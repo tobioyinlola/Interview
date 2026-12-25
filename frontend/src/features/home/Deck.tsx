@@ -1,4 +1,4 @@
-import { Check, Send, Undo2, X } from "lucide-react";
+import { Bookmark, Check, MapPin, Send, Undo2, X } from "lucide-react";
 import {
   animate,
   motion,
@@ -10,31 +10,66 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { AAApplication } from "../../api/types";
-import { type Choice, useChoose } from "../autoapply/api";
-import { fitsLine } from "../autoapply/jobs";
+import { type Choice, useChoose, useSave } from "../autoapply/api";
+import { fitsLine, salary, tileOf, words } from "../autoapply/jobs";
 import { Fail } from "../autoapply/ui";
-import { PayAndPlace, Tag, Tile, tagsOf } from "./JobCard";
+import { Tile } from "./JobCard";
 
 type Answer = "apply" | "pass";
 
+// as tall as the room between the header and the tab bar, so nothing under the card is cut off
 const FACE =
-  "flex h-[clamp(15.5rem,calc(100dvh-27rem),22rem)] flex-col gap-3.5 rounded-[1.75rem] bg-surface p-5 sm:p-6";
+  "flex h-[clamp(12.25rem,calc(100dvh-28.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),29rem)] flex-col rounded-[2rem] bg-surface p-2.5";
 
+/** The top half in the company's own colour with the job's name, then the pay and what it is like. */
 function Face({ a, open }: { a: AAApplication; open?: boolean }) {
   const p = a.posting;
   const fits = fitsLine(a.fits ?? []);
+  const pay = salary(p);
+  const [from, to] = tileOf(p.company);
   return (
     <>
-      <div className="flex items-center gap-3.5">
-        <Tile company={p.company} big />
-        <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 text-lg font-semibold leading-snug">
+      <div
+        className="relative flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[1.5rem] p-4 sm:p-5"
+        style={{ background: `linear-gradient(150deg, ${from}26, ${to}47)` }}
+      >
+        <div className="flex items-center gap-3">
+          <Tile company={p.company} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{p.company}</p>
+            {p.region && (
+              <p className="flex items-center gap-1 text-sm text-[#55555D]">
+                <MapPin aria-hidden="true" size={14} className="shrink-0" />
+                <span className="truncate">{p.region}</span>
+              </p>
+            )}
+          </div>
+          {a.fit ? (
+            <span className="shrink-0 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold">
+              {a.fit}% fit
+            </span>
+          ) : null}
+        </div>
+        <div className="space-y-2.5">
+          <div className="flex max-h-[26px] flex-wrap gap-1.5 overflow-hidden [@media(max-height:700px)]:hidden">
+            {[p.arrangement, p.contract, p.seniority].map(
+              (t) =>
+                t && (
+                  <span
+                    key={t}
+                    className="rounded-full bg-surface/75 px-2.5 py-1 text-xs font-medium"
+                  >
+                    {words(t)}
+                  </span>
+                ),
+            )}
+          </div>
+          <h2 className="line-clamp-3 pb-1 text-[1.75rem] font-semibold leading-[1.12] tracking-tight [@media(max-height:740px)]:line-clamp-2 [@media(max-height:660px)]:line-clamp-1 [@media(max-height:740px)]:text-2xl">
             {open ? (
-              // the whole card opens the job
               <Link
                 to={`/auto-apply/applications/${a.id}`}
                 draggable={false}
-                className="after:absolute after:inset-0 after:rounded-[1.75rem]"
+                className="after:absolute after:-inset-[100vh]"
               >
                 {p.title}
               </Link>
@@ -42,33 +77,44 @@ function Face({ a, open }: { a: AAApplication; open?: boolean }) {
               p.title
             )}
           </h2>
-          <p className="truncate text-sm text-muted">{p.company}</p>
         </div>
       </div>
-      <div className="flex max-h-[26px] flex-wrap gap-2 overflow-hidden">
-        {a.fit ? <Tag>{a.fit}% fit</Tag> : null}
-        {tagsOf(p)}
-      </div>
-      {p.summary && (
-        <p className="line-clamp-4 text-sm text-muted [@media(max-height:740px)]:hidden">
-          {p.summary}
-        </p>
-      )}
-      <div className="mt-auto space-y-3.5">
+      <div className="space-y-3 px-3 pb-2.5 pt-4 sm:px-4">
+        <div>
+          <p className="truncate text-xl font-semibold tracking-tight">
+            {pay ? (
+              <>
+                {pay[0]}
+                {pay[1] && (
+                  <span className="text-sm font-normal tracking-normal text-muted">
+                    {" "}
+                    / {pay[1]}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-sm font-normal tracking-normal text-muted">
+                Salary not listed
+              </span>
+            )}
+          </p>
+        </div>
+        {p.summary && (
+          <p className="line-clamp-2 text-sm text-muted [@media(max-height:740px)]:hidden">
+            {p.summary}
+          </p>
+        )}
         {fits && (
-          <p className="flex items-center gap-2 text-sm">
+          <p className="flex items-center gap-2 text-sm [@media(max-height:700px)]:hidden">
             <Check
               aria-hidden="true"
               size={16}
               strokeWidth={2.4}
               className="shrink-0 text-emerald-700"
             />
-            Fits your {fits}
+            <span className="truncate">Fits your {fits}</span>
           </p>
         )}
-        <div className="border-t border-line pt-3.5">
-          <PayAndPlace p={p} />
-        </div>
       </div>
     </>
   );
@@ -118,7 +164,7 @@ function Top({
       }}
       // letting go of a dragged card is not a press on it
       onClickCapture={(e) => dragged.current && e.preventDefault()}
-      className={`relative z-10 cursor-grab touch-pan-y select-none shadow-lift active:cursor-grabbing ${FACE}`}
+      className={`relative z-10 cursor-grab touch-pan-y overflow-hidden select-none shadow-lift active:cursor-grabbing ${FACE}`}
     >
       <Face a={a} open />
       <motion.span
@@ -139,10 +185,14 @@ function Top({
   );
 }
 
+const SIDE =
+  "flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-surface shadow-card transition-transform active:scale-95";
+
 /** Matches to go through one by one. Right gives the job to Auto-Apply, left passes on it. The
  *  buttons do the same for anyone who cannot, or would rather not, swipe. */
 export function Deck({ items }: { items: AAApplication[] }) {
   const choose = useChoose();
+  const save = useSave();
   const [last, setLast] = useState<{
     a: AAApplication;
     choice: Choice;
@@ -189,41 +239,56 @@ export function Deck({ items }: { items: AAApplication[] }) {
           />
         </div>
       )}
-      <div className="flex items-center gap-3">
-        {last && (
+      {top && (
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            aria-label={`Undo ${last.choice === "apply" ? "applying to" : "passing on"} ${last.a.posting.title}`}
-            onClick={() => decide(last.a, "undo")}
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface hover:bg-line"
+            aria-label="Pass"
+            onClick={() => leave.current?.("pass")}
+            className={SIDE}
           >
-            <Undo2 aria-hidden="true" size={20} />
+            <X aria-hidden="true" size={24} strokeWidth={2} />
           </button>
-        )}
-        {top && (
-          <>
-            <button
-              type="button"
-              onClick={() => leave.current?.("pass")}
-              className="btn min-h-[56px] flex-1 bg-surface text-base hover:bg-line"
-            >
-              <X aria-hidden="true" size={19} /> Pass
-            </button>
-            <button
-              type="button"
-              onClick={() => leave.current?.("apply")}
-              className="btn-primary min-h-[56px] flex-1 text-base"
-            >
-              <Send aria-hidden="true" size={19} /> Apply
-            </button>
-          </>
-        )}
-      </div>
-      <Fail error={choose.error} />
+          <button
+            type="button"
+            onClick={() => leave.current?.("apply")}
+            className="btn-primary min-h-[60px] flex-1 text-lg"
+          >
+            <Send aria-hidden="true" size={20} /> Apply
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!top.saved}
+            aria-label={`Save ${top.posting.title}`}
+            onClick={() => save.mutate({ id: top.id, saved: !top.saved })}
+            className={SIDE}
+          >
+            <Bookmark
+              aria-hidden="true"
+              size={22}
+              strokeWidth={1.8}
+              fill={top.saved ? "currentColor" : "none"}
+            />
+          </button>
+        </div>
+      )}
+      <Fail error={choose.error ?? save.error} />
       {!choose.error && (
-        <p role="status" className="text-center text-sm text-muted">
-          {said}
-        </p>
+        <div className="flex min-h-[24px] items-center justify-center gap-1.5 text-sm text-muted">
+          <p role="status" className="truncate">
+            {said}
+          </p>
+          {last && (
+            <button
+              type="button"
+              aria-label={`Undo ${last.choice === "apply" ? "applying to" : "passing on"} ${last.a.posting.title}`}
+              onClick={() => decide(last.a, "undo")}
+              className="-my-3 inline-flex min-h-[44px] shrink-0 items-center gap-1 px-2 font-semibold text-ink"
+            >
+              <Undo2 aria-hidden="true" size={15} /> Undo
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

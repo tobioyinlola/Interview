@@ -163,7 +163,7 @@ describe("the phone home", () => {
 });
 
 describe("the tab bar", () => {
-  it("has the five places, startups among them", async () => {
+  it("has the four places, startups among them", async () => {
     api();
     renderApp(<App />, "/startups");
     const tabs = within(
@@ -171,7 +171,7 @@ describe("the tab bar", () => {
     );
     expect(
       tabs.getAllByRole("link").map((l) => l.getAttribute("href")),
-    ).toEqual(["/dashboard", "/startups", "/auto-apply", "/saved", "/me"]);
+    ).toEqual(["/dashboard", "/startups", "/auto-apply", "/me"]);
     expect(tabs.getByRole("link", { name: "Startups" })).toHaveAttribute(
       "aria-current",
       "page",

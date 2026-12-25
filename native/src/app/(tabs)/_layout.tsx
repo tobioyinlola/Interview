@@ -21,7 +21,6 @@ export default function Layout() {
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="startups" options={{ title: "Startups" }} />
       <Tabs.Screen name="jobs" options={{ title: "Auto-Apply" }} />
-      <Tabs.Screen name="saved" options={{ title: "Saved" }} />
       <Tabs.Screen name="account" options={{ title: "Profile" }} />
     </Tabs>
   );

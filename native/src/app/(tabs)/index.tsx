@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 
 import {
   type Filters,
@@ -20,9 +21,9 @@ import { words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
 import { Bell } from "@/ui/Bell";
-import { ArrowRight, Search, Sliders, Sparkles } from "@/ui/icons";
+import { ArrowRight, Bookmark, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
-import { Button, Card, Chip, Fail, Round, Segments, T, s } from "@/ui/kit";
+import { Button, Card, Chip, Fail, Round, T, s, tap } from "@/ui/kit";
 import { LogoLoader } from "@/ui/LogoLoader";
 import { c, f } from "@/ui/theme";
 
@@ -166,7 +167,7 @@ function useNext() {
   return null;
 }
 
-/** `quiet` is for under the cards, where a black card would run into the black tab bar. */
+/** `quiet` is for under the cards: white, and far enough down to clear the tab bar. */
 function NextStep({ quiet = false }: { quiet?: boolean }) {
   const router = useRouter();
   const next = useNext();
@@ -179,6 +180,7 @@ function NextStep({ quiet = false }: { quiet?: boolean }) {
         s.card,
         {
           backgroundColor: quiet ? c.surface : c.ink,
+          marginTop: quiet ? 80 : 0,
           flexDirection: "row",
           alignItems: "center",
           opacity: pressed ? 0.85 : 1,
@@ -197,6 +199,31 @@ function NextStep({ quiet = false }: { quiet?: boolean }) {
         <ArrowRight color={c.ink} size={20} />
       </View>
     </Pressable>
+  );
+}
+
+/** How much of today is used, as a line around the person's circle. The words beside it say the same. */
+function DayRing({ part }: { part: number }) {
+  const size = s.round.width + 10;
+  const r = size / 2 - 1.5;
+  const around = 2 * Math.PI * r;
+  const ring = { cx: size / 2, cy: size / 2, r, fill: "none", strokeWidth: 3 };
+  return (
+    <Svg
+      width={size}
+      height={size}
+      style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}
+    >
+      <Circle {...ring} stroke={c.press} />
+      {part > 0 ? (
+        <Circle
+          {...ring}
+          stroke={c.brand}
+          strokeLinecap="round"
+          strokeDasharray={[around * Math.min(1, part), around]}
+        />
+      ) : null}
+    </Svg>
   );
 }
 
@@ -250,6 +277,9 @@ export default function Home() {
               <Text style={{ color: c.brandDeep, fontFamily: f.semi, fontSize: 19 }}>
                 {(first?.[0] ?? me?.email?.[0] ?? "?").toUpperCase()}
               </Text>
+              {running ? (
+                <DayRing part={used / Math.max(1, d?.usage?.applications_cap ?? 1)} />
+              ) : null}
             </Pressable>
             <View style={{ flex: 1 }}>
               <T style={{ fontSize: 19, lineHeight: 25, fontFamily: f.medium }} numberOfLines={1}>
@@ -287,17 +317,73 @@ export default function Home() {
             />
           </View>
           {on ? (
-            <Segments
-              options={[
-                ["new", waiting ? `For you · ${waiting}` : "For you"],
-                ["all", "All jobs"],
-              ]}
-              value={showing}
-              onChange={(v) => {
-                setView(v);
-                if (v === "new" && filters.status) setFilters({ status: "" });
-              }}
-            />
+            <View style={[s.row, { gap: 20 }]}>
+              {(
+                [
+                  ["new", "For you", waiting],
+                  ["all", "All jobs", 0],
+                ] as const
+              ).map(([k, label, n]) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="tab"
+                  accessibilityLabel={n ? `${label} · ${n}` : label}
+                  accessibilityState={{ selected: showing === k }}
+                  onPress={() => {
+                    tap();
+                    setView(k);
+                    if (k === "new" && filters.status) setFilters({ status: "" });
+                  }}
+                  style={[s.row, { minHeight: 44, gap: 8 }]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 22,
+                      letterSpacing: -0.4,
+                      fontFamily: f.semi,
+                      color: showing === k ? c.ink : c.faint,
+                    }}
+                  >
+                    {label}
+                  </Text>
+                  {n ? (
+                    <View
+                      style={{
+                        minWidth: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        paddingHorizontal: 6,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: c.brand,
+                      }}
+                    >
+                      <Text
+                        style={{ color: c.ink, fontSize: 12, fontFamily: f.bold }}
+                        maxFontSizeMultiplier={1.1}
+                      >
+                        {n > 99 ? "99+" : n}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              ))}
+              <View style={{ flex: 1 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Saved jobs"
+                onPress={() => router.push("/saved" as never)}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.5 : 1,
+                })}
+              >
+                <Bookmark size={21} strokeWidth={1.7} color={c.ink} />
+              </Pressable>
+            </View>
           ) : null}
           {applied.length || showing === "all" ? (
             <ScrollView

@@ -1,10 +1,4 @@
-import {
-  Bookmark,
-  House,
-  type LucideIcon,
-  PenLine,
-  Rocket,
-} from "lucide-react";
+import { House, type LucideIcon, PenLine, Rocket } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { DISC, H, STAR, STEP, outline, width } from "./bar";
@@ -13,7 +7,6 @@ const TABS: { to: string; label: string; icon?: LucideIcon }[] = [
   { to: "/dashboard", label: "Home", icon: House },
   { to: "/startups", label: "Startups", icon: Rocket },
   { to: "/auto-apply", label: "Auto-Apply" }, // the gradient star
-  { to: "/saved", label: "Saved", icon: Bookmark },
   { to: "/me", label: "Profile", icon: PenLine },
 ];
 

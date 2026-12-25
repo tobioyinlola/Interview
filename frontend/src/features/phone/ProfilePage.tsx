@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   ChevronRight,
   CircleHelp,
   FileText,
@@ -76,6 +77,13 @@ export function ProfilePage() {
           hint="Your details, password and CV"
         />
         <Row to="/plans" icon={<Wallet className={icon} />} label="Wallet" />
+        {me?.autoapply && (
+          <Row
+            to="/saved"
+            icon={<Bookmark className={icon} />}
+            label="Saved jobs"
+          />
+        )}
         <Row
           to="/session/new"
           icon={<Mic className={icon} />}

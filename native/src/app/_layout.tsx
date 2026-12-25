@@ -114,6 +114,7 @@ function App({ me }: { me: ReturnType<typeof useMe> }) {
         <Stack.Screen name="companies" options={{ title: "Companies" }} />
         <Stack.Screen name="company/new" options={{ title: "Company" }} />
         <Stack.Screen name="company/[id]" options={{ title: "" }} />
+        <Stack.Screen name="saved" options={{ title: "Saved jobs" }} />
         <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
         <Stack.Screen name="founder" options={{ title: "Reach a founder" }} />
         <Stack.Screen name="email" options={{ title: "Your email" }} />
