@@ -108,7 +108,11 @@ export default function SignUp() {
         ok={mailOk && !better}
         problem={asked && !mailOk ? "Enter an email like you@example.com." : null}
       />
-      {better ? <TextLink strong onPress={() => setEmail(better)}>Did you mean {better}?</TextLink> : null}
+      {better ? (
+        <TextLink strong onPress={() => setEmail(better)}>
+          Did you mean {better}?
+        </TextLink>
+      ) : null}
       <Field
         label="Password"
         hint="At least 8 characters, with a symbol like ! or @."
