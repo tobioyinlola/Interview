@@ -5,6 +5,8 @@ import {
   Gift,
   History,
   LogOut,
+  Mic,
+  Send,
   Settings,
   Shield,
   Wallet,
@@ -46,7 +48,7 @@ function Row({
   );
 }
 
-/** Everything that is not one of the three main places. */
+/** Everything that is not one of the other tabs. */
 export function ProfilePage() {
   const { data: me } = useMe();
   const signOut = useSignOut();
@@ -75,6 +77,18 @@ export function ProfilePage() {
           hint="Your details, password and CV"
         />
         <Row to="/plans" icon={<Wallet className={icon} />} label="Wallet" />
+        <Row
+          to="/session/new"
+          icon={<Mic className={icon} />}
+          label="Start an interview"
+        />
+        {me?.startup_outreach && (
+          <Row
+            to="/startups"
+            icon={<Send className={icon} />}
+            label="Startup outreach"
+          />
+        )}
         <Row
           to="/sessions"
           icon={<History className={icon} />}

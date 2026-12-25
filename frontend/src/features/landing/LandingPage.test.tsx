@@ -57,7 +57,7 @@ describe("landing page", () => {
     mockApi({ "GET /api/me": () => ({ json: ME }) });
     renderApp(<App />, "/");
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
   });
 

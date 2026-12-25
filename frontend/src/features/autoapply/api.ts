@@ -2,6 +2,7 @@ import { trackFeature } from "../../analytics";
 import { openGoogleStep } from "../auth/nativeGoogle";
 import {
   type InfiniteData,
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -18,6 +19,7 @@ import type {
   AAEmailPreview,
   AACampaign,
   AADashboard,
+  AADeck,
   AADisclosure,
   AAFacts,
   AAInterview,
@@ -111,8 +113,9 @@ export const useDigest = (enabled = true) =>
     retry: false,
   });
 
-export const useAAProfile = () =>
+export const useAAProfile = (enabled = true) =>
   useQuery<AAProfile>({
+    enabled,
     queryKey: ["aa", "profile"],
     queryFn: () => apiFetch(`${P}/profile`),
   });
@@ -272,10 +275,117 @@ export function useAddJob() {
   });
 }
 
-export type ListOptions = { q?: string; arrangement?: string; sort?: string };
+/** What to narrow the matches by. Several values are separated by commas. */
+export type Narrow = {
+  arrangement?: string;
+  contract?: string;
+  seniority?: string;
+  paid?: boolean;
+};
+export type ListOptions = Narrow & {
+  q?: string;
+  sort?: string;
+  saved?: boolean;
+};
 
-export const useApplications = (status: string, more: ListOptions = {}) =>
+const DECK = ["aa", "deck"];
+
+/** Today's matches, waiting for a swipe. */
+export const useDeck = (narrow: Narrow, enabled: boolean) =>
+  useQuery<AADeck>({
+    queryKey: [...DECK, narrow],
+    enabled,
+    placeholderData: keepPreviousData,
+    // an empty deck may be the first search still running
+    refetchInterval: (q) => (q.state.data?.total ? 60_000 : 8_000),
+    queryFn: () => {
+      const q = new URLSearchParams();
+      for (const [k, v] of Object.entries(narrow)) if (v) q.set(k, String(v));
+      const s = q.toString();
+      return apiFetch(`${P}/deck${s ? `?${s}` : ""}`);
+    },
+  });
+
+export type Choice = "apply" | "pass" | "undo";
+
+/** A swipe. The card goes at once; if the server says no, the deck is read again. */
+export function useChoose() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: DECK,
+    mutationFn: (v: { a: AAApplication; choice: Choice }) =>
+      post<AAApplication>(`/applications/${v.a.id}/choose`, {
+        choice: v.choice,
+      }),
+    onMutate: async ({ a, choice }) => {
+      await qc.cancelQueries({ queryKey: DECK });
+      qc.setQueriesData<AADeck>({ queryKey: DECK }, (old) => {
+        if (!old) return old;
+        const rest = old.items.filter((x) => x.id !== a.id);
+        const was = rest.length < old.items.length;
+        const back = choice === "undo";
+        return {
+          items: back ? [a, ...rest] : rest,
+          total: Math.max(0, old.total + (back ? (was ? 0 : 1) : was ? -1 : 0)),
+        };
+      });
+    },
+    // only after the last of several quick swipes, or a card just swiped could come back
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey: DECK }) === 1)
+        void qc.invalidateQueries({ queryKey: ["aa"] });
+    },
+  });
+}
+
+/** Apply only to the jobs the person says yes to, or to every one that fits. */
+export function usePickFirst() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (on: boolean) =>
+      apiFetch<AAProfile>(`${P}/profile`, {
+        method: "PUT",
+        body: json({ pick_first: on }),
+      }),
+    onSuccess: refresh,
+  });
+}
+
+/** Bookmark a job. It shows at once and is put back if the server says no. */
+export function useSave() {
+  const qc = useQueryClient();
+  const mark = (id: string, saved: boolean) =>
+    qc.setQueriesData<InfiniteData<AAApplicationPage>>(
+      { queryKey: ["aa", "applications"] },
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((p) => ({
+            ...p,
+            items: p.items.map((a) => (a.id === id ? { ...a, saved } : a)),
+          })),
+        },
+    );
+  return useMutation({
+    mutationFn: (v: { id: string; saved: boolean }) =>
+      post(`/applications/${v.id}/save`, { saved: v.saved }),
+    onMutate: (v) => mark(v.id, v.saved),
+    onError: (_, v) => mark(v.id, !v.saved),
+    onSettled: () =>
+      qc.invalidateQueries({
+        queryKey: ["aa", "applications"],
+        predicate: (q) => !!(q.queryKey[3] as ListOptions | undefined)?.saved,
+      }),
+  });
+}
+
+export const useApplications = (
+  status: string,
+  more: ListOptions = {},
+  enabled = true,
+) =>
   useInfiniteQuery<AAApplicationPage>({
+    enabled,
     queryKey: ["aa", "applications", status, more],
     // typing or sorting keeps the rows on screen until the new ones arrive; another tab does not
     placeholderData: (before, query) =>
@@ -286,7 +396,7 @@ export const useApplications = (status: string, more: ListOptions = {}) =>
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams();
       if (status) q.set("status", status);
-      for (const [k, v] of Object.entries(more)) if (v) q.set(k, v);
+      for (const [k, v] of Object.entries(more)) if (v) q.set(k, String(v));
       if (pageParam) q.set("before", String(pageParam));
       const s = q.toString();
       return apiFetch(`${P}/applications${s ? `?${s}` : ""}`);

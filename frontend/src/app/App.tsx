@@ -33,6 +33,8 @@ import { VerifiedToast } from "../features/auth/VerifiedToast";
 import { Splash } from "../features/splash/Splash";
 import { Welcome, welcomeSeen } from "../features/phone/Welcome";
 import { PhoneHome } from "../features/phone/PhoneHome";
+import { NeedsYouPage } from "../features/home/NeedsYouPage";
+import { SavedPage } from "../features/home/SavedPage";
 import { PhoneLayout } from "../features/phone/PhoneLayout";
 import { ProfilePage } from "../features/phone/ProfilePage";
 import { NativeLinks } from "./NativeLinks";
@@ -311,6 +313,8 @@ function AppRoutes() {
                 path="/dashboard"
                 element={isMobileApp() ? <PhoneHome /> : <DashboardPage />}
               />
+              <Route path="/needs-you" element={<NeedsYouPage />} />
+              <Route path="/saved" element={<SavedPage />} />
               <Route path="/me" element={<ProfilePage />} />
               <Route
                 path="/notes"

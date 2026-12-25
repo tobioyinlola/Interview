@@ -42,12 +42,9 @@ The phone app is not the website squeezed down. When the page runs inside this a
 The goal is for the app to feel like an iPhone or Android app, not a website in a frame, one piece at a
 time and without changing what any screen does. Native today:
 
-* **The tab bar.** Android draws a Material 3 bottom navigation bar and the iPhone a real `UITabBar`
-  (`NativeChromePlugin`, in `AppDelegate.swift` on iOS). The page tells the plugin the tabs and the selected
-  one (`frontend/src/features/phone/useNativeTabs.ts`), the system tells the page when one is tapped, and the
-  page leaves room for the bar (`--native-tab-padding`). Tapping gives a light haptic tick; tapping the
-  current tab scrolls to the top. On an older installed app, or the website, the plugin is absent and the page
-  draws its own floating bar as before, so a new interface never needs a new app to keep working.
+* **The tab bar** is the one exception: the page draws it (`frontend/src/features/phone/FloatingNav.tsx`),
+  so that it has the same five circles and shape as the phone app in `native/`, which the system's own bars
+  cannot draw. `NativeChromePlugin` is still in the app but no page asks it for a bar any more.
 * The splash (Android 12 splash screen API, iOS launch screen), status and navigation bars, the secure
   window, the app installer and the audio capture plugins.
 

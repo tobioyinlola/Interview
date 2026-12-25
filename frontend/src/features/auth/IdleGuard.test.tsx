@@ -56,7 +56,7 @@ describe("signing out after 20 minutes of inactivity", () => {
     const out = vi.fn(() => ({ json: { status: "ok" } }));
     signedIn({ "POST /api/auth/logout": out });
     renderApp(<App />, "/dashboard");
-    await screen.findByRole("heading", { name: /^Good/ });
+    await screen.findByRole("heading", { name: /^Hi/ });
     await pass(18 * MIN);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await pass(1.5 * MIN);
@@ -76,7 +76,7 @@ describe("signing out after 20 minutes of inactivity", () => {
     });
     signedIn({ "POST /api/auth/logout": out });
     renderApp(<App />, "/dashboard");
-    await screen.findByRole("heading", { name: /^Good/ });
+    await screen.findByRole("heading", { name: /^Hi/ });
     await pass(21 * MIN);
     await waitFor(() => expect(out).toHaveBeenCalledTimes(1));
     expect(
@@ -89,7 +89,7 @@ describe("signing out after 20 minutes of inactivity", () => {
     const out = vi.fn(() => ({ json: { status: "ok" } }));
     signedIn({ "POST /api/auth/logout": out });
     renderApp(<App />, "/dashboard");
-    await screen.findByRole("heading", { name: /^Good/ });
+    await screen.findByRole("heading", { name: /^Hi/ });
     for (let i = 0; i < 5; i++) {
       await pass(10 * MIN);
       act(() => {

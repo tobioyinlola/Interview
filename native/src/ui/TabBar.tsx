@@ -4,6 +4,8 @@ import { Keyboard, Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
+import { DISC, H, OUTLINE, STAR, STEP, W } from "@web/features/phone/bar";
+
 import { Bookmark, House, MessageCircle, PenLine } from "./icons";
 import { tap } from "./kit";
 import { c, f } from "./theme";
@@ -15,30 +17,6 @@ const TABS: Record<string, { label: string; icon?: LucideIcon }> = {
   saved: { label: "Saved", icon: Bookmark },
   account: { label: "Profile", icon: PenLine },
 };
-const H = 72; // the bar
-const STEP = 62; // from one circle to the next
-const DIP = 7; // how far the edge sinks between two circles
-const DISC = 54;
-const W = STEP * 4 + H;
-
-/** The bar's outline: a pill that narrows a little between each pair of circles. */
-const OUTLINE = (() => {
-  const x = (i: number) => H / 2 + STEP * i;
-  const q = STEP / 4;
-  let d = `M${x(0)} 0`;
-  for (let i = 0; i < 4; i++) {
-    const [a, m, b] = [x(i), x(i) + STEP / 2, x(i + 1)];
-    d += `C${a + q} 0 ${m - q} ${DIP} ${m} ${DIP}C${m + q} ${DIP} ${b - q} 0 ${b} 0`;
-  }
-  d += `A${H / 2} ${H / 2} 0 0 1 ${x(4)} ${H}`;
-  for (let i = 4; i > 0; i--) {
-    const [a, m, b] = [x(i), x(i) - STEP / 2, x(i - 1)];
-    const low = H - DIP;
-    d += `C${a - q} ${H} ${m + q} ${low} ${m} ${low}C${m - q} ${low} ${b + q} ${H} ${b} ${H}`;
-  }
-  return `${d}A${H / 2} ${H / 2} 0 0 1 ${x(0)} 0Z`;
-})();
-
 const Star = () => (
   <Svg width={DISC} height={DISC} viewBox="0 0 54 54">
     <Defs>
@@ -49,10 +27,7 @@ const Star = () => (
       </LinearGradient>
     </Defs>
     <Path d="M27 0a27 27 0 1 1 0 54a27 27 0 1 1 0-54Z" fill="url(#glow)" />
-    <Path
-      d="M27 15.5c1.5 7 4.500 10 11.500 11.500c-7 1.500-10 4.500-11.500 11.500c-1.500-7-4.500-10-11.500-11.500c7-1.500 10-4.500 11.500-11.500Z"
-      fill="#fff"
-    />
+    <Path d={STAR} fill="#fff" />
   </Svg>
 );
 

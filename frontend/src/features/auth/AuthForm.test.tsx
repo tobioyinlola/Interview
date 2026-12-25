@@ -295,7 +295,7 @@ describe("log in page", () => {
     await userEvent.type(password(), "my password here");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /api/auth/login")!.body).toEqual({
       email: "me@example.com",
@@ -493,7 +493,7 @@ describe("forgot and reset password", () => {
     );
     await userEvent.click(save);
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     expect(
       calls.find((c) => c.key === "POST /api/auth/reset-password")!.body,

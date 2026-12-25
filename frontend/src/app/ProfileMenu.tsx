@@ -27,8 +27,9 @@ const ITEMS = [
   },
 ];
 
-/** The person's avatar in the top right corner, with a menu for their account. */
-export function ProfileMenu() {
+/** The person's avatar, with a menu for their account. It sits in the top right corner, or at the
+ *  `start` of a row as the circle alone. */
+export function ProfileMenu({ start = false }: { start?: boolean }) {
   const { data: me } = useMe();
   const signOut = useSignOut();
   const location = useLocation();
@@ -101,21 +102,23 @@ export function ProfileMenu() {
         aria-controls={open ? menuId : undefined}
         aria-label={`Account menu${name ? ` for ${name}` : ""}`}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-card hover:shadow-lift sm:pr-4"
+        className={`flex items-center gap-2.5 rounded-full hover:shadow-lift ${start ? "" : "bg-surface py-1.5 pl-1.5 pr-3 shadow-card sm:pr-4"}`}
       >
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-dark"
+          className={`flex items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-dark ${start ? "h-[52px] w-[52px] text-base" : "h-9 w-9 text-sm"}`}
         >
           {initials(me?.full_name, me?.email)}
         </span>
-        <span className="hidden max-w-[10rem] truncate text-sm font-medium sm:block">
+        <span
+          className={`hidden max-w-[10rem] truncate text-sm font-medium ${start ? "" : "sm:block"}`}
+        >
           {first || "Account"}
         </span>
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className={`hidden h-4 w-4 text-muted transition-transform sm:block ${open ? "rotate-180" : ""}`}
+          className={`hidden h-4 w-4 text-muted transition-transform ${start ? "" : "sm:block"} ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -130,7 +133,7 @@ export function ProfileMenu() {
           id={menuId}
           role="menu"
           aria-label="Account"
-          className="absolute right-0 z-40 mt-2 w-64 rounded-2xl bg-surface p-2 shadow-lift"
+          className={`absolute z-40 ${start ? "left-0" : "right-0"} mt-2 w-64 rounded-2xl bg-surface p-2 shadow-lift`}
         >
           <div className="px-3 pb-2 pt-1.5">
             {name && <p className="truncate text-sm font-semibold">{name}</p>}

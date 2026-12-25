@@ -99,53 +99,30 @@ const api = (extra: Record<string, () => object> = {}, cv = "my cv") =>
     "GET /api/sessions": () => ({ json: { items: [], next_cursor: null } }),
     "GET /api/autoapply/dashboard": () => ({ json: dash() }),
     "GET /api/billing": () => ({ status: 404, json: {} }),
+    "GET /api/autoapply/profile": () => ({ json: { pick_first: false } }),
+    "GET /api/autoapply/mailbox": () => ({ json: { connected: true } }),
     ...extra,
   });
 
 describe("the phone home", () => {
-  it("greets by first name and offers one number, a few shortcuts and a short list", async () => {
-    api();
+  it("greets by first name with the day's count, and offers to choose jobs by swiping", async () => {
+    let asked: unknown;
+    api({
+      "PUT /api/autoapply/profile": (r?: { body: unknown }) => {
+        asked = r?.body;
+        return { json: { pick_first: true } };
+      },
+    });
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("heading", {
-        name: /Good (morning|afternoon|evening), Jordan/,
-      }),
+      await screen.findByRole("heading", { name: "Hi, Jordan" }),
     ).toBeInTheDocument();
-    const summary = await screen.findByRole("link", {
-      name: "Auto-Apply summary",
-    });
-    expect(within(summary).getByText("5")).toBeInTheDocument(); // 4 sent by form + 1 by email
-    expect(within(summary).getByText("2 of 5 today")).toBeInTheDocument();
-    expect(
-      within(summary).getByRole("img", { name: "Day 12 of 30" }),
-    ).toBeInTheDocument();
-    const quick = within(screen.getByRole("region", { name: "Quick actions" }));
-    for (const [name, href] of [
-      ["Auto-Apply", "/auto-apply"],
-      ["Interview", "/session/new"],
-      ["History", "/sessions"],
-      ["Startup", "/startups"],
-    ])
-      expect(quick.getByRole("link", { name })).toHaveAttribute("href", href);
-    const recent = within(screen.getByRole("region", { name: "Recent" }));
-    expect(recent.getByText("Product Manager")).toBeInTheDocument();
-  });
-
-  it("greets for the time of day with a smile, and has no Help button up there", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 24, 15, 0) });
-    try {
-      api();
-      renderApp(<App />, "/dashboard");
-      const hello = await screen.findByRole("heading", {
-        name: /Good afternoon, Jordan/,
-      });
-      expect(hello).toBeInTheDocument(); // one line: the greeting, the first name and the smile
-      expect(hello).toHaveTextContent("Good afternoon, Jordan 😊");
-      expect(screen.getByRole("link", { name: "Your profile" })).toBeVisible();
-      expect(screen.queryByRole("link", { name: "Help" })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(await screen.findByText("2 sent today. 3 left")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Your profile" })).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Turn on swiping" }),
+    );
+    expect(asked).toEqual({ pick_first: true });
   });
 
   it("says the next step: the CV first", async () => {
@@ -163,7 +140,7 @@ describe("the phone home", () => {
     });
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("link", { name: "Set up Auto-Apply" }),
+      await screen.findByRole("link", { name: "Set up my search" }),
     ).toHaveAttribute("href", "/auto-apply/setup");
   });
 
@@ -185,18 +162,27 @@ describe("the phone home", () => {
   });
 });
 
-describe("the three icons", () => {
-  it("are the only navigation, with Auto-Apply in the middle", async () => {
-    api();
-    renderApp(<App />, "/startups");
-    const tabs = await screen.findByRole("navigation", { name: "Tabs" });
-    expect(within(tabs).getAllByRole("link")).toHaveLength(3);
+describe("the tab bar", () => {
+  it("has the same five places as the phone app, and says what is waiting", async () => {
+    api({
+      "GET /api/autoapply/dashboard": () => ({
+        json: dash({ needs_input: [application("n1", "Designer", "Gamma")] }),
+      }),
+    });
+    renderApp(<App />, "/needs-you");
+    const tabs = within(
+      await screen.findByRole("navigation", { name: "Tabs" }),
+    );
+    const waiting = await tabs.findByRole("link", {
+      name: "Needs you, 1 waiting",
+    });
+    expect(waiting).toHaveAttribute("aria-current", "page");
     expect(
-      within(tabs).getByRole("link", { name: "Auto-Apply" }),
-    ).toHaveAttribute("href", "/auto-apply");
+      tabs.getAllByRole("link").map((l) => l.getAttribute("href")),
+    ).toEqual(["/dashboard", "/needs-you", "/auto-apply", "/saved", "/me"]);
     expect(
-      within(tabs).getByRole("link", { name: "Startups" }),
-    ).toHaveAttribute("aria-current", "page");
+      await screen.findByRole("link", { name: /Designer at Gamma/ }),
+    ).toHaveAttribute("href", "/auto-apply/applications/n1");
   });
 });
 
@@ -213,6 +199,8 @@ describe("the profile page", () => {
     expect(await screen.findByText("Jordan Reyes")).toBeInTheDocument();
     for (const [name, href] of [
       ["Settings", "/settings/profile"],
+      ["Start an interview", "/session/new"],
+      ["Startup outreach", "/startups"],
       ["Interview history", "/sessions"],
       ["Invite friends", "/referrals"],
       ["Help", "/help"],

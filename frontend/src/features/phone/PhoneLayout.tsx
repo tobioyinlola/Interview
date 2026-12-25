@@ -3,11 +3,12 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useMe } from "../../api/hooks";
 import { Announcements } from "../../app/Announcements";
 import { UpdateBanner } from "../../app/UpdateBanner";
+import { useDashboard } from "../autoapply/api";
+import { waitingOf } from "../home/HomeFeed";
 import { Wordmark } from "../landing/Logo";
 import { TourProvider } from "../tour/TourProvider";
 import { Avatar } from "./Avatar";
 import { FloatingNav } from "./FloatingNav";
-import { useNativeTabs, type PhoneTab } from "./useNativeTabs";
 
 /** The frame of the phone app: a quiet top row, the page, and the floating bar. The website's
  *  sidebar, search box and long menus are not used here. */
@@ -16,18 +17,7 @@ export function PhoneLayout() {
   const { pathname } = useLocation();
   // the home screen has its own greeting row, with the profile button in it
   const showTop = pathname !== "/dashboard";
-  // The same three tabs as the floating bar. With the phone app's system tab bar available it is
-  // used (and the page's own bar is left out); otherwise nothing changes.
-  const tabs: PhoneTab[] = [
-    { id: "home", label: "Home", icon: "home", to: "/dashboard" },
-    me?.autoapply
-      ? { id: "apply", label: "Auto-Apply", icon: "apply", to: "/auto-apply" }
-      : { id: "history", label: "Sessions", icon: "history", to: "/sessions" },
-    me?.startup_outreach
-      ? { id: "send", label: "Startups", icon: "send", to: "/startups" }
-      : { id: "sessions", label: "History", icon: "history", to: "/sessions" },
-  ];
-  const nativeBar = useNativeTabs(tabs, pathname);
+  const waiting = waitingOf(useDashboard(!!me?.autoapply).data);
   return (
     <TourProvider>
       <div className="phone-app min-h-screen bg-canvas [min-height:100dvh]">
@@ -44,21 +34,8 @@ export function PhoneLayout() {
           </header>
         )}
         <Outlet />
-        <div
-          aria-hidden="true"
-          className={nativeBar ? undefined : "h-32"}
-          style={
-            nativeBar
-              ? { height: "calc(var(--native-tab-padding, 0px) + 1rem)" }
-              : undefined
-          }
-        />
-        {!nativeBar && (
-          <FloatingNav
-            autoapply={!!me?.autoapply}
-            outreach={!!me?.startup_outreach}
-          />
-        )}
+        <div aria-hidden="true" className="h-32" />
+        <FloatingNav waiting={waiting} />
       </div>
     </TourProvider>
   );

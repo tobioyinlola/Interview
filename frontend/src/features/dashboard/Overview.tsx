@@ -12,71 +12,7 @@ import { Link } from "react-router-dom";
 
 import { useBilling, useMe } from "../../api/hooks";
 import type { AADashboard } from "../../api/types";
-import { ArrowIcon } from "../../app/icons";
-import { Pill, STAGE, when } from "../autoapply/ui";
-
-/** Today's applications, and the one button that matters now. */
-export function Today({ d, cv }: { d: AADashboard; cv: boolean }) {
-  const { state } = d.campaign;
-  const used = d.usage?.applications_used ?? 0;
-  const cap = d.usage?.applications_cap ?? 0;
-  const p = d.primary;
-  const go =
-    state === "none"
-      ? cv
-        ? { to: "/auto-apply/setup", label: "Set up Auto-Apply" }
-        : { to: "/settings/cv", label: "Add your CV" }
-      : p.kind === "answer" && p.href
-        ? { to: p.href, label: p.label }
-        : { to: "/auto-apply", label: "Open Auto-Apply" };
-  const said =
-    state === "none"
-      ? "We find the jobs and apply for you."
-      : state === "ended"
-        ? "Your 30 days are done."
-        : `${used} ${used === 1 ? "application" : "applications"} sent today`;
-  return (
-    <section
-      aria-label="Today"
-      className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-ink p-6 text-surface shadow-lift sm:p-8"
-    >
-      <div className="min-w-0 flex-1 basis-80">
-        <p className="text-sm text-surface/70">
-          {state === "none"
-            ? "Next step"
-            : state === "paused"
-              ? "Paused"
-              : state === "ended"
-                ? "Finished"
-                : `Day ${d.campaign.day} of ${d.campaign.days_total}`}
-        </p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight">{said}</p>
-        {cap > 0 && (state === "active" || state === "paused") && (
-          <div className="mt-4 flex max-w-lg items-center gap-3">
-            <div
-              role="progressbar"
-              aria-label="Applications sent today"
-              aria-valuemin={0}
-              aria-valuemax={cap}
-              aria-valuenow={Math.min(used, cap)}
-              className="h-2 flex-1 overflow-hidden rounded-full bg-surface/15"
-            >
-              <div
-                className="h-full rounded-full bg-accent"
-                style={{ width: `${Math.min(100, (used / cap) * 100)}%` }}
-              />
-            </div>
-            <span className="text-sm text-surface/70">up to {cap}</span>
-          </div>
-        )}
-      </div>
-      <Link to={go.to} className="btn-primary btn-lg">
-        {go.label}
-        <ArrowIcon className="h-4 w-4" />
-      </Link>
-    </section>
-  );
-}
+import { STAGE, when } from "../autoapply/ui";
 
 function Number({
   to,
@@ -104,10 +40,7 @@ export function Numbers({ d }: { d: AADashboard }) {
   const credits = useBilling().data?.credits;
   const n = (...s: string[]) => s.reduce((t, k) => t + (d.counts[k] ?? 0), 0);
   return (
-    <nav
-      aria-label="Your numbers"
-      className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
-    >
+    <nav aria-label="Your numbers" className="grid grid-cols-2 gap-3">
       <Number
         to="/auto-apply/applications?show=sent"
         label="Sent"
@@ -234,44 +167,6 @@ export function Replies({ d }: { d: AADashboard }) {
         />
       ))}
     </List>
-  );
-}
-
-/** The latest applications, with room for their full titles. */
-export function RecentApplications({ d }: { d: AADashboard }) {
-  return (
-    <section aria-label="Recent applications">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold">Recent applications</h2>
-        <Link
-          to="/auto-apply/applications"
-          className="flex min-h-[44px] items-center text-sm font-medium"
-        >
-          See all
-        </Link>
-      </div>
-      <ul className="list-card divide-y divide-line">
-        {d.recent.slice(0, 6).map((a) => (
-          <Line
-            key={a.id}
-            to={`/auto-apply/applications/${a.id}`}
-            icon={
-              <span className="font-semibold">
-                {(a.posting.company.trim()[0] ?? "?").toUpperCase()}
-              </span>
-            }
-            title={a.posting.title}
-            line={`${a.posting.company}${a.posting.region ? ` · ${a.posting.region}` : ""}`}
-            right={<Pill status={a.status} />}
-          />
-        ))}
-        {d.recent.length === 0 && (
-          <li className="p-6 text-center text-sm text-muted">
-            Nothing has gone out yet.
-          </li>
-        )}
-      </ul>
-    </section>
   );
 }
 

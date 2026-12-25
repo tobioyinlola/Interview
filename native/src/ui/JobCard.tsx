@@ -4,25 +4,15 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { type AAApplication, useSave } from "@/lib/data";
-import { STAGE, STATUS, salary, words } from "@/lib/format";
+import { STAGE, STATUS, salary, tileOf, words } from "@/lib/format";
 import { Bookmark, MapPin } from "./icons";
 import { Pill, Round, T, type Tone, s } from "./kit";
 import { c, f } from "./theme";
 
-const TILES = [
-  ["#7B5CFF", "#4B2BD6"],
-  ["#FF7A3D", "#F0246E"],
-  ["#1FA2FF", "#2456E6"],
-  ["#14B88A", "#0A7F78"],
-  ["#F5A524", "#E0622B"],
-  ["#3B3B40", "#1A1A1C"],
-];
-
 /** A company's first letter on a colour that is always the same for that company. We have no logos,
  *  and will not guess at one. */
 export function Tile({ company, size = 48 }: { company: string; size?: number }) {
-  const n = [...company].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 7);
-  const [from, to] = TILES[n % TILES.length];
+  const [from, to] = tileOf(company);
   const id = `tile${useId().replace(/\W/g, "")}`;
   return (
     <View

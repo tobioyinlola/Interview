@@ -131,7 +131,7 @@ describe("the onboarding redirect", () => {
     api({ ...NAMED, onboarded: true });
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe("the onboarding redirect", () => {
     api(ME);
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
   });
 
@@ -473,7 +473,7 @@ describe("skipping", () => {
     await pick(/A promotion/);
     await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     const put = calls.find((c) => c.key === "PUT /api/onboarding")!;
     expect(put.body).toMatchObject({ skipped: true, goal: "promotion" });
@@ -486,7 +486,7 @@ describe("skipping", () => {
       await screen.findByRole("button", { name: "Skip for now" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     expect(
       calls.find((c) => c.key === "PUT /api/onboarding")!.body,

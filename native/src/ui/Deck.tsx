@@ -15,7 +15,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { type AAApplication, type Choice, useChoose } from "@/lib/data";
-import { words } from "@/lib/format";
+import { fitsLine, words } from "@/lib/format";
 import { Check, MapPin, Send, Undo, X } from "./icons";
 import { Pay, Tag, Tile } from "./JobCard";
 import { Fail, Round, T, s } from "./kit";
@@ -29,22 +29,6 @@ function useHeight(above: number) {
   const room = height - above - inset.top - 216 - 145 - 72 - Math.max(inset.bottom, 14);
   return Math.max(320 * Math.max(1, fontScale), Math.min(room, 440));
 }
-
-const WISH: Record<string, string> = {
-  role: "role",
-  location: "place",
-  arrangement: "way of working",
-  seniority: "level",
-  contract: "type of work",
-  industry: "industry",
-  salary: "pay",
-  sponsorship: "visa",
-};
-/** "Fits your role, place and pay". */
-const fitsLine = (keys: string[]) => {
-  const w = keys.map((k) => WISH[k]).filter(Boolean);
-  return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w[0];
-};
 
 function Face({ a, height }: { a: AAApplication; height: number }) {
   const p = a.posting;

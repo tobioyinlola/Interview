@@ -7,16 +7,9 @@ import { FOCUS, PLAN } from "../onboarding/content";
 export { firstName } from "../account/names";
 import { ConnectGmail } from "../autoapply/ConnectGmail";
 import { useDashboard } from "../autoapply/api";
-import {
-  FounderCard,
-  InterviewCard,
-  NeedsYou,
-  Numbers,
-  RecentApplications,
-  Replies,
-  Today,
-} from "./Overview";
-import { DashboardHeader, RecentActivity } from "./shared";
+import { HomeFeed } from "../home/HomeFeed";
+import { FounderCard, InterviewCard, Numbers, Replies } from "./Overview";
+import { RecentActivity } from "./shared";
 
 /** The free sessions left, and how far along the invite reward is. */
 function SessionsCard() {
@@ -99,22 +92,16 @@ function FocusCard() {
   );
 }
 
-/** The one thing to do next, as a big friendly card at the top. */
-function Hero({ cv, sessions }: { cv: boolean; sessions: number }) {
-  const next = !cv
-    ? {
-        to: "/settings/cv",
-        cta: "Add your CV",
-        line: "Start with your CV so every answer sounds like you.",
-      }
-    : {
-        to: "/session/new",
-        cta: "New interview",
-        line:
-          sessions === 0
-            ? "You are all set. Start your first interview when you are ready."
-            : "Pick a company and share your Meet tab to get live help.",
-      };
+/** The one thing to do next for someone without Auto-Apply, as a big friendly card at the top. */
+function Hero({ sessions }: { sessions: number }) {
+  const next = {
+    to: "/session/new",
+    cta: "New interview",
+    line:
+      sessions === 0
+        ? "You are all set. Start your first interview when you are ready."
+        : "Pick a company and share your Meet tab to get live help.",
+  };
   return (
     <section
       aria-label="What to do next"
@@ -140,7 +127,8 @@ function Hero({ cv, sessions }: { cv: boolean; sessions: number }) {
   );
 }
 
-/** The website's first page: job applications first, then everything else in a side column. */
+/** The website's first page: the same home as in the phone app, with the numbers and everything else
+ *  beside it. */
 export function DashboardPage() {
   const { data: me } = useMe();
   const sessions = useSessions();
@@ -149,36 +137,27 @@ export function DashboardPage() {
   const cv = notes.data ? notes.data.content.trim().length > 0 : true;
 
   return (
-    <main className="page-wide">
-      <h1 className="sr-only">Dashboard</h1>
-      <DashboardHeader right={<ProfileMenu />} />
-
-      {d ? (
-        <>
-          <Today d={d} cv={cv} />
-          <Numbers d={d} />
-        </>
-      ) : (
-        <Hero
-          cv={cv}
-          sessions={sessions.data?.pages.flatMap((p) => p.items).length ?? 0}
-        />
-      )}
-
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <main className="page-wide overflow-x-clip">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          {d ? (
+          <HomeFeed profile={<ProfileMenu start />} />
+          {me && !me.autoapply && (
             <>
-              <NeedsYou d={d} />
-              <Replies d={d} />
-              <RecentApplications d={d} />
+              {cv && (
+                <Hero
+                  sessions={
+                    sessions.data?.pages.flatMap((p) => p.items).length ?? 0
+                  }
+                />
+              )}
+              <RecentActivity />
             </>
-          ) : (
-            <RecentActivity />
           )}
         </div>
 
         <div className="space-y-5">
+          {d && <Numbers d={d} />}
+          {d && <Replies d={d} />}
           {notes.data && cv && <ConnectGmail />}
           <InterviewCard d={d} />
           <FounderCard />

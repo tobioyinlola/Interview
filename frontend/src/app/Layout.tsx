@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { Handshake, Wallet } from "lucide-react";
+import { Bookmark, Handshake, Wallet } from "lucide-react";
 
 import { useMe } from "../api/hooks";
 import { useSignOut } from "../ui/SignOut";
@@ -159,6 +159,7 @@ export function Layout() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const location = useLocation();
+  const home = location.pathname === "/dashboard";
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const toggleCollapsed = () =>
@@ -177,7 +178,10 @@ export function Layout() {
   const menu = [
     item("/dashboard", "Overview", <HomeIcon />),
     ...(me?.autoapply
-      ? [item("/auto-apply", "Auto-Apply", <RocketIcon />)]
+      ? [
+          item("/auto-apply", "Auto-Apply", <RocketIcon />),
+          item("/saved", "Saved", <Bookmark size={20} aria-hidden="true" />),
+        ]
       : []),
     // one founder or many: two ways to do the same thing, so one link (see OutreachTabs)
     ...(me?.startup_outreach && !me.founder_intro
@@ -335,11 +339,12 @@ export function Layout() {
           >
             {!hud && <UpdateBanner />}
             {!hud && <Announcements />}
-            {/* The top bar on every page: search on the left, the person's account on the right. */}
-            {!hud && (
+            {/* The top bar: search on the left, the person's account on the right. Home has both of its
+                own, so it goes without once Auto-Apply is there to search. */}
+            {!hud && !(home && me?.autoapply) && (
               <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-canvas/85 px-4 py-3 backdrop-blur sm:px-5 lg:rounded-tl-[2rem] lg:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                  {location.pathname !== "/dashboard" && (
+                  {!home && (
                     <button
                       type="button"
                       aria-label="Back to the previous page"
@@ -357,8 +362,8 @@ export function Layout() {
                   )}
                   <GlobalSearch />
                 </div>
-                {/* the dashboard carries the account circle in its own greeting row */}
-                {location.pathname !== "/dashboard" && <ProfileMenu />}
+                {/* Home carries the account circle in its own greeting row */}
+                {!home && <ProfileMenu />}
               </header>
             )}
             {!hud && <OutreachTabs />}

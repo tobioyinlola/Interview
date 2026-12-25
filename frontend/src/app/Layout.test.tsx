@@ -381,7 +381,7 @@ describe("the phone app's tab bar", () => {
     delete window.Capacitor;
   });
 
-  it("shows three icons in the phone app, the middle one being Auto-Apply", async () => {
+  it("shows five places in the phone app, the middle one being Auto-Apply", async () => {
     window.Capacitor = { isNativePlatform: () => true };
     signedIn({
       ...ME,
@@ -394,8 +394,10 @@ describe("the phone app's tab bar", () => {
     const links = within(tabs).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("aria-label"))).toEqual([
       "Home",
+      "Needs you",
       "Auto-Apply",
-      "Startups",
+      "Saved",
+      "Profile",
     ]);
     expect(within(tabs).getByRole("link", { name: "Home" })).toHaveAttribute(
       "aria-current",
