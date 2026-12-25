@@ -1,4 +1,4 @@
-// InterviewMeet desktop bridge — the Tauri equivalent of desktop/src/preload.js.
+// RoleQuiver desktop bridge — the Tauri equivalent of desktop/src/preload.js.
 //
 // Injected by Rust (WebviewWindowBuilder::initialization_script) into the app window BEFORE any page
 // script runs, exactly when Electron's preload would run. It exposes the same two globals the web
@@ -232,7 +232,7 @@
       // The native capture failed (no output device, WASAPI refused): end the stream the way a
       // stopped screen share ends, so the app says listening stopped instead of waiting in silence.
       const offError = listen("audio-error", (message) => {
-        console.error("[InterviewMeet] system audio capture failed:", message);
+        console.error("[RoleQuiver] system audio capture failed:", message);
         for (const track of stream.getTracks()) track.dispatchEvent(new Event("ended"));
       });
       const cleanup = () => {

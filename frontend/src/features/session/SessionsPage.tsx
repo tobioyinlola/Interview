@@ -61,7 +61,7 @@ export function SessionsPage() {
                   <div>
                     <Link
                       to={`/sessions/${s.id}`}
-                      className="font-medium text-accent-dark underline"
+                      className="font-medium text-ink underline"
                     >
                       {formatWhen(s.started_at)}
                     </Link>

@@ -44,7 +44,7 @@ export default function Invite() {
             label="Share code"
             onPress={() =>
               void Share.share({
-                message: `I use InterviewMeet to find and apply for jobs. Sign up with my code ${code}.`,
+                message: `I use RoleQuiver to find and apply for jobs. Sign up with my code ${code}.`,
               }).catch(() => {})
             }
           />
@@ -71,11 +71,11 @@ export default function Invite() {
               borderRadius: 24,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: i < done ? c.ink : c.press,
+              backgroundColor: i < done ? c.brand : c.press,
             }}
           >
             {i < done ? (
-              <Check color={c.surface} size={20} strokeWidth={2.4} />
+              <Check color={c.ink} size={20} strokeWidth={2.4} />
             ) : (
               <T style={{ color: c.muted, fontFamily: f.medium }}>{i + 1}</T>
             )}

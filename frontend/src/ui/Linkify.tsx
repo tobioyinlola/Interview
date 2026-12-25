@@ -19,7 +19,7 @@ export function Linkify({ text }: { text: string }) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="break-all text-accent-dark underline"
+        className="break-all text-ink underline"
       >
         {shown}
       </a>,

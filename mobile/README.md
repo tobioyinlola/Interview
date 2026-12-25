@@ -1,4 +1,4 @@
-# InterviewMeet mobile (iPhone and Android)
+# RoleQuiver mobile (iPhone and Android)
 
 A Capacitor app that carries its own copy of the web interface (Auto-Apply, companies, session review, CV,
 settings: the same code as the website, built in "app" mode). It opens instantly, shows what it last loaded
@@ -70,7 +70,7 @@ Nobody should ever have to delete the app and install it again. Two kinds of upd
 * **A new app** (native changes). The banner downloads `android-latest` inside the app
   (`AppInstallerPlugin.java`), checks its SHA-256 and that it was signed with the same key as the installed app,
   then opens Android's installer. Android always asks for one confirmation, and the person allows installs from
-  InterviewMeet once. The app is replaced and closed by Android; opening it again runs the new version.
+  RoleQuiver once. The app is replaced and closed by Android; opening it again runs the new version.
 * A pop-up notification (once per version, when the app is opened) says an app update is waiting. A
   notification while the app is *closed* needs Firebase Cloud Messaging push: not set up yet.
 

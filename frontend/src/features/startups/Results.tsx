@@ -80,7 +80,7 @@ export function Results() {
       {f.positive > 0 && (
         <p className="text-sm">
           Someone is interested.{" "}
-          <Link to="/session/new" className="text-accent-dark underline">
+          <Link to="/session/new" className="text-ink underline">
             Practice for the interview
           </Link>
         </p>

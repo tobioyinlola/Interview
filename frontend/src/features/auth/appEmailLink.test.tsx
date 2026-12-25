@@ -124,7 +124,7 @@ describe("opening the emailed link in the browser", () => {
     vi.stubGlobal("location", { ...window.location, assign: open });
     renderApp(<App />, `/login/verify?token=${TOKEN}`);
     const button = await screen.findByRole("link", {
-      name: "Open InterviewMeet",
+      name: "Open RoleQuiver",
     });
     expect(button).toHaveAttribute(
       "href",

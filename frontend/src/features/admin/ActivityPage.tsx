@@ -104,7 +104,7 @@ export function ActivityPage() {
         </form>
         {(kind || category || q || user_id) && (
           <button
-            className="text-sm text-accent-dark underline"
+            className="text-sm text-ink underline"
             onClick={() => {
               setDraft("");
               setParams({}, { replace: true });
@@ -136,7 +136,7 @@ export function ActivityPage() {
               {e.user_email && (
                 <Link
                   to={`/admin/users/${e.user_id}`}
-                  className="text-accent-dark underline"
+                  className="text-ink underline"
                 >
                   {e.user_email}
                 </Link>

@@ -2,7 +2,7 @@
   "name": "interviewmeet-desktop-tauri",
   "version": "0.1.0",
   "private": true,
-  "description": "InterviewMeet desktop app built with Tauri 2 \u2014 stealth HUD with system audio capture",
+  "description": "RoleQuiver desktop app built with Tauri 2 \u2014 stealth HUD with system audio capture",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",

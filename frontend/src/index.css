@@ -32,13 +32,13 @@
   }
   /* Fields are 48px tall with 16px text: big enough for a thumb, and iPhones do not zoom in on focus. */
   .input {
-    @apply min-h-[52px] max-w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink transition-colors placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink;
+    @apply min-h-[52px] max-w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink transition-colors placeholder:text-muted/70 focus:border-accent-strong focus:outline-none focus:ring-1 focus:ring-accent-strong;
   }
   .btn {
     @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-accent text-surface hover:bg-accent-dark;
+    @apply btn bg-accent text-ink hover:bg-accent-light disabled:bg-[#E8E8EB] disabled:text-muted disabled:opacity-100;
   }
   .btn-secondary {
     @apply btn bg-[#E8E8EB] text-ink hover:bg-line-strong;
@@ -84,14 +84,11 @@
   }
 }
 
-/* The back office look: pill controls, an ink primary action, white panels on a grey backdrop. Scoped
+/* The back office look: pill controls, white panels on a grey backdrop. Scoped
    to .adm so the customer app keeps its own buttons and fields. */
 @layer components {
   .adm .btn {
     @apply rounded-full;
-  }
-  .adm .btn-primary {
-    @apply bg-ink text-surface hover:bg-ink/90;
   }
   .adm .btn-secondary {
     @apply bg-surface text-ink shadow-card hover:shadow-lift;
@@ -159,7 +156,7 @@
     @apply bg-canvas font-sans text-ink antialiased;
   }
   /* Stealth mode: make body transparent so only the HUD terminal is visible.
-     The BrowserWindow's native dark background (#0f172a) shows through the
+     The BrowserWindow's native dark background (#1a1a1c) shows through the
      HUD's rounded corners, giving a clean floating-terminal look. */
   body.stealth-active {
     background: transparent !important;
@@ -168,7 +165,7 @@
     padding: 0;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    @apply outline-2 outline-offset-2 outline-accent-strong;
   }
 }
 
@@ -201,87 +198,120 @@
 }
 
 /* ---------------------------------------------------------------------------------------------
-   The opening animation of the installed apps (see features/splash/Splash.tsx): the logo springs in,
-   its three sound bars rise, the name follows letter by letter, and it lifts away into the app. It
-   has the same background as the phone's own splash before it and the app after it. */
-.sp {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #f4f4f5;
-  touch-action: manipulation;
-}
-.sp-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.sp svg {
+   The logo at work (see ui/Loading.tsx): the ring takes a turn while the orange square blinks out,
+   lands back in the gap and blinks once more. At rest it is exactly the logo, so the phone's own
+   splash, the page before its code runs, the opening and the loading screens follow each other
+   without a jump. */
+.ql {
   overflow: visible;
 }
-.sp-tile,
-.sp-bubble,
-.sp-bar {
+.ql-ring,
+.ql-block {
   transform-box: fill-box;
+  transform-origin: center;
+}
+.ql-full,
+.ql-page {
+  display: grid;
+  place-items: center;
+  color: #1a1a1c;
+}
+.ql-full {
+  position: fixed;
+  inset: 0;
+  background: #f4f4f5;
+}
+.ql-page {
+  min-height: 60vh;
+}
+@keyframes ql-in {
+  from {
+    opacity: 0;
+  }
+}
+.ql-page > .ql {
+  animation: ql-in 0.25s ease-out 0.2s backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ql-ring {
+    0%,
+    8% {
+      transform: none;
+    }
+    62%,
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes ql-block {
+    0%,
+    4% {
+      opacity: 1;
+      transform: none;
+    }
+    16%,
+    46% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    62% {
+      opacity: 1;
+      transform: scale(1.14);
+    }
+    70%,
+    76% {
+      opacity: 1;
+      transform: none;
+    }
+    84% {
+      opacity: 0.2;
+      transform: none;
+    }
+    92%,
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .ql-ring {
+    animation: ql-ring 1.7s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+  .ql-block {
+    animation: ql-block 1.7s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes ql-calm {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .ql-block {
+    animation: ql-calm 2.4s ease-in-out infinite;
+  }
+}
+
+/* The opening of the installed apps (see features/splash/Splash.tsx): the logo at work, with the
+   name rising letter by letter under it, until it lifts away into the app. */
+.sp {
+  z-index: 100;
+  overflow: hidden;
+  touch-action: manipulation;
 }
 .sp-word {
+  position: absolute;
+  top: calc(
+    50% + 4.25rem
+  ); /* under the logo, which stays in the exact middle */
+  left: 0;
+  right: 0;
   display: flex;
+  justify-content: center;
   font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #1a1a1c;
 }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes sp-tile {
-    0% {
-      opacity: 0;
-      transform: scale(0.35) rotate(-14deg);
-    }
-    55% {
-      opacity: 1;
-      transform: scale(1.09) rotate(2deg);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1) rotate(0);
-    }
-  }
-  @keyframes sp-bubble {
-    0% {
-      transform: scale(0);
-    }
-    65% {
-      transform: scale(1.12);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
-  @keyframes sp-bar {
-    0% {
-      transform: scaleY(0);
-    }
-    70% {
-      transform: scaleY(1.2);
-    }
-    100% {
-      transform: scaleY(1);
-    }
-  }
-  @keyframes sp-breathe {
-    0%,
-    100% {
-      transform: scaleY(1);
-    }
-    50% {
-      transform: scaleY(0.55);
-    }
-  }
   @keyframes sp-letter {
     from {
       opacity: 0;
@@ -299,25 +329,10 @@
       filter: blur(8px);
     }
   }
-  .sp-tile {
-    transform-origin: center;
-    animation: sp-tile 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  }
-  .sp-bubble {
-    transform-origin: 20% 90%;
-    animation: sp-bubble 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
-  }
-  .sp-bar {
-    transform-origin: 50% 100%;
-    animation:
-      sp-bar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)
-        calc(0.5s + var(--i) * 0.08s) both,
-      sp-breathe 1.1s ease-in-out calc(1s + var(--i) * 0.12s) infinite;
-  }
   .sp-letter {
     display: inline-block;
-    animation: sp-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1)
-      calc(0.45s + var(--i) * 0.025s) both;
+    animation: sp-letter 0.5s cubic-bezier(0.16, 1, 0.3, 1)
+      calc(0.2s + var(--i) * 0.03s) both;
   }
   .sp-out {
     animation: sp-exit 0.4s cubic-bezier(0.55, 0, 1, 0.45) forwards;

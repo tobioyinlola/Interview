@@ -53,6 +53,11 @@ jobs:
         run: |
           npm run gen:api
           git diff --exit-code src/api/schema.d.ts
+      # Windows and Mac see Name.tsx and name.ts as one module, so the desktop and iPhone builds break.
+      - name: No two files that differ only in capitals
+        run: |
+          CLASH=$(git ls-files -- .. | tr A-Z a-z | sed -E 's/\.(tsx?|jsx?)$//' | sort | uniq -d)
+          [ -z "$CLASH" ] || { echo "$CLASH"; exit 1; }
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

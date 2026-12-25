@@ -105,7 +105,7 @@ export function ProfileMenu() {
       >
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-surface"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-dark"
         >
           {initials(me?.full_name, me?.email)}
         </span>

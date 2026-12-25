@@ -3,7 +3,7 @@
 //!
 //! What runs where:
 //!  * The panel (`workspace/` in the interface bundle) is our own page. It holds the sign-in token,
-//!    talks to the InterviewMeet API, and runs the same engine as the Electron app (the shared
+//!    talks to the RoleQuiver API, and runs the same engine as the Electron app (the shared
 //!    JavaScript: reading the form, filling it, checking it, asking the server before submit).
 //!  * The employer's page is untrusted. It lives in its own child webview with no access to the
 //!    app's commands (only the panel's webview may call them), no permissions, no pop-ups, and it
@@ -178,7 +178,7 @@ pub async fn aa_open_workspace<R: Runtime>(
     *lock(&state.profile) = Some(profile.clone());
 
     let window = WebviewWindowBuilder::new(&app, WS, WebviewUrl::App("workspace/index.html".into()))
-        .title("InterviewMeet Auto-Apply")
+        .title("RoleQuiver Auto-Apply")
         .inner_size(1320.0, 860.0)
         .min_inner_size(900.0, 600.0)
         .visible(false)

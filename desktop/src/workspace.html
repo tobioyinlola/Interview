@@ -1,21 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
-<title>InterviewMeet Auto-Apply</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'">
+<title>RoleQuiver Auto-Apply</title>
 <style>
- :root { color-scheme: light dark; --bg:#f4f4f5; --card:#fff; --ink:#1a1a1c; --mute:#66666e; --line:#e9e9ec; --acc:#1a1a1c; --acc-soft:#efeff1;
+ @font-face { font-family:"Plus Jakarta Sans"; src:url(jakarta.woff2) format("woff2"); font-weight:200 800 }
+ :root { color-scheme: light dark; --bg:#f4f4f5; --card:#fff; --ink:#1a1a1c; --mute:#66666e; --line:#e9e9ec; --acc:#ff4d1f; --acc-text:#b02c09; --acc-soft:#fff1ec;
    --ok:#13803f; --ok-soft:#e3f6ea; --bad:#b3261e; --bad-soft:#fdeceb; --warn:#9a5b00; --warn-soft:#fff3dc; }
- @media (prefers-color-scheme: dark) { :root { --bg:#1a1a1c; --card:#262629; --ink:#f4f4f5; --mute:#a5a5ad; --line:#38383d; --acc:#f4f4f5; --acc-soft:#38383d;
+ @media (prefers-color-scheme: dark) { :root { --bg:#1a1a1c; --card:#262629; --ink:#f4f4f5; --mute:#a5a5ad; --line:#38383d; --acc:#ff4d1f; --acc-text:#ff9676; --acc-soft:#4a2217;
    --ok:#5fd28a; --ok-soft:#173a27; --bad:#ff8f87; --bad-soft:#3d1d1c; --warn:#ffc266; --warn-soft:#3b2d10; } }
  * { box-sizing: border-box }
- body { margin:0; height:100vh; display:flex; font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink) }
+ body { margin:0; height:100vh; display:flex; font:13px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink) }
  #idle { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:32px; text-align:center; color:var(--mute) }
+ #idle svg { width:64px; height:64px; overflow:visible; color:var(--ink); margin-bottom:10px } #idle path { transform-box:fill-box; transform-origin:center }
+ @media (prefers-reduced-motion:no-preference) { #idle .r { animation:turn 1.7s cubic-bezier(.5,0,.2,1) infinite } #idle .b { animation:blink 1.7s ease-in-out infinite } }
+ @keyframes turn { 0%,8% { transform:none } 62%,100% { transform:rotate(360deg) } }
+ @keyframes blink { 0%,4%,70%,76%,92%,100% { opacity:1; transform:none } 16%,46% { opacity:0; transform:scale(.3) } 62% { opacity:1; transform:scale(1.14) } 84% { opacity:.2; transform:none } }
  #idle b { color:var(--ink); font-size:15px }
  #panel { width:360px; height:100%; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:12px; border-left:1px solid var(--line); background:var(--bg) }
  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px }
  h2 { margin:0 0 8px; font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--mute) }
  .row { display:flex; gap:8px; align-items:center } .grow { flex:1; min-width:0 }
- .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--acc-soft); color:var(--acc) }
+ .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--acc-soft); color:var(--acc-text) }
  .pill i { width:7px; height:7px; border-radius:50%; background:currentColor }
  .pill.running i { animation:pulse 1.4s ease-in-out infinite } @keyframes pulse { 50% { opacity:.25 } }
  .pill.ok { background:var(--ok-soft); color:var(--ok) } .pill.bad { background:var(--bad-soft); color:var(--bad) } .pill.warn { background:var(--warn-soft); color:var(--warn) }
@@ -26,7 +31,7 @@
  #need { display:none; border-color:var(--warn); background:var(--warn-soft) } #need h2 { color:var(--warn) } #needText { font-weight:600; margin-bottom:10px }
  button { font:inherit; font-weight:600; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer }
  button:hover:not(:disabled) { border-color:var(--acc) } button:disabled { opacity:.45; cursor:default }
- button.p { background:var(--acc); color:var(--card); border-color:var(--acc) } button.d { color:var(--bad) } button.d:hover:not(:disabled) { border-color:var(--bad) }
+ button.p { background:var(--acc); color:#1a1a1c; border-color:var(--acc) } button.d { color:var(--bad) } button.d:hover:not(:disabled) { border-color:var(--bad) }
  .ctl { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:8px } .seg { display:flex; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:3px; margin-top:10px }
  .seg button { flex:1; border:0; background:transparent; padding:6px 0; font-weight:500; color:var(--mute) } .seg button.on { background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:650 }
  .n { display:grid; grid-template-columns:repeat(3,1fr); gap:8px } .n div { padding:10px 6px; border-radius:12px; background:var(--bg); text-align:center }
@@ -41,7 +46,7 @@
  button.wide { width:100%; margin-top:10px } button.busy { opacity:.7; cursor:progress }
 </style></head>
 <body>
-<div id="idle"><b>Watch it work</b><span id="idleText">The employer's page appears here while an application is carried out, so you can see it fill in.</span></div>
+<div id="idle"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="r" fill="currentColor" d="M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z"/><path class="b" fill="#ff4d1f" d="M68 60H92A8 8 0 0 1 100 68V92A8 8 0 0 1 92 100H68A8 8 0 0 1 60 92V68A8 8 0 0 1 68 60Z"/></svg><b>Watch it work</b><span id="idleText">The employer's page appears here while an application is carried out, so you can see it fill in.</span></div>
 <div id="panel" role="complementary" aria-label="Auto-Apply controls">
  <div class="card" id="now">
   <div class="row"><span class="pill" id="state"><i></i><span id="stateText">Waiting</span></span><span class="grow"></span><span class="meta" id="step"></span></div>

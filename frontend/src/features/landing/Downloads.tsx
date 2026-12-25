@@ -5,7 +5,7 @@ import {
   TAURI_MAC_DOWNLOAD_URL,
   TAURI_WINDOWS_DOWNLOAD_URL,
   WINDOWS_DOWNLOAD_URL,
-} from "./downloads";
+} from "./downloadLinks";
 import { BIG } from "./motion";
 
 export function Downloads() {
@@ -60,7 +60,7 @@ export function Downloads() {
               your PC&rdquo;, choose More info, then Run anyway.
             </li>
             <li>
-              <strong>Mac, macOS 14.2 or later:</strong> drag InterviewMeet to
+              <strong>Mac, macOS 14.2 or later:</strong> drag RoleQuiver to
               Applications, then right-click it and choose Open the first time.
               Apple menu, About This Mac: &ldquo;Apple M&rdquo; means Apple
               silicon, otherwise get{" "}

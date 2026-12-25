@@ -44,7 +44,7 @@ export function TestimonialCard() {
           checked={pub}
           onChange={(e) => setPub(e.target.checked)}
         />
-        You may show this on the Interview Meet website
+        You may show this on the RoleQuiver website
       </label>
       {pub && (
         <div>

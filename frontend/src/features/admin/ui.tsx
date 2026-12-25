@@ -2,6 +2,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { SearchIcon } from "../../app/icons";
+import { LogoLoader } from "../../ui/Loading";
 
 /** Small building blocks shared by the admin pages. */
 
@@ -150,11 +151,11 @@ export function Stat({
   to?: string; // makes the number a link to the list it counts
   tone?: Tone;
   icon?: ReactNode;
-  feature?: boolean; // the one card to look at first: purple, lifted
+  feature?: boolean; // the one card to look at first: dark, lifted
 }) {
   const alarm = tone === "bad" || tone === "warn";
   const bg = feature
-    ? "bg-gradient-to-br from-accent to-[#333338] text-surface shadow-lift"
+    ? "bg-gradient-to-br from-ink to-graphite text-surface shadow-lift"
     : alarm
       ? tone === "bad"
         ? "bg-red-50 shadow-card"
@@ -205,7 +206,7 @@ export function Stat({
       {to && (
         <Link
           to={to}
-          className={`mt-2 inline-block text-xs font-medium hover:underline ${feature ? "text-surface" : "text-accent-dark"}`}
+          className={`mt-2 inline-block text-xs font-medium hover:underline ${feature ? "text-surface" : "text-ink"}`}
         >
           See the list
         </Link>
@@ -348,27 +349,12 @@ export function Empty({ children }: { children: ReactNode }) {
   );
 }
 
-/** A grey placeholder shape while data arrives, so the page does not jump. */
-export function Skeleton({ className = "" }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`animate-pulse rounded-xl bg-line/70 ${className}`}
-    />
-  );
-}
-
+/** What a back office page shows while its data arrives: the logo at work. */
 export function Loading({ what }: { what: string }) {
   return (
-    <div role="status" className="space-y-4">
+    <div role="status" className="ql-page">
       <span className="sr-only">Loading {what}…</span>
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
-      </div>
-      <Skeleton className="h-56" />
+      <LogoLoader />
     </div>
   );
 }
@@ -476,7 +462,7 @@ export function Bar({ value, label }: { value: number; label: string }) {
       className="h-2 w-full overflow-hidden rounded-full bg-panel"
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-accent to-accent-dark transition-[width] duration-500"
+        className="h-full rounded-full bg-accent transition-[width] duration-500"
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </div>
@@ -525,12 +511,12 @@ export function Trendline({
           <linearGradient id="trend-fill" x1="0" x2="0" y1="0" y2="1">
             <stop
               offset="0%"
-              stopColor={series[0]?.color ?? "#1A1A1C"}
+              stopColor={series[0]?.color ?? "#FF4D1F"}
               stopOpacity="0.22"
             />
             <stop
               offset="100%"
-              stopColor={series[0]?.color ?? "#1A1A1C"}
+              stopColor={series[0]?.color ?? "#FF4D1F"}
               stopOpacity="0"
             />
           </linearGradient>

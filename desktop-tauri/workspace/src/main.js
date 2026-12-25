@@ -10,7 +10,7 @@ const log = (...a) => console.log("[workspace]", ...a);
 async function start() {
   const cfg = await invoke("aa_ws_config");
   if (!cfg) {
-    document.getElementById("idleText").textContent = "Open Auto-Apply from the InterviewMeet app to start.";
+    document.getElementById("idleText").textContent = "Open Auto-Apply from the RoleQuiver app to start.";
     return;
   }
   const api = createApi({ base: cfg.base, token: cfg.token });

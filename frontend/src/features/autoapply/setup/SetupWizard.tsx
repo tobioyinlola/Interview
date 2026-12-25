@@ -209,7 +209,7 @@ function SetupWizardInner() {
       <div ref={top} />
       <header className="mb-6 space-y-1">
         <p className="text-sm text-muted">
-          <Link to="/auto-apply" className="text-accent-dark hover:underline">
+          <Link to="/auto-apply" className="text-ink hover:underline">
             Auto-Apply
           </Link>{" "}
           / Set up
@@ -275,7 +275,7 @@ function SetupWizardInner() {
                         isDone
                           ? "bg-emerald-500 text-surface"
                           : isCurrent
-                            ? "bg-accent text-surface"
+                            ? "bg-accent text-ink"
                             : "bg-line text-muted"
                       }`}
                     >

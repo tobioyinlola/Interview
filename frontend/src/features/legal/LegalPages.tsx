@@ -21,7 +21,7 @@ function Shell({
           {children}
         </div>
         <p className="text-sm">
-          <Link to="/" className="text-accent-dark underline">
+          <Link to="/" className="text-ink underline">
             Back to the app
           </Link>
         </p>
@@ -35,7 +35,7 @@ export function TermsPage() {
     <Shell title="Terms of use">
       <h2 className="text-lg font-semibold">Mock interviews only</h2>
       <p>
-        InterviewMeet is for mock interviews with a friend, mentor or peer who
+        RoleQuiver is for mock interviews with a friend, mentor or peer who
         knows the assistant is on. It is not for real interviews, and it has no
         feature to hide the assistant from another person or to avoid
         screen-share, proctoring or detection tools. None will be added.

@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
-import { Image, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 
+import { LogoLoader } from "./LogoLoader";
 import { c, f } from "./theme";
 
-/** The first second after the app opens. It starts as an exact copy of the phone's own splash, so
- *  the logo never jumps; the name rises under it and the app fades in. Touches go straight
- *  through. */
-export function Opening() {
-  const [up, setUp] = useState(true);
+const TURN_MS = 1700; // one turn of the logo
+
+/** The app's opening. It starts as an exact copy of the phone's own splash, so the logo never
+ *  jumps; then the logo turns with the name rising under it, for one turn or for as long as the app
+ *  still needs, and the app fades in. Touches go straight through. */
+export function Opening({ ready }: { ready: boolean }) {
+  const [turned, setTurned] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setUp(false), 1000);
+    const t = setTimeout(() => setTurned(true), TURN_MS);
     return () => clearTimeout(t);
   }, []);
-  if (!up) return null;
+  if (turned && ready) return null;
   return (
     <Animated.View
       exiting={FadeOut.duration(280)}
@@ -25,7 +28,7 @@ export function Opening() {
         { backgroundColor: c.canvas, alignItems: "center", justifyContent: "center" },
       ]}
     >
-      <Image source={require("../../assets/splash.png")} style={{ width: 120, height: 120 }} />
+      <LogoLoader size={86} />
       <Animated.Text
         entering={FadeInDown.delay(120).duration(420)}
         style={{
@@ -38,7 +41,7 @@ export function Opening() {
           color: c.ink,
         }}
       >
-        InterviewMeet
+        RoleQuiver
       </Animated.Text>
     </Animated.View>
   );

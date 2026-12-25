@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LogoMark } from "../landing/Logo";
+import { LogoMark, Wordmark } from "../landing/Logo";
 
 /** The plain frame for the back office's own pages (sign-in, link check). It looks different from
  *  the customer app on purpose, so nobody mistakes one for the other. */
@@ -9,11 +9,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-ink text-surface [min-height:100dvh] lg:grid lg:grid-cols-2">
       <aside
         aria-hidden="true"
-        className="relative hidden overflow-hidden bg-gradient-to-br from-ink via-ink to-accent-dark p-12 lg:flex lg:flex-col lg:justify-between"
+        className="relative hidden overflow-hidden bg-gradient-to-br from-ink via-ink to-graphite p-12 lg:flex lg:flex-col lg:justify-between"
       >
         <div className="flex items-center gap-3">
-          <LogoMark />
-          <p className="text-lg font-semibold">InterviewMeet</p>
+          <Wordmark />
         </div>
         <div className="max-w-md">
           <p className="text-4xl font-semibold leading-tight tracking-tight">
@@ -25,7 +24,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
           </p>
         </div>
         <p className="text-xs uppercase tracking-widest text-surface/50">
-          InterviewMeet team
+          RoleQuiver team
         </p>
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/30 blur-3xl" />
       </aside>
@@ -33,7 +32,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
         <div className="mb-8 flex items-center gap-3 lg:hidden">
           <LogoMark />
           <div>
-            <p className="text-lg font-semibold leading-tight">InterviewMeet</p>
+            <p className="text-lg font-semibold leading-tight">RoleQuiver</p>
             <p className="text-xs uppercase tracking-widest text-surface/70">
               Back office · staff only
             </p>
@@ -43,7 +42,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
           {children}
         </div>
         <p className="mt-6 text-center text-xs text-surface/60">
-          This area is for the InterviewMeet team. Customers sign in{" "}
+          This area is for the RoleQuiver team. Customers sign in{" "}
           <a href="/login" className="underline">
             here
           </a>

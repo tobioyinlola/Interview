@@ -29,6 +29,7 @@ COMMON = {
     "welcome1!", "welcome@1", "welcome@123", "admin@123", "admin@1234", "qwerty@123", "qwerty!1",
     "letmein!", "letmein@1", "iloveyou!", "abc@1234", "abcd@1234", "abcd@123", "12345678!",
     "123456@a", "1234@abcd", "changeme!", "interviewmeet!", "interviewmeet@1",
+    "rolequiver", "rolequiver1", "rolequiver123", "rolequiver!", "rolequiver@1",
 }  # fmt: skip
 
 

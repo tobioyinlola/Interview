@@ -32,7 +32,7 @@ export function SourceList({ sources, onPaste, onRemove, removingId }: Props) {
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent-dark underline"
+                  className="text-ink underline"
                 >
                   {name}
                 </a>

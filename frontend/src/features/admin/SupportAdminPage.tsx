@@ -289,7 +289,7 @@ export function SupportAdminPage() {
           <div>
             <Link
               to="/admin/support"
-              className="mb-3 inline-block text-sm text-accent-dark underline xl:hidden"
+              className="mb-3 inline-block text-sm text-ink underline xl:hidden"
             >
               All conversations
             </Link>

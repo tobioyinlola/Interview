@@ -8,7 +8,7 @@ if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
 
 module.exports = {
   expo: {
-    name: "InterviewMeet Next",
+    name: "RoleQuiver Next",
     slug: "interviewmeet",
     version: process.env.APP_VERSION || "0.1.0",
     scheme: "interviewmeet",
@@ -30,7 +30,7 @@ module.exports = {
       allowBackup: false, // the sign-in must not travel in a phone backup
       adaptiveIcon: {
         foregroundImage: "./assets/android-foreground.png",
-        backgroundColor: "#7B47F3",
+        backgroundColor: "#1A1A1C",
       },
     },
     web: { output: "single" }, // only used to look at screens while developing
@@ -44,7 +44,7 @@ module.exports = {
         "expo-audio",
         {
           microphonePermission:
-            "InterviewMeet listens to your interview to write it down and help you answer. The sound is not kept.",
+            "RoleQuiver listens to your interview to write it down and help you answer. The sound is not kept.",
           enableBackgroundRecording: false,
           enableBackgroundPlayback: false,
         },

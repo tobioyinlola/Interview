@@ -130,7 +130,7 @@ export function Clips({ onWatch }: { onWatch: () => void }) {
           >
             <span className="mb-3 block h-1 overflow-hidden rounded-full bg-line-strong">
               <span
-                className="block h-full origin-left bg-ink"
+                className="block h-full origin-left bg-accent"
                 style={{
                   transform: `scaleX(${i === at ? Math.min(time / length, 1) : i < at ? 1 : 0})`,
                 }}
@@ -166,7 +166,7 @@ export function Tour({
   return (
     <dialog
       ref={dialog}
-      aria-label="The InterviewMeet tour"
+      aria-label="The RoleQuiver tour"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className="m-auto w-[min(94vw,1200px,130svh)] overflow-visible bg-transparent p-0 backdrop:bg-ink/85"

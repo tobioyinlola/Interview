@@ -482,7 +482,7 @@ class BillingOut(BaseModel):
     trial_available: bool  # the free first session, not yet used
     referral_credits_available: int  # redeemed rewards, not yet used
     paid_credits_available: int
-    gifted_credits_available: int = 0  # free interviews the InterviewMeet team added
+    gifted_credits_available: int = 0  # free interviews the RoleQuiver team added
     payments_enabled: bool  # false until per-session payments exist
     sessions_free: bool = False  # true while testing: no credit is needed to start a session
     referral_code: str

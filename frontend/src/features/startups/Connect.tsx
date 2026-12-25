@@ -6,7 +6,7 @@ export function StartupHero() {
   const label =
     reach.data && reach.data.companies >= 10 ? reach.data.label : null;
   return (
-    <header className="rounded-3xl bg-gradient-to-br from-ink via-ink to-accent-dark p-6 text-surface shadow-lift sm:p-8">
+    <header className="rounded-3xl bg-gradient-to-br from-ink via-ink to-graphite p-6 text-surface shadow-lift sm:p-8">
       <p className="text-sm font-medium text-surface/70">Startup outreach</p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
         Auto outreach to {label ? `${label} companies` : "companies"} that need

@@ -770,7 +770,7 @@ async def test_every_template_can_be_previewed_with_sample_data(boss):
     for t in listing:
         p = (await boss.get(f"/api/admin/emails/templates/{t['kind']}")).json()
         assert p["kind"] == t["kind"] and p["subject"] and p["text"]
-        assert p["html"].startswith("<!doctype html>") and "InterviewMeet" in p["html"]
+        assert p["html"].startswith("<!doctype html>") and "RoleQuiver" in p["html"]
         assert "jordan@example.com" not in p["subject"] or True
 
 

@@ -170,7 +170,7 @@ export function StepReview({
               onChange={(e) => setAgree(e.target.checked)}
             />
             <span>
-              I agree that InterviewMeet may apply to jobs for me and write to
+              I agree that RoleQuiver may apply to jobs for me and write to
               employers from my email, using only details I confirmed. I can
               pause or stop at any time.
             </span>

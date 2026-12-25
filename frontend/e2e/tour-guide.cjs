@@ -45,7 +45,7 @@ const links = () =>
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   ok(
-    /Welcome to InterviewMeet/.test(await dialog.innerText()),
+    /Welcome to RoleQuiver/.test(await dialog.innerText()),
     "the tour opens by itself on the first visit to the dashboard",
   );
   await snap("1-welcome");
@@ -121,7 +121,7 @@ const links = () =>
   await page.getByRole("heading", { name: "Help" }).waitFor();
   await page.getByText("Once an answer is up it stays").waitFor();
   await page.getByText("Can I use it in a real interview?").click();
-  await page.getByText(/No\. InterviewMeet is for mock interviews/).waitFor();
+  await page.getByText(/No\. RoleQuiver is for mock interviews/).waitFor();
   await page.screenshot({ path: `${SHOTS}/6-help.png`, fullPage: true });
   ok(true, "the Help page explains the panel and answers questions");
   await page.getByRole("button", { name: "Take the tour" }).click();

@@ -55,11 +55,11 @@ export function PrivacyNotice() {
       </ul>
       <p className="text-sm">
         Read the full{" "}
-        <Link to="/privacy" className="text-accent-dark underline">
+        <Link to="/privacy" className="text-ink underline">
           privacy notice
         </Link>{" "}
         and the{" "}
-        <Link to="/terms" className="text-accent-dark underline">
+        <Link to="/terms" className="text-ink underline">
           terms of use
         </Link>
         .
@@ -452,7 +452,7 @@ function UsageStatistics() {
         Usage statistics
       </h2>
       <p className="text-sm">
-        To make InterviewMeet better we count which screens are opened, how long
+        To make RoleQuiver better we count which screens are opened, how long
         the app is in use, which buttons are used, when something breaks and how
         long it takes to open, on the website and in the apps.
       </p>

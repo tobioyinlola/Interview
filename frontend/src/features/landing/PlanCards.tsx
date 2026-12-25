@@ -65,10 +65,7 @@ export function PlanCards({ plans }: { plans: Plans }) {
             </ul>
           )}
           {plans.payments_enabled ? (
-            <Link
-              to="/signup"
-              className="btn btn-lg mt-8 w-full bg-surface text-ink hover:bg-canvas"
-            >
+            <Link to="/signup" className="btn-primary btn-lg mt-8 w-full">
               Get credits
             </Link>
           ) : (

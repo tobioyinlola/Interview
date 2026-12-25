@@ -2,7 +2,7 @@
   "name": "interviewmeet-native",
   "version": "0.1.0",
   "private": true,
-  "description": "InterviewMeet for iPhone and Android, drawn with the phone's own controls",
+  "description": "RoleQuiver for iPhone and Android, drawn with the phone's own controls",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",

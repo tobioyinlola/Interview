@@ -1,4 +1,4 @@
-import { ANDROID_DOWNLOAD_URL } from "../landing/downloads";
+import { ANDROID_DOWNLOAD_URL } from "../landing/downloadLinks";
 
 const onAndroid = () => /Android/i.test(navigator.userAgent);
 
@@ -24,7 +24,7 @@ export function VerifiedOnPhone({
         href={link ?? "interviewmeet://auth"}
         className="btn-primary btn-lg mt-4"
       >
-        Open InterviewMeet
+        Open RoleQuiver
       </a>
       {onAndroid() && (
         <p className="mt-4 text-sm text-muted">
@@ -32,7 +32,7 @@ export function VerifiedOnPhone({
           <a
             href={ANDROID_DOWNLOAD_URL}
             rel="noopener"
-            className="font-medium text-accent-dark underline"
+            className="font-medium text-ink underline"
           >
             Download it for Android
           </a>

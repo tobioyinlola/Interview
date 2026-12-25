@@ -19,12 +19,13 @@ import {
   TargetIcon,
   UsersIcon,
 } from "../../app/icons";
-import { LogoMark } from "../landing/Logo";
+import { LogoMark, Wordmark } from "../landing/Logo";
 import { CommandPalette } from "./CommandPalette";
 import { PrivateScreen } from "../../app/usePrivateScreen";
 import { useAdminSupport } from "./api";
 import { useStaff, useStaffLogout } from "./staff";
-import { Avatar, Loading } from "./ui";
+import { Loading } from "../../ui/Loading";
+import { Avatar } from "./ui";
 
 type Item = {
   to: string;
@@ -80,7 +81,7 @@ const linkClass =
       collapsed ? "lg:justify-center lg:px-0" : ""
     } ${
       isActive
-        ? "bg-accent font-medium text-surface shadow-card"
+        ? "bg-accent-soft font-medium text-accent-dark"
         : "text-muted hover:bg-panel hover:text-ink"
     }`;
 
@@ -141,12 +142,7 @@ export function AdminLayout() {
   const support = useAdminSupport("", "", Boolean(staff));
   const waiting = support.data?.counts.open ?? 0;
 
-  if (isPending)
-    return (
-      <div className="p-8">
-        <Loading what="the back office" />
-      </div>
-    );
+  if (isPending) return <Loading full label="Loading the back office" />;
   if (!staff) return <Navigate to="/admin/login" replace />;
 
   const signOut = () =>
@@ -178,11 +174,13 @@ export function AdminLayout() {
         >
           <Link
             to="/admin"
-            title={collapsed ? "InterviewMeet back office" : undefined}
+            title={collapsed ? "RoleQuiver back office" : undefined}
             className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
           >
-            <LogoMark className="h-8 w-8" />
-            <span className={collapsed ? "lg:sr-only" : ""}>InterviewMeet</span>
+            {collapsed && (
+              <LogoMark className="hidden h-8 w-8 shrink-0 lg:block" />
+            )}
+            <Wordmark className={collapsed ? "h-5 lg:sr-only" : "h-5"} />
           </Link>
           {!collapsed && (
             <button
@@ -244,7 +242,7 @@ export function AdminLayout() {
                         {i.label}
                       </span>
                       {i.to === "/admin/support" && !!waiting && (
-                        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-surface group-aria-[current=page]:bg-surface group-aria-[current=page]:text-accent-dark">
+                        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-ink group-aria-[current=page]:bg-surface group-aria-[current=page]:text-accent-dark">
                           <span className="sr-only">
                             {waiting} need a reply:{" "}
                           </span>

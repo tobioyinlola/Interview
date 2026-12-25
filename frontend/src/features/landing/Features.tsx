@@ -268,7 +268,7 @@ function Letter() {
       </div>
       {NOTE.slice(0, shown)}
       {shown < NOTE.length && (
-        <span className="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] bg-ink" />
+        <span className="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] bg-accent" />
       )}
       <span className="opacity-0">{NOTE.slice(shown)}</span>
     </div>
@@ -288,7 +288,7 @@ function Practice() {
         {Array.from({ length: 36 }, (_, i) => (
           <span
             key={i}
-            className="h-full flex-1 origin-center rounded-full bg-ink motion-safe:animate-wave"
+            className="h-full flex-1 origin-center rounded-full bg-accent motion-safe:animate-wave"
             style={{
               transform: `scaleY(${0.2 + 0.7 * Math.abs(Math.sin(i * 1.7))})`,
               animationDelay: `${-((i * 7) % 13) / 10}s`,

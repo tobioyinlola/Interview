@@ -4,12 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        // The same quiet greys, white and black as the phone app (native/src/ui/theme.ts). Black marks
-        // what is chosen and the one main action; the only colour is the gradient `glow`.
+        // The RoleQuiver colours, the same as the phone app (native/src/ui/theme.ts). Role Orange marks
+        // the main action, what is chosen and how far along something is. White words on it are too
+        // faint to read, so words and icons on `accent` are always ink; orange words on a light
+        // page use `accent-dark`.
         canvas: "#F4F4F5",
         surface: "#FFFFFF",
         ink: "#1A1A1C",
-        accent: { DEFAULT: "#1A1A1C", dark: "#333338", soft: "#EFEFF1" },
+        accent: {
+          DEFAULT: "#FF4D1F",
+          light: "#FF714A",
+          strong: "#D93A10",
+          dark: "#B02C09",
+          soft: "#FFF1EC",
+        },
+        graphite: "#333338",
         // Secondary text and hairlines, derived from the ink so the palette stays one family.
         muted: "#66666E",
         // The back office: a cool grey backdrop with white panels floating on it.
@@ -42,7 +51,7 @@ export default {
         wave: "wave 1.3s ease-in-out infinite",
       },
       backgroundImage: {
-        glow: "linear-gradient(100deg, #FF5A3C, #C2458F 50%, #5B4BFF)",
+        glow: "linear-gradient(100deg, #FF4D1F, #C2458F 50%, #5B4BFF)",
       },
     },
   },

@@ -28,7 +28,7 @@ export function GapList({ gaps }: { gaps: Gap[] }) {
           <p className="mt-1 text-sm">{g.hint}</p>
           <Link
             to={g.kind === "experience" ? "/settings/cv" : "/companies"}
-            className="mt-1 inline-block text-sm text-accent-dark underline"
+            className="mt-1 inline-block text-sm text-ink underline"
           >
             {g.kind === "experience" ? "Add a note" : "Open companies"}
           </Link>

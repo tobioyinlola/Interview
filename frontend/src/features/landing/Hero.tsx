@@ -236,14 +236,12 @@ function MatchCard({ job, step }: { job: Job; step: number }) {
       </ul>
       <div className="relative mt-6 flex h-[3.25rem] items-center justify-center overflow-hidden rounded-full bg-accent-soft font-semibold">
         <m.span
-          className="absolute inset-0 origin-left bg-ink"
+          className="absolute inset-0 origin-left bg-accent"
           initial={false}
           animate={{ scaleX: Math.min((step + 1) / DONE, 1) }}
           transition={{ duration: 0.6, ease: EASE }}
         />
-        <span
-          className={`relative flex items-center gap-2 transition-colors ${step >= 2 ? "text-surface" : "text-ink"}`}
-        >
+        <span className={`relative flex items-center gap-2`}>
           {gone && <Check className="h-4 w-4" strokeWidth={3} />}
           {gone ? "Applied" : "Checking"}
         </span>

@@ -95,10 +95,26 @@ jobs:
       - name: Smoke test the packaged app
         run: npm run smoke
         env:
-          SMOKE_EXE: ${{ github.workspace }}\desktop\dist\win-unpacked\InterviewMeet.exe
+          SMOKE_EXE: ${{ github.workspace }}\desktop\dist\win-unpacked\RoleQuiver.exe
+      # The app was called InterviewMeet. Installing over that must leave one app, not two.
+      - name: Update from the old name
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://github.com/tobioyinlola/Interview/releases/download/desktop-v0.3.144/InterviewMeet-Setup.exe" -OutFile old-setup.exe
+          Start-Process .\old-setup.exe -ArgumentList "/S" -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\interviewmeet-desktop"
+          if (!(Test-Path "$dir\InterviewMeet.exe")) { throw "the old app did not install" }
+          Start-Process .\dist\RoleQuiver-Setup.exe -ArgumentList "/S" -Wait
+          Get-ChildItem $dir | Select-Object Name
+          if (!(Test-Path "$dir\RoleQuiver.exe")) { throw "the new app did not install in the same place" }
+          if (Test-Path "$dir\InterviewMeet.exe") { throw "the old app is still there" }
+          $menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter *.lnk | Where-Object Name -match "InterviewMeet|RoleQuiver"
+          $menu | Select-Object Name
+          if (($menu.Name -join ",") -ne "RoleQuiver.lnk") { throw "unexpected Start menu entries" }
+
       - uses: actions/upload-artifact@v4
         with:
-          name: InterviewMeet-windows
+          name: RoleQuiver-windows
           path: desktop/dist/*.exe
           if-no-files-found: error
       # The "Release" button: tag this commit and publish the installer, only after every check above
@@ -111,23 +127,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la desktop/dist
-          FILES="desktop/dist/InterviewMeet-Setup.exe"
-          for extra in desktop/dist/latest.yml desktop/dist/InterviewMeet-Setup.exe.blockmap; do
+          FILES="desktop/dist/RoleQuiver-Setup.exe"
+          for extra in desktop/dist/latest.yml desktop/dist/RoleQuiver-Setup.exe.blockmap; do
             if [ -f "$extra" ]; then FILES="$FILES $extra"; else echo "note: $extra was not produced"; fi
           done
           gh release create "desktop-v$VERSION" $FILES \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "InterviewMeet desktop $VERSION (Windows)" \
+            --title "RoleQuiver desktop $VERSION (Windows)" \
             --notes "Windows installer. It is not code-signed yet, so Windows may show a protected-your-PC notice: choose More info, then Run anyway."
           # The website's download buttons point at ONE fixed release, so they work whichever build is
           # newest and never wait for the Mac build. (It is a pre-release so it is never "latest", which
           # is the release installed apps look at for updates.)
           gh release view desktop-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create desktop-latest --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
-              --title "InterviewMeet downloads" --notes "placeholder"
-          gh release upload desktop-latest desktop/dist/InterviewMeet-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
+              --title "RoleQuiver downloads" --notes "placeholder"
+          # Under the old name too: links people already have must keep working.
+          cp desktop/dist/RoleQuiver-Setup.exe InterviewMeet-Setup.exe
+          gh release upload desktop-latest desktop/dist/RoleQuiver-Setup.exe InterviewMeet-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit desktop-latest --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "InterviewMeet downloads" \
+            --title "RoleQuiver downloads" \
             --notes "The newest installers, at fixed addresses for the website. Windows: $VERSION. Not code-signed yet."
 
   mac:
@@ -186,7 +204,7 @@ jobs:
       - run: ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: InterviewMeet-mac
+          name: RoleQuiver-mac
           path: |
             desktop/dist/*.dmg
             desktop/dist/*.zip
@@ -201,5 +219,6 @@ jobs:
           # and the fixed download release the website links to (see the Windows job)
           gh release view desktop-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create desktop-latest --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
-              --title "InterviewMeet downloads" --notes "placeholder"
-          gh release upload desktop-latest desktop/dist/*.dmg --repo "$GITHUB_REPOSITORY" --clobber
+              --title "RoleQuiver downloads" --notes "placeholder"
+          for f in desktop/dist/*.dmg; do cp "$f" "$(basename "$f" | sed 's/^RoleQuiver/InterviewMeet/')"; done  # links people already have
+          gh release upload desktop-latest desktop/dist/*.dmg InterviewMeet-mac-*.dmg --repo "$GITHUB_REPOSITORY" --clobber

@@ -777,7 +777,7 @@ describe("people who are not registered", () => {
           error: {
             code: "not_registered",
             message:
-              "You're not registered on InterviewMeet yet. Please sign up first.",
+              "You're not registered on RoleQuiver yet. Please sign up first.",
           },
         },
       }),

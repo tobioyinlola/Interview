@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type Look, client, useJobs } from "@/lib/data";
 import { JobCard } from "./JobCard";
 import { Button, Fail, T } from "./kit";
+import { LogoLoader } from "./LogoLoader";
 import { c } from "./theme";
 
 /** Every place that lists jobs: loads more at the end and pulls down to refresh. */
@@ -46,8 +47,8 @@ export function JobList({
         <RefreshControl
           refreshing={q.isRefetching && !q.isFetchingNextPage && !q.isPlaceholderData}
           onRefresh={() => void client.invalidateQueries()}
-          tintColor={c.ink}
-          colors={[c.ink]}
+          tintColor={c.brand}
+          colors={[c.brand]}
         />
       }
       ListHeaderComponent={header}
@@ -58,7 +59,7 @@ export function JobList({
             <Button kind="soft" label="Try again" onPress={() => void q.refetch()} />
           </View>
         ) : enabled && q.isPending ? (
-          <ActivityIndicator style={{ padding: 32 }} color={c.ink} accessibilityLabel="Loading" />
+          <LogoLoader />
         ) : typeof empty !== "string" ? (
           empty
         ) : (
@@ -69,7 +70,7 @@ export function JobList({
       }
       ListFooterComponent={
         q.isFetchingNextPage ? (
-          <ActivityIndicator style={{ padding: 20 }} color={c.ink} />
+          <ActivityIndicator style={{ padding: 20 }} color={c.brand} />
         ) : undefined
       }
     />

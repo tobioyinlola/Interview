@@ -39,7 +39,7 @@ export function UserPage() {
   return (
     <div className="space-y-6">
       <p>
-        <Link to="/admin/users" className="text-sm text-accent-dark underline">
+        <Link to="/admin/users" className="text-sm text-ink underline">
           ← All users
         </Link>
       </p>
@@ -153,7 +153,7 @@ export function UserPage() {
         {done && (
           <p
             role="status"
-            className="rounded-xl bg-accent-soft p-3 text-sm text-accent-dark"
+            className="rounded-xl bg-accent-soft p-3 text-sm text-ink"
           >
             {done}
           </p>

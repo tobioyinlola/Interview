@@ -64,7 +64,7 @@ function WelcomeSlides() {
 
   return (
     <main className="flex min-h-screen flex-col bg-canvas [min-height:100dvh]">
-      <h1 className="sr-only">Welcome to InterviewMeet</h1>
+      <h1 className="sr-only">Welcome to RoleQuiver</h1>
       <header className="flex items-center justify-between px-6 pt-[max(1rem,env(safe-area-inset-top))]">
         <LogoMark className="h-9 w-9" />
         <button
@@ -80,7 +80,7 @@ function WelcomeSlides() {
         ref={track}
         role="group"
         aria-roledescription="carousel"
-        aria-label="What InterviewMeet does"
+        aria-label="What RoleQuiver does"
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.clientWidth)
@@ -125,7 +125,7 @@ function WelcomeSlides() {
             <button
               type="button"
               onClick={() => leave("/signup")}
-              className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-gradient-to-br from-ink to-accent-dark text-lg font-semibold text-surface shadow-lift active:scale-[0.98]"
+              className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-accent text-lg font-semibold text-ink shadow-lift active:scale-[0.98]"
             >
               Get started
             </button>
@@ -141,7 +141,7 @@ function WelcomeSlides() {
           <button
             type="button"
             onClick={() => go(index + 1)}
-            className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-ink text-lg font-semibold text-surface shadow-card active:scale-[0.98]"
+            className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-accent text-lg font-semibold text-ink shadow-card active:scale-[0.98]"
           >
             Next
           </button>

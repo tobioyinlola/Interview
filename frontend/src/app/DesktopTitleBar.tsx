@@ -5,7 +5,7 @@ import {
   closeDesktopWindow,
 } from "./desktop";
 import { useStealthHud } from "../features/session/useStealthHud";
-import { LogoMark } from "../features/landing/Logo";
+import { Wordmark } from "../features/landing/Logo";
 
 /** Sleek top window title bar for the frameless Electron desktop app in normal mode. */
 export function DesktopTitleBar() {
@@ -20,8 +20,7 @@ export function DesktopTitleBar() {
       }}
     >
       <div className="flex items-center gap-2">
-        <LogoMark className="h-4 w-4" />
-        <span className="font-medium text-surface/80">InterviewMeet</span>
+        <Wordmark className="h-3" />
       </div>
 
       <div

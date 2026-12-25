@@ -12,7 +12,7 @@ declare global {
   }
 }
 
-/** True inside the InterviewMeet phone app (the Capacitor shell injects `window.Capacitor`). */
+/** True inside the RoleQuiver phone app (the Capacitor shell injects `window.Capacitor`). */
 export function isMobileApp(): boolean {
   return (
     typeof window !== "undefined" &&

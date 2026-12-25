@@ -19,7 +19,7 @@ export function StatusPill({
   return (
     <span
       className={`${className} ${
-        held ? "bg-amber-100 text-amber-900" : "bg-accent-soft text-accent-dark"
+        held ? "bg-amber-100 text-amber-900" : "bg-line text-ink"
       }`}
       title={held ? d.data?.blockers[0]?.text : undefined}
     >
@@ -339,7 +339,7 @@ export function OutreachRow({
 
 const REPLY: Record<string, { text: string; tone: string }> = {
   positive: { text: "Interested", tone: "bg-emerald-100 text-emerald-900" },
-  neutral: { text: "Replied", tone: "bg-accent-soft text-accent-dark" },
+  neutral: { text: "Replied", tone: "bg-line text-ink" },
   negative: { text: "Not hiring", tone: "bg-slate-100 text-slate-700" },
   optout: { text: "Asked you to stop", tone: "bg-red-100 text-red-900" },
   bounce: { text: "Bounced", tone: "bg-red-100 text-red-900" },

@@ -7,7 +7,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // capacitor://localhost on iPhone: the API accepts both (APP_ORIGINS).
 const config: CapacitorConfig = {
   appId: "com.interviewmeet.app",
-  appName: "InterviewMeet",
+  appName: "RoleQuiver",
   webDir: "www",
   server: {
     androidScheme: "https",

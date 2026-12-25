@@ -57,7 +57,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Can I use it in a real interview?",
-    a: "No. InterviewMeet is for mock interviews with a partner who knows the assistant is listening. You agreed to that when you signed up.",
+    a: "No. RoleQuiver is for mock interviews with a partner who knows the assistant is listening. You agreed to that when you signed up.",
   },
   {
     q: "What do you keep?",
@@ -66,7 +66,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
         Audio is relayed for transcription and discarded; only text is saved.
         You can delete a session, a company or your whole account at any time.
         See the{" "}
-        <Link to="/privacy" className="text-accent-dark underline">
+        <Link to="/privacy" className="text-ink underline">
           privacy notice
         </Link>
         .
@@ -109,10 +109,7 @@ export function HelpPage() {
                   {i + 1}
                 </span>
                 <div>
-                  <Link
-                    to={s.to}
-                    className="font-medium text-accent-dark underline"
-                  >
+                  <Link to={s.to} className="font-medium text-ink underline">
                     {s.title}
                   </Link>
                   <p className="text-sm text-muted">{s.text}</p>

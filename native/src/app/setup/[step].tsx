@@ -542,7 +542,7 @@ function ReviewStep({ d }: Props) {
       ))}
       <Card>
         <Toggle
-          label="I agree that InterviewMeet may apply to jobs for me"
+          label="I agree that RoleQuiver may apply to jobs for me"
           hint="Using only details I confirmed. I can pause or stop at any time."
           value={agree}
           onChange={setAgree}

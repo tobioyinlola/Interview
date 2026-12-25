@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import {
   type Filters,
@@ -22,6 +22,7 @@ import { STATES } from "@/ui/filters";
 import { ArrowRight, Bell, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
 import { Button, Card, Chip, Fail, Round, Segments, T, s } from "@/ui/kit";
+import { LogoLoader } from "@/ui/LogoLoader";
 import { c, f } from "@/ui/theme";
 
 const PLACES = [
@@ -76,8 +77,7 @@ function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) 
         <Button kind="soft" label="Try again" onPress={() => void client.invalidateQueries()} />
       </View>
     );
-  if (!profile.data || !camp || (choosing && !deck.data))
-    return <ActivityIndicator style={{ padding: 32 }} color={c.ink} accessibilityLabel="Loading" />;
+  if (!profile.data || !camp || (choosing && !deck.data)) return <LogoLoader />;
   const items = choosing ? (deck.data?.items ?? []) : [];
   return (
     <View style={{ paddingHorizontal: 20, gap: 16 }}>
@@ -207,9 +207,9 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel="Your profile"
               onPress={() => router.push("/account")}
-              style={[s.round, { backgroundColor: c.ink }]}
+              style={[s.round, { backgroundColor: c.brandSoft }]}
             >
-              <Text style={{ color: c.surface, fontFamily: f.semi, fontSize: 19 }}>
+              <Text style={{ color: c.brandDeep, fontFamily: f.semi, fontSize: 19 }}>
                 {(first?.[0] ?? me?.email?.[0] ?? "?").toUpperCase()}
               </Text>
             </Pressable>

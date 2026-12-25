@@ -236,7 +236,7 @@ export class LiveSessionController {
           : "No sound from the Meet tab for 10 s. Check Meet is unmuted, you are wearing headphones, and the tab was shared with audio."
       : hidden
         ? mic || native
-          ? "Keep InterviewMeet open on screen while it listens: the phone stops background capture."
+          ? "Keep RoleQuiver open on screen while it listens: the phone stops background capture."
           : "This tab is in the background and Chrome may slow it down. Bring it forward or keep it visible."
         : null;
     if (notice !== this.state.notice && this.state.status !== "reconnecting")

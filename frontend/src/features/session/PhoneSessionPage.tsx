@@ -197,7 +197,7 @@ export function PhoneSessionPage() {
                   onClick={() => setAudioMode("dual")}
                   className={`rounded-full px-2.5 py-1 ${
                     audioMode === "dual"
-                      ? "bg-accent-dark text-white"
+                      ? "bg-accent text-ink"
                       : "bg-canvas text-muted hover:text-foreground"
                   }`}
                 >
@@ -208,7 +208,7 @@ export function PhoneSessionPage() {
                   onClick={() => setAudioMode("device")}
                   className={`rounded-full px-2.5 py-1 ${
                     audioMode === "device"
-                      ? "bg-accent-dark text-white"
+                      ? "bg-accent text-ink"
                       : "bg-canvas text-muted hover:text-foreground"
                   }`}
                 >
@@ -219,7 +219,7 @@ export function PhoneSessionPage() {
                   onClick={() => setAudioMode("mic")}
                   className={`rounded-full px-2.5 py-1 ${
                     audioMode === "mic"
-                      ? "bg-accent-dark text-white"
+                      ? "bg-accent text-ink"
                       : "bg-canvas text-muted hover:text-foreground"
                   }`}
                 >
@@ -266,10 +266,10 @@ export function PhoneSessionPage() {
       {status === "ended" && (
         <p className="space-x-3 rounded-[1.75rem] bg-surface p-5 shadow-card">
           <span>Session saved.</span>
-          <Link to={`/sessions/${id}`} className="text-accent-dark underline">
+          <Link to={`/sessions/${id}`} className="text-ink underline">
             Review it
           </Link>
-          <TranscriptLink id={id} className="text-accent-dark underline" />
+          <TranscriptLink id={id} className="text-ink underline" />
         </p>
       )}
     </main>

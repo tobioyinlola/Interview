@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const TONE: Record<string, string> = {
-  info: "bg-accent-soft text-accent-dark",
+  info: "bg-accent-soft text-ink",
   success: "bg-emerald-50 text-emerald-900",
   warning: "bg-amber-50 text-amber-900",
   promo: "bg-ink text-surface",

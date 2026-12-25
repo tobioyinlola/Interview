@@ -49,13 +49,13 @@ export function VerifyPage() {
       {code ? (
         <VerifiedOnPhone
           title="Your email is verified"
-          line="Opening InterviewMeet to sign you in. If it does not open by itself, tap the button."
+          line="Opening RoleQuiver to sign you in. If it does not open by itself, tap the button."
           link={appLink(code)}
         />
       ) : verify.isSuccess ? (
         <VerifiedOnPhone
           title="Your email is verified"
-          line="Your account is ready. Open the InterviewMeet app and sign in with your email and password."
+          line="Your account is ready. Open the RoleQuiver app and sign in with your email and password."
         />
       ) : !token || verify.isError ? (
         <div>

@@ -622,10 +622,10 @@ export function LiveSessionPage() {
         {status === "ended" && (
           <p className="space-x-3 card !p-4">
             <span>Session saved.</span>
-            <Link to={`/sessions/${id}`} className="text-accent-dark underline">
+            <Link to={`/sessions/${id}`} className="text-ink underline">
               Review it
             </Link>
-            <TranscriptLink id={id} className="text-accent-dark underline" />
+            <TranscriptLink id={id} className="text-ink underline" />
           </p>
         )}
       </div>

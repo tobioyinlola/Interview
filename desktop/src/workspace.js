@@ -175,7 +175,7 @@ function create({ electron, appVersion, log = () => {}, guardOpts = {} }) {
       wireIpc();
       api = createApi({ base, token });
       win = new BrowserWindow({
-        width: 1320, height: 860, minWidth: 900, minHeight: 600, title: "InterviewMeet Auto-Apply", autoHideMenuBar: true,
+        width: 1320, height: 860, minWidth: 900, minHeight: 600, title: "RoleQuiver Auto-Apply", autoHideMenuBar: true,
         webPreferences: { preload: path.join(__dirname, "workspace-preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false },
       });
       win.webContents.on("will-navigate", (e) => e.preventDefault());

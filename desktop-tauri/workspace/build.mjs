@@ -37,5 +37,5 @@ await build({
   },
   inject: [shim("buffer")],
 });
-fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html"));
+for (const f of ["index.html", "jakarta.woff2"]) fs.copyFileSync(path.join(here, f), path.join(out, f));
 console.log(`workspace panel built in ${out}`);

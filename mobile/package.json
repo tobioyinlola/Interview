@@ -2,7 +2,7 @@
   "name": "interviewmeet-mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "InterviewMeet for iPhone and Android",
+  "description": "RoleQuiver for iPhone and Android",
   "scripts": {
     "sync": "npm run build:web && cap sync",
     "test": "node --test test/*.test.js",

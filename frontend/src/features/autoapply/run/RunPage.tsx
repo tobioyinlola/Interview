@@ -136,7 +136,7 @@ export function RunPage() {
               ? "Forms are filled in on your computer, where you can watch."
               : "Forms are filled in on our servers, even when your computer is off."}{" "}
             {!workspace && (
-              <Link to="/auto-apply" className="text-accent-dark underline">
+              <Link to="/auto-apply" className="text-ink underline">
                 Back to Auto-Apply
               </Link>
             )}

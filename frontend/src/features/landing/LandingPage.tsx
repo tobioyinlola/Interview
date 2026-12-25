@@ -96,7 +96,7 @@ function Header({ showPlans }: { showPlans: boolean }) {
         aria-label="Main"
         className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"
       >
-        <Link to="/" aria-label="InterviewMeet home">
+        <Link to="/" aria-label="RoleQuiver home">
           <Wordmark collapseOnTiny />
         </Link>
         <div className="hidden items-center gap-7 text-sm text-muted md:flex">
@@ -252,10 +252,7 @@ function Last() {
           <h2 className="text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-8xl">
             <Rise>Start today.</Rise>
           </h2>
-          <Link
-            to="/signup"
-            className="btn btn-lg mt-10 bg-surface !px-9 text-ink hover:bg-canvas"
-          >
+          <Link to="/signup" className="btn-primary btn-lg mt-10 !px-9">
             Get started free
           </Link>
         </div>
@@ -267,7 +264,7 @@ function Last() {
 function Footer() {
   return (
     <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 text-sm text-muted max-md:pb-24 sm:px-6">
-      <span>© 2026 InterviewMeet</span>
+      <span>© 2026 RoleQuiver</span>
       <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
         <Link className="py-3 hover:text-ink" to="/founders">
           Reach a founder

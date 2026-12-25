@@ -119,7 +119,7 @@ export function TabBar({
                   borderRadius: DISC / 2,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: on ? c.surface : "#2B2B2E",
+                  backgroundColor: on ? c.brand : "#2B2B2E",
                   opacity: pressed ? 0.75 : 1,
                 })}
               >
@@ -156,11 +156,13 @@ export function TabBar({
                       borderRadius: 10,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: "#D93A20",
+                      backgroundColor: c.brand,
+                      borderWidth: 1.5,
+                      borderColor: c.ink,
                     }}
                   >
                     <Text
-                      style={{ color: c.surface, fontSize: 11, fontFamily: f.bold }}
+                      style={{ color: c.ink, fontSize: 11, fontFamily: f.bold }}
                       maxFontSizeMultiplier={Platform.OS === "web" ? undefined : 1.1}
                     >
                       {count > 9 ? "9+" : count}

@@ -1,4 +1,4 @@
-//! InterviewMeet Desktop — Tauri 2 Application
+//! RoleQuiver Desktop — Tauri 2 Application
 //!
 //! Replaces the Electron desktop app with a native Tauri 2 app that provides:
 //!   - Stealth HUD completely invisible to screen capture (WDA_EXCLUDEFROMCAPTURE)
@@ -383,11 +383,11 @@ pub fn run() {
                 log::warn!("[App] deep links unavailable: {e}");
             }
 
-            log::info!("[App] InterviewMeet Tauri desktop app started");
+            log::info!("[App] RoleQuiver Tauri desktop app started");
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running InterviewMeet");
+        .expect("error while running RoleQuiver");
 }
 
 fn setup_global_shortcuts(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {

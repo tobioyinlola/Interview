@@ -181,7 +181,7 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
             if self.bar == nil {
                 bar.translatesAutoresizingMaskIntoConstraints = false
                 bar.delegate = self
-                bar.tintColor = UIColor(red: 0.482, green: 0.278, blue: 0.953, alpha: 1)
+                bar.tintColor = UIColor(red: 0.851, green: 0.227, blue: 0.063, alpha: 1) // #D93A10, the brand orange for thin shapes on white
                 host.addSubview(bar)
                 NSLayoutConstraint.activate([
                     bar.leadingAnchor.constraint(equalTo: host.leadingAnchor),

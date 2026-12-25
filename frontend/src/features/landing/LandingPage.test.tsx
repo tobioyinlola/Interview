@@ -16,7 +16,7 @@ import {
   TAURI_MAC_DOWNLOAD_URL,
   TAURI_WINDOWS_DOWNLOAD_URL,
   WINDOWS_DOWNLOAD_URL,
-} from "./downloads";
+} from "./downloadLinks";
 import "./LandingPage"; // loaded on demand in the app; ready here so the first test need not wait
 import main from "../../main.tsx?raw";
 import tailwindConfig from "../../../tailwind.config.js?raw";
@@ -34,7 +34,9 @@ describe("landing page", () => {
         name: /find the jobs and apply for you/i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("InterviewMeet").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("img", { name: "RoleQuiver" }).length,
+    ).toBeGreaterThan(0);
     for (const link of screen.getAllByRole("link", { name: /get started/i })) {
       expect(link).toHaveAttribute("href", "/signup");
     }

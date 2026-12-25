@@ -13,7 +13,7 @@ const MESSAGES: Record<string, string> = {
   bad_code:
     "We don't know that referral code. Check it, or sign up without one.",
   not_registered:
-    "You're not registered on InterviewMeet yet. Please sign up first.",
+    "You're not registered on RoleQuiver yet. Please sign up first.",
 };
 
 /** Where an installed app lands after the browser finishes Google sign-in: swaps the one-time code

@@ -39,9 +39,7 @@ export default function Support() {
           <Card>
             <View style={[s.row, { gap: 10 }]}>
               {t.unread ? (
-                <View
-                  style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.glow[2] }}
-                />
+                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.brand }} />
               ) : null}
               <T kind="strong" numberOfLines={1} style={{ flex: 1 }}>
                 {t.subject}

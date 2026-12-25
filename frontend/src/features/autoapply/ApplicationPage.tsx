@@ -225,10 +225,7 @@ export function ApplicationPage() {
   return (
     <main className="page-reading">
       <p className="text-sm">
-        <Link
-          to="/auto-apply/applications"
-          className="text-accent-dark underline"
-        >
+        <Link to="/auto-apply/applications" className="text-ink underline">
           All applications
         </Link>
       </p>
@@ -295,7 +292,7 @@ export function ApplicationView({
               href={a.posting.application_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-accent-dark underline"
+              className="text-sm text-ink underline"
             >
               Open the job
             </a>

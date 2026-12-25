@@ -1,4 +1,4 @@
-# InterviewMeet desktop on Tauri: prototype findings
+# RoleQuiver desktop on Tauri: prototype findings
 
 A Tauri 2 shell that sits beside the Electron app in `../desktop`. Nothing in the Electron app, its
 build or its releases was changed. The point was to find out, with working code, what moving would

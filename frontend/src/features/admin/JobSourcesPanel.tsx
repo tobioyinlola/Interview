@@ -140,7 +140,7 @@ function AllBoards({ total }: { total: number }) {
                           href={s.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-accent hover:underline"
+                          className="text-ink hover:underline"
                         >
                           {sourceName(s)}
                         </a>

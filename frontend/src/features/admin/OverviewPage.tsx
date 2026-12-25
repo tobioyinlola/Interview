@@ -128,7 +128,7 @@ export function OverviewPage() {
                 {
                   name: "Sign-ups",
                   values: d.series.map((p) => p.signups),
-                  color: "#1A1A1C",
+                  color: "#FF4D1F",
                 },
                 {
                   name: "Interviews",
@@ -205,7 +205,7 @@ export function OverviewPage() {
           rewards claimed.{" "}
           <Link
             to="/admin/referrals"
-            className="font-medium text-accent-dark underline"
+            className="font-medium text-ink underline"
           >
             See invites
           </Link>

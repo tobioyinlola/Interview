@@ -112,7 +112,7 @@ function Card({ s }: { s: AdminStartup }) {
             href={s.website}
             target="_blank"
             rel="noreferrer"
-            className="block break-all text-sm text-accent-dark hover:underline"
+            className="block break-all text-sm text-ink hover:underline"
           >
             {s.website}
           </a>
@@ -181,7 +181,7 @@ function Card({ s }: { s: AdminStartup }) {
                   href={o.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="break-all text-accent-dark hover:underline"
+                  className="break-all text-ink hover:underline"
                 >
                   Apply link
                 </a>
@@ -196,7 +196,7 @@ function Card({ s }: { s: AdminStartup }) {
               href={s.careers_url}
               target="_blank"
               rel="noreferrer"
-              className="break-all text-accent-dark hover:underline"
+              className="break-all text-ink hover:underline"
             >
               {s.careers_url}
             </a>
@@ -221,7 +221,7 @@ function Card({ s }: { s: AdminStartup }) {
                   href={f.source}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-accent-dark hover:underline"
+                  className="text-ink hover:underline"
                 >
                   where it is named
                 </a>
@@ -249,7 +249,7 @@ function Card({ s }: { s: AdminStartup }) {
                   href={c.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-accent-dark hover:underline"
+                  className="text-ink hover:underline"
                 >
                   where it is published
                 </a>
@@ -286,7 +286,7 @@ export function StartupListPage() {
   return (
     <div className="space-y-5">
       <p className="text-sm">
-        <Link to="/admin/startups" className="text-accent-dark hover:underline">
+        <Link to="/admin/startups" className="text-ink hover:underline">
           Startups
         </Link>{" "}
         / list
@@ -377,7 +377,7 @@ export function OpenRolesPage() {
   return (
     <div className="space-y-5">
       <p className="text-sm">
-        <Link to="/admin/startups" className="text-accent-dark hover:underline">
+        <Link to="/admin/startups" className="text-ink hover:underline">
           Startups
         </Link>{" "}
         / open roles
@@ -451,7 +451,7 @@ export function OpenRolesPage() {
                     href={r.careers_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-accent-dark hover:underline"
+                    className="text-ink hover:underline"
                   >
                     Careers page
                   </a>

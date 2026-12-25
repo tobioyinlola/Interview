@@ -162,9 +162,30 @@ jobs:
           echo "=== NSIS ==="
           find src-tauri/target/release/bundle/nsis -type f 2>/dev/null || echo "no nsis"
 
+      # The app was called InterviewMeet. Installing over that must leave one app, not two, and must
+      # not touch what the person had saved.
+      - name: Update from the old name
+        shell: pwsh
+        run: |
+          $old = "https://github.com/tobioyinlola/Interview/releases/download/tauri-v0.1.52/InterviewMeet_0.1.52_x64-setup.exe"
+          Invoke-WebRequest $old -OutFile old-setup.exe
+          Start-Process .\old-setup.exe -ArgumentList "/S" -Wait
+          if (!(Test-Path "$env:LOCALAPPDATA\InterviewMeet\uninstall.exe")) { throw "the old app did not install" }
+          $data = "$env:LOCALAPPDATA\com.interviewmeet.desktop"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content "$data\keep.txt" "saved"
+          $new = Get-ChildItem src-tauri\target\release\bundle\nsis\*.exe | Select-Object -First 1
+          Start-Process $new.FullName -ArgumentList "/S" -Wait
+          Get-ChildItem $env:LOCALAPPDATA -Directory | Select-Object Name
+          if (!(Test-Path "$env:LOCALAPPDATA\RoleQuiver\uninstall.exe")) { throw "the new app did not install" }
+          if (Test-Path "$env:LOCALAPPDATA\InterviewMeet") { throw "the old app is still there" }
+          if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\InterviewMeet") { throw "Windows still lists the old app" }
+          if (!(Test-Path "$data\keep.txt")) { throw "saved data was removed" }
+          Write-Host "One app, saved data kept."
+
       - uses: actions/upload-artifact@v4
         with:
-          name: InterviewMeet-Tauri-windows
+          name: RoleQuiver-Tauri-windows
           path: |
             desktop-tauri/src-tauri/target/release/bundle/msi/*.msi
             desktop-tauri/src-tauri/target/release/bundle/nsis/*.exe
@@ -190,18 +211,19 @@ jobs:
           [ "$SIGNED" = "true" ] || NOTE="$NOTE Not code-signed yet: Windows may show a SmartScreen warning."
           gh release create "tauri-v$VERSION" $FILES \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "InterviewMeet Tauri $VERSION (Windows)" \
+            --title "RoleQuiver Tauri $VERSION (Windows)" \
             --notes "$NOTE"
 
           # The website's "new desktop app" button points at fixed file names on the rolling
           # "tauri-latest" pre-release, so it never depends on which build is newest.
           FIXED=$(ls $B/nsis/*.exe | head -1)
-          cp "$FIXED" InterviewMeet-Tauri-Setup.exe
+          cp "$FIXED" RoleQuiver-Tauri-Setup.exe
+          cp "$FIXED" InterviewMeet-Tauri-Setup.exe  # links people already have
           gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-              --title "InterviewMeet Tauri (downloads and update feed)" \
+              --title "RoleQuiver Tauri (downloads and update feed)" \
               --notes "The newest Tauri installers at fixed addresses (website download buttons) and the update feed read by the installed app. Do not delete."
-          gh release upload tauri-latest InterviewMeet-Tauri-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload tauri-latest RoleQuiver-Tauri-Setup.exe InterviewMeet-Tauri-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
 
           # The installed app checks one fixed address for updates: latest.json on the rolling
           # "tauri-latest" release, which always points at the newest signed installer.
@@ -216,7 +238,7 @@ jobs:
           version, url, sig = sys.argv[1:4]
           print(json.dumps({
               "version": version,
-              "notes": "InterviewMeet " + version,
+              "notes": "RoleQuiver " + version,
               "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "platforms": {"windows-x86_64": {"signature": open(sig).read().strip(), "url": url}},
           }, indent=2))
@@ -224,7 +246,7 @@ jobs:
             cat latest.json
             gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
               gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-                --title "InterviewMeet Tauri (update feed)" \
+                --title "RoleQuiver Tauri (update feed)" \
                 --notes "Update feed read by the installed app. Do not delete."
             gh release upload tauri-latest latest.json --repo "$GITHUB_REPOSITORY" --clobber
           else
@@ -276,7 +298,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: InterviewMeet-Tauri-mac
+          name: RoleQuiver-Tauri-mac
           path: |
             desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg
             desktop-tauri/src-tauri/target/release/bundle/macos/*.app.tar.gz
@@ -292,9 +314,10 @@ jobs:
             desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg \
             --repo "$GITHUB_REPOSITORY" --clobber
           DMG=$(ls desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg | head -1)
-          cp "$DMG" InterviewMeet-Tauri-mac-arm64.dmg
+          cp "$DMG" RoleQuiver-Tauri-mac-arm64.dmg
+          cp "$DMG" InterviewMeet-Tauri-mac-arm64.dmg  # links people already have
           gh release view tauri-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create tauri-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-              --title "InterviewMeet Tauri (downloads and update feed)" \
+              --title "RoleQuiver Tauri (downloads and update feed)" \
               --notes "The newest Tauri installers at fixed addresses (website download buttons) and the update feed read by the installed app. Do not delete."
-          gh release upload tauri-latest InterviewMeet-Tauri-mac-arm64.dmg --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload tauri-latest RoleQuiver-Tauri-mac-arm64.dmg InterviewMeet-Tauri-mac-arm64.dmg --repo "$GITHUB_REPOSITORY" --clobber

@@ -6,15 +6,43 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>InterviewMeet: apply to jobs, reach founders, practise interviews</title>
+    <title>
+      RoleQuiver: apply to jobs, reach founders, practise interviews
+    </title>
     <meta
       name="description"
       content="Find and apply to jobs, write to startup founders from your own CV, and rehearse interviews on a real call."
     />
     <meta name="theme-color" content="#F4F4F5" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown the moment the page arrives, before any code has run. The same logo as ui/Loading.tsx. -->
+    <div id="root">
+      <div class="ql-full">
+        <svg
+          class="ql h-24 w-24"
+          viewBox="-6 -6 112 112"
+          width="96"
+          height="96"
+          role="img"
+          aria-label="Loading RoleQuiver"
+        >
+          <path
+            class="ql-ring"
+            fill="#1A1A1C"
+            d="M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z"
+          />
+          <path
+            class="ql-block"
+            fill="#FF4D1F"
+            d="M68 60H92A8 8 0 0 1 100 68V92A8 8 0 0 1 92 100H68A8 8 0 0 1 60 92V68A8 8 0 0 1 68 60Z"
+          />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

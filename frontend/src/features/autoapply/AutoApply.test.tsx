@@ -1845,7 +1845,7 @@ describe("setting up: the guided flow", () => {
     const start = screen.getByRole("button", { name: "Start Auto-Apply" });
     expect(start).toBeDisabled();
     await userEvent.click(
-      screen.getByLabelText(/I agree that InterviewMeet may apply/),
+      screen.getByLabelText(/I agree that RoleQuiver may apply/),
     );
     expect(start).toBeEnabled();
     await userEvent.click(start);
@@ -1880,7 +1880,7 @@ describe("setting up: the guided flow", () => {
       await screen.findByText("Upload your CV first."),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByLabelText(/I agree that InterviewMeet may apply/),
+      screen.getByLabelText(/I agree that RoleQuiver may apply/),
     );
     expect(
       screen.getByRole("button", { name: "Start Auto-Apply" }),
