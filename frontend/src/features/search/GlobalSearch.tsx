@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useCompanies, useSessions } from "../../api/hooks";
 import { type Result, search } from "./search";
+import { useSlash } from "./useSlash";
 
 const GROUPS = ["Pages", "Companies", "Sessions"] as const;
 
@@ -33,21 +34,7 @@ export function GlobalSearch() {
 
   useEffect(() => setActive(0), [query]);
 
-  // "/" focuses the box from anywhere that is not a text field.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      const typing =
-        t &&
-        (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
-      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  useSlash(inputRef);
 
   // A click anywhere else closes the list.
   useEffect(() => {

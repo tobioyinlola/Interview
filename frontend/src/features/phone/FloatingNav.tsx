@@ -1,75 +1,94 @@
-import { House, Rocket, Send } from "lucide-react";
+import {
+  Bookmark,
+  House,
+  type LucideIcon,
+  MessageCircle,
+  PenLine,
+} from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-/** The phone app's whole navigation: three icons in a floating bar. The middle one, the thing the
- *  app is for, is raised. Everything else (sessions, settings, help...) lives under the profile. */
-export function FloatingNav({
-  autoapply,
-  outreach,
-}: {
-  autoapply: boolean;
-  outreach: boolean;
-}) {
-  const side =
-    "relative flex h-12 w-16 items-center justify-center rounded-full transition-colors";
-  const dot = (on: boolean) =>
-    on ? (
-      <span
-        aria-hidden="true"
-        className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent"
-      />
-    ) : null;
+import { DISC, H, OUTLINE, STAR, STEP, W } from "./bar";
+
+const TABS: { to: string; label: string; icon?: LucideIcon }[] = [
+  { to: "/dashboard", label: "Home", icon: House },
+  { to: "/needs-you", label: "Needs you", icon: MessageCircle },
+  { to: "/auto-apply", label: "Auto-Apply" }, // the gradient star
+  { to: "/saved", label: "Saved", icon: Bookmark },
+  { to: "/me", label: "Profile", icon: PenLine },
+];
+
+/** The phone's whole navigation, the same five circles as in the phone app. */
+export function FloatingNav({ waiting }: { waiting: number }) {
   return (
     <nav
       aria-label="Tabs"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center pb-[max(0.875rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="pointer-events-auto flex w-full max-w-xs items-center justify-between rounded-full bg-surface px-5 py-2 shadow-lift">
-        <li>
-          <NavLink
-            to="/dashboard"
-            aria-label="Home"
-            className={({ isActive }) =>
-              `${side} ${isActive ? "text-accent-dark" : "text-muted"}`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <House className="h-6 w-6" strokeWidth={2} />
-                {dot(isActive)}
-              </>
-            )}
-          </NavLink>
-        </li>
-        <li className="-mt-9">
-          <NavLink
-            to={autoapply ? "/auto-apply" : "/sessions"}
-            aria-label={autoapply ? "Auto-Apply" : "Sessions"}
-            className={({ isActive }) =>
-              `flex h-16 w-16 items-center justify-center rounded-full bg-accent text-ink shadow-lift ring-[6px] ring-canvas transition-transform active:scale-95 ${
-                isActive ? "bg-accent-light" : ""
-              }`
-            }
-          >
-            <Rocket className="h-7 w-7" strokeWidth={2} />
-          </NavLink>
-        </li>
-        <li>
-          <NavLink
-            to={outreach ? "/startups" : "/sessions"}
-            aria-label={outreach ? "Startups" : "History"}
-            className={({ isActive }) =>
-              `${side} ${isActive ? "text-accent-dark" : "text-muted"}`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Send className="h-6 w-6" strokeWidth={2} />
-                {dot(isActive)}
-              </>
-            )}
-          </NavLink>
-        </li>
+      <ul className="relative" style={{ width: W, height: H }}>
+        <svg
+          aria-hidden="true"
+          width={W}
+          height={H}
+          className="absolute fill-ink"
+        >
+          <path d={OUTLINE} />
+        </svg>
+        {TABS.map(({ to, label, icon: Glyph }, i) => {
+          const count = to === "/needs-you" ? waiting : 0;
+          return (
+            <li
+              key={to}
+              className="pointer-events-auto absolute"
+              style={{ left: (H - DISC) / 2 + STEP * i, top: (H - DISC) / 2 }}
+            >
+              <NavLink
+                to={to}
+                aria-label={count ? `${label}, ${count} waiting` : label}
+                style={{ width: DISC, height: DISC }}
+                className={({ isActive }) =>
+                  `relative flex items-center justify-center rounded-full transition-transform active:scale-95 ${
+                    Glyph
+                      ? isActive
+                        ? "bg-accent text-ink"
+                        : "bg-[#2B2B2E] text-[#A9A9B0]"
+                      : `bg-glow text-surface ${isActive ? "ring-[3px] ring-surface" : ""}`
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {Glyph ? (
+                      <Glyph
+                        aria-hidden="true"
+                        size={23}
+                        strokeWidth={1.7}
+                        fill={
+                          isActive && to !== "/me" ? "currentColor" : "none"
+                        }
+                      />
+                    ) : (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 54 54"
+                        className="h-full w-full fill-current"
+                      >
+                        <path d={STAR} />
+                      </svg>
+                    )}
+                    {count > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-ink bg-accent px-1 text-[11px] font-bold leading-none text-ink"
+                      >
+                        {count > 9 ? "9+" : count}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

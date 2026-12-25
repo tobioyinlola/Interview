@@ -11,26 +11,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { useMe, useSessions } from "../../api/hooks";
-import { GREETING_EMOJI, greeting } from "../account/greeting";
-import { firstName } from "../account/names";
 import { useDashboard } from "../autoapply/api";
 import { Pill } from "../autoapply/ui";
 import { formatWhen } from "../review/format";
-
-/** "Good morning, Toby 😊" on one line, bold and a little big. The account circle (the person's
- *  initials) goes on the right, passed in by the caller. */
-export function DashboardHeader({ right }: { right: ReactNode }) {
-  const { data: me } = useMe();
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h1 className="min-w-0 truncate whitespace-nowrap text-2xl font-bold tracking-tight sm:text-3xl">
-        {greeting()}, {firstName(me?.full_name) || "there"}{" "}
-        <span aria-hidden="true">{GREETING_EMOJI}</span>
-      </h1>
-      {right}
-    </div>
-  );
-}
 
 function Quick({
   to,

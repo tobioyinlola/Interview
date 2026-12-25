@@ -27,7 +27,7 @@ describe("routing and auth guard", () => {
     mockApi({ "GET /api/me": () => ({ json: ME }) });
     renderApp(<App />, "/login");
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     expect(screen.getByText("me@example.com")).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("routing and auth guard", () => {
       "/login/verify?token=abcdefghijklmnop",
     );
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "POST /api/auth/verify")).toHaveLength(
       1,

@@ -17,8 +17,8 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "search",
     target: "search",
-    title: "Search everything",
-    body: "Find any page, company or past session. Press / to jump here from anywhere.",
+    title: "Search your jobs",
+    body: "Find a job by its title, company or a skill. On other pages the box finds pages, companies and past sessions. Press / to jump to it.",
   },
   {
     id: "cv",

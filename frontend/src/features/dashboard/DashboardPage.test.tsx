@@ -1,10 +1,10 @@
 import { vi } from "vitest";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
 import { PLAN } from "../onboarding/content";
 import { firstName } from "./DashboardPage";
-import { greeting } from "../account/greeting";
 import {
   BILLING,
   ME,
@@ -77,12 +77,13 @@ const withApply = (d: object, over: Record<string, () => object> = {}) =>
       "GET /api/autoapply/dashboard": () => ({ json: d }),
       "GET /api/billing": () => ({ json: { ...BILLING, credits: 35 } }),
       "GET /api/autoapply/mailbox": () => ({ json: { connected: true } }),
+      "GET /api/autoapply/profile": () => ({ json: { pick_first: false } }),
       ...over,
     }),
   );
 
 describe("DashboardPage (FR-33)", () => {
-  it("leads with today's applications, and the numbers open the matching list", async () => {
+  it("leads with the day's count, and the numbers open the matching list", async () => {
     withApply(
       dash({
         usage: {
@@ -95,15 +96,7 @@ describe("DashboardPage (FR-33)", () => {
       }),
     );
     renderApp(<App />, "/dashboard");
-    const today = within(await screen.findByRole("region", { name: "Today" }));
-    expect(today.getByText("2 applications sent today")).toBeInTheDocument();
-    expect(today.getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "2",
-    );
-    expect(
-      today.getByRole("link", { name: "Open Auto-Apply" }),
-    ).toHaveAttribute("href", "/auto-apply");
+    expect(await screen.findByText("2 sent today. 18 left")).toBeVisible();
     const numbers = within(
       screen.getByRole("navigation", { name: "Your numbers" }),
     );
@@ -115,14 +108,14 @@ describe("DashboardPage (FR-33)", () => {
       [/^Credits\s*35$/, "/plans"],
     ] as const)
       expect(numbers.getByRole("link", { name })).toHaveAttribute("href", href);
-    // nothing is waiting and nobody has answered: no empty boxes
-    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+    // nobody has answered: no empty box
     expect(screen.queryByRole("region", { name: "Replies" })).toBeNull();
-    expect(screen.getByText("Nothing has gone out yet.")).toBeInTheDocument();
+    // one search box on the page, and it looks through jobs
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
   });
 
   it.each([
-    ["Led a launch.", "Set up Auto-Apply", "/auto-apply/setup"],
+    ["Led a launch.", "Set up my search", "/auto-apply/setup"],
     ["", "Add your CV", "/settings/cv"],
   ])("with a CV of %j, a new person starts at %s", async (cv, name, href) => {
     withApply(dash({ campaign: { state: "none" } }), {
@@ -135,17 +128,11 @@ describe("DashboardPage (FR-33)", () => {
       "href",
       href,
     );
-    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("shows what is waiting, who answered and what went out, each opening its application", async () => {
+  it("shows who answered, and opens everything that is waiting", async () => {
     withApply(
       dash({
-        primary: {
-          kind: "answer",
-          label: "Resolve the question",
-          href: "/auto-apply/applications/q1",
-        },
         needs_input: [
           application({
             id: "q1",
@@ -154,37 +141,24 @@ describe("DashboardPage (FR-33)", () => {
           }),
         ],
         replies: [application({ id: "r1", recruiting_stage: "invited" })],
-        recent: [application()],
       }),
     );
     renderApp(<App />, "/dashboard");
-    const link = async (region: string, name: RegExp) =>
-      within(await screen.findByRole("region", { name: region })).getByRole(
-        "link",
-        { name },
-      );
-    expect(await link("Today", /Resolve the question/)).toHaveAttribute(
-      "href",
-      "/auto-apply/applications/q1",
-    );
-    expect(await link("Needs you", /notice period/)).toHaveAttribute(
-      "href",
-      "/auto-apply/applications/q1",
-    );
-    expect(await link("Replies", /Acme.*Invited to interview/)).toHaveAttribute(
-      "href",
-      "/auto-apply/applications/r1",
+    const replies = within(
+      await screen.findByRole("region", { name: "Replies" }),
     );
     expect(
-      await link("Recent applications", /Product Manager.*Submitted/),
-    ).toHaveAttribute("href", "/auto-apply/applications/a1");
-    expect(await link("Recent applications", /See all/)).toHaveAttribute(
-      "href",
-      "/auto-apply/applications",
+      replies.getByRole("link", { name: /Acme.*Invited to interview/ }),
+    ).toHaveAttribute("href", "/auto-apply/applications/r1");
+    await userEvent.click(
+      screen.getByRole("link", { name: "1 waiting for you" }),
     );
+    expect(
+      await screen.findByRole("link", { name: /notice period/ }),
+    ).toHaveAttribute("href", "/auto-apply/applications/q1");
   });
 
-  it("still has a first page when Auto-Apply is off or cannot be loaded", async () => {
+  it("says so when Auto-Apply cannot be loaded, and keeps the rest of the page", async () => {
     withApply(
       {},
       {
@@ -192,8 +166,9 @@ describe("DashboardPage (FR-33)", () => {
       },
     );
     renderApp(<App />, "/dashboard");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", { name: /New interview/ }),
+      screen.getByRole("link", { name: "Start interview" }),
     ).toHaveAttribute("href", "/session/new");
     expect(
       await screen.findByRole("link", { name: "Past interviews" }),
@@ -214,31 +189,19 @@ describe("DashboardPage: greeting and focus", () => {
     },
   };
 
-  it("greets the person by first name for the time of day, with a smile", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 24, 9, 0) });
-    try {
-      mockApi(base({ "GET /api/me": () => ({ json: asJordan }) }));
-      renderApp(<App />, "/dashboard");
-      const hello = await screen.findByRole("heading", {
-        name: /^Good morning, Jordan/,
-      });
-      expect(hello).toHaveTextContent("Good morning, Jordan 😊");
-      expect(hello.querySelector("[aria-hidden=true]")).toHaveTextContent("😊");
-      expect(screen.queryByText(/^Hello/)).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+  it("greets the person by first name, and starts them on an interview without Auto-Apply", async () => {
+    mockApi(base({ "GET /api/me": () => ({ json: asJordan }) }));
+    renderApp(<App />, "/dashboard");
+    expect(
+      await screen.findByRole("heading", { name: "Hi, Jordan" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: /New interview/ }),
+    ).toHaveAttribute("href", "/session/new");
+    expect(screen.queryByRole("searchbox", { name: /Search jobs/ })).toBeNull();
   });
 
-  it.each([
-    [8, "Good morning"],
-    [13, "Good afternoon"],
-    [20, "Good evening"],
-  ])("at %i o'clock it says %s", (hour, words) => {
-    expect(greeting(hour)).toBe(words);
-  });
-
-  it("just says hello when there is no name yet, never guessing one from the email", async () => {
+  it("just says hi when there is no name yet, never guessing one from the email", async () => {
     mockApi(
       base({
         "GET /api/me": () => ({
@@ -247,13 +210,9 @@ describe("DashboardPage: greeting and focus", () => {
       }),
     );
     renderApp(<App />, "/dashboard");
-    const hello = await screen.findByRole("heading", {
-      name: /^Good (morning|afternoon|evening)/,
-    });
-    expect(hello).toHaveTextContent(
-      /^Good (morning|afternoon|evening), there 😊$/,
-    );
-    expect(hello.textContent).not.toMatch(/me@|example/i);
+    expect(
+      await screen.findByRole("heading", { name: "Hi" }),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -290,7 +249,7 @@ describe("DashboardPage: greeting and focus", () => {
       }),
     );
     renderApp(<App />, "/dashboard");
-    await screen.findByText(/^Good (morning|afternoon|evening), Jordan/);
+    await screen.findByText("Hi, Jordan");
     expect(screen.queryByRole("region", { name: "Your focus" })).toBeNull();
   });
 });
@@ -360,20 +319,16 @@ describe("inside the phone app", () => {
     mockApi(base());
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("heading", { name: "Home" }),
+      await screen.findByRole("heading", { name: "Hi" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Readiness" })).toBeNull();
     expect(screen.queryByText("Interview summary")).toBeNull();
   });
 
-  it("shows interviews and applications together in Recent, newest first, with their links", async () => {
+  it("shows past interviews and shortcuts to someone without Auto-Apply", async () => {
     window.Capacitor = { isNativePlatform: () => true };
     mockApi(
       base({
-        "GET /api/me": () => ({
-          json: { ...ME, autoapply: true, startup_outreach: true },
-        }),
-        "GET /api/autoapply/mailbox": () => ({ json: { connected: true } }),
         "GET /api/sessions": () => ({
           json: {
             items: [
@@ -391,65 +346,20 @@ describe("inside the phone app", () => {
             next_cursor: null,
           },
         }),
-        "GET /api/autoapply/dashboard": () => ({
-          json: {
-            demo: false,
-            state: "running",
-            primary: { kind: "preferences", label: "x", href: "/auto-apply" },
-            campaign: { state: "active", day: 2, days_total: 30 },
-            paused: false,
-            mailbox: { connected: false, address: null, status: "none" },
-            counts: {},
-            channels: {},
-            needs_input: [],
-            open_invites: [],
-            next_interview: null,
-            review_count: 0,
-            sources: [],
-            startup_recent: [],
-            usage: null,
-            last_run: null,
-            recent: [
-              {
-                id: "a1",
-                status: "submitted",
-                channel: "form",
-                score: 1,
-                needs_input: [],
-                skip_reason: null,
-                recruiting_stage: null,
-                created_at: "2026-11-18T09:00:00Z",
-                updated_at: "2026-11-18T09:00:00Z",
-                posting: {
-                  id: "p1",
-                  company: "Acme",
-                  title: "Product Manager",
-                  region: null,
-                  arrangement: null,
-                  application_url: "https://jobs.example/pm",
-                  source: "x",
-                },
-              },
-            ],
-          },
-        }),
       }),
     );
     renderApp(<App />, "/dashboard");
     const recent = within(
       await screen.findByRole("region", { name: "Recent" }),
     );
-    const app = await recent.findByRole("link", { name: /^Product Manager/ });
-    expect(app).toHaveAttribute("href", "/auto-apply/applications/a1");
-    expect(
-      recent.getByRole("link", { name: "Open the job: Product Manager" }),
-    ).toHaveAttribute("href", "https://jobs.example/pm");
-    const interview = recent.getByRole("link", { name: /^Beta/ });
-    expect(interview).toHaveAttribute("href", "/sessions/s1");
-    // the application is newer, so it comes first
-    const links = recent.getAllByRole("link").map((l) => l.textContent ?? "");
-    expect(links.findIndex((t) => /^Product Manager/.test(t))).toBeLessThan(
-      links.findIndex((t) => /^Beta/.test(t)),
+    expect(await recent.findByRole("link", { name: /^Beta/ })).toHaveAttribute(
+      "href",
+      "/sessions/s1",
+    );
+    const quick = within(screen.getByRole("region", { name: "Quick actions" }));
+    expect(quick.getByRole("link", { name: "Interview" })).toHaveAttribute(
+      "href",
+      "/session/new",
     );
   });
 
