@@ -26,7 +26,7 @@ export function ResetPasswordPage() {
       <AuthLayout plain>
         <VerifiedOnPhone
           title="Your password is changed"
-          line="Open the InterviewMeet app and sign in with your new password."
+          line="Open the RoleQuiver app and sign in with your new password."
         />
       </AuthLayout>
     );

@@ -176,7 +176,7 @@ export function PhoneUpdates() {
     return (
       <div role="status" className={bar}>
         <span>
-          InterviewMeet {waiting.version} is ready. Restart to finish updating.
+          RoleQuiver {waiting.version} is ready. Restart to finish updating.
         </span>
         <span className="flex items-center gap-3">
           <button
@@ -212,9 +212,7 @@ export function PhoneUpdates() {
     <div role="status" className={bar}>
       {step.kind === "idle" && (
         <>
-          <span>
-            A new version of InterviewMeet ({android.version}) is ready.
-          </span>
+          <span>A new version of RoleQuiver ({android.version}) is ready.</span>
           <span className="flex items-center gap-3">
             <button
               type="button"
@@ -237,9 +235,7 @@ export function PhoneUpdates() {
       )}
       {step.kind === "allow" && (
         <>
-          <span>
-            Allow InterviewMeet to install updates, then come back here.
-          </span>
+          <span>Allow RoleQuiver to install updates, then come back here.</span>
           <button
             type="button"
             className="btn-primary !min-h-[36px]"

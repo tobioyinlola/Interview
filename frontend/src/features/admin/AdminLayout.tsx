@@ -19,7 +19,7 @@ import {
   TargetIcon,
   UsersIcon,
 } from "../../app/icons";
-import { LogoMark } from "../landing/Logo";
+import { LogoMark, Wordmark } from "../landing/Logo";
 import { CommandPalette } from "./CommandPalette";
 import { PrivateScreen } from "../../app/usePrivateScreen";
 import { useAdminSupport } from "./api";
@@ -178,11 +178,13 @@ export function AdminLayout() {
         >
           <Link
             to="/admin"
-            title={collapsed ? "InterviewMeet back office" : undefined}
+            title={collapsed ? "RoleQuiver back office" : undefined}
             className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
           >
-            <LogoMark className="h-8 w-8" />
-            <span className={collapsed ? "lg:sr-only" : ""}>InterviewMeet</span>
+            {collapsed && (
+              <LogoMark className="hidden h-8 w-8 shrink-0 lg:block" />
+            )}
+            <Wordmark className={collapsed ? "h-5 lg:sr-only" : "h-5"} />
           </Link>
           {!collapsed && (
             <button

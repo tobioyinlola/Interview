@@ -33,7 +33,7 @@ function DownloadBanner() {
       className="flex flex-wrap items-center justify-between gap-2 bg-accent-soft px-4 py-2.5 text-sm text-accent-dark sm:px-6"
     >
       <span>
-        A new version of InterviewMeet ({update.version}) is ready to download.
+        A new version of RoleQuiver ({update.version}) is ready to download.
       </span>
       <span className="flex items-center gap-3">
         <a

@@ -8,7 +8,7 @@ import { useSignOut } from "../ui/SignOut";
 import { isDesktopApp } from "./desktop";
 import { useStealthHud } from "../features/session/useStealthHud";
 import { DesktopTitleBar } from "./DesktopTitleBar";
-import { LogoMark } from "../features/landing/Logo";
+import { LogoMark, Wordmark } from "../features/landing/Logo";
 import { GlobalSearch } from "../features/search/GlobalSearch";
 import { ProfileMenu } from "./ProfileMenu";
 import { Announcements } from "./Announcements";
@@ -227,7 +227,7 @@ export function Layout() {
                 to="/dashboard"
                 className="flex items-center gap-2 font-semibold"
               >
-                <LogoMark className="h-7 w-7" /> InterviewMeet
+                <Wordmark />
               </Link>
               <button
                 type="button"
@@ -258,13 +258,17 @@ export function Layout() {
               >
                 <Link
                   to="/dashboard"
-                  title={collapsed ? "InterviewMeet" : undefined}
+                  title={collapsed ? "RoleQuiver" : undefined}
                   className="flex items-center gap-2 px-1 text-lg font-semibold"
                 >
-                  <LogoMark className="h-8 w-8" />
-                  <span className={collapsed ? "sr-only" : ""}>
-                    InterviewMeet
-                  </span>
+                  {collapsed ? (
+                    <>
+                      <LogoMark className="h-8 w-8" />
+                      <span className="sr-only">RoleQuiver</span>
+                    </>
+                  ) : (
+                    <Wordmark />
+                  )}
                 </Link>
                 {!collapsed && (
                   <button

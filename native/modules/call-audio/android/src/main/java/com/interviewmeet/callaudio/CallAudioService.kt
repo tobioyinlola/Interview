@@ -57,7 +57,7 @@ class CallAudioService : Service() {
       }
     return builder
       .setContentTitle("Interview in progress")
-      .setContentText("InterviewMeet is listening")
+      .setContentText("RoleQuiver is listening")
       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
       .setContentIntent(open)
       .setOngoing(true)

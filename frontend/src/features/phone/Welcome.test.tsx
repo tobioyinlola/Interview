@@ -33,7 +33,7 @@ describe("the first-run welcome", () => {
     phone();
     renderApp(<App />, "/");
     const carousel = await screen.findByRole("group", {
-      name: "What InterviewMeet does",
+      name: "What RoleQuiver does",
     });
     const slides = within(carousel).getAllByRole("group");
     expect(slides).toHaveLength(3);

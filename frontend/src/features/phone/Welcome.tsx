@@ -64,7 +64,7 @@ function WelcomeSlides() {
 
   return (
     <main className="flex min-h-screen flex-col bg-canvas [min-height:100dvh]">
-      <h1 className="sr-only">Welcome to InterviewMeet</h1>
+      <h1 className="sr-only">Welcome to RoleQuiver</h1>
       <header className="flex items-center justify-between px-6 pt-[max(1rem,env(safe-area-inset-top))]">
         <LogoMark className="h-9 w-9" />
         <button
@@ -80,7 +80,7 @@ function WelcomeSlides() {
         ref={track}
         role="group"
         aria-roledescription="carousel"
-        aria-label="What InterviewMeet does"
+        aria-label="What RoleQuiver does"
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.clientWidth)

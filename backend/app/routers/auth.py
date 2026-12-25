@@ -170,7 +170,7 @@ async def request_link(
         raise ApiError(
             404,
             "not_registered",
-            "You're not registered on InterviewMeet yet. Please sign up first.",
+            "You're not registered on RoleQuiver yet. Please sign up first.",
         )
     ttl = settings.login_link_ttl_minutes
     token = await repo.create_login_token(

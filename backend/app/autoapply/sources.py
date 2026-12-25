@@ -13,7 +13,7 @@ import httpx
 
 from app.autoapply.adapters import AdapterError, RawPosting
 
-UA = "InterviewMeet-AutoApply/1.0 (+job discovery for candidates who asked for it)"
+UA = "RoleQuiver-AutoApply/1.0 (+job discovery for candidates who asked for it)"
 MAX_PER_SOURCE = 300
 MAX_ROLE_QUERIES = 3
 

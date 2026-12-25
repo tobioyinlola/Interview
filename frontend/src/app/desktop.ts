@@ -54,7 +54,7 @@ declare global {
   }
 }
 
-/** True when running inside the InterviewMeet desktop app. */
+/** True when running inside the RoleQuiver desktop app. */
 export const isDesktopApp = (): boolean =>
   typeof window !== "undefined" &&
   Boolean(

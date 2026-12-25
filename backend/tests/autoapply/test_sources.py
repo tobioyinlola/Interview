@@ -50,7 +50,7 @@ async def test_remotive_is_asked_once_per_wanted_role_and_parsed():
     crit = {"roles": [{"value": "Product Manager"}, {"value": "Data Analyst"}]}
     jobs = await src.RemotiveSource(feed(REMOTIVE, seen=seen)).search(crit, NOW)
     assert [r.url.params["search"] for r in seen] == ["Product Manager", "Data Analyst"]
-    assert all(r.headers["user-agent"].startswith("InterviewMeet") for r in seen)
+    assert all(r.headers["user-agent"].startswith("RoleQuiver") for r in seen)
     assert (
         len(jobs) == 1
     )  # the same job from two searches is one; one without an address is dropped

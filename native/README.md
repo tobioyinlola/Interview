@@ -1,4 +1,4 @@
-# InterviewMeet, the native phone app
+# RoleQuiver, the native phone app
 
 React Native (Expo), one codebase for Android and iPhone. Every screen is made of the phone's own parts:
 its sheets, headers, switches, keyboard handling, file picker and share sheet. There is no web page inside.
@@ -7,7 +7,7 @@ The look lives in `src/ui`: `theme.ts` (colours, the bundled Plus Jakarta Sans),
 cards, segments), `TabBar.tsx` (the floating bar, drawn by us) and `JobCard.tsx`. Companies get a coloured
 letter, not a logo: we have no logos and do not guess.
 
-It installs **beside** the current app (`mobile/`) as "InterviewMeet Next" until it can do everything that
+It installs **beside** the current app (`mobile/`) as "RoleQuiver Next" until it can do everything that
 one does. Both answer `interviewmeet://` links, so with both installed Android asks which one to open.
 
 ## What it does

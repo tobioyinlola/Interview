@@ -1,7 +1,7 @@
 """Outreach that stays polite across everyone on the platform.
 
 Each person has their own daily limit, but a startup founder or a hiring manager must not hear
-from hundreds of InterviewMeet users in the same week. Before an outreach email goes out (a startup
+from hundreds of RoleQuiver users in the same week. Before an outreach email goes out (a startup
 pitch or a note to a hiring manager), it is held back while:
 
 * the same address heard from someone else on the platform within the cooldown (14 days), or
@@ -58,7 +58,7 @@ async def crowded(
         )
     ).first()
     if pitched is not None or noted is not None:
-        return "Someone else on InterviewMeet wrote to this address recently; it waits its turn."
+        return "Someone else on RoleQuiver wrote to this address recently; it waits its turn."
     if startup_id is not None and startup_weekly_cap > 0:
         week = (
             await db.execute(
@@ -73,5 +73,5 @@ async def crowded(
             )
         ).scalar_one()
         if int(week) >= startup_weekly_cap:
-            return "This startup heard from enough people on InterviewMeet this week; it waits."
+            return "This startup heard from enough people on RoleQuiver this week; it waits."
     return None

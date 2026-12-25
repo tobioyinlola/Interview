@@ -32,7 +32,7 @@ describe("tapping the emailed link on a phone", () => {
       await screen.findByRole("heading", { name: "Your email is verified" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/isn't supported/i)).toBeNull();
-    const button = screen.getByRole("link", { name: "Open InterviewMeet" });
+    const button = screen.getByRole("link", { name: "Open RoleQuiver" });
     expect(button).toHaveAttribute(
       "href",
       `interviewmeet://auth?code=${"c".repeat(40)}`,
@@ -62,10 +62,10 @@ describe("tapping the emailed link on a phone", () => {
       await screen.findByRole("heading", { name: "Your email is verified" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Open the InterviewMeet app and sign in/),
+      screen.getByText(/Open the RoleQuiver app and sign in/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open InterviewMeet" }),
+      screen.getByRole("link", { name: "Open RoleQuiver" }),
     ).toHaveAttribute("href", "interviewmeet://auth");
   });
 
@@ -113,7 +113,7 @@ describe("the phone browser's page for everything else", () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/signup");
     expect(
-      await screen.findByRole("heading", { name: "Use the InterviewMeet app" }),
+      await screen.findByRole("heading", { name: "Use the RoleQuiver app" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Download for Android" }),

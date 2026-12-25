@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-config-schema/schema.json",
-  "productName": "InterviewMeet",
+  "productName": "RoleQuiver",
   "version": "0.1.0",
   "identifier": "com.interviewmeet.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "InterviewMeet",
+        "title": "RoleQuiver",
         "width": 1280,
         "height": 860,
         "minWidth": 420,
@@ -47,6 +47,12 @@
       "webviewInstallMode": {
         "type": "embedBootstrapper",
         "silent": true
+      },
+      "nsis": {
+        "installerHooks": "windows/hooks.nsh"
+      },
+      "wix": {
+        "upgradeCode": "1f9709c5-420d-5c70-9ef3-8359a4d29f1c"
       }
     }
   },

@@ -27,7 +27,7 @@ describe("the first-time tour", () => {
     api(fresh);
     renderApp(<App />, "/dashboard");
     expect(
-      await screen.findByRole("dialog", { name: "Welcome to InterviewMeet" }),
+      await screen.findByRole("dialog", { name: "Welcome to RoleQuiver" }),
     ).toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe("the first-time tour", () => {
       screen.getByRole("menuitem", { name: "Take the tour" }),
     );
     expect(
-      await screen.findByRole("dialog", { name: "Welcome to InterviewMeet" }),
+      await screen.findByRole("dialog", { name: "Welcome to RoleQuiver" }),
     ).toBeInTheDocument();
   });
 
@@ -130,7 +130,7 @@ describe("the first-time tour", () => {
           screen.getByRole("button", { name: i === 0 ? "Start" : "Next" }),
         );
     }
-    expect(seen[0]).toBe("Welcome to InterviewMeet");
+    expect(seen[0]).toBe("Welcome to RoleQuiver");
     expect(seen[2]).toBe("1. Upload your CV");
     expect(seen[4]).toBe("The live panel");
     expect(seen[7]).toBe("Your account");

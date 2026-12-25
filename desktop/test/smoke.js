@@ -58,7 +58,7 @@ async function main() {
       if (hasMenu) failures.push("the window still has a menu bar");
     }
     const title = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle());
-    if (title !== "InterviewMeet") failures.push("window title is not fixed: " + title);
+    if (title !== "RoleQuiver") failures.push("window title is not fixed: " + title);
     // The browser hands Google sign-in back through interviewmeet://: the window must carry on in the app
     const code = "A".repeat(43);
     await app.evaluate(({ app: a }, link) => a.emit("second-instance", {}, ["app", link]), `interviewmeet://auth?code=${code}`);

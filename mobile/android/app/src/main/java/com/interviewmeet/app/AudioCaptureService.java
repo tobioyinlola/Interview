@@ -92,7 +92,7 @@ public class AudioCaptureService extends Service {
                     "Interview Audio Capture",
                     NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("Shows when InterviewMeet is capturing live interview audio");
+            channel.setDescription("Shows when RoleQuiver is capturing live interview audio");
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager != null) {
                 manager.createNotificationChannel(channel);

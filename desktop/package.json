@@ -2,8 +2,8 @@
   "name": "interviewmeet-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "InterviewMeet for Mac and Windows",
-  "author": "InterviewMeet",
+  "description": "RoleQuiver for Mac and Windows",
+  "author": "RoleQuiver",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",

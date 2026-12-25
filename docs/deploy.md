@@ -54,7 +54,7 @@ database password, fake providers, missing key in production). The log line star
 Optional. The sign-in and sign-up pages show "Continue with Google" only when it is configured.
 
 1. In Google Cloud Console, create a project (or pick one) and configure the **OAuth consent
-   screen** (app name InterviewMeet, your support email; scopes `openid` and `email` only).
+   screen** (app name RoleQuiver, your support email; scopes `openid` and `email` only).
 2. Create an **OAuth client ID** of type *Web application*. Under *Authorized redirect URIs* add
    exactly `https://<api-domain>/api/auth/google/callback`.
 3. On the api service set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `API_PUBLIC_URL`

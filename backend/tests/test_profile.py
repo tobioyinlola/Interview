@@ -140,7 +140,7 @@ async def test_a_new_account_gets_one_welcome_email_with_its_first_name(new_clie
         await confirm(c, sender)
     assert sender.kinds(EMAIL) == ["signup", "welcome"]
     welcome = sender.messages[1]
-    assert welcome.subject == "Welcome to InterviewMeet, Jordan" and welcome.link is None
+    assert welcome.subject == "Welcome to RoleQuiver, Jordan" and welcome.link is None
 
 
 async def test_signing_in_again_does_not_send_another_welcome(new_client, sender) -> None:

@@ -39,7 +39,7 @@ async function allowed() {
       "cancelled",
       canAskAgain
         ? "Allow the microphone to start listening."
-        : "The microphone is off for InterviewMeet. Turn it on in your phone's settings.",
+        : "The microphone is off for RoleQuiver. Turn it on in your phone's settings.",
     );
 }
 

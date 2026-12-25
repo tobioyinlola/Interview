@@ -14,12 +14,13 @@ import httpx
 from pydantic import BaseModel
 
 TTL_SECONDS = 30 * 60
+# Each file under its name today, then the one it had before the app was renamed (older releases).
 ASSETS = {
-    "windows": "InterviewMeet-Setup.exe",
-    "mac_arm64": "InterviewMeet-mac-arm64.dmg",
-    "mac_x64": "InterviewMeet-mac-x64.dmg",
+    "windows": ("RoleQuiver-Setup.exe", "InterviewMeet-Setup.exe"),
+    "mac_arm64": ("RoleQuiver-mac-arm64.dmg", "InterviewMeet-mac-arm64.dmg"),
+    "mac_x64": ("RoleQuiver-mac-x64.dmg", "InterviewMeet-mac-x64.dmg"),
 }
-ANDROID_ASSET = "InterviewMeet-android.apk"
+ANDROID_ASSETS = ("RoleQuiver-android.apk", "InterviewMeet-android.apk")
 UI_ASSET = "interface.zip"
 SHA256 = re.compile(r"^sha256:([0-9a-f]{64})$")
 BUILD_BASE = 100000  # the Android build number is this plus the release's last number
@@ -82,6 +83,13 @@ def parse(releases: list[dict[str, Any]], repo: str) -> AppReleasesOut:
                 return m.group(1)
         return None
 
+    def first_of(release: dict[str, Any], names: tuple[str, ...]) -> tuple[str | None, str | None]:
+        """The link and checksum of the first of these files that the release has."""
+        for name in names:
+            if link := url_of(release, name):
+                return link, digest_of(release, name)
+        return None, None
+
     desktop: DesktopRelease | None = None
     android: AndroidRelease | None = None
     ui: UiRelease | None = None
@@ -92,14 +100,15 @@ def parse(releases: list[dict[str, Any]], repo: str) -> AppReleasesOut:
         if tag.startswith("desktop-v") and (version := _version(tag[len("desktop-v") :])):
             if desktop is None or _key(version) > _key(desktop.version):
                 desktop = DesktopRelease(
-                    version=version, **{k: url_of(r, n) for k, n in ASSETS.items()}
+                    version=version, **{k: first_of(r, names)[0] for k, names in ASSETS.items()}
                 )
         elif tag == "android-latest" and (version := _version(str(r.get("name") or ""))):
-            if link := url_of(r, ANDROID_ASSET):
+            link, digest = first_of(r, ANDROID_ASSETS)
+            if link:
                 android = AndroidRelease(
                     version=version,
                     url=link,
-                    sha256=digest_of(r, ANDROID_ASSET),
+                    sha256=digest,
                     build=BUILD_BASE + int(version.split(".")[2]),
                 )
         elif tag == "interface-latest":
@@ -134,7 +143,7 @@ class AppReleases:
                     params={"per_page": 30},
                     headers={
                         "accept": "application/vnd.github+json",
-                        "user-agent": "InterviewMeet",
+                        "user-agent": "RoleQuiver",
                     },
                 )
             if r.status_code == 200:

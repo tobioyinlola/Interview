@@ -1,4 +1,4 @@
-# InterviewMeet
+# RoleQuiver
 
 React + FastAPI app that researches a company before a practice interview, then listens to a Google Meet
 practice call (tab-audio sharing) and streams answer outlines grounded in the user's CV and a cited

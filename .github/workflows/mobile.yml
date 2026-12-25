@@ -81,14 +81,14 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk InterviewMeet-android.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk RoleQuiver-android.apk
       # A phone installs an update only if it is signed with the same key as the app already on it.
       # Without the signing secrets every build gets a different throwaway key, so no phone can update
       # in place and people have to delete the app and install again.
       - name: Say which signing key was used
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs InterviewMeet-android.apk | tee signer.txt
+          "$APKSIGNER" verify --print-certs RoleQuiver-android.apk | tee signer.txt
           if [ -z "$ANDROID_KEYSTORE_FILE" ]; then
             echo "::warning title=Throwaway signing key::No signing key is set (secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Phones cannot update this build in place."
           else
@@ -96,8 +96,8 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: InterviewMeet-android
-          path: mobile/InterviewMeet-android.apk
+          name: RoleQuiver-android
+          path: mobile/RoleQuiver-android.apk
           if-no-files-found: error
       # The download button on the website points at a release with a fixed name, so it never goes
       # stale and never competes with the desktop releases for "latest".
@@ -109,10 +109,11 @@ jobs:
         run: |
           gh release view android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create android-latest --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
-              --title "InterviewMeet for Android" --notes "placeholder"
-          gh release upload android-latest mobile/InterviewMeet-android.apk --repo "$GITHUB_REPOSITORY" --clobber
+              --title "RoleQuiver for Android" --notes "placeholder"
+          cp mobile/RoleQuiver-android.apk InterviewMeet-android.apk  # links people already have
+          gh release upload android-latest mobile/RoleQuiver-android.apk InterviewMeet-android.apk --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit android-latest --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "InterviewMeet for Android $APP_VERSION" \
+            --title "RoleQuiver for Android $APP_VERSION" \
             --notes "Android app, version $APP_VERSION. Open the file on your phone and allow installs from this source if asked. Android may say the app is from an unknown developer: it is not signed for the Play Store yet."
       # The same interface that is inside the app, as a download the installed apps fetch by themselves,
       # check, and switch to on a restart: no reinstall. The note says which build is the oldest that can
@@ -135,10 +136,10 @@ jobs:
           echo "Interface note: $NOTE"
           gh release view interface-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create interface-latest --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
-              --title "InterviewMeet interface" --notes "placeholder"
+              --title "RoleQuiver interface" --notes "placeholder"
           gh release upload interface-latest mobile/interface.zip --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit interface-latest --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "InterviewMeet interface $APP_VERSION" --notes "$NOTE"
+            --title "RoleQuiver interface $APP_VERSION" --notes "$NOTE"
 
   ios:
     runs-on: macos-latest

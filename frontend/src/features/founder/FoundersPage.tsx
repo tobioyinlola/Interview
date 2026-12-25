@@ -38,7 +38,7 @@ export function FoundersPage() {
 
   useEffect(() => {
     const before = document.title;
-    document.title = "Reach a startup founder, free | InterviewMeet";
+    document.title = "Reach a startup founder, free | RoleQuiver";
     return () => {
       document.title = before;
     };
@@ -54,7 +54,7 @@ export function FoundersPage() {
     <div className="min-h-screen bg-canvas text-ink [min-height:100dvh]">
       <header className="px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between py-2">
-          <Link to="/" aria-label="InterviewMeet home">
+          <Link to="/" aria-label="RoleQuiver home">
             <Wordmark />
           </Link>
           {!me && (

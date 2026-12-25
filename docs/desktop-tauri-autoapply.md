@@ -8,7 +8,7 @@ the interface sees no workspace and applications run on our servers ("our server
 ## How it fits together
 
 ```
-main window (the InterviewMeet interface)
+main window (the RoleQuiver interface)
    │  openWorkspace({token, base})            bridge.js → aa_open_workspace
    ▼
 workspace window  ── panel webview  "workspace"   our own page (desktop-tauri/workspace/)

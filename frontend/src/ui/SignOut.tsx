@@ -46,7 +46,7 @@ export function useSignOut() {
           Sign out?
         </h2>
         <p id="signout-d" className="text-sm text-muted">
-          You will need to sign in again to use InterviewMeet on this device.
+          You will need to sign in again to use RoleQuiver on this device.
         </p>
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <button

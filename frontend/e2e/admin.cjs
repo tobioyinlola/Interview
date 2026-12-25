@@ -119,7 +119,7 @@ const staffLinks = () =>
   await page.getByRole("navigation", { name: "Admin sections" }).waitFor();
   ok(
     (await page
-      .getByRole("link", { name: "InterviewMeet" })
+      .getByRole("link", { name: "RoleQuiver" })
       .first()
       .isVisible()) &&
       (await page.getByText("admin-e2e@example.com").isVisible()),
@@ -267,7 +267,7 @@ const staffLinks = () =>
     });
     const html = await frame.getAttribute("srcdoc");
     ok(
-      html.includes("InterviewMeet") && html.includes("<!doctype html>"),
+      html.includes("RoleQuiver") && html.includes("<!doctype html>"),
       `preview ${i + 1}: ${label}`,
     );
     ok(

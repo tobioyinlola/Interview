@@ -201,7 +201,7 @@ function createWindow() {
     hasShadow: false,
     thickFrame: false,
     show: false,
-    title: "InterviewMeet",
+    title: "RoleQuiver",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -260,7 +260,7 @@ function createWindow() {
           alwaysOnTop: true,
           autoHideMenuBar: true,
           minimizable: true,
-          title: "InterviewMeet: question and answer",
+          title: "RoleQuiver: question and answer",
           backgroundColor: "#ffffff",
         },
       };
@@ -540,7 +540,7 @@ function startUpdates() {
       dialog
         .showMessageBox(win, {
           type: "info",
-          title: "InterviewMeet",
+          title: "RoleQuiver",
           message: `Version ${info.version} is ready.`,
           detail: "Restart now to finish updating, or it will update the next time you close the app.",
           buttons: ["Restart now", "Later"],

@@ -452,7 +452,7 @@ function UsageStatistics() {
         Usage statistics
       </h2>
       <p className="text-sm">
-        To make InterviewMeet better we count which screens are opened, how long
+        To make RoleQuiver better we count which screens are opened, how long
         the app is in use, which buttons are used, when something breaks and how
         long it takes to open, on the website and in the apps.
       </p>

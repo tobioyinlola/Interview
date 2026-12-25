@@ -45,8 +45,8 @@ const ok = (cond, msg) => {
   // --- the system browser: signs in at (fake) Google and lands on the hand-back page
   const sys = await (await browser.newContext()).newPage();
   await sys.goto(start.href);
-  await sys.getByRole("link", { name: "Open InterviewMeet" }).waitFor();
-  const link = new URL(await sys.getByRole("link", { name: "Open InterviewMeet" }).getAttribute("href"));
+  await sys.getByRole("link", { name: "Open RoleQuiver" }).waitFor();
+  const link = new URL(await sys.getByRole("link", { name: "Open RoleQuiver" }).getAttribute("href"));
   ok(link.protocol === "interviewmeet:" && link.hostname === "auth", "the browser is told to open interviewmeet://auth");
   const code = link.searchParams.get("code");
   ok(code && code.length >= 20, "it carries a one-time code");
@@ -121,13 +121,13 @@ const ok = (cond, msg) => {
       await browserPage.getByRole("heading", { name: "Your email is verified" }).waitFor();
       ok(!(await browserPage.getByText(/isn.t supported/i).count()), "android app: a phone's browser says the email is verified, not 'browser not supported'");
     }
-    const open = browserPage.getByRole("link", { name: "Open InterviewMeet" });
+    const open = browserPage.getByRole("link", { name: "Open RoleQuiver" });
     await open.waitFor();
     const back = new URL(await open.getAttribute("href"));
     ok(back.protocol === "interviewmeet:" && back.searchParams.get("code"), `${shell} app: the browser offers to open the app`);
     await browserPage.goto(BASE + "/dashboard");
     if (shell === "android") {
-      await browserPage.getByRole("heading", { name: "Use the InterviewMeet app" }).waitFor();
+      await browserPage.getByRole("heading", { name: "Use the RoleQuiver app" }).waitFor();
     } else {
       await browserPage.waitForURL("**/login");
     }

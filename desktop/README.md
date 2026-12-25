@@ -1,4 +1,4 @@
-# InterviewMeet desktop (Mac and Windows)
+# RoleQuiver desktop (Mac and Windows)
 
 A locked-down Electron app that carries its own copy of the web interface (interviews, Auto-Apply,
 companies, settings: the same code as the website, built in "app" mode and served from `app://interviewmeet`).

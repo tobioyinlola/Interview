@@ -1,4 +1,4 @@
-import { ANDROID_DOWNLOAD_URL } from "../features/landing/downloads";
+import { ANDROID_DOWNLOAD_URL } from "../features/landing/downloadLinks";
 import { AuthLayout } from "../ui/AuthLayout";
 
 const onAndroid = (ua = navigator.userAgent) => /Android/i.test(ua);
@@ -13,14 +13,14 @@ export function BrowserNotice() {
       <div>
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
           {android || onIphone()
-            ? "Use the InterviewMeet app"
+            ? "Use the RoleQuiver app"
             : "This browser isn't supported"}
         </h1>
         {android ? (
           <>
             <p className="mt-3">
-              On a phone, InterviewMeet works as an app. Download it, open it
-              and sign in there.
+              On a phone, RoleQuiver works as an app. Download it, open it and
+              sign in there.
             </p>
             <a
               href={ANDROID_DOWNLOAD_URL}
@@ -32,13 +32,13 @@ export function BrowserNotice() {
           </>
         ) : onIphone() ? (
           <p className="mt-3">
-            The iPhone app is coming. For now, open InterviewMeet in Chrome or
-            Edge on a computer, or use the Android app.
+            The iPhone app is coming. For now, open RoleQuiver in Chrome or Edge
+            on a computer, or use the Android app.
           </p>
         ) : (
           <p className="mt-3">
-            InterviewMeet listens to your Meet tab&apos;s audio, which only
-            works in Chrome or Edge on a desktop computer. Please open this page
+            RoleQuiver listens to your Meet tab&apos;s audio, which only works
+            in Chrome or Edge on a desktop computer. Please open this page
             there.
           </p>
         )}

@@ -178,7 +178,7 @@ const CV =
     "starting is blocked until the candidate agrees",
   );
   await shot("2-setup");
-  await page.getByLabel(/I agree that InterviewMeet may apply/).check();
+  await page.getByLabel(/I agree that RoleQuiver may apply/).check();
   await start.click();
   await page.waitForURL("**/auto-apply");
   await page.getByText(/On · day 1 of 30/).waitFor();

@@ -59,8 +59,8 @@ def test_every_message_is_a_complete_branded_html_email(m: EmailMessage) -> None
     assert h.startswith("<!doctype html>") and '<html lang="en">' in h
     assert "<title>" in h and 'name="viewport"' in h
     assert 'name="color-scheme"' in h and "prefers-color-scheme: dark" in h  # dark mode
-    assert "#7B47F3" in h and "#1C1B2E" in h and "#F7F4FF" in h  # the brand palette
-    assert "InterviewMeet" in h
+    assert "#1A1A1C" in h and "#66666E" in h and "#F4F4F5" in h  # the brand palette
+    assert "RoleQuiver" in h
     assert 'role="presentation"' in h  # layout tables are not read out as data
     assert 'alt=""' in h  # the logo is decorative
     assert "max-width:560px" in h
@@ -89,7 +89,7 @@ def test_every_message_has_a_plain_text_version_that_says_the_same(m: EmailMessa
 def test_subjects_are_short_plain_and_on_brand(m: EmailMessage) -> None:
     assert 10 < len(m.subject) <= 70 and "\n" not in m.subject and "\r" not in m.subject
     # most subjects name the product; the ones about a specific thing name that instead
-    assert "InterviewMeet" in m.subject or m.kind in {
+    assert "RoleQuiver" in m.subject or m.kind in {
         "login",
         "brief_ready",
         "review_ready",
@@ -138,7 +138,7 @@ def test_the_name_is_used_for_the_greeting_the_heading_and_the_subject() -> None
     assert "Hi Jordan," in signup.text and "WELCOME, JORDAN. CONFIRM YOUR EMAIL" in signup.text
     assert "Welcome, Jordan. Confirm your email" in signup.html and "Hi Jordan," in login.html
     assert (
-        welcome.subject == "Welcome to InterviewMeet, Jordan"
+        welcome.subject == "Welcome to RoleQuiver, Jordan"
         and "YOU'RE IN, JORDAN" in welcome.text
     )
 
@@ -147,7 +147,7 @@ def test_without_a_name_the_emails_still_read_naturally() -> None:
     for m in all_messages(name=None):
         assert "Hi there," in m.text
         assert "None" not in m.text and "None" not in m.html and ", ," not in m.text
-    assert all_messages(name=None)[3].subject == "Welcome to InterviewMeet"
+    assert all_messages(name=None)[3].subject == "Welcome to RoleQuiver"
 
 
 def test_anything_a_person_typed_is_escaped_in_the_html() -> None:

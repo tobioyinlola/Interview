@@ -56,7 +56,7 @@ export function VerifiedToast() {
       />
       <span className="flex-1 text-sm">
         <strong className="block font-semibold">Your email is verified</strong>
-        You&apos;re signed in. Welcome to InterviewMeet.
+        You&apos;re signed in. Welcome to RoleQuiver.
       </span>
       <button
         type="button"

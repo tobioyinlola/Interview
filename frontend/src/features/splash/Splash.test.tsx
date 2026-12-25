@@ -43,7 +43,7 @@ describe("the opening animation", () => {
     inDesktopApp();
     renderApp(<App />, "/");
     expect(screen.getByTestId("splash")).toBeInTheDocument();
-    expect(screen.getByTestId("splash").textContent).toContain("InterviewMeet"); // the name, letter by letter
+    expect(screen.getByTestId("splash").textContent).toContain("RoleQuiver"); // the name, letter by letter
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500); // the sequence plays, then it lifts away
     });

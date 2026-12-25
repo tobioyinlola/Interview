@@ -151,7 +151,7 @@ export async function notifyUpdate(
       notifications: [
         {
           id: 4201,
-          title: "InterviewMeet update",
+          title: "RoleQuiver update",
           body: `Version ${version} is ready. Tap to update.`,
           schedule: { at: new Date(Date.now() + 1500) },
           extra: { url },

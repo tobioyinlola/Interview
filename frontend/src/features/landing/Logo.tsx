@@ -1,37 +1,56 @@
-/** InterviewMeet mark: a speech bubble holding sound bars (a conversation, being listened to). */
-export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+const RING =
+  "M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z";
+const BLOCK =
+  "M68 60H92A8 8 0 0 1 100 68V92A8 8 0 0 1 92 100H68A8 8 0 0 1 60 92V68A8 8 0 0 1 68 60Z";
+
+/** The RoleQuiver symbol, the Q of the name: the ring is a target, the orange square is the role you
+ *  are aiming for. The ring takes the colour of the text around it, so it works on light and dark. */
+export function LogoMark({
+  className = "h-7 w-7",
+  ringClass,
+  blockClass,
+}: {
+  className?: string;
+  /** For the opening animation, which moves the two parts separately. */
+  ringClass?: string;
+  blockClass?: string;
+}) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#7B47F3" />
-      <path
-        d="M8 9.5A2.5 2.5 0 0 1 10.5 7h11A2.5 2.5 0 0 1 24 9.5v8a2.5 2.5 0 0 1-2.5 2.5H15l-4.2 3.6c-.5.4-1.3.1-1.3-.6V20A2.5 2.5 0 0 1 8 17.5z"
-        fill="#fff"
-      />
-      <g fill="#7B47F3">
-        <rect x="12" y="11.5" width="1.8" height="5" rx=".9" />
-        <rect x="15.1" y="10" width="1.8" height="8" rx=".9" />
-        <rect x="18.2" y="12.5" width="1.8" height="3" rx=".9" />
-      </g>
+    <svg viewBox="-6 -6 112 112" className={className} aria-hidden="true">
+      <path className={ringClass} fill="currentColor" d={RING} />
+      <path className={blockClass} fill="#FF4D1F" d={BLOCK} />
     </svg>
   );
 }
 
+/** The name with the symbol as its Q: the first choice wherever there is room for it. */
 export function Wordmark({
-  className = "",
+  className = "h-5",
   collapseOnTiny = false,
 }: {
+  /** Sets the height; the width follows. */
   className?: string;
-  /** On screens under 360px wide, show only the mark (the name stays for screen readers). */
+  /** On screens under 360px wide, show only the symbol (the name stays for screen readers). */
   collapseOnTiny?: boolean;
 }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <LogoMark />
-      <span
-        className={`text-lg font-semibold tracking-tight ${collapseOnTiny ? "max-[359px]:sr-only" : ""}`}
+    <>
+      {collapseOnTiny && <LogoMark className="h-7 w-7 min-[360px]:hidden" />}
+      <svg
+        viewBox="0 0 1030.27 159.47"
+        className={`w-auto ${className} ${collapseOnTiny ? "max-[359px]:sr-only" : ""}`}
+        role="img"
+        aria-label="RoleQuiver"
       >
-        InterviewMeet
-      </span>
-    </span>
+        <path
+          fill="currentColor"
+          d="M3 154.3V5.3H58.4Q73.6 5.3 85.3 10.8Q97 16.3 103.6 26.8Q110.2 37.3 110.2 52.3Q110.2 67.7 102.9 78.5Q95.6 89.3 83.2 94.5L117.4 154.3H86.6L55.8 99.3H30.2V154.3ZM30.2 75.3H58.8Q66.2 75.3 71.6 72.4Q77 69.5 80 64.3Q83 59.1 83 52.3Q83 45.3 80 40.2Q77 35.1 71.6 32.2Q66.2 29.3 58.8 29.3H30.2ZM175.1 156.7Q159.15 156.7 146.07 149.33Q133 141.95 125.25 129.1Q117.5 116.25 117.5 99.9Q117.5 83.45 125.23 70.7Q132.95 57.95 146 50.58Q159.05 43.2 175.1 43.2Q191.15 43.2 204.13 50.55Q217.1 57.9 224.8 70.65Q232.5 83.4 232.5 99.9Q232.5 116.3 224.73 129.15Q216.95 142 203.98 149.35Q191 156.7 175.1 156.7ZM175.1 132.7Q183.95 132.7 190.7 128.5Q197.45 124.3 201.35 116.85Q205.25 109.4 205.25 99.9Q205.25 90.4 201.35 83.08Q197.45 75.75 190.7 71.48Q183.95 67.2 175.1 67.2Q166.25 67.2 159.43 71.48Q152.6 75.75 148.68 83.08Q144.75 90.4 144.75 99.9Q144.75 109.4 148.68 116.85Q152.6 124.3 159.43 128.5Q166.25 132.7 175.1 132.7ZM247.3 154.3V2.9H273.55V154.3ZM344.4 156.7Q327.6 156.7 315 149.1Q302.4 141.5 295.4 128.5Q288.4 115.5 288.4 99.7Q288.4 83.3 295.5 70.6Q302.6 57.9 314.9 50.5Q327.2 43.1 342.4 43.1Q355.2 43.1 364.9 47.3Q374.6 51.5 381.4 58.9Q388.2 66.3 391.8 75.8Q395.4 85.3 395.4 96.3Q395.4 99.1 395.1 102.1Q394.8 105.1 394 107.3H315.6Q316 112.9 318.2 117.7Q321.8 125.3 328.7 129.5Q335.6 133.7 344.6 133.7Q353.6 133.7 359.9 129.9Q366.2 126.1 369.8 119.7L391 130.1Q387.8 137.9 381 143.9Q374.2 149.9 364.9 153.3Q355.6 156.7 344.4 156.7ZM316.2 87.3H367.4Q367.2 83.7 366 80.3Q363.2 73.1 357.1 68.9Q351 64.7 342.4 64.7Q334.2 64.7 327.8 68.8Q321.4 72.9 318.2 80.9Q316.8 83.9 316.2 87.3ZM488.13 3A76.73 76.73 0 0 0 488.13 156.47V122.71A42.97 42.97 0 1 1 531.11 79.74H564.87A76.73 76.73 0 0 0 488.13 3ZM623.07 156.7Q610.47 156.7 601.17 151.1Q591.87 145.5 586.97 135.5Q582.07 125.5 582.07 112.1V45.5H608.27V109.9Q608.27 116.7 610.97 121.8Q613.67 126.9 618.77 129.8Q623.87 132.7 630.27 132.7Q636.67 132.7 641.67 129.8Q646.67 126.9 649.47 121.7Q652.27 116.5 652.27 109.3V45.5H678.47V154.3H653.67V141.1Q649.87 147.9 643.27 151.7Q634.67 156.7 623.07 156.7ZM697.77 154.3V45.6H724.02V154.3ZM697.77 33.3V5.3H724.02V33.3ZM776.07 154.3 733.27 45.5H761.87L787.67 116.5L813.47 45.5H842.07L799.27 154.3ZM901.07 156.7Q884.27 156.7 871.67 149.1Q859.07 141.5 852.07 128.5Q845.07 115.5 845.07 99.7Q845.07 83.3 852.17 70.6Q859.27 57.9 871.57 50.5Q883.87 43.1 899.07 43.1Q911.87 43.1 921.57 47.3Q931.27 51.5 938.07 58.9Q944.87 66.3 948.47 75.8Q952.07 85.3 952.07 96.3Q952.07 99.1 951.77 102.1Q951.47 105.1 950.67 107.3H872.27Q872.67 112.9 874.87 117.7Q878.47 125.3 885.37 129.5Q892.27 133.7 901.27 133.7Q910.27 133.7 916.57 129.9Q922.87 126.1 926.47 119.7L947.67 130.1Q944.47 137.9 937.67 143.9Q930.87 149.9 921.57 153.3Q912.27 156.7 901.07 156.7ZM872.87 87.3H924.07Q923.87 83.7 922.67 80.3Q919.87 73.1 913.77 68.9Q907.67 64.7 899.07 64.7Q890.87 64.7 884.47 68.8Q878.07 72.9 874.87 80.9Q873.47 83.9 872.87 87.3ZM966.87 154.3V45.5H991.47V60.7Q995.07 52.7 1001.27 49.1Q1009.47 44.3 1020.87 44.3H1027.27V67.5H1017.87Q1006.67 67.5 999.87 74.4Q993.07 81.3 993.07 93.7V154.3Z"
+        />
+        <path
+          fill="#FF4D1F"
+          d="M515.76 95.08H552.59A12.28 12.28 0 0 1 564.87 107.36V144.19A12.28 12.28 0 0 1 552.59 156.47H515.76A12.28 12.28 0 0 1 503.48 144.19V107.36A12.28 12.28 0 0 1 515.76 95.08Z"
+        />
+      </svg>
+    </>
   );
 }

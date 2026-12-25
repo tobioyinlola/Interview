@@ -808,7 +808,7 @@ describe("admin console: emails", () => {
       "GET /api/admin/emails/templates/welcome": () => ({
         json: {
           kind: "welcome",
-          subject: "Welcome to InterviewMeet, Jordan",
+          subject: "Welcome to RoleQuiver, Jordan",
           html: "<p>Hello HTML</p>",
           text: "Hello plain",
         },
@@ -819,7 +819,7 @@ describe("admin console: emails", () => {
       await screen.findByRole("button", { name: "Preview Welcome" }),
     );
     const frame = await screen.findByTitle(
-      "Preview of Welcome to InterviewMeet, Jordan",
+      "Preview of Welcome to RoleQuiver, Jordan",
     );
     expect(frame).toHaveAttribute("sandbox", ""); // no scripts, no access to this page
     expect(frame).toHaveAttribute("srcdoc", "<p>Hello HTML</p>");

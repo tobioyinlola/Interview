@@ -2,7 +2,7 @@
 name = "interviewmeet-desktop"
 version = "0.1.0"
 edition = "2021"
-description = "InterviewMeet desktop app — stealth HUD with system audio capture"
+description = "RoleQuiver desktop app — stealth HUD with system audio capture"
 rust-version = "1.77"
 
 [lib]

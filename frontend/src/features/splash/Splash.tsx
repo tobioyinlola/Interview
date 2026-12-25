@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { isNativeApp } from "../../app/native";
+import { LogoMark } from "../landing/Logo";
 import { hideNativeSplash } from "./nativeSplash";
 
 const KEY = "im-splash";
@@ -28,7 +29,7 @@ function shouldPlay(): boolean {
   return true;
 }
 
-const WORD = "InterviewMeet";
+const WORD = "RoleQuiver";
 
 /** The apps' opening animation: the logo draws itself in, then the app appears. Tap to skip. */
 export function Splash() {
@@ -57,45 +58,11 @@ export function Splash() {
       onClick={() => setPhase("out")}
     >
       <div className="sp-stage">
-        <svg viewBox="0 0 32 32" className="h-20 w-20" role="presentation">
-          <g className="sp-tile">
-            <rect width="32" height="32" rx="9" fill="#7B47F3" />
-            <path
-              className="sp-bubble"
-              d="M8 9.5A2.5 2.5 0 0 1 10.5 7h11A2.5 2.5 0 0 1 24 9.5v8a2.5 2.5 0 0 1-2.5 2.5H15l-4.2 3.6c-.5.4-1.3.1-1.3-.6V20A2.5 2.5 0 0 1 8 17.5z"
-              fill="#fff"
-            />
-            <g fill="#7B47F3">
-              <rect
-                className="sp-bar"
-                style={{ ["--i" as string]: 0 }}
-                x="12"
-                y="11.5"
-                width="1.8"
-                height="5"
-                rx=".9"
-              />
-              <rect
-                className="sp-bar"
-                style={{ ["--i" as string]: 1 }}
-                x="15.1"
-                y="10"
-                width="1.8"
-                height="8"
-                rx=".9"
-              />
-              <rect
-                className="sp-bar"
-                style={{ ["--i" as string]: 2 }}
-                x="18.2"
-                y="12.5"
-                width="1.8"
-                height="3"
-                rx=".9"
-              />
-            </g>
-          </g>
-        </svg>
+        <LogoMark
+          className="h-20 w-20"
+          ringClass="sp-ring"
+          blockClass="sp-block"
+        />
         <p className="sp-word">
           {WORD.split("").map((ch, i) => (
             <span

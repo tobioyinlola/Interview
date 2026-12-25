@@ -38,7 +38,7 @@ export function Opening() {
           color: c.ink,
         }}
       >
-        InterviewMeet
+        RoleQuiver
       </Animated.Text>
     </Animated.View>
   );

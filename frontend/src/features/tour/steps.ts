@@ -11,7 +11,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    title: "Welcome to InterviewMeet",
+    title: "Welcome to RoleQuiver",
     body: "Here is a one-minute tour of where things are. You can skip it now and take it again any time from your account menu.",
   },
   {

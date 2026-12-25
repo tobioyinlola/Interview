@@ -1,4 +1,4 @@
-# InterviewMeet Desktop (Tauri 2)
+# RoleQuiver Desktop (Tauri 2)
 
 Stealth desktop HUD for interview assistance. Built with Tauri 2 — replaces the Electron app with native Rust performance, ~90% smaller binary, and reliable screen capture exclusion.
 

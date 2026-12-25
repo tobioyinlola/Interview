@@ -1,5 +1,5 @@
 "use strict";
-// Calls to the InterviewMeet API from the main process. The bearer token is held here only; it is
+// Calls to the RoleQuiver API from the main process. The bearer token is held here only; it is
 // never given to the employer's page or to the workspace panel.
 function createApi({ base, token, fetchImpl = globalThis.fetch }) {
   const root = String(base).replace(/\/+$/, "");

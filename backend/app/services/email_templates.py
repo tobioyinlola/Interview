@@ -13,9 +13,9 @@ from typing import Any
 from app.adapters.email import EmailMessage
 from app.services.names import first_name
 
-ACCENT, INK, MUTED, CANVAS, LINE = "#7B47F3", "#1C1B2E", "#5E5C75", "#F7F4FF", "#E6E1F5"
+ACCENT, INK, MUTED, CANVAS, LINE = "#1A1A1C", "#1A1A1C", "#66666E", "#F4F4F5", "#E9E9EC"
 FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-PRACTICE_RULE = "InterviewMeet is for mock interviews with a partner who knows the assistant is on."
+PRACTICE_RULE = "RoleQuiver is for mock interviews with a partner who knows the assistant is on."
 
 
 @dataclass(frozen=True)
@@ -57,10 +57,10 @@ def _greeting(name: str | None) -> str:
 def _button_html(label: str, url: str) -> str:
     return (
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px">'
-        f'<tr><td bgcolor="{ACCENT}" style="border-radius:12px">'
-        f'<a href="{_e(_check_url(url))}" style="display:inline-block;padding:14px 28px;'
+        f'<tr><td bgcolor="{ACCENT}" class="bt" style="border-radius:999px">'
+        f'<a href="{_e(_check_url(url))}" class="ba" style="display:inline-block;padding:14px 28px;'
         f"font-family:{FONT};font-size:16px;font-weight:600;line-height:1.2;color:#FFFFFF;"
-        f'text-decoration:none;border-radius:12px">{_e(label)}</a></td></tr></table>'
+        f'text-decoration:none;border-radius:999px">{_e(label)}</a></td></tr></table>'
         f'<p class="m" style="margin:14px 0 0;font-size:13px;line-height:1.5;color:{MUTED}">'
         "Button not working? Paste this link into your browser:<br>"
         f'<a href="{_e(url)}" class="lk" style="color:{ACCENT};word-break:break-all">{_e(url)}</a></p>'
@@ -114,9 +114,10 @@ def _render_html(
 <title>{_e(heading)}</title>
 <style>
 @media (prefers-color-scheme: dark) {{
-  .bg {{ background:#14131F !important }} .card {{ background:#1F1E2E !important }}
-  .t {{ color:#F1EFFB !important }} .m {{ color:#B9B6D1 !important }}
-  .rule {{ border-top-color:#34324A !important }} .lk {{ color:#B79CFF !important }} .fl {{ color:#B9B6D1 !important }}
+  .bg {{ background:#111113 !important }} .card {{ background:#1F1F22 !important }}
+  .t {{ color:#F4F4F5 !important }} .m {{ color:#B4B4BC !important }}
+  .bt {{ background:#F4F4F5 !important }} .ba {{ color:#1A1A1C !important }}
+  .rule {{ border-top-color:#3A3A40 !important }} .lk {{ color:#F4F4F5 !important }} .fl {{ color:#B4B4BC !important }}
 }}
 @media only screen and (max-width:600px) {{ .card {{ padding:24px 20px !important }} }}
 </style></head>
@@ -128,7 +129,7 @@ def _render_html(
 <tr><td style="padding:0 4px 20px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td valign="middle" style="padding-right:10px"><img src="{origin}/email-logo.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px"></td>
-<td valign="middle" class="t" style="font-family:{FONT};font-size:20px;font-weight:700;color:{INK}">InterviewMeet</td>
+<td valign="middle" class="t" style="font-family:{FONT};font-size:20px;font-weight:700;color:{INK}">RoleQuiver</td>
 </tr></table></td></tr>
 <tr><td class="card" style="background:#FFFFFF;border-radius:16px;padding:36px 32px;font-family:{FONT}">
 <h1 class="t" style="margin:0 0 18px;font-size:26px;line-height:1.25;font-weight:700;color:{INK}">{_e(heading)}</h1>
@@ -194,7 +195,7 @@ def signup_confirmation(
         "signup",
         brand,
         to,
-        subject="Confirm your email for InterviewMeet",
+        subject="Confirm your email for RoleQuiver",
         preheader="One click and your account is ready.",
         heading=f"Welcome, {first}. Confirm your email" if first else "Confirm your email",
         blocks=[
@@ -208,10 +209,10 @@ def signup_confirmation(
             (
                 "note",
                 f"This link works once and expires in {ttl_minutes} minutes. If you didn't sign up "
-                "for InterviewMeet, ignore this email: no account will be created.",
+                "for RoleQuiver, ignore this email: no account will be created.",
             ),
         ],
-        why="You got this email because someone used this address to sign up for InterviewMeet.",
+        why="You got this email because someone used this address to sign up for RoleQuiver.",
         link=link,
     )
 
@@ -223,9 +224,9 @@ def sign_in_link(
         "login",
         brand,
         to,
-        subject="Your InterviewMeet sign-in link",
+        subject="Your RoleQuiver sign-in link",
         preheader="Use this link to sign in. It works once.",
-        heading="Sign in to InterviewMeet",
+        heading="Sign in to RoleQuiver",
         blocks=[
             ("p", _greeting(name)),
             ("p", "Use the button below to sign in. There's no password to type."),
@@ -248,12 +249,12 @@ def staff_sign_in_link(
         "staff_login",
         brand,
         to,
-        subject="Your InterviewMeet back-office sign-in link",
+        subject="Your RoleQuiver back-office sign-in link",
         preheader="Use this link to open the back office. It works once.",
         heading="Sign in to the back office",
         blocks=[
             ("p", _greeting(name)),
-            ("p", "Use the button below to open the InterviewMeet back office."),
+            ("p", "Use the button below to open the RoleQuiver back office."),
             ("button", "Open the back office", link),
             (
                 "note",
@@ -273,14 +274,14 @@ def password_reset(
         "reset",
         brand,
         to,
-        subject="Reset your InterviewMeet password",
+        subject="Reset your RoleQuiver password",
         preheader="Choose a new password for your account.",
         heading="Choose a new password",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                "We got a request to reset the password for your InterviewMeet account. Use the "
+                "We got a request to reset the password for your RoleQuiver account. Use the "
                 "button below to choose a new one. You'll be signed in, and signed out everywhere else.",
             ),
             ("button", "Choose a new password", link),
@@ -302,9 +303,9 @@ def welcome(brand: Brand, to: str, name: str | None) -> EmailMessage:
         "welcome",
         brand,
         to,
-        subject=f"Welcome to InterviewMeet, {subject_first}"
+        subject=f"Welcome to RoleQuiver, {subject_first}"
         if subject_first
-        else "Welcome to InterviewMeet",
+        else "Welcome to RoleQuiver",
         preheader="Three steps to your first mock interview.",
         heading=f"You're in, {first}" if first else "You're in",
         blocks=[
@@ -337,7 +338,7 @@ def welcome(brand: Brand, to: str, name: str | None) -> EmailMessage:
                 "that when you signed up.",
             ),
         ],
-        why="You got this email because you created an InterviewMeet account.",
+        why="You got this email because you created a RoleQuiver account.",
     )
 
 
@@ -347,14 +348,14 @@ def password_changed(brand: Brand, to: str, name: str | None, when: datetime) ->
         "password_changed",
         brand,
         to,
-        subject="Your InterviewMeet password was changed",
+        subject="Your RoleQuiver password was changed",
         preheader="If this wasn't you, reset it right away.",
         heading="Your password was changed",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                f"The password for your InterviewMeet account was changed on {stamp}. We also "
+                f"The password for your RoleQuiver account was changed on {stamp}. We also "
                 "signed you out of your other devices.",
             ),
             ("p", "If that was you, there's nothing more to do."),
@@ -370,14 +371,14 @@ def account_deleted(brand: Brand, to: str, name: str | None) -> EmailMessage:
         "account_deleted",
         brand,
         to,
-        subject="Your InterviewMeet account has been deleted",
+        subject="Your RoleQuiver account has been deleted",
         preheader="Your CV, companies and sessions are gone.",
         heading="Your account has been deleted",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                "As you asked, we've deleted your InterviewMeet account along with your CV text, "
+                "As you asked, we've deleted your RoleQuiver account along with your CV text, "
                 "companies and interview sessions. Backups age out within 30 days.",
             ),
             (
@@ -392,7 +393,7 @@ def account_deleted(brand: Brand, to: str, name: str | None) -> EmailMessage:
                 + (f" at {brand.support_email}." if brand.support_email else "."),
             ),
         ],
-        why="You got this email because your InterviewMeet account was deleted.",
+        why="You got this email because your RoleQuiver account was deleted.",
     )
 
 
@@ -431,7 +432,7 @@ def brief_ready(
             ),
             ("button", "Open the brief", f"{_origin(brand)}/companies/{company_id}"),
         ],
-        why=f"You got this email because you asked InterviewMeet to research {word}.",
+        why=f"You got this email because you asked RoleQuiver to research {word}.",
     )
 
 
@@ -462,7 +463,7 @@ def review_ready(
         preheader="Your answers are scored, with a fix for each.",
         heading="Your review is ready",
         blocks=blocks,
-        why="You got this email because you asked InterviewMeet to score an interview.",
+        why="You got this email because you asked RoleQuiver to score an interview.",
     )
 
 
@@ -544,7 +545,7 @@ def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) ->
             ("p", "Nothing is ever charged by itself: top up if you want to send more."),
             ("button", "Top up", f"{_origin(brand)}/plans"),
         ],
-        why="You got this email because your InterviewMeet credits are running low.",
+        why="You got this email because your RoleQuiver credits are running low.",
     )
 
 
@@ -565,7 +566,7 @@ def trial_used(brand: Brand, to: str, name: str | None) -> EmailMessage:
             ("button", "See your interviews", f"{_origin(brand)}/sessions"),
             ("note", "Your review and transcript stay on your Sessions page."),
         ],
-        why="You got this email because you used your free InterviewMeet interview.",
+        why="You got this email because you used your free RoleQuiver interview.",
     )
 
 
@@ -591,7 +592,7 @@ def credit_granted(
         preheader="It's ready to use.",
         heading="A free interview, on us",
         blocks=blocks,
-        why="You got this email because the InterviewMeet team added a free interview to your account.",
+        why="You got this email because the RoleQuiver team added a free interview to your account.",
     )
 
 
@@ -616,7 +617,7 @@ def outreach_approved(brand: Brand, to: str, name: str | None) -> EmailMessage:
             ),
             ("button", "Open startup outreach", f"{_origin(brand)}/startups"),
         ],
-        why="You got this email because the InterviewMeet team approved your request for startup outreach.",
+        why="You got this email because the RoleQuiver team approved your request for startup outreach.",
     )
 
 
@@ -646,7 +647,7 @@ def support_reply(
             ("button", "Open the conversation", f"{_origin(brand)}/support/{ticket_id}"),
             ("p", "You can answer inside the app. We read every message."),
         ],
-        why="You got this email because you asked InterviewMeet support for help.",
+        why="You got this email because you asked RoleQuiver support for help.",
     )
 
 
@@ -672,7 +673,7 @@ def support_new(
             *_paragraphs(body, 800),
             ("button", "Open it in the back office", f"{_origin(brand)}/admin/support/{ticket_id}"),
         ],
-        why="You got this email because you are on the InterviewMeet support list.",
+        why="You got this email because you are on the RoleQuiver support list.",
     )
 
 

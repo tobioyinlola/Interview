@@ -16,7 +16,7 @@ def asset(name: str, tag: str) -> dict:  # type: ignore[type-arg]
 RELEASES = [
     {
         "tag_name": "android-latest",
-        "name": "InterviewMeet for Android 0.2.14",
+        "name": "RoleQuiver for Android 0.2.14",
         "draft": False,
         "assets": [asset("InterviewMeet-android.apk", "android-latest")],
     },
@@ -132,7 +132,7 @@ def test_the_android_file_carries_its_checksum_and_build_number():
         [
             {
                 "tag_name": "android-latest",
-                "name": "InterviewMeet for Android 0.2.24",
+                "name": "RoleQuiver for Android 0.2.24",
                 "draft": False,
                 "assets": [with_digest(asset("InterviewMeet-android.apk", "android-latest"))],
             }
@@ -144,7 +144,7 @@ def test_the_android_file_carries_its_checksum_and_build_number():
         [
             {
                 "tag_name": "android-latest",
-                "name": "InterviewMeet for Android 0.2.24",
+                "name": "RoleQuiver for Android 0.2.24",
                 "assets": [
                     {**asset("InterviewMeet-android.apk", "android-latest"), "digest": "md5:zz"}
                 ],
@@ -190,3 +190,31 @@ def test_an_interface_release_that_is_incomplete_or_foreign_is_ignored():
         ),
     ):
         assert parse([bad], REPO).ui is None
+
+
+def test_a_release_with_the_new_file_names_is_found_and_wins_over_the_old_copies():
+    """The app was renamed: new releases carry new file names, and the Android one both."""
+    out = parse(
+        [
+            {
+                "tag_name": "desktop-v0.4.1",
+                "assets": [
+                    asset("RoleQuiver-Setup.exe", "desktop-v0.4.1"),
+                    asset("RoleQuiver-mac-arm64.dmg", "desktop-v0.4.1"),
+                ],
+            },
+            {
+                "tag_name": "android-latest",
+                "name": "RoleQuiver for Android 0.2.99",
+                "assets": [
+                    asset("InterviewMeet-android.apk", "android-latest"),
+                    with_digest(asset("RoleQuiver-android.apk", "android-latest")),
+                ],
+            },
+        ],
+        REPO,
+    )
+    assert out.desktop and out.desktop.windows and out.desktop.mac_arm64
+    assert out.desktop.windows.endswith("/RoleQuiver-Setup.exe") and out.desktop.mac_x64 is None
+    assert out.android and out.android.url.endswith("/RoleQuiver-android.apk")
+    assert out.android.sha256

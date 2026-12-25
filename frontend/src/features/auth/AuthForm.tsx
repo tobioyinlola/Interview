@@ -27,7 +27,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   bad_code:
     "We don't know that referral code. Check it, or leave the box empty.",
   not_registered:
-    "You're not registered on InterviewMeet yet. Please sign up first.",
+    "You're not registered on RoleQuiver yet. Please sign up first.",
 };
 
 /** Shown when an address or Google account has no account: say so, and take them to sign-up. */
@@ -440,7 +440,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </button>
           ) : (
             <>
-              New to InterviewMeet?{" "}
+              New to RoleQuiver?{" "}
               <Link
                 to="/signup"
                 className="font-medium text-accent-dark underline"

@@ -166,7 +166,7 @@ export function Tour({
   return (
     <dialog
       ref={dialog}
-      aria-label="The InterviewMeet tour"
+      aria-label="The RoleQuiver tour"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className="m-auto w-[min(94vw,1200px,130svh)] overflow-visible bg-transparent p-0 backdrop:bg-ink/85"
