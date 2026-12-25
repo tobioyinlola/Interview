@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   ChevronRight,
   CircleHelp,
   FileText,
@@ -6,7 +7,6 @@ import {
   History,
   LogOut,
   Mic,
-  Send,
   Settings,
   Shield,
   Wallet,
@@ -77,18 +77,18 @@ export function ProfilePage() {
           hint="Your details, password and CV"
         />
         <Row to="/plans" icon={<Wallet className={icon} />} label="Wallet" />
+        {me?.autoapply && (
+          <Row
+            to="/saved"
+            icon={<Bookmark className={icon} />}
+            label="Saved jobs"
+          />
+        )}
         <Row
           to="/session/new"
           icon={<Mic className={icon} />}
           label="Start an interview"
         />
-        {me?.startup_outreach && (
-          <Row
-            to="/startups"
-            icon={<Send className={icon} />}
-            label="Startup outreach"
-          />
-        )}
         <Row
           to="/sessions"
           icon={<History className={icon} />}

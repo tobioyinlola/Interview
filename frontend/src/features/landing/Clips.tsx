@@ -71,7 +71,7 @@ export function Clips({ onWatch }: { onWatch: () => void }) {
     <section
       id="tour"
       aria-labelledby="tour-h"
-      className="mx-auto max-w-6xl scroll-mt-6 px-4 py-16 sm:px-6 sm:py-28"
+      className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16 sm:px-6 sm:py-28"
     >
       <div className="flex flex-wrap items-end justify-between gap-5">
         <h2 id="tour-h" className={BIG}>

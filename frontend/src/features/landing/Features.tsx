@@ -19,7 +19,7 @@ export function Features({
     <section
       id="features"
       aria-labelledby="features-h"
-      className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-16 sm:px-6 sm:pb-28"
+      className="mx-auto max-w-6xl scroll-mt-16 px-4 pb-16 sm:px-6 sm:pb-28"
     >
       <h2 id="features-h" className={BIG}>
         <Rise>From search</Rise> <Rise delay={0.1}>to interview.</Rise>
@@ -30,7 +30,7 @@ export function Features({
           title="See why, and see proof"
           line="Every application shows the rules it met, what was sent and whether it arrived."
           to="/signup"
-          action="Start applying"
+          action="Start applying for free"
           dark
         >
           <Proof />
@@ -57,7 +57,7 @@ export function Features({
           title="Interview practice"
           line="Rehearse on a real call with a partner who knows the assistant is on. Get answers from your CV, then a score."
           to="/signup"
-          action="Start practising"
+          action="Try your first one free"
         >
           <Practice />
         </Tile>

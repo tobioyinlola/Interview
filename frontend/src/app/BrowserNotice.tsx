@@ -1,48 +1,42 @@
+import { Link } from "react-router-dom";
+
 import { ANDROID_DOWNLOAD_URL } from "../features/landing/downloadLinks";
-import { AuthLayout } from "../ui/AuthLayout";
 
 const onAndroid = (ua = navigator.userAgent) => /Android/i.test(ua);
 const onIphone = (ua = navigator.userAgent) => /iPhone|iPad|iPod/i.test(ua);
 
-/** Shown in a browser that cannot do what the live interview needs. On a phone the answer is the
- *  app, not a different browser. */
+/** In place of a live interview, in a browser that cannot hear the call. The rest of the app works
+ *  there, so this says only what this part needs. */
 export function BrowserNotice() {
   const android = onAndroid();
   return (
-    <AuthLayout plain>
-      <div>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-3xl">
-          {android || onIphone()
-            ? "Use the RoleQuiver app"
-            : "This browser isn't supported"}
-        </h1>
-        {android ? (
-          <>
-            <p className="mt-3">
-              On a phone, RoleQuiver works as an app. Download it, open it and
-              sign in there.
-            </p>
-            <a
-              href={ANDROID_DOWNLOAD_URL}
-              rel="noopener"
-              className="btn-primary btn-lg mt-4"
-            >
-              Download for Android
-            </a>
-          </>
-        ) : onIphone() ? (
-          <p className="mt-3">
-            The iPhone app is coming. For now, open RoleQuiver in Chrome or Edge
-            on a computer, or use the Android app.
-          </p>
-        ) : (
-          <p className="mt-3">
-            RoleQuiver listens to your Meet tab&apos;s audio, which only works
-            in Chrome or Edge on a desktop computer. Please open this page
-            there.
-          </p>
+    <main className="page-narrow">
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {android
+          ? "Interviews need the app"
+          : "Interviews need Chrome or Edge on a computer"}
+      </h1>
+      <p className="max-w-xl text-muted">
+        {android
+          ? "A phone browser cannot listen to your call. The RoleQuiver app can."
+          : onIphone()
+            ? "A phone browser cannot listen to your call. The iPhone app is coming. Everything else works here."
+            : "Other browsers cannot listen to your call. Everything else works here."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {android && (
+          <a
+            href={ANDROID_DOWNLOAD_URL}
+            rel="noopener"
+            className="btn-primary btn-lg"
+          >
+            Download for Android
+          </a>
         )}
+        <Link to="/sessions" className="btn-secondary btn-lg">
+          Past interviews
+        </Link>
       </div>
-    </AuthLayout>
+    </main>
   );
 }

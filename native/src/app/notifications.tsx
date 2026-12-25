@@ -1,24 +1,31 @@
-import { View } from "react-native";
-
 import { openPage } from "@/lib/browser";
 import { client, useDashboard, useMe } from "@/lib/data";
 import { when } from "@/lib/format";
-import { JobCard } from "@/ui/JobCard";
+import { NoticeRow, useNotices } from "@/ui/Bell";
 import { Button, Card, Note, Screen, T, Waiting } from "@/ui/kit";
 
-/** Everything that is waiting for the person: questions, invitations, the next interview. */
-export default function Inbox() {
+/** Everything that is waiting for the person: questions, invitations, the next interview, startup
+ *  emails to read and answers from our team. */
+export default function Notifications() {
   const on = !!useMe().data?.autoapply;
   const q = useDashboard(on);
+  // interviews have cards of their own here, with their buttons
+  const rest = useNotices().filter((n) => n.kind !== "interview" && n.kind !== "invite");
   if (on && !q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const d = q.data;
   const up = d?.next_interview;
-  const none = !d || (!up && !d.open_invites.length && !d.needs_input.length);
+  const none = !up && !d?.open_invites.length && !rest.length;
   return (
-    <Screen tab refresh={() => client.invalidateQueries({ queryKey: ["aa"] })}>
-      <T kind="hero">Needs you</T>
+    <Screen
+      refresh={() =>
+        Promise.all([
+          client.invalidateQueries({ queryKey: ["aa"] }),
+          client.invalidateQueries({ queryKey: ["support"] }),
+        ])
+      }
+    >
       {none ? (
-        <Note>Nothing right now. We will show it here when a job needs an answer.</Note>
+        <Note>You are all caught up. We will tell you here when something needs you.</Note>
       ) : null}
       {up ? (
         <Card title="Your next interview">
@@ -45,11 +52,13 @@ export default function Inbox() {
           ) : null}
         </Card>
       ))}
-      <View style={{ marginHorizontal: -14 }}>
-        {d?.needs_input.map((a) => (
-          <JobCard key={a.id} a={a} />
-        ))}
-      </View>
+      {rest.length ? (
+        <Card>
+          {rest.map((n) => (
+            <NoticeRow key={n.key} n={n} />
+          ))}
+        </Card>
+      ) : null}
     </Screen>
   );
 }

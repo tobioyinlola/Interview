@@ -44,7 +44,7 @@ export default function Invite() {
             label="Share code"
             onPress={() =>
               void Share.share({
-                message: `I use RoleQuiver to find and apply for jobs. Sign up with my code ${code}.`,
+                message: `RoleQuiver finds and applies to jobs for me. Get started for free with my code ${code}.`,
               }).catch(() => {})
             }
           />

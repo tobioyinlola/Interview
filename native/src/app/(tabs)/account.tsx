@@ -22,6 +22,7 @@ import {
   Shield,
   Sliders,
   Wallet,
+  Bookmark,
 } from "@/ui/icons";
 import { Button, Fail, Field, List, Note, Row, Screen, Segments, T, s, useConfirm } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
@@ -79,6 +80,9 @@ function Settings({ me }: { me: Me }) {
   return (
     <>
       <List>
+        {me.autoapply ? (
+          <Row icon={Bookmark} label="Saved jobs" onPress={() => router.push("/saved")} />
+        ) : null}
         <Row icon={Mic} label="Interviews" onPress={() => router.push("/interviews")} />
         <Row
           last={!sends}
@@ -93,9 +97,6 @@ function Settings({ me }: { me: Me }) {
             detail="One free a week"
             onPress={() => router.push("/founder")}
           />
-        ) : null}
-        {me.startup_outreach ? (
-          <Row icon={Rocket} label="Startups" onPress={() => router.push("/startups")} />
         ) : null}
         {sends ? (
           <Row last icon={Mail} label="Your email" onPress={() => router.push("/email")} />

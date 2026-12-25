@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 Category = Literal["question", "bug", "billing", "account", "feedback", "other"]
 Status = Literal["open", "answered", "resolved", "closed"]
@@ -21,6 +21,20 @@ class TicketIn(BaseModel):
     category: Category = "question"
     body: str = Field(min_length=3, max_length=4000)
     context: TicketContext | None = None
+
+
+class ContactIn(BaseModel):
+    """The website's contact page: no account needed."""
+
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    category: Category = "question"
+    message: str = Field(min_length=10, max_length=4000)
+    website: str = Field(default="", max_length=200)  # hidden from people; only robots fill it in
+
+
+class ContactOut(BaseModel):
+    status: Literal["sent"] = "sent"
 
 
 class MessageIn(BaseModel):
@@ -71,7 +85,7 @@ class AdminTicketOut(BaseModel):
     category: str
     status: str
     unread: bool
-    user_id: uuid.UUID
+    user_id: uuid.UUID | None  # none: wrote from the website without an account
     user_email: str
     user_name: str | None
     platform: str
@@ -96,6 +110,6 @@ class AdminMessageOut(BaseModel):
 
 class AdminTicketDetailOut(AdminTicketOut):
     context: TicketContext | None
-    user_joined: datetime
+    user_joined: datetime | None
     assigned_to: str | None
     thread: list[AdminMessageOut]

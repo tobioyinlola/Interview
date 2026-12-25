@@ -94,6 +94,20 @@ describe("Back office: support", () => {
     ).toBe(true);
   });
 
+  it("shows someone who wrote from the website without an account", async () => {
+    base({
+      "GET /api/admin/support/t1": () => ({
+        json: detail({ user_id: null, user_joined: null, user_name: "Kofi" }),
+      }),
+    });
+    renderApp(<App />, "/admin/support/t1");
+    expect(
+      await screen.findByText(
+        /Kofi · ada@example.com · wrote from the website/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("replies to the person, saves a private note, and changes the status", async () => {
     const calls = base({
       "GET /api/admin/support/t1": () => ({ json: detail() }),

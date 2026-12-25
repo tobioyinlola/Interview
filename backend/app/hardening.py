@@ -311,6 +311,8 @@ class RateLimitMiddleware:
         key = self.client_key(scope)
         if path == "/api/notes/cv":
             wait = self.limiter.check(f"cv:{key}", self.s.rate_limit_upload_per_minute)
+        elif path == "/api/support/contact":
+            wait = self.limiter.check(f"contact:{key}", self.s.rate_limit_contact_per_minute)
         elif path == "/api/analytics/events":
             # their own bucket: a busy tab must never use up the allowance for real requests
             wait = self.limiter.check(f"analytics:{key}", self.s.rate_limit_analytics_per_minute)

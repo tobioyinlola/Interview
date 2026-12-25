@@ -136,7 +136,7 @@ export default function SignIn() {
           </TextLink>
         ) : (
           <TextLink strong onPress={() => router.push("/sign-up")}>
-            Create an account
+            New here? Get started for free
           </TextLink>
         )}
       </View>

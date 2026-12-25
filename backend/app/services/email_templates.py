@@ -633,7 +633,7 @@ def _paragraphs(text: str, limit: int = 1500) -> list[Block]:
 
 
 def support_reply(
-    brand: Brand, to: str, name: str | None, subject: str, reply: str, ticket_id: str
+    brand: Brand, to: str, name: str | None, subject: str, reply: str, ticket_id: str | None
 ) -> EmailMessage:
     return _message(
         "support_reply",
@@ -646,8 +646,14 @@ def support_reply(
             ("p", _greeting(name)),
             ("p", f"About: {_one_line(subject)}"),
             *_paragraphs(reply),
-            ("button", "Open the conversation", f"{_origin(brand)}/support/{ticket_id}"),
-            ("p", "You can answer inside the app. We read every message."),
+            *(
+                [
+                    ("button", "Open the conversation", f"{_origin(brand)}/support/{ticket_id}"),
+                    ("p", "You can answer inside the app. We read every message."),
+                ]
+                if ticket_id
+                else [("button", "Write to us again", f"{_origin(brand)}/contact")]
+            ),
         ],
         why="You got this email because you asked RoleQuiver support for help.",
     )

@@ -27,7 +27,10 @@ jest.mock("expo-router", () => ({
 import Application from "@/app/application/[id]";
 import Founder from "@/app/founder";
 import Home from "@/app/(tabs)/index";
+import Notifications from "@/app/notifications";
 import Search from "@/app/search";
+import { Bell } from "@/ui/Bell";
+import { TabBar } from "@/ui/TabBar";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
 import ApplicationEmail from "@/app/application-email";
@@ -479,6 +482,20 @@ it("swiping: right applies, left passes, and the last one can be taken back", as
   );
 });
 
+it("saves the job on top without answering it", async () => {
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/profile": () => ({ json: { pick_first: true } }),
+    "GET /api/autoapply/deck": () => ({ json: { items: [match("m1", "First job")], total: 1 } }),
+    "POST /api/autoapply/applications/m1/save": () => ({ json: {} }),
+  });
+  await show(<Home />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Save this job" }));
+  expect(await screen.findByRole("button", { name: "Remove from saved" })).toBeTruthy();
+  expect(calls.find((c) => c.key.endsWith("/m1/save"))?.body).toEqual({ saved: true });
+  expect(screen.getByRole("button", { name: /First job at/ })).toBeTruthy();
+});
+
 it("filters change nothing until they are applied, then narrow the jobs", async () => {
   const calls = server({
     ...HOME,
@@ -844,4 +861,54 @@ describe("reach a founder", () => {
     await show(<Founder />);
     await screen.findByText(/not open yet/);
   });
+});
+
+describe("the bell", () => {
+  const BUSY = {
+    ...HOME,
+    "GET /api/support/unread": () => ({ json: { count: 1 } }),
+    "GET /api/autoapply/dashboard": () => ({
+      json: {
+        campaign: { state: "active" },
+        open_invites: [],
+        startups: { waiting: 2 },
+        needs_input: [1, 2, 3].map((n) => ({
+          ...JOB,
+          id: `q${n}`,
+          needs_input: [{ question: `Question ${n}?` }],
+        })),
+      },
+    }),
+  };
+
+  it("opens a popup, takes the person to one thing, and closes behind them", async () => {
+    server(BUSY);
+    await show(<Bell />);
+    await fireEvent.press(await screen.findByLabelText("Notifications, 5 waiting"));
+    expect(await screen.findByText("Question 1?")).toBeTruthy();
+    expect(screen.queryByText("New reply from our team")).toBeNull(); // the fifth is under View all
+    await fireEvent.press(screen.getByText("2 startups to review"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/startups");
+    await waitFor(() => expect(screen.queryByText("Question 1?")).toBeNull());
+  });
+
+  it("shows everything behind View all", async () => {
+    server(BUSY);
+    await show(<Bell />);
+    await fireEvent.press(await screen.findByLabelText("Notifications, 5 waiting"));
+    await fireEvent.press(await screen.findByText("View all 5"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/notifications");
+    await show(<Notifications />);
+    expect(await screen.findByText("New reply from our team")).toBeTruthy();
+  });
+});
+
+it("has startups in the tabs, and no notifications tab", async () => {
+  const go = jest.fn();
+  await show(<TabBar routes={["index", "startups", "jobs", "account"]} active="index" go={go} />);
+  for (const name of ["Home", "Startups", "Auto-Apply", "Profile"])
+    expect(screen.getByLabelText(name)).toBeTruthy();
+  expect(screen.queryByLabelText(/Needs you|Saved/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Startups"));
+  expect(go).toHaveBeenCalledWith("startups");
 });

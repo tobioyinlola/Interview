@@ -1,24 +1,20 @@
-import {
-  Bookmark,
-  House,
-  type LucideIcon,
-  MessageCircle,
-  PenLine,
-} from "lucide-react";
+import { House, type LucideIcon, PenLine, Rocket } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-import { DISC, H, OUTLINE, STAR, STEP, W } from "./bar";
+import { DISC, H, STAR, STEP, outline, width } from "./bar";
 
 const TABS: { to: string; label: string; icon?: LucideIcon }[] = [
   { to: "/dashboard", label: "Home", icon: House },
-  { to: "/needs-you", label: "Needs you", icon: MessageCircle },
+  { to: "/startups", label: "Startups", icon: Rocket },
   { to: "/auto-apply", label: "Auto-Apply" }, // the gradient star
-  { to: "/saved", label: "Saved", icon: Bookmark },
   { to: "/me", label: "Profile", icon: PenLine },
 ];
 
-/** The phone's whole navigation, the same five circles as in the phone app. */
-export function FloatingNav({ waiting }: { waiting: number }) {
+/** The phone's whole navigation, the same circles as in the phone app. Startup outreach has its place
+ *  only where it is switched on. */
+export function FloatingNav({ startups }: { startups: boolean }) {
+  const tabs = TABS.filter((t) => startups || t.to !== "/startups");
+  const W = width(tabs.length);
   return (
     <nav
       aria-label="Tabs"
@@ -31,64 +27,51 @@ export function FloatingNav({ waiting }: { waiting: number }) {
           height={H}
           className="absolute fill-ink"
         >
-          <path d={OUTLINE} />
+          <path d={outline(tabs.length)} />
         </svg>
-        {TABS.map(({ to, label, icon: Glyph }, i) => {
-          const count = to === "/needs-you" ? waiting : 0;
-          return (
-            <li
-              key={to}
-              className="pointer-events-auto absolute"
-              style={{ left: (H - DISC) / 2 + STEP * i, top: (H - DISC) / 2 }}
+        {tabs.map(({ to, label, icon: Glyph }, i) => (
+          <li
+            key={to}
+            className="pointer-events-auto absolute"
+            style={{ left: (H - DISC) / 2 + STEP * i, top: (H - DISC) / 2 }}
+          >
+            <NavLink
+              to={to}
+              aria-label={label}
+              style={{ width: DISC, height: DISC }}
+              className={({ isActive }) =>
+                `relative flex items-center justify-center rounded-full transition-transform active:scale-95 ${
+                  Glyph
+                    ? isActive
+                      ? "bg-accent text-ink"
+                      : "bg-[#2B2B2E] text-[#A9A9B0]"
+                    : `bg-glow text-surface ${isActive ? "ring-[3px] ring-surface" : ""}`
+                }`
+              }
             >
-              <NavLink
-                to={to}
-                aria-label={count ? `${label}, ${count} waiting` : label}
-                style={{ width: DISC, height: DISC }}
-                className={({ isActive }) =>
-                  `relative flex items-center justify-center rounded-full transition-transform active:scale-95 ${
-                    Glyph
-                      ? isActive
-                        ? "bg-accent text-ink"
-                        : "bg-[#2B2B2E] text-[#A9A9B0]"
-                      : `bg-glow text-surface ${isActive ? "ring-[3px] ring-surface" : ""}`
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {Glyph ? (
-                      <Glyph
-                        aria-hidden="true"
-                        size={23}
-                        strokeWidth={1.7}
-                        fill={
-                          isActive && to !== "/me" ? "currentColor" : "none"
-                        }
-                      />
-                    ) : (
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 54 54"
-                        className="h-full w-full fill-current"
-                      >
-                        <path d={STAR} />
-                      </svg>
-                    )}
-                    {count > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-ink bg-accent px-1 text-[11px] font-bold leading-none text-ink"
-                      >
-                        {count > 9 ? "9+" : count}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          );
-        })}
+              {({ isActive }) => (
+                <>
+                  {Glyph ? (
+                    <Glyph
+                      aria-hidden="true"
+                      size={23}
+                      strokeWidth={1.7}
+                      fill={isActive && to !== "/me" ? "currentColor" : "none"}
+                    />
+                  ) : (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 54 54"
+                      className="h-full w-full fill-current"
+                    >
+                      <path d={STAR} />
+                    </svg>
+                  )}
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
       </ul>
     </nav>
   );

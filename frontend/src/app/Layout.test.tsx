@@ -394,9 +394,8 @@ describe("the phone app's tab bar", () => {
     const links = within(tabs).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("aria-label"))).toEqual([
       "Home",
-      "Needs you",
+      "Startups",
       "Auto-Apply",
-      "Saved",
       "Profile",
     ]);
     expect(within(tabs).getByRole("link", { name: "Home" })).toHaveAttribute(

@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 
 import {
   type Filters,
@@ -19,9 +20,10 @@ import {
 import { words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
-import { ArrowRight, Bell, Search, Sliders, Sparkles } from "@/ui/icons";
+import { Bell } from "@/ui/Bell";
+import { ArrowRight, Bookmark, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
-import { Button, Card, Chip, Fail, Round, Segments, T, s } from "@/ui/kit";
+import { Button, Card, Chip, Fail, Round, T, s, tap } from "@/ui/kit";
 import { LogoLoader } from "@/ui/LogoLoader";
 import { c, f } from "@/ui/theme";
 
@@ -82,7 +84,9 @@ function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) 
   return (
     <View style={{ paddingHorizontal: 20, gap: 16 }}>
       {choosing ? <Deck items={items} above={narrowed ? 62 : 0} /> : null}
-      {items.length ? null : (
+      {items.length ? (
+        <NextStep quiet />
+      ) : (
         <Card>
           <View style={{ alignItems: "center", gap: 8, paddingVertical: 12 }}>
             <View style={[s.round, { backgroundColor: c.soft, marginBottom: 8 }]}>
@@ -148,7 +152,7 @@ function useNext() {
     return { to: "/cv", title: "Add your CV", line: "Everything starts from it." };
   if (waiting > 0)
     return {
-      to: "/inbox",
+      to: "/notifications",
       title: `${waiting} waiting for you`,
       line: "A quick answer unlocks them.",
     };
@@ -163,12 +167,71 @@ function useNext() {
   return null;
 }
 
+/** `quiet` is for under the cards: white, and far enough down to clear the tab bar. */
+function NextStep({ quiet = false }: { quiet?: boolean }) {
+  const router = useRouter();
+  const next = useNext();
+  if (!next) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(next.to as never)}
+      style={({ pressed }) => [
+        s.card,
+        {
+          backgroundColor: quiet ? c.surface : c.ink,
+          marginTop: quiet ? 80 : 0,
+          flexDirection: "row",
+          alignItems: "center",
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <T kind="head" style={{ color: quiet ? c.ink : c.surface }}>
+          {next.title}
+        </T>
+        <T kind="small" style={{ color: quiet ? c.muted : "#C4C4CA" }}>
+          {next.line}
+        </T>
+      </View>
+      <View style={[s.round, quiet && { backgroundColor: c.soft }]}>
+        <ArrowRight color={c.ink} size={20} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** How much of today is used, as a line around the person's circle. The words beside it say the same. */
+function DayRing({ part }: { part: number }) {
+  const size = s.round.width + 10;
+  const r = size / 2 - 1.5;
+  const around = 2 * Math.PI * r;
+  const ring = { cx: size / 2, cy: size / 2, r, fill: "none", strokeWidth: 3 };
+  return (
+    <Svg
+      width={size}
+      height={size}
+      style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}
+    >
+      <Circle {...ring} stroke={c.press} />
+      {part > 0 ? (
+        <Circle
+          {...ring}
+          stroke={c.brand}
+          strokeLinecap="round"
+          strokeDasharray={[around * Math.min(1, part), around]}
+        />
+      ) : null}
+    </Svg>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const me = useMe().data;
   const on = !!me?.autoapply;
   const d = useDashboard(on).data;
-  const next = useNext();
   const filters = useFilters();
   const applied = useApplied(filters);
   const [view, setView] = useState<"new" | "all">("new");
@@ -176,6 +239,8 @@ export default function Home() {
   const showing = filters.status ? "all" : view;
   const choosing = !!useSearchProfile(on).data?.pick_first;
   const waiting = useDeck(filters, on && choosing).data?.total ?? 0;
+  // with cards to swipe, the next step goes under them: the buttons must fit above the tab bar
+  const swiping = showing === "new" && choosing && waiting > 0;
   const first = me?.full_name?.split(" ")[0];
   const used = d?.usage?.applications_used ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
@@ -212,6 +277,9 @@ export default function Home() {
               <Text style={{ color: c.brandDeep, fontFamily: f.semi, fontSize: 19 }}>
                 {(first?.[0] ?? me?.email?.[0] ?? "?").toUpperCase()}
               </Text>
+              {running ? (
+                <DayRing part={used / Math.max(1, d?.usage?.applications_cap ?? 1)} />
+              ) : null}
             </Pressable>
             <View style={{ flex: 1 }}>
               <T style={{ fontSize: 19, lineHeight: 25, fontFamily: f.medium }} numberOfLines={1}>
@@ -221,12 +289,7 @@ export default function Home() {
                 {running ? `${black} ${grey}` : "Discover your next opportunity"}
               </T>
             </View>
-            <Round
-              icon={Bell}
-              dot={!!d?.needs_input.length}
-              label={d?.needs_input.length ? "Needs you, something is waiting" : "Needs you"}
-              onPress={() => router.push("/inbox")}
-            />
+            <Bell />
           </View>
           {running ? null : (
             <T kind="hero">
@@ -254,17 +317,73 @@ export default function Home() {
             />
           </View>
           {on ? (
-            <Segments
-              options={[
-                ["new", waiting ? `For you · ${waiting}` : "For you"],
-                ["all", "All jobs"],
-              ]}
-              value={showing}
-              onChange={(v) => {
-                setView(v);
-                if (v === "new" && filters.status) setFilters({ status: "" });
-              }}
-            />
+            <View style={[s.row, { gap: 20 }]}>
+              {(
+                [
+                  ["new", "For you", waiting],
+                  ["all", "All jobs", 0],
+                ] as const
+              ).map(([k, label, n]) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="tab"
+                  accessibilityLabel={n ? `${label} · ${n}` : label}
+                  accessibilityState={{ selected: showing === k }}
+                  onPress={() => {
+                    tap();
+                    setView(k);
+                    if (k === "new" && filters.status) setFilters({ status: "" });
+                  }}
+                  style={[s.row, { minHeight: 44, gap: 8 }]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 22,
+                      letterSpacing: -0.4,
+                      fontFamily: f.semi,
+                      color: showing === k ? c.ink : c.faint,
+                    }}
+                  >
+                    {label}
+                  </Text>
+                  {n ? (
+                    <View
+                      style={{
+                        minWidth: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        paddingHorizontal: 6,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: c.brand,
+                      }}
+                    >
+                      <Text
+                        style={{ color: c.ink, fontSize: 12, fontFamily: f.bold }}
+                        maxFontSizeMultiplier={1.1}
+                      >
+                        {n > 99 ? "99+" : n}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              ))}
+              <View style={{ flex: 1 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Saved jobs"
+                onPress={() => router.push("/saved" as never)}
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.5 : 1,
+                })}
+              >
+                <Bookmark size={21} strokeWidth={1.7} color={c.ink} />
+              </Pressable>
+            </View>
           ) : null}
           {applied.length || showing === "all" ? (
             <ScrollView
@@ -287,33 +406,7 @@ export default function Home() {
                   ))}
             </ScrollView>
           ) : null}
-          {next ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(next.to as never)}
-              style={({ pressed }) => [
-                s.card,
-                {
-                  backgroundColor: c.ink,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <T kind="head" style={{ color: c.surface }}>
-                  {next.title}
-                </T>
-                <T kind="small" style={{ color: "#C4C4CA" }}>
-                  {next.line}
-                </T>
-              </View>
-              <View style={s.round}>
-                <ArrowRight color={c.ink} size={20} />
-              </View>
-            </Pressable>
-          ) : null}
+          {swiping ? null : <NextStep />}
         </View>
       }
     />

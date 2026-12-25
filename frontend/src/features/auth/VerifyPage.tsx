@@ -2,11 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { useVerifyLink } from "../../api/hooks";
-import { isDesktopApp } from "../../app/desktop";
-import { currentEnv, isSupported } from "../../app/browserSupport";
-import { isMobileApp } from "../../app/native";
 import { AuthLayout } from "../../ui/AuthLayout";
-import { cameForFounder } from "../founder/start";
 import { VerifiedOnPhone } from "./VerifiedOnPhone";
 
 const appLink = (code: string) =>
@@ -16,8 +12,7 @@ const appLink = (code: string) =>
  *  though React StrictMode runs effects twice in development.
  *
  *  This page works in any browser, a phone's included. If an installed app asked for the link, this
- *  browser is not signed in: it passes the result to the app instead. If the browser cannot run the
- *  rest of the website (a phone), it says the account is ready and points to the app. */
+ *  browser is not signed in: it passes the result to the app instead. */
 export function VerifyPage() {
   const [params] = useSearchParams();
   const token = params.get("token");
@@ -25,11 +20,6 @@ export function VerifyPage() {
   const started = useRef(false);
   const code =
     verify.data && "app_code" in verify.data ? verify.data.app_code : null;
-  const canUseSite =
-    isSupported(currentEnv()) ||
-    isMobileApp() ||
-    isDesktopApp() ||
-    cameForFounder(); // that page works in any browser
 
   useEffect(() => {
     if (token && !started.current) {
@@ -42,8 +32,7 @@ export function VerifyPage() {
     if (code) window.location.assign(appLink(code)); // opens the app by itself where allowed
   }, [code]);
 
-  if (verify.isSuccess && !code && canUseSite)
-    return <Navigate to="/" replace />;
+  if (verify.isSuccess && !code) return <Navigate to="/" replace />;
   return (
     <AuthLayout plain>
       {code ? (
@@ -51,11 +40,6 @@ export function VerifyPage() {
           title="Your email is verified"
           line="Opening RoleQuiver to sign you in. If it does not open by itself, tap the button."
           link={appLink(code)}
-        />
-      ) : verify.isSuccess ? (
-        <VerifiedOnPhone
-          title="Your email is verified"
-          line="Your account is ready. Open the RoleQuiver app and sign in with your email and password."
         />
       ) : !token || verify.isError ? (
         <div>

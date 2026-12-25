@@ -1,15 +1,18 @@
-import { Check, Pause, Play } from "lucide-react";
+import { Check, Download, Pause, Play } from "lucide-react";
 import { AnimatePresence, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { ANDROID_DOWNLOAD_URL } from "./downloadLinks";
 import { ExampleTag, JOBS, Mark, type Job } from "./Mockups";
 import { EASE, Rise, useStill } from "./motion";
 
 const CHECKS = ["Your role", "Where you can work", "Your pay"];
 const DONE = CHECKS.length + 1; // the step at which the application has gone
 const STEP_MS = 620;
+
+const second = "btn btn-lg bg-surface !px-7 text-ink hover:bg-accent-soft";
 
 /** Roles drifting past behind the match being made. */
 const LANES = [
@@ -56,10 +59,10 @@ export function Hero({
   return (
     <section className="overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16">
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-        <h1 className="text-[2.7rem] font-semibold leading-[1.02] tracking-[-0.045em] max-[350px]:text-[2.2rem] sm:text-7xl lg:text-[6.2rem]">
-          <Rise>We find the jobs</Rise>{" "}
+        <h1 className="text-[clamp(1.9rem,10.3vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-7xl lg:text-[6.2rem]">
+          <Rise>Wake up to jobs</Rise>{" "}
           <Rise delay={0.12} className="text-muted">
-            and apply for you.
+            already applied for.
           </Rise>
         </h1>
         <m.div
@@ -68,31 +71,42 @@ export function Hero({
           transition={{ duration: 0.8, delay: 0.35, ease: EASE }}
         >
           <p className="mx-auto mt-6 max-w-lg text-lg text-muted sm:text-xl">
-            Add your CV and say what you want. We search every day and apply to
-            the roles that fit.
+            Add your CV once. We hunt every day, apply to the roles that fit,
+            and show you proof of every one.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link to="/signup" className="btn-primary btn-lg !px-8">
-              Get started free
+              Get started for free
             </Link>
-            <button
-              type="button"
-              onClick={onWatch}
-              className="btn btn-lg bg-surface !px-7 text-ink hover:bg-accent-soft"
-            >
-              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              Watch the tour
-            </button>
+            {/Android/i.test(navigator.userAgent) ? (
+              <a href={ANDROID_DOWNLOAD_URL} rel="noopener" className={second}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Get the app
+              </a>
+            ) : (
+              <Link to="/#download" className={second}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Get the app
+              </Link>
+            )}
           </div>
           <p className="mt-4 text-sm text-muted">
             {free ? `${free} applications a day, free. ` : ""}No card needed.
           </p>
+          <button
+            type="button"
+            onClick={onWatch}
+            className="mt-2 inline-flex min-h-[44px] items-center gap-2 font-medium underline underline-offset-4"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            Watch the tour
+          </button>
         </m.div>
       </div>
 
       <div
         ref={stage}
-        className="relative mx-auto mt-12 max-w-6xl px-4 [perspective:1400px] sm:mt-16 sm:px-6"
+        className="relative mx-auto mt-6 max-w-6xl px-4 [perspective:1400px] sm:mt-8 sm:px-6"
       >
         <m.div
           style={still ? undefined : { rotateX, scale }}

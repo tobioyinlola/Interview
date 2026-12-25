@@ -3626,6 +3626,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/support/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contact
+         * @description The website's contact page, for anyone. It joins the same inbox and is answered by email. The
+         *     address is only what they typed, so it is never tied to an account that uses it.
+         */
+        post: operations["contact_api_support_contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/support/tickets": {
         parameters: {
             query?: never;
@@ -4061,16 +4082,10 @@ export interface components {
             updated_at: string;
             /** User Email */
             user_email: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * User Joined
-             * Format: date-time
-             */
-            user_joined: string;
+            /** User Id */
+            user_id: string | null;
+            /** User Joined */
+            user_joined: string | null;
             /** User Name */
             user_name: string | null;
         };
@@ -4116,11 +4131,8 @@ export interface components {
             updated_at: string;
             /** User Email */
             user_email: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
+            /** User Id */
+            user_id: string | null;
             /** User Name */
             user_name: string | null;
         };
@@ -4953,6 +4965,41 @@ export interface components {
             password: string;
             /** Provider */
             provider: string;
+        };
+        /**
+         * ContactIn
+         * @description The website's contact page: no account needed.
+         */
+        ContactIn: {
+            /**
+             * Category
+             * @default question
+             * @enum {string}
+             */
+            category: "question" | "bug" | "billing" | "account" | "feedback" | "other";
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+        };
+        /** ContactOut */
+        ContactOut: {
+            /**
+             * Status
+             * @default sent
+             * @constant
+             */
+            status: "sent";
         };
         /** CreditBreakdown */
         CreditBreakdown: {
@@ -14307,6 +14354,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contact_api_support_contact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactOut"];
                 };
             };
             /** @description Validation Error */

@@ -265,6 +265,14 @@ export function useSave() {
       ["aa", "application", id],
       (old) => old && { ...old, saved },
     );
+    client.setQueriesData<{ items: AAApplication[]; total: number }>(
+      { queryKey: ["aa", "deck"] },
+      (old) =>
+        old && {
+          ...old,
+          items: old.items.map((a) => (a.id === id ? { ...a, saved } : a)),
+        },
+    );
   };
   return useMutation({
     mutationFn: (v: { id: string; saved: boolean }) =>

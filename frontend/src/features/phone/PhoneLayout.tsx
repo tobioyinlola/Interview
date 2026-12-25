@@ -3,8 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useMe } from "../../api/hooks";
 import { Announcements } from "../../app/Announcements";
 import { UpdateBanner } from "../../app/UpdateBanner";
-import { useDashboard } from "../autoapply/api";
-import { waitingOf } from "../home/HomeFeed";
+import { NotificationBell } from "../home/Notifications";
 import { Wordmark } from "../landing/Logo";
 import { TourProvider } from "../tour/TourProvider";
 import { Avatar } from "./Avatar";
@@ -17,7 +16,6 @@ export function PhoneLayout() {
   const { pathname } = useLocation();
   // the home screen has its own greeting row, with the profile button in it
   const showTop = pathname !== "/dashboard";
-  const waiting = waitingOf(useDashboard(!!me?.autoapply).data);
   return (
     <TourProvider>
       <div className="phone-app min-h-screen bg-canvas [min-height:100dvh]">
@@ -28,14 +26,17 @@ export function PhoneLayout() {
             <Link to="/dashboard" className="flex min-h-[44px] items-center">
               <Wordmark className="h-[1.125rem]" />
             </Link>
-            <Link to="/me" aria-label="Your profile">
-              <Avatar name={me?.full_name} email={me?.email} />
-            </Link>
+            <div className="flex items-center gap-2">
+              <NotificationBell small />
+              <Link to="/me" aria-label="Your profile">
+                <Avatar name={me?.full_name} email={me?.email} />
+              </Link>
+            </div>
           </header>
         )}
         <Outlet />
         <div aria-hidden="true" className="h-32" />
-        <FloatingNav waiting={waiting} />
+        <FloatingNav startups={!!me?.startup_outreach} />
       </div>
     </TourProvider>
   );

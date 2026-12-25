@@ -46,7 +46,7 @@ export function Story() {
       aria-labelledby="how-h"
       className="relative h-[330vh] bg-surface"
     >
-      <div className="sticky top-0 flex h-screen items-center [height:100svh]">
+      <div className="sticky top-0 flex h-screen items-center pt-[4.25rem] [height:100svh]">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
           <div>
             <h2 id="how-h" className={BIG}>
@@ -83,7 +83,7 @@ export function Story() {
           </div>
           <div
             aria-hidden="true"
-            className="relative order-first h-[38svh] overflow-hidden rounded-[2rem] bg-canvas lg:order-none lg:h-[33rem]"
+            className="relative order-first h-[36svh] max-lg:[@media(max-height:700px)]:h-[31svh] overflow-hidden rounded-[2rem] bg-canvas lg:order-none lg:h-[33rem]"
           >
             <span className="absolute right-4 top-4 z-10">
               <ExampleTag />
@@ -97,7 +97,7 @@ export function Story() {
                 exit={{ opacity: 0, y: -50 }}
                 transition={{ duration: 0.55, ease: EASE }}
               >
-                <div className="flex w-full justify-center max-lg:scale-[0.7]">
+                <div className="flex w-full justify-center max-lg:scale-[0.7] max-lg:[@media(max-height:700px)]:scale-[0.54]">
                   <Scene />
                 </div>
               </m.div>

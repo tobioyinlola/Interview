@@ -3,14 +3,15 @@
 A ticket is one thread. The person sees their own messages and the team's replies; staff also see
 private notes. Nothing here reads CVs or interview content: only what the person writes."""
 
+import logging
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_db
 from app.deps import current_user, get_notifier, require_admin
@@ -22,6 +23,8 @@ from app.schemas.support import (
     AdminTicketDetailOut,
     AdminTicketListOut,
     AdminTicketOut,
+    ContactIn,
+    ContactOut,
     MessageIn,
     MessageOut,
     StatusIn,
@@ -35,10 +38,14 @@ from app.schemas.support import (
 from app.services.events import record_from
 from app.services.notify import Notifier
 
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/support", tags=["support"])
 admin_router = APIRouter(prefix="/api/admin/support", tags=["admin"])
 
 MAX_NEW_PER_DAY = 5  # new threads one person may open in a day
+MAX_GUESTS_PER_DAY = 200  # from everyone without an account: a flood stops here
+GUEST_DAYS = 365  # how long a message from someone without an account is kept
 MAX_MESSAGES = 200  # in one thread
 STATUSES = ("open", "answered", "resolved", "closed")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -217,6 +224,72 @@ async def open_ticket(
     return await _detail(db, t)
 
 
+@router.post("/contact", status_code=202)
+async def contact(
+    body: ContactIn,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    notifier: Notifier = Depends(get_notifier),  # noqa: B008
+) -> ContactOut:
+    """The website's contact page, for anyone. It joins the same inbox and is answered by email. The
+    address is only what they typed, so it is never tied to an account that uses it."""
+    if body.website:
+        return ContactOut()  # a robot: it learns nothing
+    email = body.email.lower().strip()
+    since = _NOW() - timedelta(days=1)
+    theirs, everyone = (
+        await db.execute(
+            select(
+                func.count().filter(SupportTicket.guest_email == email),
+                func.count(),
+            ).where(SupportTicket.guest_email.is_not(None), SupportTicket.created_at >= since)
+        )
+    ).one()
+    if theirs >= MAX_NEW_PER_DAY or everyone >= MAX_GUESTS_PER_DAY:
+        raise ApiError(429, "too_many_requests", "Too many messages today. Please try tomorrow.")
+    text = _clean(body.message)
+    name = " ".join(_clean(body.name).split())
+    if len(text) < 10 or len(name) < 2:
+        raise ApiError(422, "invalid", "Please write a few words.")
+    now = _NOW()
+    t = SupportTicket(
+        guest_name=name,
+        guest_email=email,
+        subject=_preview(text, 80),
+        category=body.category,
+        status="open",
+        context={"platform": "website", "app_version": "", "page": "/contact"},
+        unread_for_user=False,
+        unread_for_staff=True,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(t)
+    await db.flush()
+    db.add(SupportMessage(ticket_id=t.id, kind="user", body=text, created_at=now))
+    await db.commit()
+    await record_from(db, "support.opened", category=body.category)
+    await notifier.support_opened(t.id)
+    return ContactOut()
+
+
+async def purge_guest_messages(sf: async_sessionmaker[AsyncSession]) -> int:
+    """Messages from people without an account go a year after the last word: nothing else would
+    ever delete them."""
+    try:
+        async with sf() as db:
+            res = await db.execute(
+                delete(SupportTicket).where(
+                    SupportTicket.user_id.is_(None),
+                    SupportTicket.updated_at < _NOW() - timedelta(days=GUEST_DAYS),
+                )
+            )
+            await db.commit()
+            return int(res.rowcount or 0)  # type: ignore[attr-defined]
+    except Exception as exc:
+        log.warning("contact purge failed", extra={"fields": {"error": type(exc).__name__}})
+        return 0
+
+
 async def _detail(db: AsyncSession, t: SupportTicket) -> TicketDetailOut:
     msgs = [m for m in await _thread(db, t.id) if m.kind != "note"]
     return TicketDetailOut(
@@ -297,16 +370,16 @@ async def mark_resolved(
 # ------------------------------------------------------------------------------------ back office
 
 
-def _admin_out(t: SupportTicket, u: User, last: str, count: int) -> AdminTicketOut:
+def _admin_out(t: SupportTicket, u: User | None, last: str, count: int) -> AdminTicketOut:
     return AdminTicketOut(
         id=t.id,
         subject=t.subject,
         category=t.category,
         status=t.status,
         unread=t.unread_for_staff,
-        user_id=u.id,
-        user_email=u.email,
-        user_name=u.full_name,
+        user_id=t.user_id,
+        user_email=u.email if u else t.guest_email or "",
+        user_name=u.full_name if u else t.guest_name,
         platform=str((t.context or {}).get("platform") or ""),
         created_at=t.created_at,
         updated_at=t.updated_at,
@@ -328,13 +401,19 @@ async def admin_list(
     ).all()
     counts = {s: 0 for s in STATUSES}
     counts.update({s: int(n) for s, n in counts_rows})
-    query = select(SupportTicket, User).join(User, User.id == SupportTicket.user_id)
+    query = select(SupportTicket, User).outerjoin(User, User.id == SupportTicket.user_id)
     if status in STATUSES:
         query = query.where(SupportTicket.status == status)
     needle = q.strip()[:80]
     if needle:
         like = f"%{needle.replace('%', '').replace('_', '')}%"
-        query = query.where(or_(SupportTicket.subject.ilike(like), User.email.ilike(like)))
+        query = query.where(
+            or_(
+                SupportTicket.subject.ilike(like),
+                User.email.ilike(like),
+                SupportTicket.guest_email.ilike(like),
+            )
+        )
     rows = (
         await db.execute(
             query.order_by(
@@ -348,7 +427,7 @@ async def admin_list(
     )
 
 
-async def _admin_ticket(db: AsyncSession, ticket_id: str) -> tuple[SupportTicket, User]:
+async def _admin_ticket(db: AsyncSession, ticket_id: str) -> tuple[SupportTicket, User | None]:
     try:
         key = uuid.UUID(ticket_id)
     except ValueError:
@@ -356,7 +435,7 @@ async def _admin_ticket(db: AsyncSession, ticket_id: str) -> tuple[SupportTicket
     row = (
         await db.execute(
             select(SupportTicket, User)
-            .join(User, User.id == SupportTicket.user_id)
+            .outerjoin(User, User.id == SupportTicket.user_id)
             .where(SupportTicket.id == key)
         )
     ).first()
@@ -365,7 +444,7 @@ async def _admin_ticket(db: AsyncSession, ticket_id: str) -> tuple[SupportTicket
     return row[0], row[1]
 
 
-async def _admin_detail(db: AsyncSession, t: SupportTicket, u: User) -> AdminTicketDetailOut:
+async def _admin_detail(db: AsyncSession, t: SupportTicket, u: User | None) -> AdminTicketDetailOut:
     thread = await _thread(db, t.id)
     ids = {m.author_id for m in thread if m.author_id and m.kind != "user"}
     names: dict[uuid.UUID, str] = {}
@@ -391,13 +470,13 @@ async def _admin_detail(db: AsyncSession, t: SupportTicket, u: User) -> AdminTic
         )
         if c
         else None,
-        user_joined=u.created_at,
+        user_joined=u.created_at if u else None,
         assigned_to=assignee,
         thread=[
             AdminMessageOut(
                 id=m.id,
                 kind=m.kind,
-                author=u.full_name or u.email
+                author=base.user_name or base.user_email
                 if m.kind == "user"
                 else names.get(m.author_id, "Support team")
                 if m.author_id
@@ -445,7 +524,7 @@ async def admin_reply(
     if t.assigned_to is None:
         t.assigned_to = staff.id
     await db.commit()
-    await record_from(db, "support.staff_replied", user_id=u.id, actor_id=staff.id)
+    await record_from(db, "support.staff_replied", user_id=t.user_id, actor_id=staff.id)
     await notifier.support_replied(t.id, text)
     return await _admin_detail(db, t, u)
 
@@ -486,6 +565,11 @@ async def admin_status(
             t.unread_for_staff = False
         await db.commit()
         await record_from(
-            db, "support.status", user_id=u.id, actor_id=staff.id, status=body.status, by="staff"
+            db,
+            "support.status",
+            user_id=t.user_id,
+            actor_id=staff.id,
+            status=body.status,
+            by="staff",
         )
     return await _admin_detail(db, t, u)

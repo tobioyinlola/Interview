@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
 import { markVerified } from "./VerifiedToast";
-import { UNAUTH, mockApi, renderApp } from "../../test-utils";
+import { ME, UNAUTH, mockApi, renderApp } from "../../test-utils";
 
 const PHONE =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36";
@@ -50,23 +50,19 @@ describe("tapping the emailed link on a phone", () => {
     );
   });
 
-  it("tells a phone that signed up on the website to open the app and sign in", async () => {
+  it("carries on in the browser when that is where the person signed up", async () => {
+    let me: object = UNAUTH;
     mockApi({
-      "GET /api/me": () => UNAUTH,
-      "POST /api/auth/verify": () => ({
-        json: { id: "u", email: "a@b.c", onboarded: true },
-      }),
+      "GET /api/me": () => me,
+      "POST /api/auth/verify": () => {
+        me = { json: ME };
+        return { json: ME };
+      },
     });
     renderApp(<App />, `/login/verify?token=${TOKEN}`);
     expect(
-      await screen.findByRole("heading", { name: "Your email is verified" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Open the RoleQuiver app and sign in/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open RoleQuiver" }),
-    ).toHaveAttribute("href", "interviewmeet://auth");
   });
 
   it("an expired link still says so, in any browser", async () => {
@@ -83,12 +79,14 @@ describe("tapping the emailed link on a phone", () => {
     expect(await screen.findByText(/didn't work/i)).toBeInTheDocument();
   });
 
-  it("a password reset link opened on a phone says to sign in in the app", async () => {
+  it("a password reset link opened on a phone signs in there", async () => {
+    let me: object = UNAUTH;
     mockApi({
-      "GET /api/me": () => UNAUTH,
-      "POST /api/auth/reset-password": () => ({
-        json: { id: "u", email: "a@b.c" },
-      }),
+      "GET /api/me": () => me,
+      "POST /api/auth/reset-password": () => {
+        me = { json: ME };
+        return { json: ME };
+      },
     });
     renderApp(<App />, `/reset-password?token=${TOKEN}`);
     await userEvent.type(
@@ -103,22 +101,29 @@ describe("tapping the emailed link on a phone", () => {
       screen.getByRole("button", { name: "Save new password" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Your password is changed" }),
+      await screen.findByRole("heading", { name: /^Hi/ }),
     ).toBeInTheDocument();
   });
 });
 
-describe("the phone browser's page for everything else", () => {
-  it("points to the Android app instead of a different browser", async () => {
+describe("a phone's browser", () => {
+  it("can sign up", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/signup");
     expect(
-      await screen.findByRole("heading", { name: "Use the RoleQuiver app" }),
+      await screen.findByRole("heading", { name: "Create your account" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is pointed to the Android app for a live interview", async () => {
+    mockApi({ "GET /api/me": () => ({ json: ME }) });
+    renderApp(<App />, "/session/new");
+    expect(
+      await screen.findByRole("heading", { name: "Interviews need the app" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Download for Android" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Chrome or Edge on a desktop/)).toBeNull();
   });
 });
 

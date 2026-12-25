@@ -159,7 +159,7 @@ Re-run whenever a prompt or model changes. `--model` picks the live answer model
 
 ## Landing page and brand
 `/` shows a public landing page to signed-out visitors (signed-in users go to `/dashboard`). It works in any
-browser; the app itself needs desktop Chromium. Brand: Plus Jakarta Sans (self-hosted via `@fontsource-variable/plus-jakarta-sans`,
+browser; the app itself works in any browser, and only a live interview needs desktop Chromium. Brand: Plus Jakarta Sans (self-hosted via `@fontsource-variable/plus-jakarta-sans`,
 so the strict CSP holds) and the same quiet colours as the phone app, in `frontend/tailwind.config.js`: `#F4F4F5` canvas, `#FFFFFF`
 surface, `#1A1A1C` ink for the main action. The purple is the logo's. The page leads with Auto-Apply, then
 Reach a founder, then interview practice, and shows the plans from `GET /api/plans` (public, the server's own limits and

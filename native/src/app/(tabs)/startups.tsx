@@ -14,6 +14,7 @@ import {
   useTargets,
   useTemplate,
 } from "@/lib/outreach";
+import { Bell } from "@/ui/Bell";
 import { Rocket } from "@/ui/icons";
 import { Button, Fail, Note, Screen, Segments, T, Toggle, Waiting, s } from "@/ui/kit";
 import { Emails } from "@/ui/startups/Emails";
@@ -21,6 +22,15 @@ import { PitchCard, SentCard } from "@/ui/startups/Pitch";
 import { Results } from "@/ui/startups/Results";
 import { Setup } from "@/ui/startups/Setup";
 import { c } from "@/ui/theme";
+
+const Top = () => (
+  <View style={s.row}>
+    <T kind="hero" style={{ flex: 1 }}>
+      Startups
+    </T>
+    <Bell />
+  </View>
+);
 
 /** What this does, with one thing to press: before being let in, or before an email is connected. */
 function Intro({
@@ -38,14 +48,13 @@ function Intro({
 }) {
   const reach = useReach().data;
   return (
-    <Screen
-      footer={label && press ? <Button label={label} busy={busy} onPress={press} /> : undefined}
-    >
-      <View style={{ alignItems: "center", gap: 14, paddingTop: 72 }}>
+    <Screen tab>
+      <Top />
+      <View style={{ alignItems: "center", gap: 14, paddingTop: 40, paddingBottom: 16 }}>
         <View style={[s.round, { width: 84, height: 84, borderRadius: 42 }]}>
           <Rocket color={c.ink} size={34} strokeWidth={1.5} />
         </View>
-        <T kind="hero" style={{ textAlign: "center" }}>
+        <T kind="title" style={{ textAlign: "center" }}>
           {reach && reach.companies >= 10
             ? `Reach ${reach.label} startups`
             : "Reach startups that need you"}
@@ -55,6 +64,7 @@ function Intro({
         </T>
         <Fail error={error} />
       </View>
+      {label && press ? <Button label={label} busy={busy} onPress={press} /> : null}
     </Screen>
   );
 }
@@ -79,7 +89,8 @@ function Board() {
   const unfinished = !now.enabled || now.ready.length > 0;
   const tab = picked ?? (unfinished ? "setup" : "review");
   return (
-    <Screen refresh={() => client.invalidateQueries({ queryKey: ["hunt"] })}>
+    <Screen tab refresh={() => client.invalidateQueries({ queryKey: ["hunt"] })}>
+      <Top />
       <Segments
         options={
           [

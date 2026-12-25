@@ -32,16 +32,10 @@ describe("form pages have no box around the form", () => {
     expect(screen.getByRole("main").querySelector(BOXED)).toBeNull();
   });
 
-  it("applies to the terms and privacy pages and the unsupported-browser notice too", async () => {
+  it("applies to the terms and privacy pages too", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
-    const { unmount } = renderApp(<App />, "/terms");
-    await screen.findByRole("heading", { name: "Terms of use" });
-    expect(screen.getByRole("main").querySelector(BOXED)).toBeNull();
-    unmount();
-    vi.restoreAllMocks();
-    mockApi({ "GET /api/me": () => UNAUTH }); // jsdom is not a supported browser
-    renderApp(<App />, "/dashboard");
-    await screen.findByRole("heading", { name: /isn't supported/i });
+    renderApp(<App />, "/terms");
+    await screen.findByRole("heading", { name: "Terms and Conditions" });
     expect(screen.getByRole("main").querySelector(BOXED)).toBeNull();
   });
 });

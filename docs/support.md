@@ -30,7 +30,9 @@ to the thread). If it is empty, the addresses in `ADMIN_EMAILS` are used. Email 
 back office is the source of truth, so an undelivered email loses nothing. Both messages are in the
 back office's Emails catalogue with a preview.
 
-## Not covered
+## Writing without an account
 
-Someone who cannot sign in cannot reach support in the app. Put `SUPPORT_EMAIL` somewhere on the
-sign-in help text if you want a fallback.
+`/contact` on the website is open to everyone. A message there joins the same staff inbox, marked as
+written from the website, and the answer goes to the address the person gave. There is no page where
+they can read the conversation, so the email holds the whole answer. Limits: 5 a day for one address,
+200 a day in total. Messages are deleted a year after the last change.

@@ -15,7 +15,7 @@ export function PlanCards({ plans }: { plans: Plans }) {
     <section
       id="plans"
       aria-labelledby="plans-h"
-      className="mx-auto max-w-6xl scroll-mt-6 px-4 py-10 sm:py-14 sm:px-6"
+      className="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 sm:py-14 sm:px-6"
     >
       <h2 id="plans-h" className={BIG}>
         Free to start.
@@ -27,13 +27,13 @@ export function PlanCards({ plans }: { plans: Plans }) {
             {money(0, currency)}
           </p>
           <p className="mt-4 text-muted">
-            Up to {plans.free_daily_applications} applications a day.
+            Up to {plans.free_daily_applications} applications a day. No card.
           </p>
           <Link
             to="/signup"
             className="btn-secondary btn-lg mt-8 w-full md:mt-auto"
           >
-            Get started
+            Get started for free
           </Link>
         </article>
         <article className="flex flex-col rounded-3xl bg-ink p-5 text-surface sm:p-8">

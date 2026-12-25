@@ -20,6 +20,8 @@ import {
   type Timeline,
   entries,
   flowFor,
+  practises,
+  wantsJobs,
   ARRANGEMENTS,
   HELPS,
   SEARCHES,
@@ -87,7 +89,6 @@ function Option({
 
 /** What to do first, for what the person asked for. A CV helps all of it. */
 function nextSteps(help: Help[]): [string, string, string][] {
-  const all = help.length === 0; // skipped the question: the original three
   const out: [string, string, string][] = [
     [
       "/settings/cv",
@@ -107,7 +108,7 @@ function nextSteps(help: Help[]): [string, string, string][] {
       "Reach out to startups",
       "Short, honest notes to founders and hiring contacts.",
     ]);
-  if (all || help.includes("interviews"))
+  if (practises(help))
     out.push(
       [
         "/companies",
@@ -142,15 +143,17 @@ export function OnboardingPage() {
     start?.timeline ?? null,
   );
   const [focus, setFocus] = useState<Focus[]>(start?.focus ?? []);
-  const [help, setHelp] = useState<Help[]>(start?.help ?? []);
+  const [help, setHelp] = useState<Help[]>(
+    start?.help?.length ? start.help : me?.autoapply ? ["auto_apply"] : [],
+  );
   const [search, setSearch] = useState<Search | null>(start?.search ?? null);
   const [arrangement, setArrangement] = useState<Arrangement[]>(
     start?.arrangement ?? [],
   );
-  // the job-search questions are asked only of someone who wants that kind of help
   const flow = flowFor(help);
   const pos = flow.indexOf(step);
-  const wantsJobs = flow.length > 5;
+  const jobs = wantsJobs(help);
+  const practising = practises(help);
 
   useEffect(() => heading.current?.focus(), [step]); // announce each new question
   useEffect(
@@ -171,11 +174,11 @@ export function OnboardingPage() {
   const answers = {
     goal: goal ?? undefined,
     level: level ?? undefined,
-    timeline: timeline ?? undefined,
-    focus,
+    timeline: practising ? (timeline ?? undefined) : undefined,
+    focus: practising ? focus : [],
     help,
-    search: wantsJobs ? (search ?? undefined) : undefined,
-    arrangement: wantsJobs ? arrangement : [],
+    search: jobs ? (search ?? undefined) : undefined,
+    arrangement: jobs ? arrangement : [],
     role: role.trim() || undefined,
     full_name: needsName && name.trim() ? name.trim() : undefined,
   };
@@ -202,8 +205,6 @@ export function OnboardingPage() {
     );
 
   const first = (me?.full_name ?? name).trim().split(" ")[0];
-  // the interview plan is for someone who is practising; with the question skipped, assume they are
-  const practising = help.length === 0 || help.includes("interviews");
 
   if (step === DONE) {
     return (

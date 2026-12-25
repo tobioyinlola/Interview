@@ -1,8 +1,10 @@
+import type { LucideIcon } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useId, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   Extrapolation,
@@ -14,11 +16,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { type AAApplication, type Choice, useChoose } from "@/lib/data";
-import { fitsLine, words } from "@/lib/format";
-import { Check, MapPin, Send, Undo, X } from "./icons";
-import { Pay, Tag, Tile } from "./JobCard";
-import { Fail, Round, T, s } from "./kit";
+import { type AAApplication, type Choice, useChoose, useSave } from "@/lib/data";
+import { fitsLine, salary, tileOf, words } from "@/lib/format";
+import { Bookmark, Check, MapPin, Send, Undo, X } from "./icons";
+import { Tile } from "./JobCard";
+import { Fail, T, s, tap } from "./kit";
 import { c, f } from "./theme";
 
 /** What is left between the header and the tab bar, so the card and its buttons fit without
@@ -26,65 +28,124 @@ import { c, f } from "./theme";
 function useHeight(above: number) {
   const inset = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
-  const room = height - above - inset.top - 216 - 145 - 72 - Math.max(inset.bottom, 14);
-  return Math.max(320 * Math.max(1, fontScale), Math.min(room, 440));
+  const room = height - above - inset.top - 208 - 150 - 72 - Math.max(inset.bottom, 14);
+  return Math.max(204 * Math.max(1, fontScale), Math.min(room, 464));
 }
 
+/** The top half in the company's own colour with the job's name, then the pay and what it is like. */
 function Face({ a, height }: { a: AAApplication; height: number }) {
   const p = a.posting;
   const fits = fitsLine(a.fits ?? []);
   const tags = [p.arrangement, p.contract, p.seniority].filter((x): x is string => !!x);
+  const pay = salary(p);
+  const [from, to] = tileOf(p.company);
+  const id = `face${useId().replace(/\W/g, "")}`;
+  const small = height < 320;
   return (
     <>
-      <View style={[s.row, { gap: 14 }]}>
-        <Tile company={p.company} size={56} />
-        <View style={{ flex: 1 }}>
-          <T kind="head" numberOfLines={2} style={{ fontSize: 19, lineHeight: 25 }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "space-between",
+          gap: 12,
+          padding: 16,
+          borderRadius: 24,
+          overflow: "hidden",
+        }}
+      >
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor={from} stopOpacity={0.15} />
+              <Stop offset="1" stopColor={to} stopOpacity={0.28} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+        <View style={[s.row, { gap: 12 }]}>
+          <Tile company={p.company} />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: f.semi }} numberOfLines={1}>
+              {p.company}
+            </T>
+            {p.region ? (
+              <View style={[s.row, { gap: 4 }]}>
+                <MapPin size={14} strokeWidth={1.7} color="#55555D" />
+                <T kind="small" numberOfLines={1} style={{ flexShrink: 1, color: "#55555D" }}>
+                  {p.region}
+                </T>
+              </View>
+            ) : null}
+          </View>
+          {a.fit ? (
+            <View
+              style={{
+                borderRadius: 99,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                backgroundColor: c.surface,
+              }}
+            >
+              <Text style={{ color: c.ink, fontSize: 14, fontFamily: f.semi }}>{a.fit}% fit</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ gap: 10 }}>
+          {small ? null : (
+            <View style={[s.wrap, { gap: 6, maxHeight: 27, overflow: "hidden" }]}>
+              {tags.map((t) => (
+                <View
+                  key={t}
+                  style={{
+                    borderRadius: 99,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    backgroundColor: "rgba(255,255,255,0.75)",
+                  }}
+                >
+                  <Text
+                    style={{ color: c.ink, fontSize: 12, lineHeight: 17, fontFamily: f.medium }}
+                  >
+                    {words(t)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <T
+            numberOfLines={height < 250 ? 1 : small ? 2 : 3}
+            style={{
+              fontFamily: f.semi,
+              fontSize: small ? 24 : 28,
+              lineHeight: small ? 30 : 35,
+              letterSpacing: -0.6,
+            }}
+          >
             {p.title}
-          </T>
-          <T kind="small" numberOfLines={1}>
-            {p.company}
           </T>
         </View>
       </View>
-      <View style={[s.wrap, { maxHeight: 31, overflow: "hidden" }]}>
-        {a.fit ? <Tag>{`${a.fit}% fit`}</Tag> : null}
-        {tags.map((t) => (
-          <Tag key={t}>{words(t)}</Tag>
-        ))}
-      </View>
-      {p.summary ? (
-        <T kind="small" numberOfLines={height > 370 ? 4 : 2}>
-          {p.summary}
+      <View style={{ gap: 12, paddingHorizontal: 12, paddingTop: 16, paddingBottom: 10 }}>
+        <T kind="small" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {pay ? (
+            <>
+              <Text style={{ color: c.ink, fontFamily: f.semi, fontSize: 20 }}>{pay[0]}</Text>
+              {pay[1] ? ` / ${pay[1]}` : ""}
+            </>
+          ) : (
+            "Salary not listed"
+          )}
         </T>
-      ) : null}
-      <View style={{ flex: 1, justifyContent: "flex-end", gap: 8 }}>
-        {fits ? (
+        {p.summary && height > 340 ? (
+          <T kind="small" numberOfLines={2}>
+            {p.summary}
+          </T>
+        ) : null}
+        {fits && height > 300 ? (
           <View style={[s.row, { gap: 8 }]}>
             <Check size={16} strokeWidth={2.4} color={c.good} />
-            <T kind="small" numberOfLines={2} style={{ flex: 1, color: c.ink }}>
+            <T kind="small" numberOfLines={1} style={{ flex: 1, color: c.ink }}>
               Fits your {fits}
-            </T>
-          </View>
-        ) : null}
-      </View>
-      <View
-        style={[
-          s.row,
-          {
-            justifyContent: "space-between",
-            borderTopWidth: 1,
-            borderColor: c.line,
-            paddingTop: 14,
-          },
-        ]}
-      >
-        <Pay p={p} />
-        {p.region ? (
-          <View style={[s.row, { gap: 4, flexShrink: 1 }]}>
-            <MapPin size={16} strokeWidth={1.7} color={c.muted} />
-            <T kind="small" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {p.region}
             </T>
           </View>
         ) : null}
@@ -93,7 +154,7 @@ function Face({ a, height }: { a: AAApplication; height: number }) {
   );
 }
 
-const face = [s.card, { padding: 20, gap: 14 }] as const;
+const face = [s.card, { padding: 10, gap: 0, borderRadius: 32 }] as const;
 
 /** The card on top: drag it, or tap it to read more. */
 function Top({
@@ -210,47 +271,42 @@ function Top({
   );
 }
 
-const Big = ({
+/** The two round buttons either side of Apply. */
+const Side = ({
+  icon: Glyph,
   label,
-  dark = false,
-  disabled,
+  filled = false,
   onPress,
 }: {
-  label: "Pass" | "Apply";
-  dark?: boolean;
-  disabled: boolean;
+  icon: LucideIcon;
+  label: string;
+  filled?: boolean;
   onPress: () => void;
-}) => {
-  const Glyph = dark ? Send : X;
-  const color = c.ink;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: 56,
-        borderRadius: 28,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        backgroundColor: dark ? c.brand : c.surface,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Glyph size={19} strokeWidth={2} color={color} />
-      <Text style={{ color, fontSize: 16, fontFamily: f.semi }}>{label}</Text>
-    </Pressable>
-  );
-};
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    accessibilityState={{ selected: filled }}
+    onPress={onPress}
+    style={({ pressed }) => ({
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.surface,
+      opacity: pressed ? 0.6 : 1,
+    })}
+  >
+    <Glyph size={23} strokeWidth={1.9} color={c.ink} fill={filled ? c.ink : "none"} />
+  </Pressable>
+);
 
 /** Matches to go through one by one. Right gives the job to Auto-Apply, left passes on it. The
  *  buttons do the same for anyone who cannot, or would rather not, swipe. */
 export function Deck({ items, above = 0 }: { items: AAApplication[]; above?: number }) {
   const choose = useChoose();
+  const save = useSave();
   const [last, setLast] = useState<{ a: AAApplication; choice: Choice } | null>(null);
   const [leave] = useState<{ current: ((c: "apply" | "pass") => void) | null }>({ current: null });
   const height = useHeight(above);
@@ -299,34 +355,63 @@ export function Deck({ items, above = 0 }: { items: AAApplication[]; above?: num
           />
         </View>
       ) : null}
-      {top || last ? (
+      {top ? (
         <View style={[s.row, { gap: 12 }]}>
-          {last ? (
-            <Round
-              icon={Undo}
-              label={`Undo ${last.choice === "apply" ? "applying to" : "passing on"} ${last.a.posting.title}`}
-              onPress={() => decide(last.a, "undo")}
-            />
-          ) : null}
-          {top ? (
-            <>
-              <Big label="Pass" disabled={false} onPress={() => leave.current?.("pass")} />
-              <Big label="Apply" dark disabled={false} onPress={() => leave.current?.("apply")} />
-            </>
-          ) : (
-            <T kind="small" style={{ flex: 1 }}>
-              {said}
-            </T>
-          )}
+          <Side icon={X} label="Pass" onPress={() => leave.current?.("pass")} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => leave.current?.("apply")}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 60,
+              borderRadius: 30,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              backgroundColor: c.brand,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Send size={20} strokeWidth={2} color={c.ink} />
+            <Text style={{ color: c.ink, fontSize: 18, fontFamily: f.semi }}>Apply</Text>
+          </Pressable>
+          <Side
+            icon={Bookmark}
+            filled={top.saved}
+            label={top.saved ? "Remove from saved" : "Save this job"}
+            onPress={() => {
+              tap();
+              save.mutate({ id: top.id, saved: !top.saved });
+            }}
+          />
         </View>
       ) : null}
-      {choose.error ? (
-        <Fail error={choose.error} />
-      ) : top ? (
-        <T kind="small" accessibilityLiveRegion="polite" style={{ textAlign: "center" }}>
-          {said}
-        </T>
-      ) : null}
+      <Fail error={choose.error ?? save.error} />
+      {choose.error ? null : (
+        <View style={[s.row, { justifyContent: "center", gap: 4 }]}>
+          <T
+            kind="small"
+            accessibilityLiveRegion="polite"
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
+            {said}
+          </T>
+          {last ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Undo ${last.choice === "apply" ? "applying to" : "passing on"} ${last.a.posting.title}`}
+              hitSlop={14}
+              onPress={() => decide(last.a, "undo")}
+              style={[s.row, { gap: 4, paddingHorizontal: 6 }]}
+            >
+              <Undo size={15} color={c.ink} />
+              <Text style={{ color: c.ink, fontSize: 14, fontFamily: f.semi }}>Undo</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }

@@ -736,14 +736,28 @@
             "type": "string"
           },
           "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           },
           "user_joined": {
-            "format": "date-time",
-            "title": "User Joined",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Joined"
           },
           "user_name": {
             "anyOf": [
@@ -853,9 +867,16 @@
             "type": "string"
           },
           "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           },
           "user_name": {
             "anyOf": [
@@ -3122,6 +3143,66 @@
           "password"
         ],
         "title": "ConnectSmtpIn",
+        "type": "object"
+      },
+      "ContactIn": {
+        "description": "The website's contact page: no account needed.",
+        "properties": {
+          "category": {
+            "default": "question",
+            "enum": [
+              "question",
+              "bug",
+              "billing",
+              "account",
+              "feedback",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "website": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "message"
+        ],
+        "title": "ContactIn",
+        "type": "object"
+      },
+      "ContactOut": {
+        "properties": {
+          "status": {
+            "const": "sent",
+            "default": "sent",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "ContactOut",
         "type": "object"
       },
       "CreditBreakdown": {
@@ -20836,6 +20917,48 @@
         "summary": "Suggestion Feedback",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/api/support/contact": {
+      "post": {
+        "description": "The website's contact page, for anyone. It joins the same inbox and is answered by email. The\naddress is only what they typed, so it is never tied to an account that uses it.",
+        "operationId": "contact_api_support_contact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Contact",
+        "tags": [
+          "support"
         ]
       }
     },

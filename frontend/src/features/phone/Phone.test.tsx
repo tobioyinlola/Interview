@@ -163,26 +163,81 @@ describe("the phone home", () => {
 });
 
 describe("the tab bar", () => {
-  it("has the same five places as the phone app, and says what is waiting", async () => {
-    api({
-      "GET /api/autoapply/dashboard": () => ({
-        json: dash({ needs_input: [application("n1", "Designer", "Gamma")] }),
-      }),
-    });
-    renderApp(<App />, "/needs-you");
+  it("has the four places, startups among them", async () => {
+    api();
+    renderApp(<App />, "/startups");
     const tabs = within(
       await screen.findByRole("navigation", { name: "Tabs" }),
     );
-    const waiting = await tabs.findByRole("link", {
-      name: "Needs you, 1 waiting",
-    });
-    expect(waiting).toHaveAttribute("aria-current", "page");
     expect(
       tabs.getAllByRole("link").map((l) => l.getAttribute("href")),
-    ).toEqual(["/dashboard", "/needs-you", "/auto-apply", "/saved", "/me"]);
+    ).toEqual(["/dashboard", "/startups", "/auto-apply", "/me"]);
+    expect(tabs.getByRole("link", { name: "Startups" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});
+
+describe("the bell", () => {
+  const busy = (n: number) =>
+    api({
+      "GET /api/support/unread": () => ({ json: { count: 1 } }),
+      "GET /api/autoapply/dashboard": () => ({
+        json: dash({
+          startups: { waiting: 2 },
+          needs_input: Array.from({ length: n }, (_, i) =>
+            application(`n${i}`, "Designer", `Gamma ${i}`),
+          ),
+        }),
+      }),
+    });
+
+  it("opens a popup with the most pressing things and the way to all of them", async () => {
+    busy(4);
+    renderApp(<App />, "/dashboard");
+    const bell = await screen.findByRole("button", {
+      name: "Notifications, 6 waiting",
+    });
+    await userEvent.click(bell);
+    const popup = within(screen.getByRole("region", { name: "Notifications" }));
     expect(
-      await screen.findByRole("link", { name: /Designer at Gamma/ }),
-    ).toHaveAttribute("href", "/auto-apply/applications/n1");
+      popup.getByRole("link", { name: /Designer at Gamma 0/ }),
+    ).toHaveAttribute("href", "/auto-apply/applications/n0");
+    expect(popup.getAllByRole("listitem")).toHaveLength(4);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Notifications" })).toBeNull();
+    expect(bell).toHaveFocus();
+
+    await userEvent.click(bell);
+    await userEvent.click(screen.getByRole("link", { name: "View all 6" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Notifications" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Notifications" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /2 startups to review/ }),
+    ).toHaveAttribute("href", "/startups?tab=review");
+    expect(
+      screen.getByRole("link", { name: /New reply from our team/ }),
+    ).toHaveAttribute("href", "/support");
+  });
+
+  it("says so when there is nothing", async () => {
+    api();
+    renderApp(<App />, "/saved");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Notifications" }),
+    );
+    expect(screen.getByText("You're all caught up.")).toBeInTheDocument();
+  });
+
+  it("keeps the old address working", async () => {
+    busy(1);
+    renderApp(<App />, "/needs-you");
+    expect(
+      await screen.findByRole("link", { name: /Designer at Gamma 0/ }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -200,7 +255,6 @@ describe("the profile page", () => {
     for (const [name, href] of [
       ["Settings", "/settings/profile"],
       ["Start an interview", "/session/new"],
-      ["Startup outreach", "/startups"],
       ["Interview history", "/sessions"],
       ["Invite friends", "/referrals"],
       ["Help", "/help"],

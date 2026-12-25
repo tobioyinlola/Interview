@@ -1,17 +1,36 @@
 import { screen } from "@testing-library/react";
 
-import { renderApp } from "../test-utils";
+import { ME, mockApi, renderApp } from "../test-utils";
 import { App } from "./App";
 
 describe("App", () => {
-  it("shows the not-supported page for app routes outside desktop Chromium", () => {
-    // jsdom has no getDisplayMedia, so the gate must trigger before any server call.
+  // jsdom has no getDisplayMedia, so to the app it is a phone or a browser like Safari.
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens in any browser, a phone's included", async () => {
+    mockApi({ "GET /api/me": () => ({ json: ME }) });
     renderApp(<App />, "/dashboard");
-    expect(screen.getByText(/isn't supported/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Hi/ }),
+    ).toBeInTheDocument();
   });
+
+  it.each(["/session/new", "/session/s1"])(
+    "says what a live interview needs where the call cannot be heard (%s)",
+    async (path) => {
+      mockApi({ "GET /api/me": () => ({ json: ME }) });
+      renderApp(<App />, path);
+      expect(
+        await screen.findByRole("heading", { name: /Interviews need Chrome/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Past interviews" }),
+      ).toHaveAttribute("href", "/sessions");
+    },
+  );
 
   it("still shows the landing and legal pages in any browser", () => {
     renderApp(<App />, "/terms");
-    expect(screen.queryByText(/isn't supported/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Interviews need/)).not.toBeInTheDocument();
   });
 });

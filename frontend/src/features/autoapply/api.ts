@@ -354,7 +354,7 @@ export function usePickFirst() {
 /** Bookmark a job. It shows at once and is put back if the server says no. */
 export function useSave() {
   const qc = useQueryClient();
-  const mark = (id: string, saved: boolean) =>
+  const mark = (id: string, saved: boolean) => {
     qc.setQueriesData<InfiniteData<AAApplicationPage>>(
       { queryKey: ["aa", "applications"] },
       (old) =>
@@ -366,6 +366,15 @@ export function useSave() {
           })),
         },
     );
+    qc.setQueriesData<{ items: AAApplication[]; total: number }>(
+      { queryKey: ["aa", "deck"] },
+      (old) =>
+        old && {
+          ...old,
+          items: old.items.map((a) => (a.id === id ? { ...a, saved } : a)),
+        },
+    );
+  };
   return useMutation({
     mutationFn: (v: { id: string; saved: boolean }) =>
       post(`/applications/${v.id}/save`, { saved: v.saved }),

@@ -192,7 +192,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         ) : (
           <AuthTitle
             line={
-              isWaiting() ? "Then we write your message to a founder." : null
+              isWaiting()
+                ? "Then we write your message to a founder."
+                : signup
+                  ? "Free to start. No card needed."
+                  : null
             }
           >
             {signup ? "Create your account" : "Sign in"}
@@ -439,7 +443,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <>
               New to RoleQuiver?{" "}
               <Link to="/signup" className="font-medium text-ink underline">
-                Create an account
+                Get started for free
               </Link>
             </>
           )}
