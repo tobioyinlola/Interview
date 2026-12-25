@@ -71,16 +71,12 @@ function api(
 
 const pick = (name: string | RegExp) =>
   userEvent.click(screen.getByRole("radio", { name }));
-/** From the last interview question to the help question, choosing only mock interviews. */
-const practise = async () => {
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: /Practise interviews/ }),
-  );
-};
+const tick = (name: RegExp) =>
+  userEvent.click(screen.getByRole("checkbox", { name }));
 const next = () =>
   userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
+/** Answer up to and including this many questions, as someone who only wants to practise. */
 async function walk(until: 1 | 2 | 3 | 4 | 5 = 5) {
   await screen.findByRole("heading", { name: STEPS[0].title });
   await pick(/A new job/);
@@ -93,21 +89,14 @@ async function walk(until: 1 | 2 | 3 | 4 | 5 = 5) {
   await pick(/^.*Senior/);
   await next();
   if (until === 2) return;
-  await pick(/In the next few weeks/);
+  await tick(/Practise interviews/);
   await next();
   if (until === 3) return;
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: /Structuring my answers/ }),
-  );
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: /Backing claims with results/ }),
-  );
-  if (until === 4) return;
+  await pick(/In the next few weeks/);
   await next();
-  // the help question: practising interviews only, so the job-search questions are not asked
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: /Practise interviews/ }),
-  );
+  if (until === 4) return;
+  await tick(/Structuring my answers/);
+  await tick(/Backing claims with results/);
 }
 
 describe("the onboarding redirect", () => {
@@ -166,35 +155,33 @@ describe("the onboarding redirect", () => {
   });
 });
 
-describe("the four steps", () => {
-  it("asks what the person is preparing for, with every answer as a radio choice", async () => {
+describe("the questions, one at a time", () => {
+  it("asks what the person is here for, with every answer as a radio choice", async () => {
     api();
     renderApp(<App />, "/onboarding");
-    await screen.findByRole("heading", { name: "What are you preparing for?" });
+    await screen.findByRole("heading", { name: "What are you here for?" });
     const group = screen.getByRole("group", {
-      name: "What are you preparing for?",
+      name: "What are you here for?",
     });
     const radios = within(group).getAllByRole("radio");
     expect(radios).toHaveLength(4);
     expect(radios.map((r) => r.getAttribute("value"))).toEqual(
       Object.keys(GOALS),
     );
-    expect(
-      screen.getByText(/So your interviews fit what's at stake/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/So everything we do fits/)).toBeInTheDocument();
   });
 
   it("shows where you are: step number, a progress bar, and the same on every step", async () => {
     api();
     renderApp(<App />, "/onboarding");
-    await screen.findByText("Step 1 of 5");
+    await screen.findByText("Step 1 of 3");
     const bar = screen.getByRole("progressbar", {
       name: "Onboarding progress",
     });
     expect(bar).toHaveAttribute("aria-valuenow", "1");
     await pick(/A new job/);
     await next();
-    expect(await screen.findByText("Step 2 of 5")).toBeInTheDocument();
+    expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "2",
@@ -232,10 +219,10 @@ describe("the four steps", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled(); // level still needed
   });
 
-  it("asks when the interview is on step three", async () => {
+  it("asks someone who practises when their interview is", async () => {
     api();
     renderApp(<App />, "/onboarding");
-    await walk(2);
+    await walk(3);
     expect(
       await screen.findByRole("heading", { name: STEPS[2].title }),
     ).toBeInTheDocument();
@@ -245,10 +232,10 @@ describe("the four steps", () => {
     );
   });
 
-  it("offers every focus area as a checkbox on step four, and needs at least one", async () => {
+  it("offers every focus area as a checkbox to practise, and needs at least one", async () => {
     api();
     renderApp(<App />, "/onboarding");
-    await walk(3);
+    await walk(4);
     expect(
       await screen.findByRole("heading", { name: STEPS[3].title }),
     ).toBeInTheDocument();
@@ -256,15 +243,15 @@ describe("the four steps", () => {
     expect(boxes.map((b) => b.getAttribute("value"))).toEqual(
       Object.keys(FOCUS),
     );
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finish" })).toBeDisabled();
     await userEvent.click(boxes[0]);
-    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finish" })).toBeEnabled();
   });
 
   it("allows at most three focus areas and says how many are chosen", async () => {
     api();
     renderApp(<App />, "/onboarding");
-    await walk(3);
+    await walk(4);
     await screen.findByRole("heading", { name: STEPS[3].title });
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
     for (const b of boxes.slice(0, MAX_FOCUS)) await userEvent.click(b);
@@ -279,7 +266,7 @@ describe("the four steps", () => {
     api();
     renderApp(<App />, "/onboarding");
     await walk(2);
-    await screen.findByRole("heading", { name: STEPS[2].title });
+    await screen.findByRole("heading", { name: STEPS[4].title });
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await screen.findByRole("heading", { name: STEPS[1].title });
     expect(
@@ -334,10 +321,11 @@ describe("the person's name", () => {
     await next();
     await pick(/Senior/);
     await next();
+    await tick(/Practise interviews/);
+    await next();
     await pick(/In the next few weeks/);
     await next();
-    await userEvent.click(screen.getAllByRole("checkbox")[0]);
-    await practise();
+    await tick(/Structuring my answers/);
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(
       await screen.findByRole("heading", { name: /You're all set, Ada/ }),
@@ -409,14 +397,15 @@ describe("finishing", () => {
       await next();
       await pick(/Senior/);
       await next();
+      await tick(/Practise interviews/);
+      await next();
       await userEvent.click(
         screen.getByRole("radio", {
           name: new RegExp(TIMELINES[key as keyof typeof TIMELINES].label),
         }),
       );
       await next();
-      await userEvent.click(screen.getAllByRole("checkbox")[0]);
-      await practise();
+      await tick(/Structuring my answers/);
       await userEvent.click(screen.getByRole("button", { name: "Finish" }));
       expect(await screen.findByText(text)).toBeInTheDocument();
     },
@@ -430,10 +419,11 @@ describe("finishing", () => {
     await next();
     await pick(/Senior/);
     await next();
+    await tick(/Practise interviews/);
+    await next();
     await pick(/In the next few weeks/);
     await next();
-    await userEvent.click(screen.getAllByRole("checkbox")[0]);
-    await practise();
+    await tick(/Structuring my answers/);
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     await screen.findByRole("heading", { name: /You're all set/ });
     expect(
@@ -459,7 +449,7 @@ describe("finishing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/went wrong/i);
     expect(
-      screen.getByRole("heading", { name: STEPS[4].title }),
+      screen.getByRole("heading", { name: STEPS[3].title }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finish" })).toBeEnabled();
   });
@@ -557,24 +547,34 @@ describe("the questions and answers", () => {
 });
 
 describe("the job-search side", () => {
-  /** On the help question, having walked the four interview questions. */
   async function toHelp() {
-    await walk(4);
-    await next();
+    await walk(2);
     await screen.findByRole("heading", { name: STEPS[4].title });
   }
 
-  it("asks what else they want help with, and ends there for someone who only practises", async () => {
+  it("comes before any interview question, which someone who only wants a job never sees", async () => {
+    api({ ...NAMED, autoapply: true });
+    renderApp(<App />, "/onboarding");
+    await toHelp();
+    // finding jobs is what most people come for: first in the list, and already chosen
+    expect(screen.getAllByRole("checkbox")[0]).toHaveAccessibleName(
+      /Find and apply to jobs for me/,
+    );
+    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+    expect(screen.getByText("Step 3 of 5")).toBeInTheDocument();
+  });
+
+  it("adds the interview questions for someone who wants to practise", async () => {
     api();
     renderApp(<App />, "/onboarding");
     await toHelp();
-    expect(screen.getByText("Step 5 of 5")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finish" })).toBeDisabled(); // one is needed
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: /Practise interviews/ }),
-    );
-    expect(screen.getByRole("button", { name: "Finish" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    await tick(/Practise interviews/);
+    expect(screen.getByText("Step 3 of 5")).toBeInTheDocument();
+    await next();
+    expect(
+      await screen.findByRole("heading", { name: "When is your interview?" }),
+    ).toBeInTheDocument();
   });
 
   it("adds two questions, how soon and how they want to work, when they want Auto-Apply", async () => {
@@ -584,11 +584,11 @@ describe("the job-search side", () => {
     await userEvent.click(
       screen.getByRole("checkbox", { name: /Find and apply to jobs for me/ }),
     );
-    expect(screen.getByText("Step 5 of 7")).toBeInTheDocument(); // the others are now counted
+    expect(screen.getByText("Step 3 of 5")).toBeInTheDocument(); // the others are now counted
     expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
     await next();
     await screen.findByRole("heading", { name: STEPS[5].title });
-    expect(screen.getByText("Step 6 of 7")).toBeInTheDocument();
+    expect(screen.getByText("Step 4 of 5")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     await pick(/Right now/);
     await next();
@@ -628,7 +628,11 @@ describe("the job-search side", () => {
     await next();
     await pick(/Later, just exploring/);
     await next();
-    await userEvent.click(screen.getByRole("checkbox", { name: /On-site/ }));
+    await tick(/On-site/);
+    await next();
+    await pick(/This week/);
+    await next();
+    await tick(/Curveball/);
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     await screen.findByRole("heading", { name: /You're all set/ });
     expect(
@@ -663,6 +667,10 @@ describe("the job-search side", () => {
     await userEvent.click(
       screen.getByRole("checkbox", { name: /Practise interviews/ }),
     );
+    await next();
+    await pick(/This week/);
+    await next();
+    await tick(/Curveball/);
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     await screen.findByRole("heading", { name: /You're all set/ });
     const body = calls.find((c) => c.key === "PUT /api/onboarding")!

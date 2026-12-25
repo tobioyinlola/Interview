@@ -27,7 +27,7 @@ function useHeight(above: number) {
   const inset = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const room = height - above - inset.top - 216 - 145 - 72 - Math.max(inset.bottom, 14);
-  return Math.max(320 * Math.max(1, fontScale), Math.min(room, 440));
+  return Math.max(250 * Math.max(1, fontScale), Math.min(room, 440));
 }
 
 function Face({ a, height }: { a: AAApplication; height: number }) {
@@ -53,7 +53,7 @@ function Face({ a, height }: { a: AAApplication; height: number }) {
           <Tag key={t}>{words(t)}</Tag>
         ))}
       </View>
-      {p.summary ? (
+      {p.summary && height > 300 ? (
         <T kind="small" numberOfLines={height > 370 ? 4 : 2}>
           {p.summary}
         </T>

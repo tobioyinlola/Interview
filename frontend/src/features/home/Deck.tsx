@@ -18,7 +18,7 @@ import { PayAndPlace, Tag, Tile, tagsOf } from "./JobCard";
 type Answer = "apply" | "pass";
 
 const FACE =
-  "flex h-[22rem] flex-col gap-3.5 rounded-[1.75rem] bg-surface p-5 sm:p-6";
+  "flex h-[clamp(15.5rem,calc(100dvh-27rem),22rem)] flex-col gap-3.5 rounded-[1.75rem] bg-surface p-5 sm:p-6";
 
 function Face({ a, open }: { a: AAApplication; open?: boolean }) {
   const p = a.posting;
@@ -50,7 +50,9 @@ function Face({ a, open }: { a: AAApplication; open?: boolean }) {
         {tagsOf(p)}
       </div>
       {p.summary && (
-        <p className="line-clamp-4 text-sm text-muted">{p.summary}</p>
+        <p className="line-clamp-4 text-sm text-muted [@media(max-height:740px)]:hidden">
+          {p.summary}
+        </p>
       )}
       <div className="mt-auto space-y-3.5">
         {fits && (

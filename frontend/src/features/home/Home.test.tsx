@@ -55,6 +55,7 @@ const job = (id: string, title: string, over: object = {}) => ({
 /** Someone whose search is running, with a server that remembers swipes and bookmarks. */
 function signedIn({
   deck = [job("a", "Designer"), job("b", "Engineer")],
+  waiting = 0,
 } = {}) {
   const passed = new Map<string, unknown>();
   const left = () => deck.filter((a) => !passed.has(a.id));
@@ -82,7 +83,7 @@ function signedIn({
         needs_input: [],
         open_invites: [],
         next_interview: null,
-        review_count: 0,
+        review_count: waiting,
         replies: [],
         recent: [],
         usage: { applications_used: 0, applications_cap: 3 },
@@ -146,6 +147,16 @@ describe("choosing jobs", () => {
     await userEvent.click(deck.getByRole("button", { name: "Pass" }));
     expect(await deck.findByRole("link", { name: "Engineer" })).toBeVisible();
     expect(sent().at(-1)?.body).toEqual({ choice: "pass" });
+  });
+
+  it("keeps the buttons in reach: what is waiting goes under the cards, not above them", async () => {
+    signedIn({ waiting: 2 });
+    renderApp(<App />, "/dashboard");
+    const apply = await screen.findByRole("button", { name: "Apply" });
+    const link = screen.getByRole("link", { name: "2 waiting for you" });
+    expect(
+      apply.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("says when there is nothing left", async () => {

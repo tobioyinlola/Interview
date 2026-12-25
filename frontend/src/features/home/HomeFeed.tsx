@@ -96,6 +96,33 @@ function useNext(d?: AADashboard) {
   return null;
 }
 
+/** `quiet` is for under the cards, where a black card would run into the black tab bar. */
+function NextStep({ d, quiet }: { d?: AADashboard; quiet?: boolean }) {
+  const next = useNext(d);
+  if (!next) return null;
+  return (
+    <Link
+      to={next.to}
+      aria-label={next.title}
+      className={`flex items-center gap-4 rounded-[1.75rem] p-5 transition-opacity hover:opacity-90 ${quiet ? "bg-surface text-ink" : "bg-ink text-surface"}`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{next.title}</span>
+        <span
+          className={`block text-sm ${quiet ? "text-muted" : "text-[#C4C4CA]"}`}
+        >
+          {next.line}
+        </span>
+      </span>
+      <span
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${quiet ? "bg-canvas" : "bg-surface"} text-ink`}
+      >
+        <ArrowRight aria-hidden="true" size={20} />
+      </span>
+    </Link>
+  );
+}
+
 /** The new matches, or why there are none to swipe. */
 function ForYou({
   d,
@@ -208,7 +235,6 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
   const on = !!me?.autoapply;
   const dash = useDashboard(on);
   const d = dash.data;
-  const next = useNext(d);
   const { filters, narrow, q, view, set } = useLook();
   const [text, setText] = useState(q);
   const [sheet, setSheet] = useState(false);
@@ -217,6 +243,8 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
   const narrowing = applied(filters);
   const choosing = !!useAAProfile(on).data?.pick_first;
   const matches = useDeck(narrow, on && choosing).data?.total ?? 0;
+  // with cards to swipe, the next step goes under them: the buttons must fit above the tab bar
+  const swiping = view === "new" && choosing && matches > 0;
 
   useEffect(() => {
     if (text.trim() === q) return;
@@ -366,21 +394,7 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
         </>
       )}
 
-      {next && !q && (
-        <Link
-          to={next.to}
-          aria-label={next.title}
-          className="flex items-center gap-4 rounded-[1.75rem] bg-ink p-5 text-surface transition-opacity hover:opacity-90"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{next.title}</span>
-            <span className="block text-sm text-[#C4C4CA]">{next.line}</span>
-          </span>
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
-            <ArrowRight aria-hidden="true" size={20} />
-          </span>
-        </Link>
-      )}
+      {!q && !swiping && <NextStep d={d} />}
 
       {on &&
         (q || view === "all" ? (
@@ -406,6 +420,8 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
             clear={() => set(NO_FILTERS)}
           />
         ))}
+
+      {!q && swiping && <NextStep d={d} quiet />}
 
       {sheet && (
         <FilterSheet

@@ -25,6 +25,9 @@ import {
   TIMELINES,
   type Timeline,
   entries,
+  flowFor,
+  practises,
+  wantsJobs,
 } from "@web/features/onboarding/content";
 
 import { useMe, useOnboard } from "@/lib/data";
@@ -139,17 +142,6 @@ function Option({
 const flip = <V,>(list: V[], v: V) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-/** The website asks these mainly about interviews; here finding a job comes first. */
-const SAY: Record<number, [string, string]> = {
-  0: ["What are you here for?", "So everything we do fits what you're after."],
-  1: ["Tell us about your role", "We look for jobs like this, at your level."],
-  4: ["How can we help?", "Pick everything that applies. You can change this any time."],
-  3: ["What do you want to get better at?", `Pick up to ${MAX_FOCUS}.`],
-};
-
-const { auto_apply, ...others } = HELPS;
-const JOBS_FIRST = { auto_apply, ...others };
-
 const NEXT = [
   [I.FileText, "Add your CV", "We read it once and you check it"],
   [I.Target, "Say what you want", "Roles, places, pay and the rest"],
@@ -179,10 +171,9 @@ export default function Welcome() {
   const [search, setSearch] = useState<Search | null>(was?.search ?? null);
   const [arrangement, setArrangement] = useState<Arrangement[]>(was?.arrangement ?? []);
 
-  const jobs = help.includes("auto_apply") || help.includes("startups");
-  const practising = help.includes("interviews");
-  // numbers are places in the website's own list of questions
-  const flow = [0, 1, 4, ...(jobs ? [5, 6] : []), ...(practising ? [2, 3] : [])];
+  const jobs = wantsJobs(help);
+  const practising = practises(help);
+  const flow = flowFor(help); // numbers are places in the website's own list of questions
   const step = flow[Math.min(at, flow.length - 1)];
   const last = at >= flow.length - 1;
   const ok = [
@@ -360,8 +351,8 @@ export default function Welcome() {
       >
         <Animated.View key={step} entering={FadeInRight.duration(220)} style={{ gap: 12 }}>
           <View style={{ gap: 8, paddingTop: 8, paddingBottom: 12 }}>
-            <T kind="title">{SAY[step]?.[0] ?? STEPS[step].title}</T>
-            <T style={{ color: c.muted }}>{SAY[step]?.[1] ?? STEPS[step].why}</T>
+            <T kind="title">{STEPS[step].title}</T>
+            <T style={{ color: c.muted }}>{STEPS[step].why}</T>
           </View>
           {step === 0 && needsName ? (
             <View style={{ paddingBottom: 8 }}>
@@ -390,7 +381,7 @@ export default function Welcome() {
           {step === 1 ? one(LEVELS, level, setLevel) : null}
           {step === 2 ? one(TIMELINES, timeline, setTimeline) : null}
           {step === 3 ? some(FOCUS, focus, setFocus, MAX_FOCUS) : null}
-          {step === 4 ? some(JOBS_FIRST, help, setHelp) : null}
+          {step === 4 ? some(HELPS, help, setHelp) : null}
           {step === 5 ? one(SEARCHES, search, setSearch) : null}
           {step === 6 ? some(ARRANGEMENTS, arrangement, setArrangement) : null}
         </Animated.View>

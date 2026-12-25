@@ -82,7 +82,9 @@ function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) 
   return (
     <View style={{ paddingHorizontal: 20, gap: 16 }}>
       {choosing ? <Deck items={items} above={narrowed ? 62 : 0} /> : null}
-      {items.length ? null : (
+      {items.length ? (
+        <NextStep quiet />
+      ) : (
         <Card>
           <View style={{ alignItems: "center", gap: 8, paddingVertical: 12 }}>
             <View style={[s.round, { backgroundColor: c.soft, marginBottom: 8 }]}>
@@ -163,12 +165,45 @@ function useNext() {
   return null;
 }
 
+/** `quiet` is for under the cards, where a black card would run into the black tab bar. */
+function NextStep({ quiet = false }: { quiet?: boolean }) {
+  const router = useRouter();
+  const next = useNext();
+  if (!next) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(next.to as never)}
+      style={({ pressed }) => [
+        s.card,
+        {
+          backgroundColor: quiet ? c.surface : c.ink,
+          flexDirection: "row",
+          alignItems: "center",
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <T kind="head" style={{ color: quiet ? c.ink : c.surface }}>
+          {next.title}
+        </T>
+        <T kind="small" style={{ color: quiet ? c.muted : "#C4C4CA" }}>
+          {next.line}
+        </T>
+      </View>
+      <View style={[s.round, quiet && { backgroundColor: c.soft }]}>
+        <ArrowRight color={c.ink} size={20} />
+      </View>
+    </Pressable>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const me = useMe().data;
   const on = !!me?.autoapply;
   const d = useDashboard(on).data;
-  const next = useNext();
   const filters = useFilters();
   const applied = useApplied(filters);
   const [view, setView] = useState<"new" | "all">("new");
@@ -176,6 +211,8 @@ export default function Home() {
   const showing = filters.status ? "all" : view;
   const choosing = !!useSearchProfile(on).data?.pick_first;
   const waiting = useDeck(filters, on && choosing).data?.total ?? 0;
+  // with cards to swipe, the next step goes under them: the buttons must fit above the tab bar
+  const swiping = showing === "new" && choosing && waiting > 0;
   const first = me?.full_name?.split(" ")[0];
   const used = d?.usage?.applications_used ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
@@ -287,33 +324,7 @@ export default function Home() {
                   ))}
             </ScrollView>
           ) : null}
-          {next ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(next.to as never)}
-              style={({ pressed }) => [
-                s.card,
-                {
-                  backgroundColor: c.ink,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <T kind="head" style={{ color: c.surface }}>
-                  {next.title}
-                </T>
-                <T kind="small" style={{ color: "#C4C4CA" }}>
-                  {next.line}
-                </T>
-              </View>
-              <View style={s.round}>
-                <ArrowRight color={c.ink} size={20} />
-              </View>
-            </Pressable>
-          ) : null}
+          {swiping ? null : <NextStep />}
         </View>
       }
     />

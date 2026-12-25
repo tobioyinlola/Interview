@@ -21,7 +21,7 @@ export const GOALS = {
   new_job: {
     emoji: "💼",
     label: "A new job",
-    hint: "I'm interviewing with companies right now",
+    hint: "I'm looking, or already interviewing",
   },
   promotion: {
     emoji: "🚀",
@@ -36,7 +36,7 @@ export const GOALS = {
   practice: {
     emoji: "🎯",
     label: "Just getting ready",
-    hint: "No date yet. I want to build the habit",
+    hint: "Nothing urgent. I want to be ready",
   },
 } satisfies Record<Goal, Choice>;
 
@@ -113,17 +113,17 @@ export const FOCUS = {
 
 export const MAX_FOCUS = 3;
 
-/** The job-search side: what else they want help with. */
+/** What they want from us. Finding a job comes first. */
 export const HELPS = {
-  interviews: {
-    emoji: "🎤",
-    label: "Practise interviews",
-    hint: "Mock interviews with answers and feedback",
-  },
   auto_apply: {
     emoji: "📨",
     label: "Find and apply to jobs for me",
     hint: "Auto-Apply searches daily and prepares each application",
+  },
+  interviews: {
+    emoji: "🎤",
+    label: "Practise interviews",
+    hint: "Mock interviews with answers and feedback",
   },
   startups: {
     emoji: "🚀",
@@ -176,12 +176,12 @@ export interface StepInfo {
 
 export const STEPS: StepInfo[] = [
   {
-    title: "What are you preparing for?",
-    why: "So your interviews fit what's at stake.",
+    title: "What are you here for?",
+    why: "So everything we do fits what you're after.",
   },
   {
     title: "Tell us about your role",
-    why: "Your target role shapes the company briefs and the questions we expect.",
+    why: "We look for jobs like this, at your level.",
   },
   {
     title: "When is your interview?",
@@ -189,10 +189,10 @@ export const STEPS: StepInfo[] = [
   },
   {
     title: "What do you want to get better at?",
-    why: `Pick up to ${MAX_FOCUS}. We'll keep them in view on your dashboard.`,
+    why: `Pick up to ${MAX_FOCUS}. We'll keep them in view.`,
   },
   {
-    title: "What else can we help with?",
+    title: "How can we help?",
     why: "Pick everything that applies. You can change this any time.",
   },
   {
@@ -205,21 +205,18 @@ export const STEPS: StepInfo[] = [
   },
 ];
 
-/** Where the job-search questions sit in STEPS. */
-export const HELP_STEP = 4;
-export const JOB_STEPS = [5, 6];
+export const wantsJobs = (help: Help[]) =>
+  help.includes("auto_apply") || help.includes("startups");
+export const practises = (help: Help[]) => help.includes("interviews");
 
-/** The steps this person sees: the interview questions and the help question for everyone, then the
- *  two job-search questions only for someone who wants Auto-Apply or startup outreach. */
+/** The questions this person sees, as places in STEPS: what they want first, then the job questions
+ *  for those who want a job, and the interview questions for those who want to practise. */
 export const flowFor = (help: Help[]): number[] => [
   0,
   1,
-  2,
-  3,
-  HELP_STEP,
-  ...(help.includes("auto_apply") || help.includes("startups")
-    ? JOB_STEPS
-    : []),
+  4,
+  ...(wantsJobs(help) ? [5, 6] : []),
+  ...(practises(help) ? [2, 3] : []),
 ];
 
 /** A short plan to match how soon the interview is. */
