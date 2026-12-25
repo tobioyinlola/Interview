@@ -2,15 +2,18 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { emailOk, suggestEmail } from "@web/features/auth/emailRule";
+import { passwordOk } from "@web/features/auth/passwordRule";
+
 import { API_URL, post } from "@/lib/api";
 import { newChallenge, openPage } from "@/lib/browser";
 import { AuthTop, TextLink } from "@/ui/Auth";
 import { GoogleButton } from "@/ui/GoogleButton";
 import { Button, Card, Fail, Field, Screen, T, Toggle } from "@/ui/kit";
+import { c } from "@/ui/theme";
 
 export default function SignUp() {
   const router = useRouter();
-  const [hasCode, setHasCode] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +23,14 @@ export default function SignUp() {
   const [error, setError] = useState<unknown>(null);
   const [sent, setSent] = useState(false);
 
+  const [asked, setAsked] = useState(false); // they pressed Create account: say what is missing
+
+  const parts = [name.trim().length >= 2, emailOk(email), passwordOk(password), agreed];
+  const [nameOk, mailOk, longEnough] = parts;
+  const better = suggestEmail(email);
   const submit = async () => {
+    setAsked(true);
+    if (parts.includes(false)) return;
     setBusy(true);
     setError(null);
     try {
@@ -49,13 +59,42 @@ export default function SignUp() {
     );
   return (
     <Screen>
-      <AuthTop title="Create your account" line="Free to start. No card needed." />
+      <AuthTop
+        title={nameOk ? `Welcome, ${name.trim().split(/\s+/)[0]}` : "Create your account"}
+        line="Free to start. No card needed."
+      />
+      <GoogleButton mode="signup" code={code.trim()}>
+        <T kind="small" style={{ textAlign: "center" }}>
+          By continuing with Google you agree to our Terms and Privacy Policy, linked below, and to
+          practise only with a partner who knows the assistant is on.
+        </T>
+      </GoogleButton>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Sign-up form"
+        accessibilityValue={{ min: 0, max: 4, now: parts.filter(Boolean).length }}
+        style={{ flexDirection: "row", gap: 6 }}
+      >
+        {parts.map((_, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: i < parts.filter(Boolean).length ? c.brand : c.press,
+            }}
+          />
+        ))}
+      </View>
       <Field
         label="Full name"
         value={name}
         onChangeText={setName}
         autoComplete="name"
         textContentType="name"
+        ok={nameOk}
+        problem={asked && !nameOk ? "Enter your full name." : null}
       />
       <Field
         label="Email address"
@@ -66,7 +105,10 @@ export default function SignUp() {
         autoCorrect={false}
         autoComplete="email"
         textContentType="username"
+        ok={mailOk && !better}
+        problem={asked && !mailOk ? "Enter an email like you@example.com." : null}
       />
+      {better ? <TextLink strong onPress={() => setEmail(better)}>Did you mean {better}?</TextLink> : null}
       <Field
         label="Password"
         hint="At least 8 characters, with a symbol like ! or @."
@@ -75,39 +117,35 @@ export default function SignUp() {
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
+        problem={
+          asked && !longEnough ? "Use at least 8 characters, with a symbol like ! or @." : null
+        }
       />
-      {hasCode ? (
-        <Field
-          label="Referral code (optional)"
-          value={code}
-          onChangeText={setCode}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={16}
-        />
-      ) : (
-        <View style={{ alignItems: "flex-start" }}>
-          <TextLink onPress={() => setHasCode(true)}>I have a referral code</TextLink>
-        </View>
-      )}
+      <Field
+        label="Referral code (optional)"
+        value={code}
+        onChangeText={setCode}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={16}
+      />
       <Toggle
-        label="I agree to the Terms and the Privacy Notice"
+        label="I agree to the Terms and the Privacy Policy"
         hint="Practice interviews are only with a partner who knows the assistant is on."
         value={agreed}
         onChange={setAgreed}
       />
       <View style={{ flexDirection: "row", gap: 24 }}>
         <TextLink onPress={() => void openPage(`${API_URL}/terms`)}>Terms</TextLink>
-        <TextLink onPress={() => void openPage(`${API_URL}/privacy`)}>Privacy Notice</TextLink>
+        <TextLink onPress={() => void openPage(`${API_URL}/privacy`)}>Privacy Policy</TextLink>
       </View>
+      {asked && !agreed ? (
+        <T kind="small" accessibilityLiveRegion="polite" style={{ color: c.bad }}>
+          Please accept the terms to carry on.
+        </T>
+      ) : null}
       <Fail error={error} />
-      <Button
-        label="Create account"
-        busy={busy}
-        disabled={!agreed || !name.trim() || !email.trim() || password.length < 8}
-        onPress={() => void submit()}
-      />
-      <GoogleButton mode="signup" code={code.trim()} disabled={!agreed} />
+      <Button label="Create account" busy={busy} onPress={() => void submit()} />
       <View style={{ alignItems: "center" }}>
         <TextLink strong onPress={() => router.back()}>
           I have an account

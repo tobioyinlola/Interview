@@ -42,7 +42,7 @@ describe("terms and privacy", () => {
   it("the privacy page names everyone who receives something, and what is not kept", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     renderApp(<App />, "/privacy");
-    await screen.findByRole("heading", { name: "Privacy" });
+    await screen.findByRole("heading", { name: "Privacy Policy" });
     const text = document.body.textContent ?? "";
     for (const who of [
       "Employers",
@@ -63,7 +63,7 @@ describe("terms and privacy", () => {
   it("every line in the contents goes to a part of the page", async () => {
     mockApi({ "GET /api/me": () => UNAUTH });
     const { container } = renderApp(<App />, "/privacy");
-    await screen.findByRole("heading", { name: "Privacy" });
+    await screen.findByRole("heading", { name: "Privacy Policy" });
     const links = container.querySelectorAll('main a[href^="#"]');
     expect(links.length).toBeGreaterThan(10);
     for (const a of links)

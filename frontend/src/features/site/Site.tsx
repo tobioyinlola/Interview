@@ -2,6 +2,7 @@ import { Menu, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { askAboutCookies } from "../../analytics/consent";
 import { useMe } from "../../api/hooks";
 import { isNativeApp } from "../../app/native";
 import { PublicShell } from "../../ui/PublicShell";
@@ -158,7 +159,8 @@ export function SiteFooter() {
       "Legal",
       [
         ["/terms", "Terms and Conditions"],
-        ["/privacy", "Privacy"],
+        ["/privacy", "Privacy Policy"],
+        ["/cookies", "Cookie policy"],
       ],
     ],
   ];
@@ -188,6 +190,17 @@ export function SiteFooter() {
                       </Link>
                     </li>
                   ))}
+                  {title === "Legal" && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={askAboutCookies}
+                        className="inline-flex min-h-[44px] items-center text-muted hover:text-ink"
+                      >
+                        Cookie choices
+                      </button>
+                    </li>
+                  )}
                 </ul>
               </div>
             ))}

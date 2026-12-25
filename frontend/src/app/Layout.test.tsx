@@ -81,7 +81,7 @@ describe("app shell", () => {
     ).toHaveAttribute("aria-current", "page");
     await userEvent.click(tabs.getByRole("link", { name: "Startup outreach" }));
     expect(
-      await screen.findByText("Startup outreach is by invitation"),
+      await screen.findByText(/By invitation for now/),
     ).toBeInTheDocument();
     expect(nav.getByRole("link", { name: "Reach a founder" })).toHaveAttribute(
       "aria-current",

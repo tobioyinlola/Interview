@@ -22,7 +22,7 @@ export function Results() {
   const f = q.data;
   if (!f) return null;
   return (
-    <section className="card space-y-4" aria-label="How it is going">
+    <section className="card space-y-4" aria-label="Results">
       {f.paused_reason && (
         <div
           role="alert"
@@ -41,13 +41,10 @@ export function Results() {
         </div>
       )}
 
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">
-          How it is going
-        </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight">Results</h2>
         <p className="text-sm text-muted">
-          Today: {f.sent_today} of {f.daily_limit}. The limit starts low and
-          rises over your first three weeks, and drops back if emails bounce.
+          Today: {f.sent_today} of {f.daily_limit}
         </p>
       </div>
 
@@ -56,7 +53,7 @@ export function Results() {
         aria-label="From startup to reply"
       >
         {[
-          ["With an address", f.with_contact],
+          ["Found", f.with_contact],
           ["Prepared", f.written],
           ["Sent", f.sent],
           ["Replied", f.replied],
@@ -68,75 +65,72 @@ export function Results() {
         ))}
       </ol>
 
-      <p className="text-sm">
-        <span className="font-medium">{f.positive}</span> interested,{" "}
-        <span className="font-medium">{f.negative}</span> not hiring,{" "}
-        <span className="font-medium">{f.asked_to_stop}</span> asked you to
-        stop, <span className="font-medium">{f.bounced}</span> bounced
-        {f.follow_ups_sent > 0 && `, ${f.follow_ups_sent} follow-ups sent`}.
-        {f.waiting_review > 0 &&
-          ` ${f.waiting_review} waiting for your review.`}
+      <p className="text-sm text-muted">
+        {f.positive} interested · {f.negative} not hiring · {f.asked_to_stop}{" "}
+        asked you to stop · {f.bounced} bounced
       </p>
       {f.positive > 0 && (
-        <p className="text-sm">
-          Someone is interested.{" "}
-          <Link to="/session/new" className="text-ink underline">
-            Practice for the interview
-          </Link>
-        </p>
+        <Link to="/session/new" className="btn-secondary">
+          Practise for the interview
+        </Link>
       )}
 
       {f.sent > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <table
-            className="w-full text-left text-sm"
-            aria-label="Replies by fit"
-          >
-            <thead className="text-muted">
-              <tr>
-                <th className="py-1 pr-2">By fit</th>
-                <th className="py-1 pr-2">Sent</th>
-                <th className="py-1">Replied</th>
-              </tr>
-            </thead>
-            <tbody>
-              {f.by_fit.map((b) => (
-                <tr key={b.band} className="border-t border-line">
-                  <td className="py-1 pr-2">{BAND[b.band]}</td>
-                  <td className="py-1 pr-2">{b.sent}</td>
-                  <td className="py-1">
-                    {b.replied} ({pct(b.replied, b.sent)})
-                  </td>
+        <details>
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between after:text-lg after:content-['+'] text-sm text-muted">
+            What works best
+          </summary>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <table
+              className="w-full text-left text-sm"
+              aria-label="Replies by fit"
+            >
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1 pr-2">By fit</th>
+                  <th className="py-1 pr-2">Sent</th>
+                  <th className="py-1">Replied</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <table
-            className="w-full text-left text-sm"
-            aria-label="Replies by email"
-          >
-            <thead className="text-muted">
-              <tr>
-                <th className="py-1 pr-2">By email</th>
-                <th className="py-1 pr-2">Sent</th>
-                <th className="py-1">Replied</th>
-              </tr>
-            </thead>
-            <tbody>
-              {f.by_version
-                .filter((v) => v.sent > 0)
-                .map((v) => (
-                  <tr key={v.version} className="border-t border-line">
-                    <td className="py-1 pr-2">{VERSION[v.version]}</td>
-                    <td className="py-1 pr-2">{v.sent}</td>
+              </thead>
+              <tbody>
+                {f.by_fit.map((b) => (
+                  <tr key={b.band} className="border-t border-line">
+                    <td className="py-1 pr-2">{BAND[b.band]}</td>
+                    <td className="py-1 pr-2">{b.sent}</td>
                     <td className="py-1">
-                      {v.replied} ({pct(v.replied, v.sent)})
+                      {b.replied} ({pct(b.replied, b.sent)})
                     </td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+            <table
+              className="w-full text-left text-sm"
+              aria-label="Replies by email"
+            >
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1 pr-2">By email</th>
+                  <th className="py-1 pr-2">Sent</th>
+                  <th className="py-1">Replied</th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.by_version
+                  .filter((v) => v.sent > 0)
+                  .map((v) => (
+                    <tr key={v.version} className="border-t border-line">
+                      <td className="py-1 pr-2">{VERSION[v.version]}</td>
+                      <td className="py-1 pr-2">{v.sent}</td>
+                      <td className="py-1">
+                        {v.replied} ({pct(v.replied, v.sent)})
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
     </section>
   );

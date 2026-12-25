@@ -37,7 +37,10 @@ click, so being in front is enough.
 - The back office (`/admin/*`) is not measured: it is staff, not customers.
 
 ## Controls
-- **Settings → Privacy → Usage statistics**: on until turned off, on **every device at once**. Turning it
+- **The website asks first** (`analytics/consent.ts`, `features/site/CookieBanner.tsx`). Nothing is counted, and
+  no id or campaign tag is stored, until the visitor accepts. The answer lasts 12 months and can be changed from
+  "Cookie choices" in the footer. Raise `VERSION` when something new is stored, and everyone is asked again.
+- **Settings → Privacy → Usage statistics**: on until turned off in the apps, on **every device at once**. Turning it
   off **deletes** what was collected about the person.
 - **Do Not Track** and **Global Privacy Control** are honoured. The check is also made on the server
   (`Sec-GPC`, `DNT` headers), so it holds whatever the app does.
@@ -67,10 +70,9 @@ day 1/7/30 from sign-up, screens with time spent, what people use, interface err
 versions. Counts and times only.
 
 ## Not done / to know
-- **Consent.** Statistics are on until a person turns them off, with a clear switch and the browser's
-  signals honoured. Some EU/UK readings of the cookie rules (ePrivacy) want opt-in even for first-party
-  statistics that store an id on the device. This needs a decision from whoever owns compliance; if it
-  should be opt-in, the app can ask once and keep `im-analytics-off` set until the person agrees.
+- **Consent in the apps.** The website asks before counting. The older phone app and the desktop apps count
+  until a person turns it off in Settings; some EU/UK readings of the ePrivacy rules want them to ask too.
+  The new phone app (`native/`) sends no usage statistics.
 - Queries read `client_events` directly (indexed by time, user, device, name, platform). Fine for
   thousands of people; at much larger scale add a daily roll-up table.
 - Rate limiting is per API replica (as for the rest of the API).

@@ -1,3 +1,4 @@
+import { chooseCookies, resetConsent } from "../../analytics/consent";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -456,7 +457,10 @@ describe("Settings: privacy and data", () => {
 });
 
 describe("Settings: usage statistics", () => {
-  it("is on by default, says what it never includes, and turning it off is saved to the account", async () => {
+  it("follows the cookie choice, says what it never includes, and turning it off is saved to the account", async () => {
+    localStorage.clear();
+    resetConsent();
+    chooseCookies("all");
     let off = false;
     const calls = mockApi({
       "GET /api/me": () => ({ json: { ...ME, analytics_opt_out: off } }),

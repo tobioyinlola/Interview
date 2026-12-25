@@ -1,3 +1,4 @@
+import { chooseCookies, resetConsent } from "../../analytics/consent";
 import { captureInvite, savedInvite, savedUtm } from "./invite";
 
 beforeEach(() => localStorage.clear());
@@ -42,7 +43,19 @@ describe("invite codes", () => {
 });
 
 describe("campaign tags", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    resetConsent();
+    captureInvite(""); // a new visit
+    chooseCookies("all");
+  });
+
+  it("are not kept without a yes to cookies, though an invite code is", () => {
+    chooseCookies("needed");
+    captureInvite("?utm_source=linkedin&ref=abc23xyz");
+    expect(savedUtm()).toBeUndefined();
+    expect(savedInvite()).toBe("abc23xyz");
+  });
 
   it("remembers utm tags from the address", () => {
     captureInvite(

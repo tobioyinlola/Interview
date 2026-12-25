@@ -1,20 +1,20 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { openGoogle } from "@/lib/browser";
 import { useProviders } from "@/lib/data";
 import { Or } from "./Auth";
 import { Button, Fail } from "./kit";
 
-/** Shown only when the server offers Google. */
+/** Above the form, and only when the server offers Google. */
 export function GoogleButton({
   mode,
   code,
-  disabled,
+  children,
 }: {
   mode: "signin" | "signup";
   code?: string;
-  disabled?: boolean;
+  children?: ReactNode; // small print under the button
 }) {
   const router = useRouter();
   const google = useProviders().data?.google;
@@ -33,14 +33,10 @@ export function GoogleButton({
   };
   return (
     <>
-      <Or />
-      <Button
-        kind="soft"
-        label="Continue with Google"
-        disabled={disabled}
-        onPress={() => void go()}
-      />
+      <Button kind="white" label="Continue with Google" onPress={() => void go()} />
       <Fail error={error} />
+      {children}
+      <Or />
     </>
   );
 }

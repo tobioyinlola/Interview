@@ -21,7 +21,13 @@ import { PasswordField } from "../../ui/PasswordField";
 import { CountrySelect, RoleInput } from "../../ui/Pickers";
 import { PasswordRules, passwordOk } from "../auth/password";
 import { browserSaysNo } from "../../analytics/client";
+import {
+  chooseCookies,
+  mayRemember,
+  useCookieChoice,
+} from "../../analytics/consent";
 import { trackFeature } from "../../analytics";
+import { isNativeApp } from "../../app/native";
 import { capability, privacy, usePrivacy } from "../../app/privacy";
 import { PrivateScreen } from "../../app/usePrivateScreen";
 
@@ -440,12 +446,16 @@ function ScreenPrivacy() {
   );
 }
 
-/** The switch for usage statistics: on until turned off, on every device, and off deletes. */
+/** The switch for usage statistics on every device; turning it off also deletes them. In a browser it is
+ *  the same answer as the cookie question. */
 function UsageStatistics() {
   const me = useMe();
   const save = useAnalyticsPreference();
   const off = me.data?.analytics_opt_out === true;
   const browser = browserSaysNo();
+  // on the website, saying no to cookies keeps them off in this browser
+  useCookieChoice();
+  const here = mayRemember();
   return (
     <section aria-labelledby="usage-stats" className="card space-y-3">
       <h2 id="usage-stats" className="text-lg font-semibold">
@@ -463,9 +473,11 @@ function UsageStatistics() {
       <label className="flex min-h-[44px] items-center gap-3 text-sm">
         <input
           type="checkbox"
-          checked={!off}
+          checked={!off && here}
           disabled={save.isPending || !me.data}
           onChange={(e) => {
+            if (!isNativeApp())
+              chooseCookies(e.target.checked ? "all" : "needed");
             if (e.target.checked)
               trackFeature("privacy_toggle", { detail: "stats_on" });
             save.mutate(!e.target.checked);
@@ -478,6 +490,11 @@ function UsageStatistics() {
         <p role="status" className="text-sm text-muted">
           Off. Nothing is collected on any of your devices, and what was
           collected about you has been deleted.
+        </p>
+      )}
+      {!off && !here && !browser && (
+        <p role="status" className="text-sm text-muted">
+          Off in this browser, because cookies were not accepted here.
         </p>
       )}
       {browser && (

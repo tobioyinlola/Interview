@@ -22,7 +22,7 @@ import {
   View,
 } from "react-native";
 
-import { ChevronDown, ChevronRight, Eye, EyeOff } from "./icons";
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff } from "./icons";
 import { LogoLoader } from "./LogoLoader";
 import { c, f } from "./theme";
 
@@ -157,7 +157,7 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  kind?: "primary" | "soft" | "plain" | "danger";
+  kind?: "primary" | "soft" | "white" | "plain" | "danger";
   busy?: boolean;
   disabled?: boolean;
 }) {
@@ -179,6 +179,7 @@ export function Button({
         s.button,
         kind === "primary" && { backgroundColor: grey ? c.press : c.brand },
         kind === "soft" && { backgroundColor: c.press },
+        kind === "white" && { backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
         kind === "danger" && { backgroundColor: c.surface },
         off && !grey && { opacity: 0.5 },
         pressed && Platform.OS === "ios" && { opacity: 0.7 },
@@ -190,7 +191,18 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, ...p }: TextInputProps & { label: string; hint?: string }) {
+export function Field({
+  label,
+  hint,
+  ok = false,
+  problem,
+  ...p
+}: TextInputProps & {
+  label: string;
+  hint?: string;
+  ok?: boolean; // right as it is: shows a tick
+  problem?: string | null; // what to fix, in place of the hint
+}) {
   const [on, setOn] = useState(false);
   const [shown, setShown] = useState(false); // a password, while they look at it
   const Glyph = shown ? EyeOff : Eye;
@@ -214,6 +226,8 @@ export function Field({ label, hint, ...p }: TextInputProps & { label: string; h
           style={[
             s.input,
             on && { borderColor: c.brandStrong },
+            problem ? { borderColor: c.bad } : null,
+            ok && { paddingRight: 48 },
             p.multiline && { minHeight: 96, textAlignVertical: "top" },
             p.secureTextEntry && { paddingRight: 56 },
           ]}
@@ -234,9 +248,31 @@ export function Field({ label, hint, ...p }: TextInputProps & { label: string; h
           >
             <Glyph color={c.muted} size={20} strokeWidth={1.7} />
           </Pressable>
+        ) : ok ? (
+          <View
+            style={{
+              position: "absolute",
+              right: 14,
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: c.goodSoft,
+              pointerEvents: "none",
+            }}
+          >
+            <Check color={c.good} size={14} strokeWidth={3} />
+          </View>
         ) : null}
       </View>
-      {hint ? <T kind="small">{hint}</T> : null}
+      {problem ? (
+        <T kind="small" accessibilityLiveRegion="polite" style={{ color: c.bad }}>
+          {problem}
+        </T>
+      ) : hint ? (
+        <T kind="small">{hint}</T>
+      ) : null}
     </View>
   );
 }

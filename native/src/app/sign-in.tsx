@@ -78,19 +78,20 @@ export default function SignIn() {
           initials={initialsOf(who.name, who.email)}
         />
       ) : (
-        <>
-          <AuthTop title="Sign in" />
-          <Field
-            label="Email address"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="username"
-          />
-        </>
+        <AuthTop title="Sign in" />
+      )}
+      <GoogleButton mode="signin" />
+      {who ? null : (
+        <Field
+          label="Email address"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="username"
+        />
       )}
       {byLinkOnly ? null : (
         <Field
@@ -128,7 +129,6 @@ export default function SignIn() {
           </View>
         </>
       )}
-      <GoogleButton mode="signin" />
       <View style={{ alignItems: "center" }}>
         {who ? (
           <TextLink strong onPress={() => void someoneElse()}>

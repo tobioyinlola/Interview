@@ -45,7 +45,8 @@ async function request(
   if (init.body && !headers.has("content-type"))
     headers.set("content-type", "application/json");
   if (method !== "GET") headers.set("x-requested-with", "meet-practice"); // CSRF header
-  const print = fingerprint();
+  // only where an account is made or signed in to: nothing else looks at it
+  const print = path.startsWith("/api/auth/") ? fingerprint() : undefined;
   if (print) headers.set("x-device-fp", print); // see fingerprint.ts: stops self-invites
   let res: Response;
   try {

@@ -10,6 +10,7 @@ import {
   setOptOut,
   track,
 } from "./client";
+import { chooseCookies, cookieChoice, resetConsent } from "./consent";
 import { formFactor, platform, viewport } from "./context";
 import { cleanRoute, setScreen, startEngagement } from "./engagement";
 import { resetIds } from "./ids";
@@ -29,6 +30,8 @@ beforeEach(() => {
   localStorage.clear();
   resetIds();
   resetClient();
+  resetConsent();
+  chooseCookies("all"); // the website counts only after a yes
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -98,6 +101,43 @@ describe("what is sent", () => {
     track("app_open");
     await flush();
     expect(sent()[2]!.body.session_id).not.toBe(a!.body.session_id);
+  });
+});
+
+describe("before a visitor says yes to cookies", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetIds();
+    resetClient();
+    resetConsent();
+  });
+
+  it("counts nothing and stores nothing", async () => {
+    const stop = startEngagement();
+    setScreen("/dashboard");
+    await flush();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(Object.keys(localStorage)).toEqual([]);
+    stop();
+  });
+
+  it("starts at a yes, and a later no takes everything away again", () => {
+    chooseCookies("all");
+    track("screen_view", undefined, "/");
+    persist();
+    expect(localStorage.getItem("im-analytics-session")).not.toBeNull();
+    chooseCookies("needed");
+    expect(queued()).toEqual([]);
+    expect(Object.keys(localStorage)).toEqual(["im-cookie-choice"]);
+    track("screen_view", undefined, "/");
+    expect(queued()).toEqual([]);
+  });
+
+  it("asks again after a year", () => {
+    chooseCookies("all");
+    vi.setSystemTime(new Date("2027-11-27T10:00:00Z"));
+    resetConsent();
+    expect(cookieChoice()).toBeNull();
   });
 });
 

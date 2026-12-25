@@ -81,9 +81,8 @@ export function EmailTab() {
           Your email
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Startup pitches and emailed applications go out from your own address
-          and show in your Sent folder. Replies are noticed here too. We read
-          nothing else, and the messages stay in your inbox.
+          Emails go out from your own address. We read only the replies, and
+          your messages stay in your inbox.
         </p>
       </div>
 

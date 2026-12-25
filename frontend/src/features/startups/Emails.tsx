@@ -175,7 +175,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
         disabled={preview.isPending}
         onClick={() => show(which)}
       >
-        Preview this email
+        Preview
       </button>
       {shown?.which === which && (
         <div
@@ -237,12 +237,8 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold tracking-tight">
-                Your emails are saved
+                Your emails
               </h2>
-              <p className="text-sm text-muted">
-                They are used, exactly as you wrote them, for every email to a
-                startup.
-              </p>
             </div>
             <button
               type="button"
@@ -288,10 +284,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
             Your own emails
           </h2>
           <p className="text-sm text-muted">
-            Write the first email and the follow-up once. We never write one for
-            you: each goes to a startup exactly as you wrote it, with its name
-            and your details filled in. Pitches only start once your first email
-            is saved.
+            Sent exactly as you write them. Auto-Apply uses the first one too.
           </p>
         </div>
       </div>
@@ -302,42 +295,43 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
         </button>
       )}
 
-      <p className="text-sm text-muted">
-        Put a detail in double curly brackets, like <code>{"{{company}}"}</code>
-        . These are filled in for you:{" "}
-        {Object.keys(t.builtin).map((k, i) => (
-          <span key={k} title={t.builtin[k]}>
-            {i > 0 && ", "}
-            <code>{`{{${k}}}`}</code>
-          </span>
-        ))}
-        . <code>{"{{company}}"}</code> is always the startup the email goes to.
-      </p>
-      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">
-        <strong>Auto-Apply uses your first email too.</strong> When a job is
-        applied for by email, the email says what you wrote here, with the job
-        filled in:{" "}
-        {Object.keys(t.job_builtin ?? {}).map((k, i) => (
-          <span key={k} title={t.job_builtin?.[k]}>
-            {i > 0 && ", "}
-            <code>{`{{${k}}}`}</code>
-          </span>
-        ))}
-        . <code>{"{{company}}"}</code> is the employer and{" "}
-        <code>{"{{role}}"}</code> the job. A sentence about a startup (
-        <code>{"{{company_hook}}"}</code>) is simply left out for a job. If the
-        listing says what the subject must be, that is used.
-      </p>
-
       {box("First email", first, setFirst, "first")}
       {box("Follow-up", follow, setFollow, "follow")}
+
+      <details className="rounded-2xl bg-canvas px-4 py-1">
+        <summary className="flex min-h-[44px] cursor-pointer items-center justify-between after:text-lg after:content-['+'] text-sm font-medium">
+          Words that fill themselves in
+        </summary>
+        <div className="space-y-3 pb-3 text-sm text-muted">
+          <p>
+            For startups:{" "}
+            {Object.keys(t.builtin).map((k, i) => (
+              <span key={k} title={t.builtin[k]}>
+                {i > 0 && ", "}
+                <code>{`{{${k}}}`}</code>
+              </span>
+            ))}
+          </p>
+          <p>
+            For jobs you apply to by email:{" "}
+            {Object.keys(t.job_builtin ?? {}).map((k, i) => (
+              <span key={k} title={t.job_builtin?.[k]}>
+                {i > 0 && ", "}
+                <code>{`{{${k}}}`}</code>
+              </span>
+            ))}
+          </p>
+          <p>
+            A sentence with <code>{"{{company_hook}}"}</code> is left out of job
+            emails.
+          </p>
+        </div>
+      </details>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">Your details</legend>
         <p className="text-sm text-muted">
-          Anything else you use in curly brackets, such as{" "}
-          <code>{"{{portfolio_link}}"}</code>, <code>{"{{phone}}"}</code> or{" "}
-          <code>{"{{linkedin}}"}</code>.
+          Your own, like <code>{"{{portfolio_link}}"}</code>
         </p>
         {rows.map((r, i) => (
           <div key={i} className="flex flex-wrap gap-2">
@@ -428,7 +422,7 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
             label="Send a follow-up"
           />
           <label className="flex items-center gap-2">
-            <span>if there is no reply after</span>
+            <span>Follow up if there is no reply after</span>
             <input
               type="number"
               min={1}
@@ -441,10 +435,6 @@ export function Emails({ t, s }: { t: HuntTemplate; s: HuntSettings }) {
             <span>days</span>
           </label>
         </div>
-        <p className="text-sm text-muted">
-          One follow-up at most, and never to anyone who has replied or asked
-          you to stop.
-        </p>
       </fieldset>
 
       {error && (

@@ -2,16 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
-import {
-  Block,
-  Segmented,
-  StepHeader,
-  Switch,
-} from "../autoapply/setup/controls";
+import { Block, Segmented, Switch } from "../autoapply/setup/controls";
 import { useSaveHuntSettings, type HuntSettings } from "./api";
 import { REGIONS } from "./outreach";
 
-const STEPS = ["What you want", "How you sound", "Sending"];
+const STEPS = ["what", "offer", "sending"];
 
 /** Three short steps instead of one long form. Saved once, at the end. */
 export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
@@ -63,7 +58,7 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
     <section className="card space-y-6" aria-label="Set up startup outreach">
       <div className="space-y-2">
         <p className="text-sm font-medium text-muted">
-          Step {step + 1} of {STEPS.length} · {STEPS[step]}
+          Step {step + 1} of {STEPS.length}
         </p>
         <div
           role="progressbar"
@@ -81,23 +76,14 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
         </div>
       </div>
 
-      {s.prefilled && step === 0 && (
-        <p className="notice-info">
-          Filled in from your Auto-Apply search and CV. Change anything you
-          like.
-        </p>
-      )}
-
       {step === 0 && (
         <div className="space-y-5">
-          <StepHeader
-            n={1}
-            title="Who should we look for?"
-            intro="The roles you want, and where the startups are."
-          />
+          <h2 className="text-2xl font-semibold tracking-tight">
+            What are you after?
+          </h2>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">
-              Roles you want, separated by commas
+              Roles, separated by commas
             </span>
             <input
               className="input w-full"
@@ -107,12 +93,23 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
             />
           </label>
           <fieldset className="space-y-1">
-            <legend className="text-sm font-medium">Where to look</legend>
-            <div className="flex flex-wrap gap-x-5">
+            <legend className="mb-2 text-sm font-medium">
+              Where to look{" "}
+              {form.regions.length === 0 && (
+                <span className="font-normal text-muted">
+                  · pick at least one
+                </span>
+              )}
+            </legend>
+            <div className="flex flex-wrap gap-2">
               {REGIONS.map((r) => (
-                <label key={r.id} className="check">
+                <label
+                  key={r.id}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full bg-canvas px-4 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ink has-[:checked]:bg-accent"
+                >
                   <input
                     type="checkbox"
+                    className="sr-only"
                     checked={form.regions.includes(r.id)}
                     onChange={() => toggleRegion(r.id)}
                   />
@@ -126,15 +123,11 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
 
       {step === 1 && (
         <div className="space-y-5">
-          <StepHeader
-            n={2}
-            title="How should you sound?"
-            intro="Each pitch is short and uses only your real CV and these words."
-          />
+          <h2 className="text-2xl font-semibold tracking-tight">
+            What do you offer?
+          </h2>
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">
-              What you offer, in a sentence or two
-            </span>
+            <span className="text-sm font-medium">In a sentence or two</span>
             <textarea
               className="input w-full"
               rows={3}
@@ -162,9 +155,6 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
                 value={form.postal_address}
                 onChange={(e) => set("postal_address", e.target.value)}
               />
-              <span className="block text-xs text-muted">
-                Not added to your emails unless the operator turns that on.
-              </span>
             </label>
           </div>
         </div>
@@ -172,18 +162,12 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
 
       {step === 2 && (
         <div className="space-y-5">
-          <StepHeader
-            n={3}
-            title="How should we send?"
-            intro="From your own email, in working hours, a few a day."
-          />
+          <h2 className="text-2xl font-semibold tracking-tight">
+            How should we send?
+          </h2>
           <Block
             title="Your email"
-            hint={
-              s.mailbox
-                ? `Pitches go from ${s.mailbox}.`
-                : "Connect your email so pitches come from you."
-            }
+            hint={s.mailbox ? s.mailbox : "Emails come from you."}
             right={
               !s.mailbox && (
                 <Link
@@ -201,10 +185,10 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
             title="How far to reach"
             hint={
               form.reach === "best"
-                ? "Only startups that are a strong fit, or have a matching opening."
+                ? "Strong fits, or a matching role."
                 : form.reach === "everyone"
-                  ? "Every startup we have an address for, best fits first. Fewer will reply."
-                  : "Startups with a fair fit or a matching opening, best fits first."
+                  ? "Every startup we can write to. Fewer will reply."
+                  : "Fair fits too, best first."
             }
           >
             <Segmented<"best" | "most" | "everyone">
@@ -219,8 +203,8 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
             />
           </Block>
           <Block
-            title={`Most pitches a day: ${form.daily_cap}`}
-            hint="Weekdays only. It starts at about 10 a day and rises as your sending stays clean (up to 100 a day after seven weeks), so your mailbox is not flagged."
+            title={`Most a day: ${form.daily_cap}`}
+            hint="Weekdays. Starts at about 10 and rises, to keep you out of spam."
           >
             <input
               type="range"
@@ -229,12 +213,12 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
               value={form.daily_cap}
               onChange={(e) => set("daily_cap", Number(e.target.value))}
               className="w-full"
-              aria-label="Most pitches a day"
+              aria-label="Most a day"
             />
           </Block>
           <Block
             title="Send without asking me"
-            hint="Off: you approve each pitch first. We recommend this at the start."
+            hint={form.auto_send ? undefined : "You approve each one first."}
             right={
               <Switch
                 label="Send without asking me"
@@ -257,11 +241,6 @@ export function Setup({ s, onDone }: { s: HuntSettings; onDone: () => void }) {
           >
             <span />
           </Block>
-          <p className="text-xs text-muted">
-            At most one follow-up after five quiet days, never to anyone who
-            said no, and every note says where we found the address and how to
-            opt out.
-          </p>
         </div>
       )}
 

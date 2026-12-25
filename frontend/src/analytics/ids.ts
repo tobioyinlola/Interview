@@ -1,3 +1,5 @@
+import { mayRemember } from "./consent";
+
 /** The two random ids the usage statistics use. Neither is a fingerprint or anything about the person:
  *  one stays on the device (so a returning device is one device), the other is one visit, which ends
  *  after half an hour of nothing. Kept in local storage when the browser or app allows it. */
@@ -22,6 +24,7 @@ const read = (key: string): string | null => {
   }
 };
 const write = (key: string, value: string): void => {
+  if (!mayRemember()) return; // not before a visitor to the website accepts cookies
   try {
     localStorage.setItem(key, value);
   } catch {
@@ -66,7 +69,18 @@ export function touchVisit(now = Date.now()): { id: string; fresh: boolean } {
   return { id: visit.id, fresh };
 }
 
-/** For tests. */
+/** Take both ids off this device. */
+export function forgetIds(): void {
+  resetIds();
+  for (const key of [DEVICE_KEY, SESSION_KEY])
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* nothing was kept */
+    }
+}
+
+/** Also for tests. */
 export function resetIds(): void {
   device = undefined;
   visit = undefined;

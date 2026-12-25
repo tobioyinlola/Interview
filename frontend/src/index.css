@@ -224,6 +224,12 @@
 .ql-page {
   min-height: 60vh;
 }
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
 @keyframes ql-in {
   from {
     opacity: 0;

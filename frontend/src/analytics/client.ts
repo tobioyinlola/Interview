@@ -1,7 +1,8 @@
 import { API_BASE_URL } from "../api/client";
 import { authInit } from "../api/session";
+import { mayRemember, onCookieChoice } from "./consent";
 import { appVersion, formFactor, locale, platform, viewport } from "./context";
-import { deviceId, touchVisit } from "./ids";
+import { deviceId, forgetIds, touchVisit } from "./ids";
 
 /** Usage statistics: a queue of small events, sent in batches to our own server.
  *
@@ -9,6 +10,7 @@ import { deviceId, touchVisit } from "./ids";
  *  - An event is a name from a fixed list, a route with its ids removed, and a few short coded values
  *    or numbers. There is no way to attach text a person typed, said or was shown; the server drops
  *    anything else.
+ *  - On the website it starts only after the visitor accepts cookies (consent.ts).
  *  - It stops by itself when the person turned statistics off in Settings, or the browser says Do Not
  *    Track / Global Privacy Control, and the server checks those again.
  *  - It never gets in the way: no event waits on the network, a failure is retried later, and a
@@ -99,7 +101,7 @@ export function browserSaysNo(): boolean {
 export const isOptedOut = (): boolean => store.get(OFF_KEY) === "1";
 
 export function enabled(): boolean {
-  return !halted && !isOptedOut() && !browserSaysNo();
+  return mayRemember() && !halted && !isOptedOut() && !browserSaysNo();
 }
 
 /** The person's choice in Settings (and, once signed in, what their account says on every device).
@@ -115,6 +117,16 @@ export function setOptOut(off: boolean): void {
     halted = false;
   }
 }
+
+// saying no, or changing yes to no, also removes what statistics had left in the browser
+onCookieChoice(() => {
+  if (mayRemember()) return;
+  queue = [];
+  if (timer) clearTimeout(timer);
+  timer = undefined;
+  store.set(QUEUE_KEY, null);
+  forgetIds();
+});
 
 export function setRoute(next: string | undefined): void {
   route = next;
@@ -226,6 +238,7 @@ export function persist(): void {
 }
 
 export function restore(): void {
+  if (!enabled()) return;
   const raw = store.get(QUEUE_KEY);
   if (!raw) return;
   store.set(QUEUE_KEY, null);

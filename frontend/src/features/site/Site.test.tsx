@@ -1,13 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import {
+  chooseCookies,
+  cookieChoice,
+  resetConsent,
+} from "../../analytics/consent";
 import { App } from "../../app/App";
 import { ME, UNAUTH, mockApi, renderApp } from "../../test-utils";
 import "../landing/LandingPage";
 
 afterEach(() => vi.restoreAllMocks());
 
-const PAGES = ["/", "/founders", "/contact", "/terms", "/privacy"];
+const PAGES = ["/", "/founders", "/contact", "/terms", "/privacy", "/cookies"];
 
 describe("every page of the website", () => {
   it.each(PAGES)("has the header and the footer (%s)", async (path) => {
@@ -19,7 +24,8 @@ describe("every page of the website", () => {
     for (const [name, to] of [
       ["Contact us", "/contact"],
       ["Terms and Conditions", "/terms"],
-      ["Privacy", "/privacy"],
+      ["Privacy Policy", "/privacy"],
+      ["Cookie policy", "/cookies"],
       ["How it works", "/#how"],
     ])
       expect(foot.getByRole("link", { name })).toHaveAttribute("href", to);
@@ -59,6 +65,50 @@ describe("every page of the website", () => {
     ).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByRole("link", { name: "How it works" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
+});
+
+describe("the cookie question", () => {
+  const ask = () => screen.queryByRole("region", { name: /cookies/i });
+  beforeEach(() => {
+    localStorage.clear();
+    resetConsent();
+    mockApi({ "GET /api/me": () => UNAUTH });
+  });
+
+  it("asks a new visitor, and does not ask again after an answer", async () => {
+    renderApp(<App />, "/");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Decline" }),
+    );
+    expect(ask()).toBeNull();
+    expect(cookieChoice()).toBe("needed");
+    expect(Object.keys(localStorage)).toEqual(["im-cookie-choice"]);
+  });
+
+  it("can be changed later from the bottom of any page", async () => {
+    chooseCookies("needed");
+    renderApp(<App />, "/terms");
+    const change = await screen.findByRole("button", {
+      name: "Cookie choices",
+    });
+    expect(ask()).toBeNull();
+    await userEvent.click(change);
+    await userEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(cookieChoice()).toBe("all");
+    expect(ask()).toBeNull();
+  });
+
+  it("is not asked when the browser already says no", async () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", {
+      value: true,
+      configurable: true,
+    });
+    renderApp(<App />, "/terms");
+    await screen.findByRole("button", { name: "Cookie choices" });
+    expect(ask()).toBeNull();
+    delete (navigator as unknown as Record<string, unknown>)
+      .globalPrivacyControl;
   });
 });
 

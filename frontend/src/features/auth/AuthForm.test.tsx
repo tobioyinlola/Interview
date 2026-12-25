@@ -81,21 +81,24 @@ describe("sign up page", () => {
     await screen.findByLabelText("Email address");
     const label = agree().closest("label")!;
     expect(label.nextElementSibling).toBe(create());
-    // Google comes after the form, and the one checkbox covers both ways in
+  });
+
+  it("offers Google first, above everything to fill in", async () => {
+    api(true);
+    renderApp(<App />, "/signup");
     const google = await screen.findByRole("button", {
       name: /continue with google/i,
     });
     expect(
-      create().compareDocumentPosition(google) &
+      google.compareDocumentPosition(screen.getByLabelText("Full name")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      screen.getByLabelText("Email address").compareDocumentPosition(google) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.getByText(/By continuing with Google you agree/),
+    ).toBeVisible();
   });
 
-  it("names the Terms and Conditions and the Privacy Notice and links them", async () => {
+  it("names the Terms and Conditions and the Privacy Policy and links them", async () => {
     api(false);
     renderApp(<App />, "/signup");
     await screen.findByLabelText("Email address");
@@ -104,27 +107,52 @@ describe("sign up page", () => {
       screen.getByRole("link", { name: "Terms and Conditions" }),
     ).toHaveAttribute("href", "/terms");
     expect(
-      screen.getByRole("link", { name: "Privacy Notice" }),
+      screen.getByRole("link", { name: "Privacy Policy" }),
     ).toHaveAttribute("href", "/privacy");
   });
 
-  it("enables Create account only with a long enough password and the terms accepted", async () => {
-    api(false);
+  it("fills in as you go, and goes to what is missing instead of doing nothing", async () => {
+    const calls = api(false);
     renderApp(<App />, "/signup");
-    await userEvent.type(
-      await screen.findByLabelText("Full name"),
-      "Jordan Reyes",
-    );
+    const name = await screen.findByLabelText("Full name");
+    const bar = screen.getByRole("progressbar", { name: "Sign-up form" });
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
+    await userEvent.click(create());
+    expect(name).toHaveFocus();
+    expect(screen.getByText("Enter your full name.")).toBeVisible();
+    await userEvent.type(name, "Jordan Reyes");
+    expect(
+      screen.getByRole("heading", { name: "Welcome, Jordan" }),
+    ).toBeVisible();
     await typeEmail();
-    expect(create()).toBeDisabled();
+    expect(bar).toHaveAttribute("aria-valuenow", "2");
     await userEvent.type(password(), "short");
-    await userEvent.click(agree());
-    expect(create()).toBeDisabled(); // under 8 characters or no symbol
+    await userEvent.click(create());
+    expect(password()).toHaveFocus(); // under 8 characters or no symbol
     await userEvent.clear(password());
     await userEvent.type(password(), STRONG);
-    expect(create()).toBeEnabled();
+    await userEvent.click(create());
+    expect(agree()).toHaveFocus();
+    expect(screen.getByText("Please accept to carry on.")).toBeVisible();
+    expect(calls.some((c) => c.key === "POST /api/auth/signup")).toBe(false);
     await userEvent.click(agree());
-    expect(create()).toBeDisabled(); // terms withdrawn
+    expect(bar).toHaveAttribute("aria-valuenow", "4");
+  });
+
+  it("catches a slip in the email address", async () => {
+    api(false);
+    renderApp(<App />, "/signup");
+    const box = await screen.findByLabelText("Email address");
+    await userEvent.type(box, "ada@gmial.com");
+    await userEvent.click(
+      screen.getByRole("button", { name: /did you mean ada@gmail.com/i }),
+    );
+    expect(box).toHaveValue("ada@gmail.com");
+    await userEvent.clear(box);
+    await userEvent.type(box, "ada@{tab}");
+    expect(
+      screen.getByText("Enter an email like you@example.com."),
+    ).toBeVisible();
   });
 
   it("sends the email and password, then tells the person to confirm by email", async () => {
@@ -186,12 +214,10 @@ describe("sign up page: full name", () => {
     await typeEmail();
     await userEvent.type(password(), STRONG);
     await userEvent.click(agree());
-    expect(create()).toBeDisabled(); // no name yet
+    await userEvent.click(create()); // no name yet
     await userEvent.type(fullName(), "J");
-    expect(create()).toBeDisabled(); // one letter is not a full name
-    await userEvent.clear(fullName());
-    await userEvent.type(fullName(), "  Jo  ");
-    expect(create()).toBeEnabled();
+    await userEvent.click(create()); // one letter is not a full name
+    expect(fullName()).toHaveFocus();
     expect(calls.some((c) => c.key === "POST /api/auth/signup")).toBe(false);
   });
 
@@ -392,33 +418,25 @@ describe("continue with Google", () => {
     );
   });
 
-  it("sits below the form, and on the sign up page asks for the terms before going to Google", async () => {
+  it("goes straight to Google from the sign up page", async () => {
     api(true);
     const assign = captureNavigation();
     renderApp(<App />, "/signup");
-    const google = await screen.findByRole("button", {
-      name: /continue with google/i,
-    });
-    expect(google).toBeEnabled();
-    await userEvent.click(google);
-    expect(assign).not.toHaveBeenCalled();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /accept the terms first/i,
+    await userEvent.click(
+      await screen.findByRole("button", { name: /continue with google/i }),
     );
-    expect(agree()).toHaveFocus(); // taken to the one thing still to do
-    await userEvent.click(agree());
-    await userEvent.click(google);
     expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign.mock.calls[0][0]).toMatch(/mode=signup/);
   });
 
-  it("comes after the form on the sign in page too", async () => {
+  it("comes first on the sign in page too", async () => {
     api(true);
     renderApp(<App />, "/login");
     const google = await screen.findByRole("button", {
       name: /continue with google/i,
     });
     expect(
-      screen.getByLabelText("Email address").compareDocumentPosition(google) &
+      google.compareDocumentPosition(screen.getByLabelText("Email address")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });

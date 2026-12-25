@@ -39,13 +39,11 @@ export function EmailsPrompt() {
     <div
       role="dialog"
       aria-label="Set up your cold emails"
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md space-y-3 rounded-2xl bg-surface p-4 shadow-lift ring-1 ring-line"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md space-y-3 rounded-3xl bg-surface p-5 shadow-lift ring-1 ring-line"
     >
       <p className="font-semibold">Set up your cold emails</p>
       <p className="text-sm text-muted">
-        Write your first email and follow-up once, add your portfolio link and
-        details, choose when the first one goes and how many days before the
-        follow-up, then turn it on. Nothing is sent until you do.
+        Write them once. Nothing is sent until you turn it on.
       </p>
       <div className="flex flex-wrap gap-2">
         <Link to="/startups?tab=emails" className="btn-primary" onClick={later}>
