@@ -138,8 +138,7 @@ def test_the_name_is_used_for_the_greeting_the_heading_and_the_subject() -> None
     assert "Hi Jordan," in signup.text and "WELCOME, JORDAN. CONFIRM YOUR EMAIL" in signup.text
     assert "Welcome, Jordan. Confirm your email" in signup.html and "Hi Jordan," in login.html
     assert (
-        welcome.subject == "Welcome to RoleQuiver, Jordan"
-        and "YOU'RE IN, JORDAN" in welcome.text
+        welcome.subject == "Welcome to RoleQuiver, Jordan" and "YOU'RE IN, JORDAN" in welcome.text
     )
 
 

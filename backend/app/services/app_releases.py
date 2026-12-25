@@ -22,6 +22,7 @@ ASSETS = {
 }
 ANDROID_ASSETS = ("RoleQuiver-android.apk", "InterviewMeet-android.apk")
 UI_ASSET = "interface.zip"
+FIXED_TAGS = ("android-latest", "interface-latest")
 SHA256 = re.compile(r"^sha256:([0-9a-f]{64})$")
 BUILD_BASE = 100000  # the Android build number is this plus the release's last number
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -137,17 +138,28 @@ class AppReleases:
         if self._at and now - self._at < TTL_SECONDS:
             return self._last
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=8) as c:
-                r = await c.get(
-                    f"https://api.github.com/repos/{self.repo}/releases",
-                    params={"per_page": 30},
-                    headers={
-                        "accept": "application/vnd.github+json",
-                        "user-agent": "RoleQuiver",
-                    },
-                )
-            if r.status_code == 200:
-                self._last = parse(r.json(), self.repo)
+            async with httpx.AsyncClient(
+                transport=self._transport,
+                timeout=8,
+                headers={"accept": "application/vnd.github+json", "user-agent": "RoleQuiver"},
+                base_url=f"https://api.github.com/repos/{self.repo}/",
+            ) as c:
+                r = await c.get("releases", params={"per_page": 30})
+                if r.status_code == 200:
+                    found = r.json()
+                    # The phone releases keep one fixed tag each, so as desktop releases pile up
+                    # they sink out of the newest thirty. Ask for them by name.
+                    listed = {str(x.get("tag_name")) for x in found}
+                    for tag in (t for t in FIXED_TAGS if t not in listed):
+                        one = await c.get(f"releases/tags/{tag}")
+                        if one.status_code == 200:
+                            found.append(one.json())
+                    new, old = parse(found, self.repo), self._last
+                    self._last = AppReleasesOut(
+                        desktop=new.desktop or old.desktop,
+                        android=new.android or old.android,
+                        ui=new.ui or old.ui,
+                    )
         except (httpx.HTTPError, ValueError):
             pass  # keep the last good answer
         self._at = now  # do not hammer GitHub while it is unwell either

@@ -92,6 +92,8 @@ async def test_the_answer_is_cached_and_survives_a_github_outage() -> None:
     state = {"fail": False}
 
     def handler(req: httpx.Request) -> httpx.Response:
+        if "/tags/" in req.url.path:
+            return httpx.Response(404)
         calls.append(req)
         if state["fail"]:
             return httpx.Response(503)
@@ -111,7 +113,12 @@ async def test_the_answer_is_cached_and_survives_a_github_outage() -> None:
 async def test_the_endpoint_is_public_and_returns_the_list(new_client, app) -> None:
     from app.routers.app_releases import get_app_releases
 
-    svc = AppReleases(REPO, httpx.MockTransport(lambda r: httpx.Response(200, json=RELEASES)))
+    def handler(req: httpx.Request) -> httpx.Response:
+        if "/tags/" in req.url.path:
+            return httpx.Response(404)
+        return httpx.Response(200, json=RELEASES)
+
+    svc = AppReleases(REPO, httpx.MockTransport(handler))
     app.dependency_overrides[get_app_releases] = lambda: svc
     async with new_client() as c:
         r = await c.get("/api/app/releases")
@@ -218,3 +225,24 @@ def test_a_release_with_the_new_file_names_is_found_and_wins_over_the_old_copies
     assert out.desktop.windows.endswith("/RoleQuiver-Setup.exe") and out.desktop.mac_x64 is None
     assert out.android and out.android.url.endswith("/RoleQuiver-android.apk")
     assert out.android.sha256
+
+
+async def test_the_android_app_is_found_even_when_many_newer_releases_hide_it():
+    """It keeps one fixed tag, so it sinks out of the list as desktop releases pile up."""
+    desktop = [r for r in RELEASES if r["tag_name"] != "android-latest"]
+    android = next(r for r in RELEASES if r["tag_name"] == "android-latest")
+    state = {"tags_fail": False}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path == f"/repos/{REPO}/releases":
+            return httpx.Response(200, json=desktop)
+        if req.url.path.endswith("/tags/android-latest") and not state["tags_fail"]:
+            return httpx.Response(200, json=android)
+        return httpx.Response(503)
+
+    svc = AppReleases(REPO, httpx.MockTransport(handler))
+    first = await svc.latest(now=1000.0)
+    assert first.desktop and first.android and first.android.version == "0.2.14"
+    state["tags_fail"] = True  # one failed look-up must not make the app vanish again
+    later = await svc.latest(now=1000.0 + TTL_SECONDS + 1)
+    assert later.android and later.android.version == "0.2.14"
