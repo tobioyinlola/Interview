@@ -1,12 +1,4 @@
-import {
-  Briefcase,
-  CalendarCheck,
-  ChevronRight,
-  Handshake,
-  MailOpen,
-  MessageCircleQuestion,
-  Mic,
-} from "lucide-react";
+import { Briefcase, ChevronRight, Handshake, Mic } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -109,42 +101,6 @@ function List({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-3 text-base font-semibold">{title}</h2>
       <ul className="list-card divide-y divide-line">{children}</ul>
     </section>
-  );
-}
-
-/** Everything waiting for the person, or nothing at all. */
-export function NeedsYou({ d }: { d: AADashboard }) {
-  if (!d.needs_input.length && !d.open_invites.length && !d.review_count)
-    return null;
-  return (
-    <List title="Needs you">
-      {d.open_invites.map((i) => (
-        <Line
-          key={i.id}
-          to="/auto-apply"
-          icon={<CalendarCheck size={20} />}
-          title={`Book your interview with ${i.company}`}
-          line={i.title}
-        />
-      ))}
-      {d.needs_input.map((a) => (
-        <Line
-          key={a.id}
-          to={`/auto-apply/applications/${a.id}`}
-          icon={<MessageCircleQuestion size={20} />}
-          title={String(a.needs_input[0]?.question ?? "A question for you")}
-          line={`${a.posting.title} at ${a.posting.company}`}
-        />
-      ))}
-      {d.review_count > 0 && (
-        <Line
-          to="/auto-apply"
-          icon={<MailOpen size={20} />}
-          title="Employer messages to check"
-          line={`${d.review_count} could be about more than one job`}
-        />
-      )}
-    </List>
   );
 }
 

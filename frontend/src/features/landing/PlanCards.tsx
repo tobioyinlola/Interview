@@ -27,13 +27,13 @@ export function PlanCards({ plans }: { plans: Plans }) {
             {money(0, currency)}
           </p>
           <p className="mt-4 text-muted">
-            Up to {plans.free_daily_applications} applications a day.
+            Up to {plans.free_daily_applications} applications a day. No card.
           </p>
           <Link
             to="/signup"
             className="btn-secondary btn-lg mt-8 w-full md:mt-auto"
           >
-            Get started
+            Get started for free
           </Link>
         </article>
         <article className="flex flex-col rounded-3xl bg-ink p-5 text-surface sm:p-8">

@@ -2,26 +2,28 @@
 export const H = 72; // the bar
 export const STEP = 62; // from one circle to the next
 export const DISC = 54;
-export const W = STEP * 4 + H;
+/** The bar's length for `n` circles. */
+export const width = (n: number) => STEP * (n - 1) + H;
 const DIP = 7; // how far the edge sinks between two circles
 
-/** The bar's outline: a pill that narrows a little between each pair of circles. */
-export const OUTLINE = (() => {
+/** The bar's outline around `n` circles: a pill that narrows a little between each pair. */
+export const outline = (n: number) => {
+  const last = n - 1;
   const x = (i: number) => H / 2 + STEP * i;
   const q = STEP / 4;
   let d = `M${x(0)} 0`;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < last; i++) {
     const [a, m, b] = [x(i), x(i) + STEP / 2, x(i + 1)];
     d += `C${a + q} 0 ${m - q} ${DIP} ${m} ${DIP}C${m + q} ${DIP} ${b - q} 0 ${b} 0`;
   }
-  d += `A${H / 2} ${H / 2} 0 0 1 ${x(4)} ${H}`;
-  for (let i = 4; i > 0; i--) {
+  d += `A${H / 2} ${H / 2} 0 0 1 ${x(last)} ${H}`;
+  for (let i = last; i > 0; i--) {
     const [a, m, b] = [x(i), x(i) - STEP / 2, x(i - 1)];
     const low = H - DIP;
     d += `C${a - q} ${H} ${m + q} ${low} ${m} ${low}C${m - q} ${low} ${b + q} ${H} ${b} ${H}`;
   }
   return `${d}A${H / 2} ${H / 2} 0 0 1 ${x(0)} 0Z`;
-})();
+};
 
 /** Auto-Apply's star, on a 54 by 54 disc. */
 export const STAR =

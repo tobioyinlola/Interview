@@ -21,6 +21,7 @@ import { Hero } from "./Hero";
 import { BIG, Rise, Still, useStill } from "./motion";
 import { PlanCards, type Plans } from "./PlanCards";
 import { Story } from "./Story";
+import { Why } from "./Why";
 
 /** Goes to the part of the page a link asked for ("/#plans"). The plans arrive late and push down
  *  what is under them, so it goes there once more then, unless the person has already moved on. */
@@ -62,6 +63,7 @@ export function LandingPage() {
                 onWatch={watch}
                 onStill={() => setChosen(!still)}
               />
+              <Why />
               <Story />
               <Clips onWatch={watch} />
               <Features
@@ -113,6 +115,9 @@ function Vow() {
           </Word>
         ))}
       </p>
+      <Link to="/signup" className="btn-primary btn-lg mt-10 !px-8 sm:mt-14">
+        Get started for free
+      </Link>
     </section>
   );
 }
@@ -148,8 +153,8 @@ function Questions({ plans }: { plans?: Plans }) {
     ...(plans
       ? [
           [
-            "What does it cost?",
-            `Up to ${plans.free_daily_applications} applications a day are free. After that, each one uses 1 credit, up to ${plans.max_daily_applications} a day.`,
+            "Is it really free?",
+            `Yes. Up to ${plans.free_daily_applications} applications a day are free, with no card. Want more? Each extra one uses 1 credit, up to ${plans.max_daily_applications} a day.`,
           ],
         ]
       : []),
@@ -213,11 +218,23 @@ function Last() {
         />
         <div className="relative">
           <h2 className="text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-8xl">
-            <Rise>Start today.</Rise>
+            <Rise>Your next role</Rise>
+            <Rise delay={0.1}>won&apos;t wait.</Rise>
           </h2>
-          <Link to="/signup" className="btn-primary btn-lg mt-10 !px-9">
-            Get started free
-          </Link>
+          <p className="mx-auto mt-6 max-w-md text-lg text-surface/85">
+            Set up today and we start looking today. Free, with no card.
+          </p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link to="/signup" className="btn-primary btn-lg !px-9">
+              Get started for free
+            </Link>
+            <Link
+              to="/#download"
+              className="btn btn-lg bg-surface !px-7 text-ink hover:bg-canvas"
+            >
+              Get the app
+            </Link>
+          </div>
         </div>
       </div>
     </section>

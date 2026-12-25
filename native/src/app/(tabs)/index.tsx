@@ -19,7 +19,8 @@ import {
 import { words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
-import { ArrowRight, Bell, Search, Sliders, Sparkles } from "@/ui/icons";
+import { Bell } from "@/ui/Bell";
+import { ArrowRight, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
 import { Button, Card, Chip, Fail, Round, Segments, T, s } from "@/ui/kit";
 import { LogoLoader } from "@/ui/LogoLoader";
@@ -150,7 +151,7 @@ function useNext() {
     return { to: "/cv", title: "Add your CV", line: "Everything starts from it." };
   if (waiting > 0)
     return {
-      to: "/inbox",
+      to: "/notifications",
       title: `${waiting} waiting for you`,
       line: "A quick answer unlocks them.",
     };
@@ -258,12 +259,7 @@ export default function Home() {
                 {running ? `${black} ${grey}` : "Discover your next opportunity"}
               </T>
             </View>
-            <Round
-              icon={Bell}
-              dot={!!d?.needs_input.length}
-              label={d?.needs_input.length ? "Needs you, something is waiting" : "Needs you"}
-              onPress={() => router.push("/inbox")}
-            />
+            <Bell />
           </View>
           {running ? null : (
             <T kind="hero">

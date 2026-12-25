@@ -1,18 +1,18 @@
 import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Keyboard, Platform, Pressable, Text, View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
-import { DISC, H, OUTLINE, STAR, STEP, W } from "@web/features/phone/bar";
+import { DISC, H, STAR, STEP, outline, width } from "@web/features/phone/bar";
 
-import { Bookmark, House, MessageCircle, PenLine } from "./icons";
+import { Bookmark, House, PenLine, Rocket } from "./icons";
 import { tap } from "./kit";
-import { c, f } from "./theme";
+import { c } from "./theme";
 
 const TABS: Record<string, { label: string; icon?: LucideIcon }> = {
   index: { label: "Home", icon: House },
-  inbox: { label: "Needs you", icon: MessageCircle },
+  startups: { label: "Startups", icon: Rocket },
   jobs: { label: "Auto-Apply" }, // the gradient star
   saved: { label: "Saved", icon: Bookmark },
   account: { label: "Profile", icon: PenLine },
@@ -35,12 +35,10 @@ export function TabBar({
   routes,
   active,
   go,
-  waiting,
 }: {
   routes: string[];
   active: string;
   go: (name: string) => void;
-  waiting: number;
 }) {
   const bottom = useSafeAreaInsets().bottom;
   const [typing, setTyping] = useState(false);
@@ -54,6 +52,8 @@ export function TabBar({
     };
   }, []);
   if (typing) return null;
+  const shown = routes.filter((r) => TABS[r]);
+  const W = width(shown.length);
   return (
     <View
       style={{
@@ -67,86 +67,58 @@ export function TabBar({
     >
       <View style={{ width: W, height: H }} accessibilityRole="tablist">
         <Svg width={W} height={H} style={{ position: "absolute" }}>
-          <Path d={OUTLINE} fill={c.ink} />
+          <Path d={outline(shown.length)} fill={c.ink} />
         </Svg>
-        {routes
-          .filter((r) => TABS[r])
-          .map((name, i) => {
-            const { label, icon: Glyph } = TABS[name];
-            const on = name === active;
-            const count = name === "inbox" ? waiting : 0;
-            return (
-              <Pressable
-                key={name}
-                accessibilityRole="tab"
-                accessibilityLabel={count ? `${label}, ${count} waiting` : label}
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  tap();
-                  go(name);
-                }}
-                style={({ pressed }) => ({
-                  position: "absolute",
-                  left: (H - DISC) / 2 + STEP * i,
-                  top: (H - DISC) / 2,
-                  width: DISC,
-                  height: DISC,
-                  borderRadius: DISC / 2,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: on ? c.brand : "#2B2B2E",
-                  opacity: pressed ? 0.75 : 1,
-                })}
-              >
-                {Glyph ? (
-                  <Glyph
-                    size={23}
-                    strokeWidth={1.7}
-                    color={on ? c.ink : "#A9A9B0"}
-                    fill={on && name !== "account" ? c.ink : "none"}
-                  />
-                ) : (
-                  <View
-                    style={
-                      on && {
-                        borderRadius: 40,
-                        borderWidth: 3,
-                        borderColor: c.surface,
-                        margin: -3,
-                      }
+        {shown.map((name, i) => {
+          const { label, icon: Glyph } = TABS[name];
+          const on = name === active;
+          return (
+            <Pressable
+              key={name}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                tap();
+                go(name);
+              }}
+              style={({ pressed }) => ({
+                position: "absolute",
+                left: (H - DISC) / 2 + STEP * i,
+                top: (H - DISC) / 2,
+                width: DISC,
+                height: DISC,
+                borderRadius: DISC / 2,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: on ? c.brand : "#2B2B2E",
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              {Glyph ? (
+                <Glyph
+                  size={23}
+                  strokeWidth={1.7}
+                  color={on ? c.ink : "#A9A9B0"}
+                  fill={on && name !== "account" ? c.ink : "none"}
+                />
+              ) : (
+                <View
+                  style={
+                    on && {
+                      borderRadius: 40,
+                      borderWidth: 3,
+                      borderColor: c.surface,
+                      margin: -3,
                     }
-                  >
-                    <Star />
-                  </View>
-                )}
-                {count ? (
-                  <View
-                    style={{
-                      position: "absolute",
-                      top: 1,
-                      right: 1,
-                      minWidth: 19,
-                      height: 19,
-                      paddingHorizontal: 4,
-                      borderRadius: 10,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: c.brand,
-                      borderWidth: 1.5,
-                      borderColor: c.ink,
-                    }}
-                  >
-                    <Text
-                      style={{ color: c.ink, fontSize: 11, fontFamily: f.bold }}
-                      maxFontSizeMultiplier={Platform.OS === "web" ? undefined : 1.1}
-                    >
-                      {count > 9 ? "9+" : count}
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
+                  }
+                >
+                  <Star />
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );

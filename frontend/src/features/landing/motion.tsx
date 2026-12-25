@@ -24,16 +24,21 @@ export function Rise({
 }) {
   const still = useStill();
   return (
-    <span className="-mb-[0.16em] block overflow-hidden pb-[0.16em]">
+    // the outer line is what is watched: the words themselves start out of sight, so watching them
+    // would never see a heading that wraps onto a second line
+    <m.span
+      className="-mb-[0.16em] block overflow-hidden pb-[0.16em]"
+      initial={still ? false : "down"}
+      whileInView="up"
+      viewport={{ once: true }}
+    >
       <m.span
         className={`block ${className}`}
-        initial={still ? false : { y: "110%" }}
-        whileInView={{ y: 0 }}
-        viewport={{ once: true }}
+        variants={{ down: { y: "120%" }, up: { y: 0 } }}
         transition={{ duration: 0.9, delay, ease: EASE }}
       >
         {children}
       </m.span>
-    </span>
+    </m.span>
   );
 }

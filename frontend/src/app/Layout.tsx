@@ -10,6 +10,7 @@ import { useStealthHud } from "../features/session/useStealthHud";
 import { DesktopTitleBar } from "./DesktopTitleBar";
 import { LogoMark, Wordmark } from "../features/landing/Logo";
 import { GlobalSearch } from "../features/search/GlobalSearch";
+import { NotificationBell } from "../features/home/Notifications";
 import { ProfileMenu } from "./ProfileMenu";
 import { Announcements } from "./Announcements";
 import { UpdateBanner } from "./UpdateBanner";
@@ -363,7 +364,14 @@ export function Layout() {
                   <GlobalSearch />
                 </div>
                 {/* Home carries the account circle in its own greeting row */}
-                {!home && <ProfileMenu />}
+                {home ? (
+                  <NotificationBell small />
+                ) : (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <NotificationBell small />
+                    <ProfileMenu />
+                  </div>
+                )}
               </header>
             )}
             {!hud && <OutreachTabs />}

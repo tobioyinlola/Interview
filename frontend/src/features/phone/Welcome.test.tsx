@@ -51,11 +51,13 @@ describe("the first-run welcome", () => {
     expect(
       await screen.findByRole("button", { name: "Next" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Get started" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Get started for free" }),
+    ).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      screen.getByRole("button", { name: "Get started" }),
+      screen.getByRole("button", { name: "Get started for free" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
@@ -65,7 +67,9 @@ describe("the first-run welcome", () => {
     const first = renderApp(<App />, "/welcome");
     await userEvent.click(await screen.findByRole("button", { name: "Next" }));
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    await userEvent.click(screen.getByRole("button", { name: "Get started" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get started for free" }),
+    );
     expect(
       await screen.findByRole("heading", { name: "Create your account" }),
     ).toBeInTheDocument();

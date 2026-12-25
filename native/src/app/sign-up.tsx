@@ -49,7 +49,7 @@ export default function SignUp() {
     );
   return (
     <Screen>
-      <AuthTop title="Create your account" />
+      <AuthTop title="Create your account" line="Free to start. No card needed." />
       <Field
         label="Full name"
         value={name}

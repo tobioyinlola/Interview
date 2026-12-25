@@ -32,7 +32,7 @@ import NewInterview from "@/app/interview/new";
 import Interviews from "@/app/interviews";
 import LiveScreen from "@/app/live/[id]";
 import Review from "@/app/session/[id]";
-import Startups from "@/app/startups";
+import Startups from "@/app/(tabs)/startups";
 import { openGmail } from "@/lib/browser";
 
 const show = (ui: ReactElement) =>

@@ -41,7 +41,7 @@ const SLIDES = [
   },
 ];
 
-/** The first thing a new install shows: three short slides, then Get started. Phone app only. */
+/** The first thing a new install shows: three short slides, then the way in. Phone app only. */
 export function Welcome() {
   return isMobileApp() ? <WelcomeSlides /> : <Navigate to="/" replace />;
 }
@@ -127,7 +127,7 @@ function WelcomeSlides() {
               onClick={() => leave("/signup")}
               className="flex min-h-[56px] w-full items-center justify-center rounded-full bg-accent text-lg font-semibold text-ink shadow-lift active:scale-[0.98]"
             >
-              Get started
+              Get started for free
             </button>
             <Link
               to="/login"

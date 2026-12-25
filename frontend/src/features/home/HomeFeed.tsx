@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Bell,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -26,6 +25,7 @@ import { useSlash } from "../search/useSlash";
 import { Deck } from "./Deck";
 import { FilterSheet } from "./Filters";
 import { JobList } from "./JobList";
+import { NotificationBell } from "./Notifications";
 import { type Filters, NO_FILTERS, chip, useLook } from "./look";
 
 const QUICK = [
@@ -77,7 +77,7 @@ function useNext(d?: AADashboard) {
     };
   if (waiting)
     return {
-      to: "/needs-you",
+      to: "/notifications",
       title: `${waiting} waiting for you`,
       line: "A quick answer unlocks them.",
     };
@@ -257,7 +257,6 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
   const used = d?.usage?.applications_used ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   const running = d?.campaign.state === "active" && !!d.usage;
-  const waiting = waitingOf(d);
   const round =
     "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors";
   const dot = (
@@ -281,16 +280,7 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
               : "Discover your next opportunity"}
           </p>
         </div>
-        {on && (
-          <Link
-            to="/needs-you"
-            aria-label={waiting ? `Needs you, ${waiting} waiting` : "Needs you"}
-            className={`${round} bg-surface hover:bg-line`}
-          >
-            <Bell aria-hidden="true" size={21} strokeWidth={1.7} />
-            {waiting > 0 && dot}
-          </Link>
-        )}
+        <NotificationBell />
       </header>
 
       {on && (

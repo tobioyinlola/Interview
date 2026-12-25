@@ -30,7 +30,7 @@ export function Features({
           title="See why, and see proof"
           line="Every application shows the rules it met, what was sent and whether it arrived."
           to="/signup"
-          action="Start applying"
+          action="Start applying for free"
           dark
         >
           <Proof />
@@ -57,7 +57,7 @@ export function Features({
           title="Interview practice"
           line="Rehearse on a real call with a partner who knows the assistant is on. Get answers from your CV, then a score."
           to="/signup"
-          action="Start practising"
+          action="Try your first one free"
         >
           <Practice />
         </Tile>

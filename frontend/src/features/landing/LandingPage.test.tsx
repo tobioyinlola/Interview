@@ -31,7 +31,7 @@ describe("landing page", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /find the jobs and apply for you/i,
+        name: /wake up to jobs already applied for/i,
       }),
     ).toBeInTheDocument();
     expect(
@@ -149,7 +149,7 @@ describe("motion and film", () => {
   it("answers what it costs only when there are plans", async () => {
     await open();
     expect(screen.getByText("Where do the jobs come from?")).toBeVisible();
-    expect(screen.queryByText("What does it cost?")).toBeNull();
+    expect(screen.queryByText("Is it really free?")).toBeNull();
   });
 });
 
@@ -186,7 +186,9 @@ describe("the plans", () => {
         "section",
       )!,
     );
-    expect(plans.getByText("Up to 3 applications a day.")).toBeInTheDocument();
+    expect(
+      plans.getByText("Up to 3 applications a day. No card."),
+    ).toBeInTheDocument();
     expect(plans.getByText(/up to 20 a day/)).toBeInTheDocument();
     expect(plans.getByText("$5")).toBeInTheDocument();
     expect(plans.getByText("250 credits").parentElement).toHaveTextContent(

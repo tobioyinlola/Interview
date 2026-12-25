@@ -267,7 +267,7 @@ describe("log in page", () => {
       await screen.findByRole("heading", { name: "Sign in" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Create an account" }),
+      screen.getByRole("link", { name: "Get started for free" }),
     ).toHaveAttribute("href", "/signup");
     expect(
       screen.getByRole("link", { name: "Forgot password?" }),
@@ -736,7 +736,7 @@ describe("inside an installed app", () => {
       screen.queryByRole("navigation", { name: "Sign in or get started" }),
     ).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Create an account" }),
+      screen.getByRole("link", { name: "Get started for free" }),
     ).toHaveAttribute("href", "/signup");
   });
 

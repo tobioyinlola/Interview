@@ -94,9 +94,6 @@ function Settings({ me }: { me: Me }) {
             onPress={() => router.push("/founder")}
           />
         ) : null}
-        {me.startup_outreach ? (
-          <Row icon={Rocket} label="Startups" onPress={() => router.push("/startups")} />
-        ) : null}
         {sends ? (
           <Row last icon={Mail} label="Your email" onPress={() => router.push("/email")} />
         ) : null}

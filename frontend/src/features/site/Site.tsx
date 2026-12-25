@@ -92,7 +92,8 @@ export function SiteHeader() {
                 Sign in
               </Link>
               <Link to="/signup" className="btn-primary whitespace-nowrap">
-                Get started
+                <span className="sm:hidden">Start free</span>
+                <span className="max-sm:hidden">Get started for free</span>
               </Link>
             </>
           )}
@@ -149,7 +150,7 @@ export function SiteFooter() {
           : ([
               ["/#questions", "Questions"],
               ["/login", "Sign in"],
-              ["/signup", "Create an account"],
+              ["/signup", "Get started for free"],
             ] as [string, string][])),
       ],
     ],

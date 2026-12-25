@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import auto from "./media/app-auto.webp";
 import home from "./media/app-home.webp";
 import saved from "./media/app-saved.webp";
@@ -21,10 +23,10 @@ export function Downloads() {
       <div className="card grid overflow-hidden !rounded-[2rem] !pb-0 sm:!px-12 sm:!pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
         <div className="lg:pb-12">
           <h2 id="download-h" className={BIG}>
-            Take it with you.
+            Your job hunt, in your pocket.
           </h2>
           <p className="mt-2 text-muted">
-            Free apps for your phone and computer.
+            Swipe right on a job and we apply. Free on Android, Windows and Mac.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:flex-col lg:items-start xl:flex-row">
             <a
@@ -49,7 +51,13 @@ export function Downloads() {
               Download for Mac (Apple silicon)
             </a>
           </div>
-          <details className="mt-5 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted">
+            On an iPhone? It works in your browser.{" "}
+            <Link to="/signup" className="font-medium text-ink underline">
+              Get started for free
+            </Link>
+          </p>
+          <details className="mt-3 text-sm text-muted">
             <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-ink underline">
               Installing and other versions
             </summary>

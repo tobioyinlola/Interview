@@ -59,3 +59,6 @@ export { default as ThumbsDown } from "lucide-react-native/icons/thumbs-down";
 export { default as ThumbsUp } from "lucide-react-native/icons/thumbs-up";
 export { default as Trash } from "lucide-react-native/icons/trash-2";
 export { default as ArrowUp } from "lucide-react-native/icons/arrow-up";
+export { default as CalendarCheck } from "lucide-react-native/icons/calendar-check";
+export { default as MailOpen } from "lucide-react-native/icons/mail-open";
+export { default as Question } from "lucide-react-native/icons/message-circle-question-mark";
