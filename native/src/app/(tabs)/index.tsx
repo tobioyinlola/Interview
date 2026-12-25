@@ -77,8 +77,7 @@ function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) 
         <Button kind="soft" label="Try again" onPress={() => void client.invalidateQueries()} />
       </View>
     );
-  if (!profile.data || !camp || (choosing && !deck.data))
-    return <LogoLoader />;
+  if (!profile.data || !camp || (choosing && !deck.data)) return <LogoLoader />;
   const items = choosing ? (deck.data?.items ?? []) : [];
   return (
     <View style={{ paddingHorizontal: 20, gap: 16 }}>

@@ -4,8 +4,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { c } from "./theme";
 
-const RING =
-  "M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z";
+const RING = "M50 0A50 50 0 0 0 50 100V78A28 28 0 1 1 78 50H100A50 50 0 0 0 50 0Z";
 
 const TURN = {
   "0%": { transform: [{ rotate: "0deg" }] },

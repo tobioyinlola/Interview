@@ -286,9 +286,7 @@ export const Chip = ({
     }}
     style={[s.chip, on && { backgroundColor: c.brand, borderColor: c.brand }]}
   >
-    <Text style={{ color: c.ink, fontSize: 15, fontFamily: f.medium }}>
-      {label}
-    </Text>
+    <Text style={{ color: c.ink, fontSize: 15, fontFamily: f.medium }}>{label}</Text>
   </Pressable>
 );
 

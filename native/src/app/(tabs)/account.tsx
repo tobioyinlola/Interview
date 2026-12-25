@@ -159,7 +159,10 @@ export default function Profile() {
     <Screen tab>
       <View style={[s.row, { gap: 16 }]}>
         <View
-          style={[s.round, { width: 68, height: 68, borderRadius: 34, backgroundColor: c.brandSoft }]}
+          style={[
+            s.round,
+            { width: 68, height: 68, borderRadius: 34, backgroundColor: c.brandSoft },
+          ]}
         >
           <Text style={{ color: c.brandDeep, fontFamily: f.semi, fontSize: 27 }}>
             {(me.full_name || me.email)[0].toUpperCase()}
