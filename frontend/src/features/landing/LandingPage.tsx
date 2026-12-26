@@ -155,7 +155,7 @@ function Questions({ plans }: { plans?: Plans }) {
       ? [
           [
             "Is it really free?",
-            `To start, yes. Up to ${plans.free_daily_applications} applications a day are free${plans.free_application_days ? ` for ${plans.free_application_days} days, from your first one` : ""}, with no card. Any more use 1 credit each, up to ${plans.max_daily_applications} a day.`,
+            `To start, yes. Up to ${plans.free_daily_applications} applications a day are free${plans.free_application_days ? ` for ${plans.free_application_days} days, from the day you sign up` : ""}, with no card. Any more use 1 credit each, up to ${plans.max_daily_applications} a day.`,
           ],
         ]
       : []),

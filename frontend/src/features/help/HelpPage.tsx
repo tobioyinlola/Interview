@@ -49,7 +49,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What is free?",
-    a: "Your first interview, and up to 3 applications a day for 7 days, counted from your first application. After that each application uses 1 credit, up to 20 a day. More interviews are coming soon. A credit is used only when an application goes out. Buy credits on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 50 free credits.",
+    a: "Your first interview, and up to 3 applications a day for 7 days, counted from the day you sign up. After that each application uses 1 credit, up to 20 a day. More interviews are coming soon. A credit is used only when an application goes out. Buy credits on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 50 free credits.",
   },
   {
     q: "Why did a friend's sign-up not count?",

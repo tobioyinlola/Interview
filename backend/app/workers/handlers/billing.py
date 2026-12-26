@@ -4,7 +4,7 @@ closed."""
 
 from app.autoapply.clock import utcnow
 from app.deps import build_email_sender
-from app.models import BgTask
+from app.models import BgTask, User
 from app.services import payments, plans
 from app.services.notify import Notifier
 from app.workers.context import WorkerContext
@@ -32,9 +32,9 @@ async def look_after_wallets(ctx: WorkerContext, t: BgTask) -> None:
         done = await plans.free_days_over(db, utcnow(), s, BATCH)
     for uid in done:
         async with ctx.maker() as db:
-            w = await plans.get_wallet(db, uid)
-            if w is not None and await notifier.free_days_over(uid, w.credits):
-                w.free_end_told = True
+            u = await db.get(User, uid)
+            if u and await notifier.free_days_over(uid, await plans.balance(db, uid)):
+                u.free_end_told = True
                 await db.commit()
     if s.paystack_secret_key.get_secret_value():
         gateway = ctx.extra.get("gateway") or payments.Paystack(s)

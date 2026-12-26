@@ -80,6 +80,8 @@ class User(Base):
     # Usage statistics (see services/analytics.py): on until the person turns them off, on every
     # device at once. Turning them off also deletes what was collected.
     analytics_opt_out: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # told by email that their free applications have ended
+    free_end_told: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
 
@@ -442,10 +444,6 @@ class Wallet(Base):
     )
     credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reminded: Mapped[int] = mapped_column(Integer, default=9999)  # the credits-left mark emailed
-    # The day of their first free application, which starts the free days. Kept here so it lasts as
-    # long as the account does.
-    free_from: Mapped[date | None] = mapped_column(Date, nullable=True)
-    free_end_told: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
 
 

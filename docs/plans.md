@@ -5,8 +5,8 @@
 | Applications a day | the first 3, for 7 days | up to 20 in all, 1 credit for each that is not free |
 | Interviews with live answers | 1 | more can be added by an admin; not on sale yet |
 
-The 7 days (`FREE_APPLICATION_DAYS`; 0 means for good) start on the day of a person's first application, in
-their own time zone (`wallets.free_from`), and end once per account. An email goes out when they are over.
+The 7 days (`FREE_APPLICATION_DAYS`; 0 means for good) start on the day a person signs up, in their
+own time zone. Accounts made before 26 December 2026 had theirs start that day (`plans.FREE_DAYS_SINCE`). An email goes out when they are over.
 `ENFORCE_SESSION_CREDITS=false` stops counting interviews. One in which nothing was heard or answered is
 given back when it ends.
 

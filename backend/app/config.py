@@ -132,7 +132,7 @@ class Settings(BaseSettings):
     referrals_per_reward: int = 5
     referral_reward_credits: int = 50
     # Auto-Apply is free for the first applications of each day in a person's first days, counted
-    # from their first application (0 days: free for good). Any other costs a credit, up to a daily
+    # from the day they sign up (0 days: free for good). Any other costs a credit, up to a daily
     # ceiling. Packs are "credits:price" pairs in kobo and in US cents.
     # PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
