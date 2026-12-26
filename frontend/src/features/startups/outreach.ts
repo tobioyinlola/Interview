@@ -72,5 +72,5 @@ export const REGIONS = [
   { id: "us", label: "United States" },
   { id: "eu", label: "Europe" },
   { id: "uk", label: "United Kingdom" },
-  { id: "africa", label: "Africa (Nigeria, Kenya, Ghana, South Africa…)" },
+  { id: "africa", label: "Africa" },
 ];

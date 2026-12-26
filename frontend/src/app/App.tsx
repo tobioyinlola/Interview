@@ -16,7 +16,11 @@ import { ApplicationEmailPage } from "../features/autoapply/ApplicationEmailPage
 import { AutoApplyPage } from "../features/autoapply/AutoApplyPage";
 import { StartupsPage } from "../features/startups/StartupsPage";
 import { SetupPage } from "../features/autoapply/SetupPage";
-import { PrivacyPage, TermsPage } from "../features/legal/LegalPages";
+import {
+  CookiesPage,
+  PrivacyPage,
+  TermsPage,
+} from "../features/legal/LegalPages";
 import { useMe } from "../api/hooks";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { SessionsPage } from "../features/session/SessionsPage";
@@ -26,6 +30,7 @@ import { currentEnv, isSupported } from "./browserSupport";
 import { Layout } from "./Layout";
 import { AccessToast } from "../features/startups/AccessToast";
 import { EmailsPrompt } from "../features/startups/EmailsPrompt";
+import { CookieBanner } from "../features/site/CookieBanner";
 import { watchCapture } from "./privacy";
 import { AppReturnPage } from "../features/auth/AppReturnPage";
 import { VerifiedToast } from "../features/auth/VerifiedToast";
@@ -232,6 +237,7 @@ export function App() {
       <OfflineBanner />
       <VerifiedToast />
       <AppRoutes />
+      <CookieBanner />
       <Splash />
     </>
   );
@@ -249,6 +255,7 @@ function AppRoutes() {
         <Route path="/founders" element={<FoundersPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/cookies" element={<CookiesPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/admin/login" element={<StaffLoginPage />} />
         <Route path="/admin/verify" element={<StaffVerifyPage />} />

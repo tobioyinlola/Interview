@@ -107,13 +107,13 @@ it("signs up with a referral code, only after agreeing", async () => {
   await fireEvent.changeText(screen.getByLabelText("Full name"), "Ada Okoye");
   await fireEvent.changeText(screen.getByLabelText("Email address"), "ada@example.com");
   await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
-  await fireEvent.press(screen.getByRole("button", { name: "I have a referral code" }));
   await fireEvent.changeText(screen.getByLabelText("Referral code (optional)"), "ABC23XYZ");
   const button = screen.getByRole("button", { name: "Create account" });
   await fireEvent.press(button);
   expect(calls.some((c) => c.key.includes("signup"))).toBe(false);
+  expect(await screen.findByText("Please accept the terms to carry on.")).toBeTruthy();
   await fireEvent(
-    screen.getByLabelText("I agree to the Terms and the Privacy Notice"),
+    screen.getByLabelText("I agree to the Terms and the Privacy Policy"),
     "valueChange",
     true,
   );
@@ -122,6 +122,22 @@ it("signs up with a referral code, only after agreeing", async () => {
   const sent = calls.find((c) => c.key.includes("signup"))!.body as Record<string, string>;
   expect(sent.ref).toBe("ABC23XYZ");
   expect(sent.app_challenge).toMatch(/^[\w-]{43}$/);
+});
+
+it("sign-up offers Google first, says what to fix, and catches a slip in the address", async () => {
+  const calls = server({ "GET /api/auth/providers": () => ({ json: { google: true } }) });
+  await show(<SignUp />);
+  await screen.findByRole("button", { name: "Continue with Google" });
+  const page = JSON.stringify(screen.toJSON());
+  expect(page.indexOf("Continue with Google")).toBeLessThan(page.indexOf("Full name"));
+  await fireEvent.changeText(screen.getByLabelText("Full name"), "Ada Okoye");
+  expect(screen.getByText("Welcome, Ada")).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText("Email address"), "ada@gmial.com");
+  await fireEvent.press(screen.getByRole("button", { name: /Did you mean/ }));
+  expect(screen.getByLabelText("Email address").props.value).toBe("ada@gmail.com");
+  await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+  expect(screen.getByText(/Use at least 8 characters/)).toBeTruthy();
+  expect(calls.some((c) => c.key.includes("signup"))).toBe(false);
 });
 
 describe("coming back", () => {

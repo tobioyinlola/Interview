@@ -211,7 +211,7 @@ describe("Startups inside Auto-Apply", () => {
     ).toMatchObject({ enabled: true, auto_send: true });
     // saved: a popup says so, and the editor closes into a card
     expect(await screen.findByRole("dialog", { name: "Saved" })).toBeVisible();
-    expect(screen.getByText("Your emails are saved")).toBeVisible();
+    expect(screen.getByText("Your emails")).toBeVisible();
     expect(screen.queryByLabelText("Days before the follow-up")).toBeNull();
   });
 
@@ -232,7 +232,7 @@ describe("Startups inside Auto-Apply", () => {
       }),
     });
     renderApp(<App />, "/startups?tab=emails");
-    expect(await screen.findByText("Your emails are saved")).toBeVisible();
+    expect(await screen.findByText("Your emails")).toBeVisible();
     expect(screen.getByText("PM interested in {{company}}")).toBeVisible();
     expect(screen.getByText(/after 6 days/)).toBeVisible();
     expect(screen.queryByLabelText("Days before the follow-up")).toBeNull();
@@ -302,19 +302,20 @@ describe("Startups inside Auto-Apply", () => {
     });
     renderApp(<App />, "/startups");
     await userEvent.click(await screen.findByRole("radio", { name: "Sent" }));
-    const card = await screen.findByRole("region", { name: "How it is going" });
+    const card = await screen.findByRole("region", { name: "Results" });
     expect(within(card).getByText(/Today: 3 of 10/)).toBeVisible();
     const path = within(card).getByRole("list", {
       name: "From startup to reply",
     });
     expect(within(path).getByText("120")).toBeVisible();
+    await userEvent.click(within(card).getByText("What works best"));
     const byFit = within(card).getByRole("table", { name: "Replies by fit" });
     expect(within(byFit).getByText("4 (50%)")).toBeVisible();
     expect(
       within(card).getByRole("table", { name: "Replies by email" }),
     ).toBeVisible();
     expect(
-      within(card).getByRole("link", { name: "Practice for the interview" }),
+      within(card).getByRole("link", { name: "Practise for the interview" }),
     ).toHaveAttribute("href", "/session/new");
   });
 
@@ -375,9 +376,7 @@ describe("Startups inside Auto-Apply", () => {
       screen.getByRole("radiogroup", { name: "How far to reach" }),
     ).toBeVisible();
     await userEvent.click(screen.getByRole("radio", { name: "Everyone" }));
-    expect(
-      screen.getByText(/Every startup we have an address for/),
-    ).toBeVisible();
+    expect(screen.getByText(/Every startup we can write to/)).toBeVisible();
   });
 
   it("makes every link in a note waiting for review clickable", async () => {
@@ -438,7 +437,7 @@ describe("Startups inside Auto-Apply", () => {
       "https://me.example",
     );
     await userEvent.click(
-      screen.getAllByRole("button", { name: "Preview this email" })[0],
+      screen.getAllByRole("button", { name: "Preview" })[0],
     );
     expect(
       await screen.findByText("Senior PM interested in Acme"),
@@ -448,7 +447,7 @@ describe("Startups inside Auto-Apply", () => {
     await userEvent.type(days, "7");
     // Auto-Apply says the same email for jobs applied for by email, with the job filled in
     expect(
-      screen.getByText("Auto-Apply uses your first email too."),
+      screen.getByText(/Auto-Apply uses the first one too/),
     ).toBeInTheDocument();
     expect(screen.getByText("{{job_title}}")).toBeInTheDocument();
     // there is no switch: your own emails are the only kind there is
@@ -478,7 +477,7 @@ describe("Startups inside Auto-Apply", () => {
     expect(screen.getByText(/Step 3 of 3/)).toBeVisible();
   });
 
-  it("shows both the careers page and the email pitch on a card, and approves it", async () => {
+  it("shows both their open role and the email on a card, and approves it", async () => {
     const approve = vi.fn(() => ({ json: { ...target, status: "approved" } }));
     routes({
       "GET /api/hunt/settings": () => ({
@@ -487,15 +486,13 @@ describe("Startups inside Auto-Apply", () => {
       "POST /api/hunt/targets/t1/approve": approve,
     });
     renderApp(<App />, "/startups");
-    expect(await screen.findByText("1 · Careers page")).toBeVisible();
-    expect(screen.getByText("2 · Email pitch")).toBeVisible();
-    expect(screen.getByRole("link", { name: "View role" })).toHaveAttribute(
-      "href",
-      "https://acme.io/careers/pm",
-    );
+    expect(await screen.findByText("Why it fits")).toBeVisible();
+    expect(
+      screen.getAllByRole("link").find((a) => a.closest("li li")),
+    ).toHaveAttribute("href", "https://acme.io/careers/pm");
     expect(screen.getByText("jobs@acme.io")).toBeVisible();
-    expect(screen.getByText(/Your CV is attached as a PDF/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Send pitch" }));
+    expect(screen.getByText(/with your\s+CV/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(approve).toHaveBeenCalled());
   });
 
@@ -509,7 +506,7 @@ describe("Startups inside Auto-Apply", () => {
     });
     renderApp(<App />, "/startups");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add to Auto-Apply" }),
+      await screen.findByRole("button", { name: /Add .* to Auto-Apply/ }),
     );
     await waitFor(() => expect(add).toHaveBeenCalled());
   });
@@ -521,15 +518,13 @@ describe("Startups inside Auto-Apply", () => {
       "POST /api/hunt/access/request": ask,
     });
     renderApp(<App />, "/startups");
-    expect(
-      await screen.findByText("Startup outreach is by invitation"),
-    ).toBeVisible();
+    expect(await screen.findByText(/By invitation for now/)).toBeVisible();
     expect(screen.queryByText(/Step 1 of 3/)).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Request access" }),
     );
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("Your request is in")).toBeVisible();
+    expect(await screen.findByText(/Your request is in/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Request access" })).toBeNull();
   });
 
@@ -538,7 +533,7 @@ describe("Startups inside Auto-Apply", () => {
       "GET /api/me": () => ({ json: { ...me, outreach_access: "requested" } }),
     });
     renderApp(<App />, "/startups");
-    expect(await screen.findByText("Your request is in")).toBeVisible();
+    expect(await screen.findByText(/Your request is in/)).toBeVisible();
   });
 
   it("says what it does with the real number of companies, above everything else", async () => {
@@ -546,7 +541,7 @@ describe("Startups inside Auto-Apply", () => {
     renderApp(<App />, "/startups");
     expect(
       await screen.findByRole("heading", {
-        name: "Auto outreach to over 1,000 companies that need you",
+        name: "Reach over 1,000 startups",
       }),
     ).toBeVisible();
   });
@@ -558,7 +553,7 @@ describe("Startups inside Auto-Apply", () => {
     renderApp(<App />, "/startups");
     expect(
       await screen.findByRole("heading", {
-        name: "Auto outreach to companies that need you",
+        name: "Reach startups that need you",
       }),
     ).toBeVisible();
   });
@@ -591,7 +586,7 @@ describe("Startups inside Auto-Apply", () => {
       await screen.findByRole("heading", { name: "Your email" }),
     ).toBeVisible();
     expect(screen.getByText(/Connect an email to carry on/)).toBeVisible();
-    expect(screen.queryByText(/Auto outreach to/)).toBeNull();
+    expect(screen.queryByText(/^Reach .*startups/)).toBeNull();
     const go = screen.getByRole("button", { name: "Connect" });
     expect(go).toBeDisabled();
     await userEvent.type(
@@ -762,9 +757,7 @@ describe("Startups inside Auto-Apply", () => {
     const why = await screen.findByRole("status", {
       name: "Why your notes are waiting",
     });
-    expect(
-      within(why).getByText(/2 approved notes are not going out yet/),
-    ).toBeVisible();
+    expect(within(why).getByText(/2 approved, not sent yet/)).toBeVisible();
     expect(
       within(why).getByText(/Add a postal address under Set up/),
     ).toBeVisible();
@@ -833,7 +826,7 @@ describe("Startups inside Auto-Apply", () => {
     routes();
     renderApp(<App />, "/auto-apply/startups");
     expect(
-      await screen.findByRole("heading", { name: /Auto outreach to/ }),
+      await screen.findByRole("heading", { name: /^Reach .*startups/ }),
     ).toBeVisible();
   });
 });

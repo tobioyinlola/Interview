@@ -1,21 +1,32 @@
+import type { ReactNode } from "react";
+
 import { useReach } from "./api";
 
-/** The top of every Startups screen: what this does for you, in one line, with the real number. */
-export function StartupHero() {
+/** The top of the Startups screens: how many startups there are to reach, and whatever goes with it. */
+export function StartupHero({
+  line,
+  right,
+  children,
+}: {
+  line: ReactNode;
+  right?: ReactNode;
+  children?: ReactNode;
+}) {
   const reach = useReach();
   const label =
     reach.data && reach.data.companies >= 10 ? reach.data.label : null;
   return (
-    <header className="rounded-3xl bg-gradient-to-br from-ink via-ink to-graphite p-6 text-surface shadow-lift sm:p-8">
-      <p className="text-sm font-medium text-surface/70">Startup outreach</p>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-        Auto outreach to {label ? `${label} companies` : "companies"} that need
-        you
-      </h1>
-      <p className="mt-3 max-w-xl text-surface/85">
-        We write to startups hiring for your role, from your Gmail. You approve
-        each one.
-      </p>
+    <header className="space-y-6 rounded-[1.75rem] bg-ink p-5 text-surface shadow-lift sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-tight sm:text-4xl">
+            Reach {label ? `${label} startups` : "startups that need you"}
+          </h1>
+          <div className="mt-2 text-sm text-[#C4C4CA]">{line}</div>
+        </div>
+        {right}
+      </div>
+      {children}
     </header>
   );
 }

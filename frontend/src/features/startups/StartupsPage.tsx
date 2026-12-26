@@ -1,3 +1,4 @@
+import { Pause, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
@@ -22,14 +23,12 @@ import { StartupHero } from "./Connect";
 import { Setup } from "./Setup";
 import { Emails } from "./Emails";
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl bg-surface p-3 shadow-card sm:p-4">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tracking-tight">{value}</dd>
-    </div>
-  );
-}
+const Stat = ({ label, value }: { label: string; value: number }) => (
+  <div>
+    <dt className="text-xs text-[#C4C4CA]">{label}</dt>
+    <dd className="mt-0.5 text-2xl font-semibold tracking-tight">{value}</dd>
+  </div>
+);
 
 type Tab = "review" | "sent" | "emails" | "setup";
 
@@ -46,10 +45,7 @@ function WhyWaiting({ onSetup }: { onSetup: () => void }) {
       aria-label="Why your notes are waiting"
       className="space-y-2 rounded-2xl bg-amber-50 p-4 text-amber-950"
     >
-      <p className="font-semibold">
-        {n === 1 ? "1 approved note is" : `${n} approved notes are`} not going
-        out yet
-      </p>
+      <p className="font-semibold">{n} approved, not sent yet</p>
       <ul className="space-y-2 text-sm">
         {d.data.blockers.map((b) => (
           <li key={b.code}>
@@ -111,82 +107,65 @@ function StartupsBoard() {
 
   return (
     <main className="page-narrow space-y-5">
-      <StartupHero />
-      {s.mailbox && (
-        <p className="text-sm text-muted">
-          Pitches go from <span className="font-medium">{s.mailbox}</span>.{" "}
-          <Link to="/settings/email" className="text-ink underline">
-            Change email
-          </Link>
+      <StartupHero
+        line={
+          s.mailbox ? (
+            <>
+              From <span className="break-all">{s.mailbox}</span>{" "}
+              <Link
+                to="/settings/email"
+                aria-label="Change email"
+                className="whitespace-nowrap text-surface underline"
+              >
+                Change
+              </Link>
+            </>
+          ) : (
+            "From your own email. You approve each one."
+          )
+        }
+        right={
+          !s.enabled ? undefined : (
+            <button
+              type="button"
+              aria-label={
+                s.paused ? "Carry on with outreach" : "Pause outreach"
+              }
+              disabled={pause.isPending}
+              onClick={() => pause.mutate(!s.paused)}
+              className="btn min-h-[44px] shrink-0 bg-surface px-4 text-ink hover:bg-line"
+            >
+              {s.paused ? (
+                <Play aria-hidden="true" size={16} />
+              ) : (
+                <Pause aria-hidden="true" size={16} />
+              )}
+              {s.paused ? "Carry on" : "Pause"}
+            </button>
+          )
+        }
+      >
+        <dl className="grid grid-cols-3 gap-3" aria-label="At a glance">
+          <Stat label="To review" value={waiting.length} />
+          <Stat label="Sent" value={sent.length} />
+          <Stat
+            label="Replies"
+            value={list.filter((t) => t.status === "replied").length}
+          />
+        </dl>
+        {s.paused && s.enabled && (
+          <p role="status" className="text-sm font-medium text-[#FF8A66]">
+            Paused. Job applications carry on.
+          </p>
+        )}
+      </StartupHero>
+      {(pause.isError || reopen.isError) && (
+        <p role="alert" className="notice-error">
+          {(pause.error ?? reopen.error)?.message}
         </p>
       )}
 
       <WhyWaiting onSetup={() => setPicked("setup")} />
-
-      <section
-        aria-label="Outreach on or paused"
-        className="card flex flex-wrap items-center gap-3"
-      >
-        <span
-          role="status"
-          className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${
-            s.paused
-              ? "bg-amber-100 text-amber-900"
-              : "bg-emerald-100 text-emerald-900"
-          }`}
-        >
-          {s.paused ? "Outreach paused" : "Outreach on"}
-        </span>
-        <span className="min-w-0 flex-1 text-sm text-muted">
-          {s.paused
-            ? "No pitches or notes to hiring managers go out until you carry on. Job applications are not affected."
-            : "Pausing stops pitches and notes to hiring managers only. Job applications carry on; pause those on the Auto-Apply page."}
-        </span>
-        <button
-          type="button"
-          className={s.paused ? "btn-primary" : "btn-secondary"}
-          disabled={pause.isPending}
-          onClick={() => pause.mutate(!s.paused)}
-        >
-          {pause.isPending
-            ? s.paused
-              ? "Carrying on…"
-              : "Pausing…"
-            : s.paused
-              ? "Carry on with outreach"
-              : "Pause outreach"}
-        </button>
-        {pause.isError && (
-          <p role="alert" className="notice-error w-full">
-            {pause.error.message}
-          </p>
-        )}
-      </section>
-
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="At a glance">
-        <Stat label="Waiting for you" value={waiting.length} />
-        <Stat label="Sent" value={sent.length} />
-        <Stat
-          label="Replies"
-          value={list.filter((t) => t.status === "replied").length}
-        />
-      </dl>
-
-      {skipped.length > 0 && (
-        <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-          <span>
-            {skipped.length} note{skipped.length === 1 ? "" : "s"} skipped.
-          </span>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={reopen.isPending}
-            onClick={() => reopen.mutate()}
-          >
-            Send the skipped ones
-          </button>
-        </div>
-      )}
 
       <Segmented<Tab>
         label="Startups"
@@ -196,11 +175,11 @@ function StartupsBoard() {
         options={[
           {
             value: "review",
-            label: waiting.length ? `Review (${waiting.length})` : "Review",
+            label: "Review",
           },
           { value: "sent", label: "Sent" },
           { value: "emails", label: "Emails" },
-          { value: "setup", label: setupNeeded ? "Set up •" : "Set up" },
+          { value: "setup", label: "Set up" },
         ]}
       />
 
@@ -216,16 +195,11 @@ function StartupsBoard() {
 
       {tab === "review" &&
         (waiting.length === 0 ? (
-          <section className="card space-y-2 text-center">
+          <section className="card space-y-4 py-10 text-center">
             <p className="font-medium">
               {setupNeeded
-                ? "Finish setting up first."
-                : "Nothing to review yet."}
-            </p>
-            <p className="text-sm text-muted">
-              {setupNeeded
-                ? "A minute of setup, then startups that fit appear here."
-                : "New startups that fit you appear here as they are researched."}
+                ? "Set up once. Startups that fit appear here."
+                : "All caught up. New startups appear here."}
             </p>
             {setupNeeded && (
               <button
@@ -244,12 +218,23 @@ function StartupsBoard() {
           </ul>
         ))}
 
+      {tab === "review" && skipped.length > 0 && (
+        <button
+          type="button"
+          className="btn-secondary w-full sm:w-auto"
+          disabled={reopen.isPending}
+          onClick={() => reopen.mutate()}
+        >
+          Bring back {skipped.length} skipped
+        </button>
+      )}
+
       {tab === "sent" && <Results />}
 
       {tab === "sent" &&
         (done.length === 0 ? (
           <section className="card text-center text-muted">
-            Pitches you send, and anything you skip, are kept here.
+            Emails you send are kept here.
           </section>
         ) : (
           <ul className="space-y-3">
@@ -274,32 +259,29 @@ function RequestAccess({ requested }: { requested: boolean }) {
   const waiting = requested || ask.isSuccess;
   return (
     <main className="page-narrow space-y-5">
-      <StartupHero />
-      <section className="card space-y-3" aria-label="Startup outreach access">
-        <h2 className="text-lg font-semibold">
-          {waiting ? "Your request is in" : "Startup outreach is by invitation"}
-        </h2>
-        <p className="text-muted">
-          {waiting
-            ? "We'll switch it on soon."
-            : "Ask and we'll switch it on for you."}
-        </p>
+      <StartupHero
+        line={
+          waiting
+            ? "Your request is in. We'll switch it on soon."
+            : "By invitation for now. Ask, and we'll switch it on."
+        }
+      >
         {!waiting && (
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary w-full sm:w-auto"
             disabled={ask.isPending}
             onClick={() => ask.mutate()}
           >
             {ask.isPending ? "Sending…" : "Request access"}
           </button>
         )}
-        {ask.isError && (
-          <p role="alert" className="notice-error">
-            Could not send your request. Try again in a moment.
-          </p>
-        )}
-      </section>
+      </StartupHero>
+      {ask.isError && (
+        <p role="alert" className="notice-error">
+          Could not send your request. Try again in a moment.
+        </p>
+      )}
     </main>
   );
 }

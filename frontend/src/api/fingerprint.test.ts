@@ -38,7 +38,7 @@ describe("device fingerprint", () => {
     expect(await sha256Hex("something else")).not.toBe(h);
   });
 
-  it("is sent with API requests once it has been worked out", async () => {
+  it("is sent when signing in or up, and never otherwise, once it has been worked out", async () => {
     await initFingerprint();
     expect(fingerprint()).toMatch(/^[0-9a-f]{64}$/);
     const fetchMock = vi.fn().mockResolvedValue(
@@ -48,9 +48,13 @@ describe("device fingerprint", () => {
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    await apiFetch("/api/me");
+    await apiFetch("/api/auth/login");
     const sent = new Headers(fetchMock.mock.calls[0][1].headers);
     expect(sent.get("x-device-fp")).toBe(fingerprint());
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    await apiFetch("/api/me");
+    const other = new Headers(fetchMock.mock.calls[1][1].headers);
+    expect(other.get("x-device-fp")).toBeNull();
   });
 
   it("carries on without one when the browser cannot hash", async () => {

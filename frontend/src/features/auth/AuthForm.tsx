@@ -13,6 +13,8 @@ import {
 } from "../../api/hooks";
 import { isWaiting } from "../founder/start";
 import { Avatar } from "../phone/Avatar";
+import { emailOk } from "./emailRule";
+import { LiveEmail, LiveField, Progress } from "./signup";
 import { savedInvite, savedUtm } from "../referral/invite";
 import { PasswordField } from "../../ui/PasswordField";
 import { AuthLayout, AuthTitle } from "../../ui/AuthLayout";
@@ -89,8 +91,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [password, setPassword] = useState("");
   // a code from an older invite link is already filled in
   const [code, setCode] = useState(() => savedInvite() ?? "");
-  const [hasCode, setHasCode] = useState(code !== "");
   const [agreed, setAgreed] = useState(false);
+  const [asked, setAsked] = useState(false); // they pressed Create account
+  const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
@@ -102,7 +105,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const urlError = GOOGLE_ERRORS[params.get("error") ?? ""];
   const longEnough = passwordOk(password);
   const nameOk = fullName.trim().length >= 2;
-  const canCreate = nameOk && longEnough && agreed;
+  const parts = [nameOk, emailOk(email), longEnough, agreed];
+  const hello = nameOk ? fullName.trim().split(/\s+/)[0] : null;
   const sent = create.isSuccess || link.isSuccess;
   const failure = (signup ? create.error : login.error) ?? link.error;
   const unregistered =
@@ -126,13 +130,25 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (signup) {
-      if (canCreate)
-        create.mutate({
-          email: email.trim(),
-          password,
-          full_name: fullName.trim(),
-          ref: code.trim() || undefined,
-        });
+      // take them to the first thing still to do, instead of a button that does nothing
+      setAsked(true);
+      const todo = parts.indexOf(false);
+      if (todo >= 0) {
+        if (todo === 2)
+          document
+            .querySelector<HTMLInputElement>(
+              'input[autocomplete="new-password"]',
+            )
+            ?.focus();
+        else [nameRef, emailRef, null, termsRef][todo]?.current?.focus();
+        return;
+      }
+      create.mutate({
+        email: email.trim(),
+        password,
+        full_name: fullName.trim(),
+        ref: code.trim() || undefined,
+      });
     } else if (noPassword) {
       link.mutate(email.trim());
     } else {
@@ -144,13 +160,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     else if (emailRef.current?.reportValidity()) link.mutate(email.trim());
   };
   const google = () => {
-    if (signup && !agreed) {
-      setGoogleError(
-        "Please accept the terms first, then tap Continue with Google again.",
-      );
-      termsRef.current?.focus();
-      return;
-    }
     const query = new URLSearchParams();
     // only the sign-up page may make a new account with Google
     query.set("mode", signup ? "signup" : "signin");
@@ -199,7 +208,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   : null
             }
           >
-            {signup ? "Create your account" : "Sign in"}
+            {signup
+              ? hello
+                ? `Welcome, ${hello}`
+                : "Create your account"
+              : "Sign in"}
           </AuthTitle>
         )}
 
@@ -237,26 +250,60 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </p>
         ) : (
           <>
-            <form onSubmit={submit} className="mt-8 space-y-4">
+            {providers.data?.google && (
+              <div className="mt-7">
+                <button
+                  type="button"
+                  onClick={google}
+                  className="btn btn-lg w-full border border-line bg-surface text-ink hover:bg-accent-soft"
+                >
+                  <GoogleMark /> Continue with Google
+                </button>
+                {googleError && (
+                  <p role="alert" className="notice-error mt-2">
+                    {googleError}
+                  </p>
+                )}
+                {signup && (
+                  <p className="mt-2.5 text-center text-xs text-muted">
+                    By continuing with Google you agree to our{" "}
+                    <Link to="/terms" className="underline">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link to="/privacy" className="underline">
+                      Privacy Policy
+                    </Link>
+                    , and to practise only with a partner who knows the
+                    assistant is on.
+                  </p>
+                )}
+                <Divider />
+              </div>
+            )}
+            <form
+              onSubmit={submit}
+              noValidate={signup}
+              className={`space-y-4 ${providers.data?.google ? "" : "mt-8"}`}
+            >
               {signup && (
-                <div>
-                  <label
-                    className="block text-sm font-medium"
-                    htmlFor="full-name"
-                  >
-                    Full name
-                  </label>
-                  <input
-                    id="full-name"
-                    required
-                    autoComplete="name"
-                    autoCapitalize="words"
-                    maxLength={120}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="input mt-1 w-full"
-                  />
-                </div>
+                <Progress done={parts.filter(Boolean).length} of={4} />
+              )}
+              {signup && (
+                <LiveField
+                  id="full-name"
+                  label="Full name"
+                  field={nameRef}
+                  required
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  enterKeyHint="next"
+                  maxLength={120}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  ok={nameOk}
+                  problem={asked && !nameOk ? "Enter your full name." : null}
+                />
               )}
               {who ? (
                 // for password managers: they fill the password that goes with this address
@@ -266,6 +313,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   value={email}
                   readOnly
                   hidden
+                />
+              ) : signup ? (
+                <LiveEmail
+                  value={email}
+                  onChange={setEmail}
+                  field={emailRef}
+                  asked={asked}
                 />
               ) : (
                 <div>
@@ -297,43 +351,26 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   onChange={setPassword}
                   autoComplete={signup ? "new-password" : "current-password"}
                   describedBy={signup ? hintId : undefined}
+                  invalid={signup && asked && !longEnough}
                 />
               )}
               {signup && (
                 <>
                   <PasswordRules password={password} id={hintId} />
-                  {hasCode ? (
-                    <div>
-                      <label
-                        className="block text-sm font-medium"
-                        htmlFor="ref-code"
-                      >
-                        Referral code{" "}
-                        <span className="font-normal text-muted">
-                          (optional)
-                        </span>
-                      </label>
-                      <input
-                        id="ref-code"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        maxLength={16}
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        className="input mt-1 w-full uppercase"
-                      />
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setHasCode(true)}
-                      className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
-                    >
-                      I have a referral code
-                    </button>
-                  )}
+                  <LiveField
+                    id="ref-code"
+                    label="Referral code"
+                    note="(optional)"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    maxLength={16}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="uppercase"
+                    ok={false}
+                  />
 
                   <label className="flex items-start gap-3 py-1 text-sm leading-relaxed">
                     <input
@@ -350,10 +387,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                       </Link>{" "}
                       and the{" "}
                       <Link to="/privacy" className="underline">
-                        Privacy Notice
+                        Privacy Policy
                       </Link>
                       . I will only practise with a partner who knows the
                       assistant is on.
+                      {asked && !agreed && (
+                        <span className="mt-1 block text-red-700">
+                          Please accept to carry on.
+                        </span>
+                      )}
                     </span>
                   </label>
                 </>
@@ -363,7 +405,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 type="submit"
                 disabled={
                   signup
-                    ? !canCreate || create.isPending
+                    ? create.isPending
                     : login.isPending || (noPassword && link.isPending)
                 }
                 className="btn-primary btn-lg w-full"
@@ -401,23 +443,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 >
                   Email me a sign-in link
                 </button>
-              </div>
-            )}
-            {providers.data?.google && (
-              <div>
-                <Divider />
-                <button
-                  type="button"
-                  onClick={google}
-                  className="btn btn-lg w-full border border-line bg-surface text-ink hover:bg-accent-soft"
-                >
-                  <GoogleMark /> Continue with Google
-                </button>
-                {googleError && (
-                  <p role="alert" className="notice-error mt-2">
-                    {googleError}
-                  </p>
-                )}
               </div>
             )}
           </>

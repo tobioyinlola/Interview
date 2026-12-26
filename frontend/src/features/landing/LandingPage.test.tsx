@@ -46,10 +46,9 @@ describe("landing page", () => {
     for (const link of screen.getAllByRole("link", { name: /founder/i })) {
       expect(link).toHaveAttribute("href", "/founders");
     }
-    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
   });
 
   it("sends a signed-in user straight to the dashboard", async () => {
