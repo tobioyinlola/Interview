@@ -26,9 +26,7 @@ function SessionsCard() {
           ? "Free interview used"
           : `${n} ${n === 1 ? "interview" : "interviews"} left`}
       </h2>
-      <p className="mt-1 text-sm text-muted">
-        {n === 0 ? "More are coming soon." : "Live answers, on us."}
-      </p>
+      {n > 0 && <p className="mt-1 text-sm text-muted">Live answers, on us.</p>}
     </section>
   );
 }

@@ -339,9 +339,7 @@ describe("SessionSetupPage: session credits", () => {
       await screen.findByText("You have used your free interview"),
     ).toBeInTheDocument();
     expect(start()).toBeDisabled();
-    expect(
-      screen.getByText(/More interviews are coming soon/),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/)).toBeNull();
   });
 
   it("does not block while the count is loading or if it cannot be loaded; the server decides", async () => {

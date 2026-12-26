@@ -72,7 +72,7 @@ describe("HelpPage", () => {
     await screen.findByRole("heading", { name: "Help" });
     expect(
       screen.getByText(
-        /Your first interview, and up to 3 applications a day for 7 days/,
+        /One interview, and up to 3 applications a day for 7 days/,
       ),
     ).toBeInTheDocument();
     expect(

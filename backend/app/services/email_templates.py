@@ -595,7 +595,7 @@ def trial_used(brand: Brand, to: str, name: str | None) -> EmailMessage:
             ("p", _greeting(name)),
             (
                 "p",
-                "Your first interview was on us. More interviews are coming soon.",
+                "You've used your free interview. We hope it helped.",
             ),
             ("button", "See your interviews", f"{_origin(brand)}/sessions"),
             ("note", "Your review and transcript stay on your Sessions page."),

@@ -243,9 +243,7 @@ export default function NewInterviewScreen() {
         {noCv ? (
           <Button kind="soft" label="Add your CV first" onPress={() => router.push("/cv")} />
         ) : null}
-        {noneLeft ? (
-          <Note tone="warn">You have used your free interview. More are coming soon.</Note>
-        ) : null}
+        {noneLeft ? <Note tone="warn">You have used your free interview.</Note> : null}
         {billing && !billing.sessions_free && !noneLeft ? (
           <T kind="small">
             {billing.sessions_available === 1

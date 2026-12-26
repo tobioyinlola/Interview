@@ -289,7 +289,7 @@ describe("DashboardPage: sessions card", () => {
     renderApp(<App />, "/dashboard");
     expect(
       await screen.findByRole("region", { name: "Free interview used" }),
-    ).toHaveTextContent("More are coming soon.");
+    ).not.toHaveTextContent("coming soon");
   });
 });
 

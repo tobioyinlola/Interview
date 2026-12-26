@@ -611,14 +611,10 @@ export function SessionSetupPage() {
         </section>
 
         {noCredit && (
-          <section
-            aria-labelledby="pay-h"
-            className="card space-y-2 !bg-amber-50"
-          >
+          <section aria-labelledby="pay-h" className="card !bg-amber-50">
             <h2 id="pay-h" className="text-lg font-semibold">
               You have used your free interview
             </h2>
-            <p className="text-sm">More interviews are coming soon.</p>
           </section>
         )}
         {billing.data?.sessions_free && (

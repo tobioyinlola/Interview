@@ -141,7 +141,7 @@ async def create_session(
         raise ApiError(
             402,
             "payment_required",
-            "You have used your free interview. More interviews are coming soon.",
+            "You have used your free interview.",
         )
 
     note = await NotesRepo(db, user.id).get()
