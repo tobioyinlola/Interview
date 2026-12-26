@@ -616,12 +616,9 @@ export function SessionSetupPage() {
             className="card space-y-2 !bg-amber-50"
           >
             <h2 id="pay-h" className="text-lg font-semibold">
-              You have used your free session
+              You have used your free interview
             </h2>
-            <p className="text-sm">
-              More sessions will be pay per session, and payments are coming
-              soon.
-            </p>
+            <p className="text-sm">More interviews are coming soon.</p>
           </section>
         )}
         {billing.data?.sessions_free && (
@@ -631,9 +628,9 @@ export function SessionSetupPage() {
         )}
         {billing.data && !billing.data.sessions_free && !noCredit && (
           <p className="text-sm text-muted">
-            This uses one of your {billing.data.sessions_available} available{" "}
-            {billing.data.sessions_available === 1 ? "session" : "sessions"}
-            {billing.data.trial_available ? " (your free trial)" : ""}.
+            {billing.data.sessions_available === 1
+              ? "This uses your free interview."
+              : `This uses 1 of your ${billing.data.sessions_available} interviews.`}
           </p>
         )}
         {create.isError && (

@@ -1,4 +1,4 @@
-"""Credits. Everyone's first few applications each day are free; after that one application costs
+"""Credits. In a person's first days the first few applications each day are free; any other costs
 one credit, up to a daily ceiling. A credit is taken when an application starts going out and is
 given back by itself if nothing was sent, so people only ever pay for applications that went.
 
@@ -7,7 +7,7 @@ always add up to the balance."""
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -81,6 +81,39 @@ async def used(db: AsyncSession, user_id: uuid.UUID, today: date) -> Used:
     return Used(n.get(False, 0), n.get(True, 0))
 
 
+async def free_days_left(db: AsyncSession, user_id: uuid.UUID, today: date, s: Settings) -> int:
+    """How many free days remain, today included. All of them until the first application."""
+    q = select(Wallet.free_from).where(Wallet.user_id == user_id)
+    began = (await db.execute(q)).scalar()
+    days = s.free_application_days
+    return days if began is None else min(days, max(0, days - (today - began).days))
+
+
+async def free_today(db: AsyncSession, user_id: uuid.UUID, today: date, s: Settings) -> int:
+    """How many applications are free today: none once the free days are over."""
+    if s.free_application_days > 0 and await free_days_left(db, user_id, today, s) == 0:
+        return 0
+    return s.free_daily_applications
+
+
+async def _begin_free_days(
+    db: AsyncSession, user_id: uuid.UUID, today: date, now: datetime
+) -> None:
+    """The first free application starts the free days. A wallet made for this is empty, not
+    running out, so it gets no reminder about credits."""
+    await db.execute(
+        insert(Wallet)
+        .values(user_id=user_id, credits=0, reminded=0, updated_at=now)
+        .on_conflict_do_nothing()
+    )
+    await db.execute(
+        update(Wallet)
+        .where(Wallet.user_id == user_id, Wallet.free_from.is_(None))
+        .values(free_from=today)
+        .execution_options(synchronize_session=False)
+    )
+
+
 async def daily_limit(
     db: AsyncSession, user_id: uuid.UUID, chosen: int, today: date, s: Settings
 ) -> int:
@@ -89,7 +122,8 @@ async def daily_limit(
     if not s.plans_enabled:
         return chosen
     paid = (await used(db, user_id, today)).paid
-    covered = s.free_daily_applications + paid + await balance(db, user_id)
+    free = await free_today(db, user_id, today, s)
+    covered = free + paid + await balance(db, user_id)
     return min(chosen, s.max_daily_applications, covered)
 
 
@@ -110,7 +144,9 @@ async def cover(db: AsyncSession, attempt: SubmissionAttempt, now: datetime, s: 
     attempt.credit = False
     if not s.plans_enabled:
         return True
-    if (await used(db, attempt.user_id, attempt.local_day)).free < s.free_daily_applications:
+    free = await free_today(db, attempt.user_id, attempt.local_day, s)
+    if (await used(db, attempt.user_id, attempt.local_day)).free < free:
+        await _begin_free_days(db, attempt.user_id, attempt.local_day, now)
         return True
     if not await _move(db, attempt.user_id, -1, "used", f"use:{attempt.id}", now):
         return False
@@ -167,12 +203,13 @@ async def _add(
     # Credits would never be used under a daily limit the free ones already fill, so it goes up to
     # the usual one. A higher limit is the person's own choice and stays. (Before the wallet's lock:
     # an application starting locks in the same order.)
+    free = await free_today(db, user_id, await today_for(db, user_id, now), s)
     for model in (SearchProfile, Campaign):
         await db.execute(
             update(model)
             .where(
                 model.user_id == user_id,
-                model.daily_application_cap <= s.free_daily_applications,
+                model.daily_application_cap <= free,
                 *([Campaign.status == "active"] if model is Campaign else []),
             )
             .values(daily_application_cap=USUAL_CAP)
@@ -268,6 +305,26 @@ async def running_low(db: AsyncSession, limit: int) -> list[uuid.UUID]:
             ~busy.exists(),
         )
         .order_by(Wallet.updated_at)
+        .limit(limit)
+    )
+    return list(rows.scalars().all())
+
+
+async def free_days_over(
+    db: AsyncSession, now: datetime, s: Settings, limit: int
+) -> list[uuid.UUID]:
+    """People whose free days have ended, in their own time zone, and who have not been told."""
+    if s.free_application_days <= 0:
+        return []
+    here = func.date(func.timezone(func.coalesce(SearchProfile.timezone, "UTC"), now))
+    rows = await db.execute(
+        select(Wallet.user_id)
+        .outerjoin(SearchProfile, SearchProfile.user_id == Wallet.user_id)
+        .where(
+            Wallet.free_end_told.is_(False),
+            Wallet.free_from + timedelta(days=s.free_application_days) <= here,
+        )
+        .order_by(Wallet.free_from)
         .limit(limit)
     )
     return list(rows.scalars().all())

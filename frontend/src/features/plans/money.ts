@@ -34,6 +34,23 @@ export function firstCurrency(
 export const credits = (n: number) =>
   `${n.toLocaleString("en")} ${n === 1 ? "credit" : "credits"}`;
 
+/** What is free right now: "3 applications a day are free. 4 days left." */
+export function freeLine(
+  b: Pick<
+    Billing,
+    "free_daily_applications" | "free_application_days" | "free_days_left"
+  >,
+) {
+  if (!b.free_daily_applications) return "Each application uses 1 credit.";
+  const free = `${b.free_daily_applications} applications a day are free`;
+  if (!b.free_application_days) return `${free}.`;
+  if (b.free_days_left === b.free_application_days)
+    return `${free} for ${b.free_application_days} days.`;
+  return b.free_days_left === 1
+    ? `${free}. Last day.`
+    : `${free}. ${b.free_days_left} days left.`;
+}
+
 /** What one application costs in a pack: "₦91", "$0.09". */
 export const each = (
   o: { credits: number; amount: number },

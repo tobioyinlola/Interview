@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Bookmark,
+  ChevronRight,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -9,7 +10,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useMe, useNotes } from "../../api/hooks";
+import { useBilling, useMe, useNotes } from "../../api/hooks";
 import type { AADashboard } from "../../api/types";
 import { Loading } from "../../ui/Loading";
 import { firstName } from "../account/names";
@@ -282,6 +283,7 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
   const used = d?.usage?.applications_used ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   const running = d?.campaign.state === "active" && !!d.usage;
+  const canPay = useBilling().data?.payments_enabled;
   const round =
     "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors";
   const dot = (
@@ -308,12 +310,23 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
           </h1>
           <p className="truncate text-sm text-muted">
             {running
-              ? `${used} sent today. ${left ? `${left} left` : "Done for today"}`
+              ? `${used} sent today.${left ? ` ${left} left` : d?.usage?.applications_cap ? " Done for today" : ""}`
               : "Discover your next opportunity"}
           </p>
         </div>
         <NotificationBell />
       </header>
+
+      {running && d?.usage?.applications_cap === 0 && (
+        <Link
+          to={canPay ? "/plans" : "/referrals"}
+          className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-accent px-5 font-medium text-ink"
+        >
+          Your free days are over.{" "}
+          {canPay ? "Add credits." : "Invite friends for more."}
+          <ChevronRight aria-hidden="true" size={18} />
+        </Link>
+      )}
 
       {on && (
         <>

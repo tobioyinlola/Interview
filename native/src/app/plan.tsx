@@ -5,7 +5,15 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import type { components } from "@web/api/schema";
-import { credits, each, firstCurrency, lineTitle, money, sign } from "@web/features/plans/money";
+import {
+  credits,
+  each,
+  firstCurrency,
+  freeLine,
+  lineTitle,
+  money,
+  sign,
+} from "@web/features/plans/money";
 
 import { api, post } from "@/lib/api";
 import { client, useBilling } from "@/lib/data";
@@ -97,7 +105,8 @@ export default function Plan() {
         </T>
         <T>{b.credits === 1 ? "credit" : "credits"}</T>
         <T style={{ color: c.muted, textAlign: "center", marginTop: 10 }}>
-          {b.free_daily_applications} applications a day are free.{"\n"}After that, 1 credit each.
+          {freeLine(b)}
+          {b.free_daily_applications ? "\nAfter that, 1 credit each." : ""}
         </T>
       </View>
 

@@ -25,6 +25,7 @@ def all_messages(brand: t.Brand = BRAND, name: str | None = "Jordan Reyes") -> l
         t.friend_joined(brand, "a@b.com", name, "Sam", 2, 5, 50),
         t.reward_earned(brand, "a@b.com", name, 5, 50),
         t.wallet_low(brand, "a@b.com", name, 10, 3),
+        t.free_days_over(brand, "a@b.com", name, 7, 0, 5, 50),
         t.trial_used(brand, "a@b.com", name),
         t.credit_granted(brand, "a@b.com", name, 2, "Thanks for the feedback."),
         t.outreach_approved(brand, "a@b.com", name),
@@ -43,6 +44,7 @@ KINDS = [
     "friend_joined",
     "reward_earned",
     "wallet_low",
+    "free_days_over",
     "trial_used",
     "credit_granted",
     "outreach_approved",
@@ -96,6 +98,7 @@ def test_subjects_are_short_plain_and_on_brand(m: EmailMessage) -> None:
         "friend_joined",
         "reward_earned",
         "wallet_low",
+        "free_days_over",
         "trial_used",
         "credit_granted",
         "outreach_approved",
@@ -110,7 +113,7 @@ def test_the_action_emails_carry_their_link_in_the_button_the_fallback_and_the_t
 
 
 def test_the_other_emails_have_no_one_time_link_so_it_can_never_be_logged() -> None:
-    assert [m.link for m in all_messages()[3:]] == [None] * 11
+    assert [m.link for m in all_messages()[3:]] == [None] * 12
 
 
 def test_expiry_is_stated_and_the_ignore_advice_is_there() -> None:
@@ -237,6 +240,17 @@ def test_the_wallet_email_says_how_many_are_left_and_that_nothing_is_charged_by_
     assert "https://app.example.com/plans" in m.html
     last = t.wallet_low(BRAND, "a@b.com", "Jo", 0, 3)
     assert last.subject == "You're out of credits" and "3 free applications a day" in last.text
+    assert "waiting" in t.wallet_low(BRAND, "a@b.com", "Jo", 0, 0).text
+    assert "free ones" not in t.wallet_low(BRAND, "a@b.com", "Jo", 9, 0).text
+
+
+def test_the_free_days_email_says_how_to_carry_on() -> None:
+    m = newer()["free_days_over"]
+    assert m.subject == "Your 7 free days are done" and "Add credits to carry on" in m.text
+    assert (
+        "carries on with your 12 credits"
+        in t.free_days_over(BRAND, "a@b.com", "Jo", 7, 12, 5, 50).text
+    )
 
 
 def test_the_credit_email_says_how_many_and_why() -> None:

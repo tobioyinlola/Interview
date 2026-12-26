@@ -271,41 +271,25 @@ describe("DashboardPage: sessions card", () => {
     ...over,
   });
 
-  it("shows the sessions available and progress toward a free one", async () => {
-    mockApi(base({ "GET /api/billing": () => ({ json: credits() }) }));
-    renderApp(<App />, "/dashboard");
-    const card = within(
-      await screen.findByRole("region", { name: "Your sessions" }),
-    );
-    expect(await card.findByText(/session available/)).toBeInTheDocument();
-    expect(card.getByText(/1 of 3 friends invited/)).toBeInTheDocument();
-    expect(card.getByRole("link", { name: "Invite friends" })).toHaveAttribute(
-      "href",
-      "/referrals",
-    );
-  });
-
-  it("offers to claim earned Pro days, and says payments are coming when none are left", async () => {
+  it("shows the free interview, and that it is used", async () => {
+    let left = 1;
     mockApi(
       base({
         "GET /api/billing": () => ({
-          json: credits({
-            sessions_available: 0,
-            trial_available: false,
-            rewards_earned: 1,
-            rewards_redeemable: 1,
-          }),
+          json: credits({ sessions_available: left }),
         }),
       }),
     );
-    renderApp(<App />, "/dashboard");
-    const card = within(
-      await screen.findByRole("region", { name: "Your sessions" }),
-    );
+    const { unmount } = renderApp(<App />, "/dashboard");
     expect(
-      await card.findByRole("link", { name: "Claim your free Pro days" }),
+      await screen.findByRole("region", { name: "1 interview left" }),
     ).toBeInTheDocument();
-    expect(card.getByText(/Payments are coming soon/)).toBeInTheDocument();
+    unmount();
+    left = 0;
+    renderApp(<App />, "/dashboard");
+    expect(
+      await screen.findByRole("region", { name: "Free interview used" }),
+    ).toHaveTextContent("More are coming soon.");
   });
 });
 

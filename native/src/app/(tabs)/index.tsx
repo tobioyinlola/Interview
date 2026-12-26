@@ -9,6 +9,7 @@ import {
   aa,
   client,
   setFilters,
+  useBilling,
   useChange,
   useDashboard,
   useDeck,
@@ -246,8 +247,12 @@ export default function Home() {
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   // once it is running, the day's count takes the headline's place, which leaves room for the jobs
   const running = d?.campaign.state === "active" && !!d.usage;
+  const canPay = useBilling().data?.payments_enabled;
   const [black, grey] = running
-    ? [`${used} sent today.`, left ? `${left} left` : "Done for today"]
+    ? [
+        `${used} sent today.`,
+        left ? `${left} left` : d.usage?.applications_cap ? "Done for today" : "",
+      ]
     : ["Ready?", "Apply Fast"];
 
   return (
@@ -291,6 +296,12 @@ export default function Home() {
             </View>
             <Bell />
           </View>
+          {running && d?.usage?.applications_cap === 0 ? (
+            <Button
+              label={canPay ? "Free days over. Add credits" : "Free days over. Invite friends"}
+              onPress={() => router.push(canPay ? "/plan" : "/invite")}
+            />
+          ) : null}
           {running ? null : (
             <T kind="hero">
               {black} <Text style={{ color: "#85858D" }}>{grey}</Text>

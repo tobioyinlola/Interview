@@ -13,6 +13,7 @@ import {
   credits,
   each,
   firstCurrency,
+  freeLine,
   lineTitle,
   money,
   sign,
@@ -147,9 +148,13 @@ export function PlansPage() {
               {b.credits === 1 ? "credit" : "credits"}
             </p>
             <p className="mt-3 text-muted">
-              {b.free_daily_applications} applications a day are free.
-              <br />
-              After that, 1 credit each.
+              {freeLine(b)}
+              {b.free_daily_applications > 0 && (
+                <>
+                  <br />
+                  After that, 1 credit each.
+                </>
+              )}
             </p>
           </div>
           {said === "paid" && (

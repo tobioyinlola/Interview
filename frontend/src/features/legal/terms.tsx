@@ -367,8 +367,13 @@ export const TERMS: Group[] = [
         "Free use and credits",
         <ul>
           <li>
-            Auto-Apply is free for up to 3 applications a day. After that each
+            Auto-Apply is free for up to 3 applications a day for 7 days,
+            counted from the day of your first application. Any other
             application uses 1 credit, up to 20 applications a day in total.
+          </li>
+          <li>
+            You get one interview with live answers free. An interview in which
+            nothing was heard or answered does not count.
           </li>
           <li>
             A credit is set aside when an application starts and comes back if

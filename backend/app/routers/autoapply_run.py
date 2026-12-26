@@ -220,7 +220,9 @@ async def _snapshot(
         cur = None  # left over from an application that ended without saying so
     waiting = None
     if label == "running" and not busy:
-        if cap and used >= cap:
+        if settings.plans_enabled and chosen and not cap:
+            waiting = "Your free days are over. Add credits and it carries on by itself."
+        elif cap and used >= cap:
             waiting = (
                 f"Today's limit of {cap} applications is reached. It starts again tomorrow, "
                 + (

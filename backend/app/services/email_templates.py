@@ -527,12 +527,16 @@ def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) ->
     unit = "credit" if left == 1 else "credits"
     if left <= 0:
         subject = "You're out of credits"
-        line = f"Auto-Apply carries on with your {free} free applications a day."
+        line = (
+            f"Auto-Apply carries on with your {free} free applications a day."
+            if free
+            else "Auto-Apply is waiting. It carries on as soon as you add credits."
+        )
     else:
         subject = f"{left} {unit} left"
         line = (
-            f"You have {left} {unit}, enough for {left} more application{'' if left == 1 else 's'} "
-            f"on top of your {free} free ones a day."
+            f"You have {left} {unit}, enough for {left} more application{'' if left == 1 else 's'}"
+            + (f" on top of your {free} free ones a day." if free else ".")
         )
     return _message(
         "wallet_low",
@@ -551,6 +555,34 @@ def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) ->
     )
 
 
+def free_days_over(
+    brand: Brand, to: str, name: str | None, days: int, credits: int, friends: int, reward: int
+) -> EmailMessage:
+    subject = f"Your {days} free days are done"
+    unit = "credit" if credits == 1 else "credits"
+    line = (
+        f"Auto-Apply carries on with your {credits} {unit}. Each application uses one."
+        if credits
+        else "Auto-Apply is waiting. Add credits to carry on: each application uses one."
+    )
+    return _message(
+        "free_days_over",
+        brand,
+        to,
+        subject=subject,
+        preheader="Here is how to keep applying.",
+        heading=subject,
+        blocks=[
+            ("p", _greeting(name)),
+            ("p", line),
+            ("p", f"Or invite {friends} friends who start applying and get {reward} credits free."),
+            ("button", "See your wallet", f"{_origin(brand)}/plans"),
+            ("note", "Nothing is ever charged by itself."),
+        ],
+        why="You got this email because your free RoleQuiver applications have ended.",
+    )
+
+
 def trial_used(brand: Brand, to: str, name: str | None) -> EmailMessage:
     return _message(
         "trial_used",
@@ -563,7 +595,7 @@ def trial_used(brand: Brand, to: str, name: str | None) -> EmailMessage:
             ("p", _greeting(name)),
             (
                 "p",
-                "Your first interview was on us. More interviews will be paid for one at a time.",
+                "Your first interview was on us. More interviews are coming soon.",
             ),
             ("button", "See your interviews", f"{_origin(brand)}/sessions"),
             ("note", "Your review and transcript stay on your Sessions page."),
@@ -729,6 +761,12 @@ CATALOG: list[tuple[str, str, str, str]] = [
         "The last available interview ends (once).",
         "The person",
     ),
+    (
+        "free_days_over",
+        "Free days over",
+        "The free applications end (once).",
+        "The person",
+    ),
     ("credit_granted", "Free interview added", "An admin adds free interviews.", "The person"),
     (
         "outreach_approved",
@@ -769,6 +807,7 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 50),
         "reward_earned": lambda: reward_earned(brand, to, name, 5, 50),
         "wallet_low": lambda: wallet_low(brand, to, name, 10, 3),
+        "free_days_over": lambda: free_days_over(brand, to, name, 7, 0, 5, 50),
         "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),
         "outreach_approved": lambda: outreach_approved(brand, to, name),

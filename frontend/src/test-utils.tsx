@@ -89,6 +89,8 @@ export const BILLING = {
   rewards_redeemable: 0,
   plans_enabled: true,
   free_daily_applications: 3,
+  free_application_days: 7,
+  free_days_left: 7,
   max_daily_applications: 20,
   daily_applications: 3,
   credits: 0,
