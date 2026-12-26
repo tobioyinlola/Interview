@@ -11,46 +11,22 @@ import { HomeFeed } from "../home/HomeFeed";
 import { FounderCard, InterviewCard, Numbers, Replies } from "./Overview";
 import { RecentActivity } from "./shared";
 
-/** The free sessions left, and how far along the invite reward is. */
+/** How many interviews are left. */
 function SessionsCard() {
-  const billing = useBilling();
-  const b = billing.data;
-  if (!b || b.sessions_free) return null; // free while testing: nothing to count, no invite prompt
-  const done = b.referrals_qualified % b.referrals_per_reward;
+  const b = useBilling().data;
+  if (!b || b.sessions_free) return null; // free while testing: nothing to count
+  const n = b.sessions_available;
   return (
     <section
       aria-labelledby="sessions-left-h"
-      className="space-y-3 rounded-2xl bg-surface p-5 shadow-card"
+      className="rounded-2xl bg-surface p-5 shadow-card"
     >
-      <div className="flex items-baseline justify-between">
-        <h2 id="sessions-left-h" className="text-lg font-semibold">
-          Your sessions
-        </h2>
-        <Link to="/referrals" className="text-sm text-ink underline">
-          Invite friends
-        </Link>
-      </div>
-      <p>
-        <span className="text-3xl font-semibold">{b.sessions_available}</span>{" "}
-        <span className="text-muted">
-          {b.sessions_available === 1 ? "session" : "sessions"} available
-        </span>
-      </p>
-      {b.sessions_available === 0 && (
-        <p className="text-sm text-muted">
-          More sessions will be pay per session. Payments are coming soon.
-        </p>
-      )}
-      {b.rewards_redeemable > 0 ? (
-        <Link to="/referrals" className="btn-primary w-full">
-          Claim your free Pro days
-        </Link>
-      ) : (
-        <p className="text-sm text-muted">
-          {done} of {b.referrals_per_reward} friends invited toward free Pro
-          days.
-        </p>
-      )}
+      <h2 id="sessions-left-h" className="text-lg font-semibold">
+        {n === 0
+          ? "Free interview used"
+          : `${n} ${n === 1 ? "interview" : "interviews"} left`}
+      </h2>
+      {n > 0 && <p className="mt-1 text-sm text-muted">Live answers, on us.</p>}
     </section>
   );
 }

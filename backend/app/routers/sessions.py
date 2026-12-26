@@ -130,7 +130,7 @@ async def create_session(
         brief = await companies.current_brief(company_id)
         brief_id = brief.id if brief else None
 
-    # A session costs one credit: the free trial, a redeemed invite reward, or (later) a paid one.
+    # A session costs one credit: the free first one, one an admin added, or (later) a paid one.
     # Taken before anything is written; if nothing goes wrong below it is saved with the session,
     # and if anything does, it is not spent.
     credit = None
@@ -141,8 +141,7 @@ async def create_session(
         raise ApiError(
             402,
             "payment_required",
-            "You have used your free session. Paying for more sessions is coming soon. "
-            "Invite friends to earn a free one.",
+            "You have used your free interview.",
         )
 
     note = await NotesRepo(db, user.id).get()
@@ -255,6 +254,8 @@ async def end_session(
             questions=out.suggestions,
         )
         if settings.enforce_session_credits:
+            if not out.utterances and not out.suggestions:  # nothing was heard: it doesn't count
+                await BillingRepo(db, user).return_credit(session_id)
             left = await BillingRepo(db, user).summary()
             if (
                 left.trial_available

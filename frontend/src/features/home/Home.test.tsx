@@ -56,6 +56,8 @@ const job = (id: string, title: string, over: object = {}) => ({
 function signedIn({
   deck = [job("a", "Designer"), job("b", "Engineer")],
   waiting = 0,
+  cap = 3,
+  canPay = true,
 } = {}) {
   const passed = new Map<string, unknown>();
   const left = () => deck.filter((a) => !passed.has(a.id));
@@ -72,7 +74,9 @@ function signedIn({
     "GET /api/notes": () => ({ json: { content: "cv" } }),
     "GET /api/companies": () => ({ json: [] }),
     "GET /api/sessions": () => ({ json: { items: [], next_cursor: null } }),
-    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/billing": () => ({
+      json: { ...BILLING, payments_enabled: canPay },
+    }),
     "GET /api/support/unread": () => ({ json: { count: 0 } }),
     "GET /api/autoapply/mailbox": () => ({ json: { connected: true } }),
     "GET /api/autoapply/profile": () => ({ json: { pick_first: true } }),
@@ -86,7 +90,7 @@ function signedIn({
         review_count: waiting,
         replies: [],
         recent: [],
-        usage: { applications_used: 0, applications_cap: 3 },
+        usage: { applications_used: 0, applications_cap: cap },
         last_run: {},
       },
     }),
@@ -174,6 +178,21 @@ describe("choosing jobs", () => {
       apply.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it.each([
+    [true, "Your free days are over. Add credits.", "/plans"],
+    [false, "Your free days are over. Invite friends for more.", "/referrals"],
+  ])(
+    "says how to carry on when the free days are over (payments open: %s)",
+    async (canPay, name, href) => {
+      signedIn({ cap: 0, canPay });
+      renderApp(<App />, "/dashboard");
+      expect(await screen.findByRole("link", { name })).toHaveAttribute(
+        "href",
+        href,
+      );
+    },
+  );
 
   it("says when there is nothing left", async () => {
     signedIn({ deck: [] });

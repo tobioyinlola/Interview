@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.email import EmailSender
+from app.autoapply.clock import utcnow
 from app.config import Settings
 from app.models import (
     Company,
@@ -22,6 +23,7 @@ from app.models import (
     User,
 )
 from app.services import email_templates as emails
+from app.services import plans
 from app.services.names import first_name
 
 log = logging.getLogger("app.notify")
@@ -161,14 +163,36 @@ class Notifier:
         if user is None:
             return False
         try:
-            s = self.settings
+            async with self.sf() as db:
+                today = await plans.today_for(db, user_id, utcnow())
+                free = await plans.free_today(db, user_id, today, self.settings)
             await self.sender.send(
-                emails.wallet_low(
-                    self.brand, user.email, user.full_name, left, s.free_daily_applications,
-                )
-            )  # fmt: skip
+                emails.wallet_low(self.brand, user.email, user.full_name, left, free)
+            )
         except Exception as exc:
             log.warning("wallet email failed", extra={"fields": {"error": type(exc).__name__}})
+            return False
+        return True
+
+    async def free_days_over(self, user_id: uuid.UUID, credits: int) -> bool:
+        """The free days have ended. True when the email went out."""
+        user = await self._user(user_id)
+        if user is None:
+            return False
+        try:
+            await self.sender.send(
+                emails.free_days_over(
+                    self.brand,
+                    user.email,
+                    user.full_name,
+                    self.settings.free_application_days,
+                    credits,
+                    self.settings.referrals_per_reward,
+                    self.settings.referral_reward_credits,
+                )
+            )
+        except Exception as exc:
+            log.warning("free days email failed", extra={"fields": {"error": type(exc).__name__}})
             return False
         return True
 

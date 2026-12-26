@@ -41,10 +41,12 @@ const LANES = [
 
 export function Hero({
   free,
+  days,
   onWatch,
   onStill,
 }: {
   free?: number;
+  days?: number;
   onWatch: () => void;
   onStill: () => void;
 }) {
@@ -91,7 +93,10 @@ export function Hero({
             )}
           </div>
           <p className="mt-4 text-sm text-muted">
-            {free ? `${free} applications a day, free. ` : ""}No card needed.
+            {free
+              ? `${free} applications a day, free${days ? ` for ${days} days` : ""}. `
+              : ""}
+            No card needed.
           </p>
           <button
             type="button"

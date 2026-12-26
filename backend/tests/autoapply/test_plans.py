@@ -156,6 +156,64 @@ async def test_three_are_free_and_each_one_after_that_uses_a_credit(
     assert sorted((x["kind"], x["credits"]) for x in lines) == [("topup", 50), ("used", -3)]
 
 
+async def test_the_free_ones_last_seven_days_from_sign_up(
+    ada, maker, discovery_source, form, tick, gateway, clock, settings, sender, monkeypatch
+) -> None:
+    await start(ada, daily_application_cap=10)
+    uid = await me(maker)
+
+    async def plan() -> tuple[int, int, int]:
+        b = (await ada.get("/api/billing")).json()
+        return b["free_daily_applications"], b["free_days_left"], b["daily_applications"]
+
+    async def today() -> tuple[int, int, int]:
+        async with maker() as db:
+            day = clock.now.date()
+            return (
+                await plans.free_today(db, uid, day, settings),
+                await plans.free_days_left(db, uid, day, settings),
+                await plans.daily_limit(db, uid, 10, day, settings),
+            )
+
+    assert await plan() == (3, 7, 3)  # signed up just now
+    monkeypatch.setattr(plans, "FREE_DAYS_SINCE", clock.now.date() - timedelta(days=30))
+    async with maker() as db:
+        await db.execute(update(User).values(created_at=clock.now))
+        await db.commit()
+    began = clock.now
+    assert await today() == (3, 7, 3)
+    clock.now = began + timedelta(days=3)  # they count even when nothing has been sent
+    assert await today() == (3, 4, 3)
+    discovery_source.postings = [job(i) for i in range(1, 12)]
+    await tick()
+    assert form.calls == 3
+    clock.now = began + timedelta(days=6)
+    assert await today() == (3, 1, 3)
+    clock.now = began + timedelta(days=7)
+    assert await today() == (0, 0, 0)
+    await tick()
+    assert form.calls == 3  # nothing more goes out for free
+    async with maker() as db:  # and it is said once, by email
+        assert await plans.free_days_over(db, clock.now - timedelta(days=1), settings, 9) == []
+        assert await plans.free_days_over(db, clock.now, settings, 9) == [uid]
+        await db.execute(update(User).values(created_at=clock.now - timedelta(days=400)))
+        await db.commit()
+    ctx = WorkerContext(maker, settings, extra={"gateway": gateway})
+    ctx.extra["notifier"] = Notifier(maker, settings, sender)
+    for _ in range(2):
+        await handler.look_after_wallets(ctx, None)  # type: ignore[arg-type]
+    kinds = [m.kind for m in sender.messages]
+    assert kinds.count("free_days_over") == 1 and "wallet_low" not in kinds
+    # an account older than the limit had its days start when the limit came in
+    monkeypatch.setattr(plans, "FREE_DAYS_SINCE", clock.now.date())
+    assert await today() == (3, 7, 3)
+    monkeypatch.setattr(plans, "FREE_DAYS_SINCE", clock.now.date() - timedelta(days=30))
+    await topup(ada, gateway)
+    async with maker() as db:
+        assert await plans.daily_limit(db, uid, 10, clock.now.date(), settings) == 10
+        assert await plans.free_today(db, uid, clock.now.date(), settings) == 0
+
+
 async def test_it_stops_when_the_credits_run_out(
     ada, maker, discovery_source, form, tick, gateway, settings, monkeypatch
 ) -> None:

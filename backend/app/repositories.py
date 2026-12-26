@@ -1060,6 +1060,16 @@ class BillingRepo:
             granted_available=free["grant"],
         )
 
+    async def return_credit(self, session_id: uuid.UUID) -> None:
+        """The session came to nothing, so it can be started again."""
+        await self.db.execute(
+            update(SessionCredit)
+            .where(SessionCredit.user_id == self.user.id, SessionCredit.session_id == session_id)
+            .values(used_at=None, session_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        await self.db.commit()
+
     async def take_credit(self) -> SessionCredit | None:
         """Use up one credit for a session about to start, or None when there is none. The row is
         locked, so two sessions started at once cannot both spend the last credit. Nothing is

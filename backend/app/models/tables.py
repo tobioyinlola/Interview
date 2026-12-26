@@ -80,6 +80,8 @@ class User(Base):
     # Usage statistics (see services/analytics.py): on until the person turns them off, on every
     # device at once. Turning them off also deletes what was collected.
     analytics_opt_out: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # told by email that their free applications have ended
+    free_end_told: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
 

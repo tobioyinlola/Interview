@@ -131,11 +131,13 @@ class Settings(BaseSettings):
     # Inviting this many friends who start using Auto-Apply earns this many credits.
     referrals_per_reward: int = 5
     referral_reward_credits: int = 50
-    # Auto-Apply is free for the first applications each day; after that each one costs a credit, up
-    # to a daily ceiling. Packs are "credits:price" pairs in kobo and in US cents.
+    # Auto-Apply is free for the first applications of each day in a person's first days, counted
+    # from the day they sign up (0 days: free for good). Any other costs a credit, up to a daily
+    # ceiling. Packs are "credits:price" pairs in kobo and in US cents.
     # PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
     free_daily_applications: int = 3
+    free_application_days: int = 7
     max_daily_applications: int = 20
     credit_packs_kobo: str = "50:500000,110:1000000,250:2100000"
     credit_packs_usd_cents: str = "50:500,110:1000,250:2100"
@@ -148,10 +150,9 @@ class Settings(BaseSettings):
     event_retention_days: int = 180
     # How long usage statistics from the app (screens, time spent, clicks) are kept.
     analytics_retention_days: int = 90
-    # OFF while the product is being tested: every session is free and invite rewards are not
-    # tied to sessions. Set ENFORCE_SESSION_CREDITS=true to bring the free trial, invite and
-    # paid credits back.
-    enforce_session_credits: bool = False
+    # Everyone gets one free interview; an admin can add more. ENFORCE_SESSION_CREDITS=false makes
+    # every interview free, for testing.
+    enforce_session_credits: bool = True
     # Off: an emailed link or Google only signs in people who already have an account, and everyone
     # else is told to sign up. On: they create one (the old behaviour; the test suite uses it).
     open_link_signup: bool = False

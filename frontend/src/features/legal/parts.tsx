@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SitePage } from "../site/Site";
 
 /** Change this whenever the wording of any of these pages changes. */
-const UPDATED = "25 December 2026";
+const UPDATED = "26 December 2026";
 
 export type Section = [id: string, title: string, body: ReactNode];
 export type Group = [title: string, sections: Section[]];

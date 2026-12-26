@@ -293,14 +293,12 @@ describe("SessionSetupPage: session credits", () => {
     ...over,
   });
 
-  it("says a session uses the free trial", async () => {
+  it("says it uses the free interview", async () => {
     mockApi(base({ "GET /api/billing": () => ({ json: credits() }) }));
     open();
     await screen.findByRole("option", { name: "Acme" });
     expect(
-      await screen.findByText(
-        /This uses one of your 1 available session \(your free trial\)/,
-      ),
+      await screen.findByText("This uses your free interview."),
     ).toBeInTheDocument();
   });
 
@@ -322,7 +320,7 @@ describe("SessionSetupPage: session credits", () => {
     expect(
       await screen.findByText(/Sessions are free while we test/),
     ).toBeInTheDocument();
-    expect(screen.queryByText("You have used your free session")).toBeNull();
+    expect(screen.queryByText("You have used your free interview")).toBeNull();
     expect(start()).toBeEnabled();
   });
 
@@ -338,10 +336,10 @@ describe("SessionSetupPage: session credits", () => {
     await screen.findByRole("option", { name: "Acme" });
     await userEvent.selectOptions(screen.getByLabelText(/Which company/), "c1");
     expect(
-      await screen.findByText("You have used your free session"),
+      await screen.findByText("You have used your free interview"),
     ).toBeInTheDocument();
     expect(start()).toBeDisabled();
-    expect(screen.getByText(/pay per session/)).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/)).toBeNull();
   });
 
   it("does not block while the count is loading or if it cannot be loaded; the server decides", async () => {
@@ -361,7 +359,7 @@ describe("SessionSetupPage: session credits", () => {
           json: {
             error: {
               code: "payment_required",
-              message: "You have used your free session.",
+              message: "You have used your free interview.",
               request_id: "r",
             },
           },
@@ -373,7 +371,7 @@ describe("SessionSetupPage: session credits", () => {
     await userEvent.selectOptions(screen.getByLabelText(/Which company/), "c1");
     await userEvent.click(start());
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "You have used your free session.",
+      "You have used your free interview.",
     );
   });
 

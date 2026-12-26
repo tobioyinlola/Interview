@@ -27,7 +27,12 @@ export function PlanCards({ plans }: { plans: Plans }) {
             {money(0, currency)}
           </p>
           <p className="mt-4 text-muted">
-            Up to {plans.free_daily_applications} applications a day. No card.
+            Up to {plans.free_daily_applications} applications a day
+            {plans.free_application_days
+              ? ` for ${plans.free_application_days} days`
+              : ""}
+            {plans.sessions_free ? "" : ", and 1 interview with live answers"}.
+            No card.
           </p>
           <Link
             to="/signup"

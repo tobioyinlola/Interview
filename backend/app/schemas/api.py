@@ -495,7 +495,9 @@ class BillingOut(BaseModel):
     rewards_earned: int
     rewards_redeemable: int  # earned and not yet claimed
     plans_enabled: bool
-    free_daily_applications: int
+    free_daily_applications: int  # today: 0 once the free days are over
+    free_application_days: int  # how many days they are free for, from sign-up
+    free_days_left: int
     max_daily_applications: int  # free and paid together
     daily_applications: int  # the most that can go out today with the credits they have
     credits: int  # in the wallet; one for each application beyond the free ones
@@ -522,6 +524,8 @@ class PlansOut(BaseModel):
     plans_enabled: bool
     payments_enabled: bool
     free_daily_applications: int
+    free_application_days: int  # from sign-up; 0 means for good
+    sessions_free: bool  # true while testing: interviews are not counted
     max_daily_applications: int  # free and paid together
     referrals_per_reward: int
     referral_reward_credits: int

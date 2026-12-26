@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.config import Settings
-from app.models import Referral, SessionCredit, User
+from app.models import Referral, SessionCredit, User, Utterance
 from app.services.invites import qualify
 from tests.conftest import TEST_DB
 
@@ -80,7 +80,7 @@ async def test_the_second_session_needs_payment_and_says_so(new_client, sender) 
         r = await start(me)
         assert r.status_code == 402
         assert r.json()["error"]["code"] == "payment_required"
-        assert "free session" in r.json()["error"]["message"]
+        assert "free interview" in r.json()["error"]["message"]
         b = (await me.get("/api/billing")).json()
         assert b["sessions_available"] == 0 and b["trial_available"] is False
     finally:
@@ -107,6 +107,27 @@ async def test_a_session_that_cannot_start_does_not_cost_the_credit(new_client, 
         assert bad.status_code == 404
         assert (await me.get("/api/billing")).json()["sessions_available"] == 1
         assert (await start(me)).status_code == 201
+    finally:
+        await c.__aexit__(None, None, None)
+
+
+async def test_an_interview_in_which_nothing_was_heard_does_not_count(
+    new_client, sender, engine
+) -> None:
+    c, me = await join(new_client, sender, "a@example.com")
+    try:
+        sid = (await start(me)).json()["session_id"]
+        assert (await start(me)).status_code == 402  # not while it is still going
+        for _ in range(2):  # ending twice returns it once
+            assert (await me.post(f"/api/sessions/{sid}/end")).status_code == 200
+        assert (await me.get("/api/billing")).json()["sessions_available"] == 1
+        sid = (await start(me)).json()["session_id"]
+        async with async_sessionmaker(engine)() as s:
+            s.add(Utterance(session_id=uuid.UUID(sid), seq=1, speaker="partner", text="Hi"))
+            await s.commit()
+        await me.post(f"/api/sessions/{sid}/end")
+        assert (await me.get("/api/billing")).json()["sessions_available"] == 0
+        assert (await start(me)).status_code == 402
     finally:
         await c.__aexit__(None, None, None)
 
@@ -313,7 +334,7 @@ async def test_deleting_an_invited_account_removes_its_referral_row(
 
 
 async def test_sessions_are_free_while_testing(new_client, sender, settings) -> None:  # type: ignore[no-untyped-def]
-    """With credits not enforced (the default while testing) nobody is blocked or charged."""
+    """With credits not enforced nobody is blocked or charged."""
     settings.enforce_session_credits = False
     c, me = await join(new_client, sender, "free@example.com")
     try:
@@ -324,8 +345,8 @@ async def test_sessions_are_free_while_testing(new_client, sender, settings) -> 
         await c.__aexit__(None, None, None)
 
 
-def test_credits_are_not_enforced_by_default() -> None:
-    assert Settings(environment="local").enforce_session_credits is False  # type: ignore[call-arg]
+def test_everyone_gets_one_free_interview_unless_it_is_switched_off() -> None:
+    assert Settings(environment="local").enforce_session_credits is True  # type: ignore[call-arg]
 
 
 async def test_anyone_can_read_the_plans_and_they_match_what_people_are_charged(  # type: ignore[no-untyped-def]

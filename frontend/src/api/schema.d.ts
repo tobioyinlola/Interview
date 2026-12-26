@@ -4639,8 +4639,12 @@ export interface components {
             currency: string | null;
             /** Daily Applications */
             daily_applications: number;
+            /** Free Application Days */
+            free_application_days: number;
             /** Free Daily Applications */
             free_daily_applications: number;
+            /** Free Days Left */
+            free_days_left: number;
             /**
              * Gifted Credits Available
              * @default 0
@@ -6250,6 +6254,8 @@ export interface components {
          * @description The plans as anyone may see them, signed in or not.
          */
         PlansOut: {
+            /** Free Application Days */
+            free_application_days: number;
             /** Free Daily Applications */
             free_daily_applications: number;
             /** Max Daily Applications */
@@ -6264,6 +6270,8 @@ export interface components {
             referral_reward_credits: number;
             /** Referrals Per Reward */
             referrals_per_reward: number;
+            /** Sessions Free */
+            sessions_free: boolean;
         };
         /** PostingOut */
         PostingOut: {

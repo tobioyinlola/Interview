@@ -1,9 +1,10 @@
-"""The wallet's upkeep: tell people when their credits run low, and finish top-ups whose page was
+"""The wallet's upkeep: tell people when their credits run low or their free
+days end, and finish top-ups whose page was
 closed."""
 
 from app.autoapply.clock import utcnow
 from app.deps import build_email_sender
-from app.models import BgTask
+from app.models import BgTask, User
 from app.services import payments, plans
 from app.services.notify import Notifier
 from app.workers.context import WorkerContext
@@ -26,6 +27,14 @@ async def look_after_wallets(ctx: WorkerContext, t: BgTask) -> None:
             mark = plans.reminder_mark(w.credits)
             if mark < w.reminded and await notifier.wallet_low(uid, w.credits):
                 w.reminded = mark
+                await db.commit()
+    async with ctx.maker() as db:
+        done = await plans.free_days_over(db, utcnow(), s, BATCH)
+    for uid in done:
+        async with ctx.maker() as db:
+            u = await db.get(User, uid)
+            if u and await notifier.free_days_over(uid, await plans.balance(db, uid)):
+                u.free_end_told = True
                 await db.commit()
     if s.paystack_secret_key.get_secret_value():
         gateway = ctx.extra.get("gateway") or payments.Paystack(s)

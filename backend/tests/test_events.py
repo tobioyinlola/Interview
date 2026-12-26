@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.adapters.email import AuditedEmailSender, EmailMessage
 from app.config import Settings
-from app.models import Event, SessionCredit, User
+from app.models import Event, SessionCredit, User, Utterance
 from app.services.events import EVENT_KINDS, purge_old_events, record_event
 from tests.conftest import TEST_DB
 from tests.test_billing import code_of, invite, join
@@ -289,6 +289,9 @@ async def test_the_free_interview_ending_sends_one_nudge_only(new_client, sender
     c, me = await join(new_client, sender, "a@example.com")
     try:
         sid = (await me.post("/api/sessions", json={})).json()["session_id"]
+        async with async_sessionmaker(engine)() as s:  # one where nothing is heard does not count
+            s.add(Utterance(session_id=uuid.UUID(sid), seq=1, speaker="partner", text="Hi"))
+            await s.commit()
         await me.post(f"/api/sessions/{sid}/end")
         await me.post(f"/api/sessions/{sid}/end")
         assert sender.kinds("a@example.com").count("trial_used") == 1

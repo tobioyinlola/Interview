@@ -60,6 +60,7 @@ export function LandingPage() {
             <main id="main">
               <Hero
                 free={plans?.free_daily_applications}
+                days={plans?.free_application_days}
                 onWatch={watch}
                 onStill={() => setChosen(!still)}
               />
@@ -154,7 +155,7 @@ function Questions({ plans }: { plans?: Plans }) {
       ? [
           [
             "Is it really free?",
-            `Yes. Up to ${plans.free_daily_applications} applications a day are free, with no card. Want more? Each extra one uses 1 credit, up to ${plans.max_daily_applications} a day.`,
+            `To start, yes. Up to ${plans.free_daily_applications} applications a day are free${plans.free_application_days ? ` for ${plans.free_application_days} days, from the day you sign up` : ""}, with no card. Any more use 1 credit each, up to ${plans.max_daily_applications} a day.`,
           ],
         ]
       : []),

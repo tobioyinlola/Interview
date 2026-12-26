@@ -48,8 +48,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "Your own experience is taken only from your CV, so nothing is invented about you. When it has nothing that fits, you still get a full model answer built on a clearly marked example, to show the shape of a good answer. Swap in your own real experience.",
   },
   {
-    q: "How do free sessions work?",
-    a: "Your first session is free. After that each session will be paid for one at a time; payments are not available yet. Auto-Apply is free for up to 3 applications a day; after that each application uses 1 credit, up to 20 a day. A credit is used only when an application goes out. Buy credits on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 50 free credits.",
+    q: "What is free?",
+    a: "One interview, and up to 3 applications a day for 7 days, counted from the day you sign up. After that each application uses 1 credit, up to 20 a day. A credit is used only when an application goes out. Buy credits on the Wallet page. Invite five friends who sign up with your referral code and switch on Auto-Apply, and you get 50 free credits.",
   },
   {
     q: "Why did a friend's sign-up not count?",

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { useBilling } from "../../../api/hooks";
-import { credits } from "../../plans/money";
+import { credits, freeLine } from "../../plans/money";
 import { Block, Switch } from "./controls";
 import { type Draft, timeZones } from "./draft";
 
@@ -27,9 +27,11 @@ export function StepSchedule({
   const plan = useBilling().data;
   const cap = Math.min(d.cap, MOST);
   const free = plan?.plans_enabled ? plan.free_daily_applications : MOST;
-  const paid = Math.max(0, cap - free);
-  const total =
-    Math.min(cap, free) * 30 + Math.min(paid * 30, plan?.credits ?? 0);
+  const freeDays = plan?.free_application_days
+    ? Math.min(30, plan.free_days_left)
+    : 30;
+  const unpaid = Math.min(cap, free) * freeDays;
+  const total = unpaid + Math.min(cap * 30 - unpaid, plan?.credits ?? 0);
   return (
     <div className="space-y-8">
       <Block
@@ -137,10 +139,10 @@ export function StepSchedule({
             Over 30 days that is up to {total} applications, and only to jobs
             that fit.
           </p>
-          {plan?.plans_enabled && paid > 0 && (
+          {plan?.plans_enabled && (cap > free || freeDays < 30) && (
             <p className="mt-2 text-sm">
-              {free} a day are free, then 1 credit each. You have{" "}
-              {credits(plan.credits)}.{" "}
+              {freeLine(plan)} {free > 0 && "After that, 1 credit each. "}You
+              have {credits(plan.credits)}.{" "}
               <Link to="/plans" className="text-ink underline">
                 Add credits
               </Link>

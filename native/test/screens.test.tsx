@@ -63,6 +63,8 @@ const BILLING = {
   plans_enabled: true,
   payments_enabled: true,
   free_daily_applications: 3,
+  free_application_days: 7,
+  free_days_left: 7,
   max_daily_applications: 20,
   daily_applications: 3,
   credits: 0,
@@ -420,6 +422,22 @@ it("shows a job with its salary, and bookmarks it", async () => {
     await screen.findByRole("button", { name: "Remove Motion Designer from saved" }),
   ).toBeTruthy();
   expect(calls.find((c) => c.key.endsWith("/save"))!.body).toEqual({ saved: true });
+});
+
+it("says how to carry on when the free days are over", async () => {
+  server({
+    ...HOME,
+    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/autoapply/dashboard": () => ({
+      json: {
+        campaign: { state: "active" },
+        needs_input: [],
+        usage: { applications_used: 0, applications_cap: 0 },
+      },
+    }),
+  });
+  await show(<Home />);
+  expect(await screen.findByRole("button", { name: "Free days over. Add credits" })).toBeTruthy();
 });
 
 it("puts the bookmark back when the server says no", async () => {

@@ -9,6 +9,7 @@ import {
   renderApp,
   stubSupportedBrowser,
 } from "../../test-utils";
+import { freeLine } from "./money";
 
 beforeEach(() => stubSupportedBrowser());
 afterEach(() => {
@@ -54,7 +55,7 @@ describe("PlansPage", () => {
     open({ ...BILLING, currency: "NGN" });
     expect(await screen.findByText("0")).toBeInTheDocument();
     expect(
-      screen.getByText(/3 applications a day are free/),
+      screen.getByText(/3 applications a day are free for 7 days/),
     ).toBeInTheDocument();
     for (const [name, price] of [
       ["50 credits", "₦5,000"],
@@ -70,6 +71,17 @@ describe("PlansPage", () => {
     expect(screen.getByText(/· \$10$/)).toBeInTheDocument();
     expect(screen.getByText("7 applications")).toBeInTheDocument();
     expect(screen.getByText("−7")).toBeInTheDocument();
+  });
+
+  it("counts down the free days, then says every application costs a credit", async () => {
+    const free = { ...BILLING, free_days_left: 4 };
+    expect(freeLine(free)).toBe("3 applications a day are free. 4 days left.");
+    expect(freeLine({ ...free, free_days_left: 1 })).toMatch(/Last day/);
+    open({ ...BILLING, free_daily_applications: 0, free_days_left: 0 });
+    expect(
+      await screen.findByText("Each application uses 1 credit."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/After that/)).toBeNull();
   });
 
   it("starts paying for the chosen pack and currency and goes to the payment page", async () => {

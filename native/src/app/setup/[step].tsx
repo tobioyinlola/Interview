@@ -7,7 +7,7 @@ import { ROLES } from "@web/data/roles";
 import { CURRENCIES, PERIODS, stepProblem } from "@web/features/autoapply/setup/draft";
 import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
 import { QUICK } from "@web/features/autoapply/setup/quick";
-import { credits } from "@web/features/plans/money";
+import { credits, freeLine } from "@web/features/plans/money";
 
 import {
   aa,
@@ -375,11 +375,12 @@ function ScheduleStep({ d, set, next }: Props) {
           values={range(1, most)}
           onChange={(v) => set({ cap: v })}
         />
-        {plan?.plans_enabled && cap > plan.free_daily_applications ? (
+        {plan?.plans_enabled &&
+        (plan.free_application_days || cap > plan.free_daily_applications) ? (
           <>
             <Note>
-              {plan.free_daily_applications} a day are free, then 1 credit each. You have{" "}
-              {credits(plan.credits)}.
+              {freeLine(plan)} {plan.free_daily_applications ? "After that, 1 credit each. " : ""}
+              You have {credits(plan.credits)}.
             </Note>
             <Button kind="plain" label="Add credits" onPress={() => router.push("/plan")} />
           </>

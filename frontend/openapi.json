@@ -2236,8 +2236,16 @@
             "title": "Daily Applications",
             "type": "integer"
           },
+          "free_application_days": {
+            "title": "Free Application Days",
+            "type": "integer"
+          },
           "free_daily_applications": {
             "title": "Free Daily Applications",
+            "type": "integer"
+          },
+          "free_days_left": {
+            "title": "Free Days Left",
             "type": "integer"
           },
           "gifted_credits_available": {
@@ -2339,6 +2347,8 @@
           "rewards_redeemable",
           "plans_enabled",
           "free_daily_applications",
+          "free_application_days",
+          "free_days_left",
           "max_daily_applications",
           "daily_applications",
           "credits",
@@ -6912,6 +6922,10 @@
       "PlansOut": {
         "description": "The plans as anyone may see them, signed in or not.",
         "properties": {
+          "free_application_days": {
+            "title": "Free Application Days",
+            "type": "integer"
+          },
           "free_daily_applications": {
             "title": "Free Daily Applications",
             "type": "integer"
@@ -6942,12 +6956,18 @@
           "referrals_per_reward": {
             "title": "Referrals Per Reward",
             "type": "integer"
+          },
+          "sessions_free": {
+            "title": "Sessions Free",
+            "type": "boolean"
           }
         },
         "required": [
           "plans_enabled",
           "payments_enabled",
           "free_daily_applications",
+          "free_application_days",
+          "sessions_free",
           "max_daily_applications",
           "referrals_per_reward",
           "referral_reward_credits",
