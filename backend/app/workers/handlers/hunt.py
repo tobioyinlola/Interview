@@ -20,11 +20,15 @@ def _fetcher(ctx: WorkerContext):  # type: ignore[no-untyped-def]
 
 @task("hunt.directories", resource="http", priority=LOW, timeout_seconds=1200, max_attempts=2)
 async def read_directories(ctx: WorkerContext, t: BgTask) -> None:
+    if not ctx.settings.startup_research_enabled:
+        return  # queued before it was switched off
     await jobs.read_directories(ctx.maker, _fetcher(ctx), ctx.llm, utcnow())  # type: ignore[arg-type]
 
 
 @task("hunt.research", resource="http", priority=LOW, timeout_seconds=900, max_attempts=2)
 async def research(ctx: WorkerContext, t: BgTask) -> None:
+    if not ctx.settings.startup_research_enabled:
+        return
     await jobs.research_pending(
         ctx.maker,
         _fetcher(ctx),

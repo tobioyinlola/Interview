@@ -490,3 +490,12 @@ async def test_the_back_office_lists_every_job_board_and_downloads_them(maker, b
     async with new_client() as stranger:
         assert (await stranger.get("/api/admin/job-sources/list")).status_code in (401, 403)
         assert (await stranger.get("/api/admin/job-sources/export.csv")).status_code in (401, 403)
+
+
+async def test_startup_research_can_be_switched_off_on_its_own(maker, settings):
+    settings.startup_outreach_enabled = True
+    settings.startup_research_enabled = False
+    await schedule.fire(WorkerContext(maker=maker, settings=settings), "hunt", T0)
+    async with maker() as db:
+        kinds = set((await db.execute(select(BgTask.kind))).scalars())
+    assert kinds == {"hunt.reconcile"}  # sending is looked after; nothing is read or researched

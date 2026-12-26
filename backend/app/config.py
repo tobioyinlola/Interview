@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Startups whose own site is read by a model (a call each) per day, and only for regions
     # somebody with startup outreach switched on has chosen. 0 stops it.
     hunt_research_per_day: int = 40
+    # Off: no startup directory is read and no startup's site is researched (both use the model).
+    # Sending to startups already on the list goes on.
+    startup_research_enabled: bool = True
     research_searches: int = 1  # web searches per company brief (each is billed per call)
     research_max_pages: int = 8
     research_budget_seconds: int = 90

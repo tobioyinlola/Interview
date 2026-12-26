@@ -99,13 +99,15 @@ async def run(
     fetcher: Fetcher | None = None,
 ) -> dict[str, int]:
     fetcher = fetcher or directory.page_reader()
-    try:
-        await read_directories(maker, fetcher, llm, now)
-    except Exception:  # noqa: BLE001 - a directory being down must not stop the rest
-        log.exception("directory refresh failed")
-    researched = await research_pending(
-        maker, fetcher, llm, now, only_wanted=True, daily_cap=settings.hunt_research_per_day
-    )
+    researched = 0
+    if settings.startup_research_enabled:
+        try:
+            await read_directories(maker, fetcher, llm, now)
+        except Exception:  # noqa: BLE001 - a directory being down must not stop the rest
+            log.exception("directory refresh failed")
+        researched = await research_pending(
+            maker, fetcher, llm, now, only_wanted=True, daily_cap=settings.hunt_research_per_day
+        )
     await engine.reconcile(maker, adapter, settings, now)
     async with maker() as db:
         users = (

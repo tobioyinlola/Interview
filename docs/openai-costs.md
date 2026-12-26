@@ -79,3 +79,6 @@ anybody was using startup outreach. That is the largest standing OpenAI cost.
 Now research runs **only for regions somebody with startup outreach switched on has chosen, and not at
 all when nobody has**, at most `HUNT_RESEARCH_PER_DAY` (40) startups a day. Set it to 0 to stop it,
 or higher if outreach has many users. Directories are still read weekly and cost little.
+
+`STARTUP_RESEARCH_ENABLED=false` (on the backend and the worker) stops both the directories and the
+research, and nothing else: startups already on the list can still be written to.

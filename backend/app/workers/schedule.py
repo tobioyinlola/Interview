@@ -212,7 +212,10 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
                 task.payload = {"source": str(sid)}
                 added += await _add(db, task, now)
         elif name == "hunt":
-            for kind in ("hunt.reconcile", "hunt.directories", "hunt.research"):
+            kinds = ["hunt.reconcile"]
+            if s.startup_research_enabled:
+                kinds += ["hunt.directories", "hunt.research"]
+            for kind in kinds:
                 added += await _add(db, _new(ctx, kind, key=kind), now)
             users = await _rested(
                 db,
