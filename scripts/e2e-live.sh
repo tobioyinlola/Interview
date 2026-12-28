@@ -27,8 +27,8 @@ bash -c "$API_START"
 if [ "$PROXY" = "1" ]; then
   (cd "$ROOT/frontend" && VITE_API_BASE_URL= npm run build >/dev/null)
   N="$OUT/nginx"; mkdir -p "$N/tmp"
-  API_UPSTREAM=127.0.0.1:8765 DNS_RESOLVER=127.0.0.53 API_ORIGIN= API_WS_ORIGIN= \
-    envsubst '${API_UPSTREAM} ${DNS_RESOLVER} ${API_ORIGIN} ${API_WS_ORIGIN}' < "$ROOT/frontend/nginx.conf.template" \
+  API_UPSTREAM=127.0.0.1:8765 DNS_RESOLVER=127.0.0.53 DNS_IPV6=on API_ORIGIN= API_WS_ORIGIN= \
+    envsubst '${API_UPSTREAM} ${DNS_RESOLVER} ${DNS_IPV6} ${API_ORIGIN} ${API_WS_ORIGIN}' < "$ROOT/frontend/nginx.conf.template" \
     | sed "s|root /usr/share/nginx/html;|root $ROOT/frontend/dist;|; s|listen 8080;|listen 5173;|" > "$N/default.conf"
   cat > "$N/nginx.conf" <<NGINX
 user $(id -un); worker_processes 1; pid $OUT/nginx.pid; error_log $N/error.log;
