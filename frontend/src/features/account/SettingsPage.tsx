@@ -336,7 +336,7 @@ function PasswordTab() {
         <p className="text-sm text-muted">
           {had
             ? "You will stay signed in here and be signed out everywhere else."
-            : "You sign in with an emailed link or Google. Add a password if you also want to sign in with one."}{" "}
+            : "You sign in with an emailed link. Add a password if you also want to sign in with one."}{" "}
           Use at least 8 characters with a symbol, like ! or @.
         </p>
       </div>

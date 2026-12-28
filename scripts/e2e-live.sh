@@ -18,7 +18,7 @@ export API_START="cd $ROOT/backend; ENVIRONMENT=local ENFORCE_SESSION_CREDITS=tr
   RATE_LIMIT_PER_MINUTE=100000 RATE_LIMIT_AUTH_PER_MINUTE=1000 LOGIN_REQUESTS_PER_HOUR=1000 ADMIN_EMAILS=admin-e2e@example.com \
   AUTOAPPLY_ENABLED=true AUTOAPPLY_TICK_SECONDS=5 AUTOAPPLY_DISCOVERY_SOURCES=fixture \
   AUTOAPPLY_FIXTURE_JOBS_FILE=$ROOT/frontend/e2e/autoapply-jobs.json \
-  GOOGLE_CLIENT_ID=e2e-client GOOGLE_CLIENT_SECRET=e2e-secret API_PUBLIC_URL=$API_PUBLIC \
+  GOOGLE_SIGNIN_ENABLED=true GOOGLE_CLIENT_ID=e2e-client GOOGLE_CLIENT_SECRET=e2e-secret API_PUBLIC_URL=$API_PUBLIC \
   GOOGLE_AUTH_URL=http://localhost:9099/auth GOOGLE_TOKEN_URL=http://localhost:9099/token \
   nohup $PY/uvicorn app.main:app --port 8765 --timeout-graceful-shutdown 1 >> $API_LOG 2>&1 & echo \$! > $API_PID"
 : > "$API_LOG"
@@ -27,8 +27,8 @@ bash -c "$API_START"
 if [ "$PROXY" = "1" ]; then
   (cd "$ROOT/frontend" && VITE_API_BASE_URL= npm run build >/dev/null)
   N="$OUT/nginx"; mkdir -p "$N/tmp"
-  API_UPSTREAM=127.0.0.1:8765 DNS_RESOLVER=127.0.0.53 DNS_IPV6=on API_ORIGIN= API_WS_ORIGIN= \
-    envsubst '${API_UPSTREAM} ${DNS_RESOLVER} ${DNS_IPV6} ${API_ORIGIN} ${API_WS_ORIGIN}' < "$ROOT/frontend/nginx.conf.template" \
+  API_UPSTREAM=127.0.0.1:8765 DNS_RESOLVER=127.0.0.53 DNS_IPV6=on API_SCHEME=http API_HOST='$host' EDGE_KEY= API_ORIGIN= API_WS_ORIGIN= \
+    envsubst '${API_UPSTREAM} ${DNS_RESOLVER} ${DNS_IPV6} ${API_SCHEME} ${API_HOST} ${EDGE_KEY} ${API_ORIGIN} ${API_WS_ORIGIN}' < "$ROOT/frontend/nginx.conf.template" \
     | sed "s|root /usr/share/nginx/html;|root $ROOT/frontend/dist;|; s|listen 8080;|listen 5173;|" > "$N/default.conf"
   cat > "$N/nginx.conf" <<NGINX
 user $(id -un); worker_processes 1; pid $OUT/nginx.pid; error_log $N/error.log;

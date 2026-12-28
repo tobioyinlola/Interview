@@ -120,6 +120,9 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     # Sign in with Google (OpenID Connect). Both must be set to turn it on. Register this redirect
     # URI in Google Cloud: `{api_public_url}/api/auth/google/callback`.
+    # Off: accounts are made with an email and password, or an emailed link. The client may still
+    # be set, for connecting Gmail. Google allows only 100 people until it has approved the app.
+    google_signin_enabled: bool = False
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
     api_public_url: str = "http://localhost:8000"  # the API's own public origin
@@ -169,6 +172,9 @@ class Settings(BaseSettings):
     email_from: str = ""  # e.g. "Meet Practice <login@yourdomain.com>", a Resend-verified domain
     admin_emails: str = ""  # comma-separated; staff who may sign in to the back office
     staff_session_hours: int = 12  # a back-office sign-in lasts a working day, not weeks
+    # Shared with our own web server when it forwards /api over the public internet (EDGE_KEY there
+    # too): the visitor's address is then read from what it saw, not from the server in between.
+    edge_key: SecretStr = SecretStr("")
     trust_proxy_headers: bool = False  # read the client IP from X-Forwarded-For (behind a proxy)
     rate_limit_per_minute: int = 600  # general /api limit per client
     rate_limit_auth_per_minute: int = 30  # sign-in endpoints, stricter

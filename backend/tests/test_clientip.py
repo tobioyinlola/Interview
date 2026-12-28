@@ -1,6 +1,8 @@
 import pytest
+from pydantic import SecretStr
 
-from app.services.clientip import forwarded_client_ip
+from app.config import Settings
+from app.services.clientip import caller_ip, forwarded_client_ip
 
 
 @pytest.mark.parametrize(
@@ -30,3 +32,13 @@ from app.services.clientip import forwarded_client_ip
 )
 def test_the_address_is_the_last_public_one(header: str, expected: str | None) -> None:
     assert forwarded_client_ip(header) == expected
+
+
+def test_our_own_server_in_between_is_believed_only_with_the_key() -> None:
+    s = Settings(edge_key=SecretStr("k" * 40))
+    sent = {"x-forwarded-for": "8.8.8.8, 9.9.9.9", "x-edge-forwarded": "1.2.3.4, 1.1.1.1"}
+    assert caller_ip(sent.get, s) == "9.9.9.9"
+    assert caller_ip({**sent, "x-edge-key": "wrong"}.get, s) == "9.9.9.9"
+    assert caller_ip({**sent, "x-edge-key": "k" * 40}.get, s) == "1.1.1.1"
+    # no key set on the server: an empty one proves nothing
+    assert caller_ip({**sent, "x-edge-key": ""}.get, Settings()) == "9.9.9.9"

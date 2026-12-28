@@ -53,3 +53,22 @@ the Railway website must stay up and pass `/api` on to the new server (a small c
 
 Before step 2.4 nothing has moved: start the Railway backend and worker. After it, copy the other way with the
 same script into a new Railway database first. Keep Railway for two weeks.
+
+## The website on Vercel
+
+`vercel.json` (and the same in `frontend/`, for a project pointed at that folder) builds the website and
+forwards `/api` to the server on Brimble. Live audio goes straight to Brimble, because Vercel does not
+forward sockets. The site's address must be the server's `WEB_ORIGIN` or be listed in `APP_ORIGINS`, or live
+audio is refused.
+
+Until there is a domain, every visitor reaches the server through Vercel's own addresses and shares its limits
+on requests per minute, which is fine for trying it and not for real traffic. With a domain: the website at
+`rolequiver.com`, the server at `api.rolequiver.com`, and `VITE_API_BASE_URL=https://api.rolequiver.com` in the
+build (and in the page's security header), so the browser talks to the server directly. Vercel's free plan is
+for non-commercial use only.
+
+## Google sign-in
+
+Off (`GOOGLE_SIGNIN_ENABLED`). People who signed up with it use "Email me a sign-in link" or set a password with
+"Forgot password". Connecting Gmail is separate and still there, with the same limit of 100 people until Google
+approves the app; connecting with an app password has no such limit.

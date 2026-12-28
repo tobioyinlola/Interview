@@ -109,8 +109,8 @@ export const PRIVACY: Group[] = [
         "What we get from others",
         <ul>
           <li>
-            <strong>Google</strong>, if you sign in with it: your name, email
-            address and that Google has confirmed it.
+            <strong>Google</strong>, if you signed up with it before: your name,
+            email address and that Google has confirmed it.
           </li>
           <li>
             <strong>Your mailbox</strong>, if you connect it: replies to your
@@ -290,7 +290,10 @@ export const PRIVACY: Group[] = [
                 "Reads CVs, answers form questions, writes messages and briefs, turns speech into text and scores answers.",
               ],
               ["Deepgram", "May also turn speech into text."],
-              ["Google", "If you sign in with Google or connect Gmail."],
+              [
+                "Google",
+                "If you connect Gmail, or signed up with Google before.",
+              ],
               ["Your own email provider", "If you connect another mailbox."],
               ["Resend", "Delivers our emails."],
               ["Paystack", "Takes payments, if you buy credits."],

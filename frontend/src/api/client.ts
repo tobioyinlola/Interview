@@ -13,6 +13,11 @@ import {
 export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
+/** Live audio goes straight to the API: Vercel forwards /api but not sockets. It signs in with its own
+ *  token, not the cookie, so another origin is fine. Unset: the same place as the API. */
+export const SOCKET_BASE_URL: string =
+  import.meta.env.VITE_WS_BASE_URL || API_BASE_URL;
+
 /** The WebSocket origin for an API base. An empty base is this page's own origin. */
 export function socketBase(
   base: string,

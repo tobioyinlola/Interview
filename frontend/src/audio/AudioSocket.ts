@@ -1,4 +1,4 @@
-import { API_BASE_URL, socketBase } from "../api/client";
+import { SOCKET_BASE_URL, socketBase } from "../api/client";
 
 export interface FinalCaption {
   id: string;
@@ -68,7 +68,7 @@ export class AudioSocket {
     opts: SocketOptions,
     private readonly ev: SocketEvents,
   ) {
-    const wsBase = socketBase(opts.baseUrl ?? API_BASE_URL);
+    const wsBase = socketBase(opts.baseUrl ?? SOCKET_BASE_URL);
     this.o = {
       speaker: "partner",
       WebSocketImpl: opts.WebSocketImpl ?? WebSocket,
