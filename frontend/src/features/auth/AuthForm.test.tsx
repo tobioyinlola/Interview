@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
@@ -36,6 +36,8 @@ function captureNavigation() {
 const typeEmail = async (v = "new@example.com") =>
   userEvent.type(await screen.findByLabelText("Email address"), v);
 const password = () => screen.getByLabelText("Password");
+const chooseCountry = async () =>
+  userEvent.selectOptions(screen.getByLabelText("Country"), "Nigeria");
 const agree = () => screen.getByRole("checkbox", { name: /i agree/i });
 const create = () => screen.getByRole("button", { name: "Create account" });
 
@@ -47,6 +49,7 @@ async function fillSignup() {
     "Jordan Reyes",
   );
   await typeEmail();
+  await chooseCountry();
   await userEvent.type(password(), STRONG);
   await userEvent.click(agree());
 }
@@ -126,6 +129,10 @@ describe("sign up page", () => {
     ).toBeVisible();
     await typeEmail();
     expect(bar).toHaveAttribute("aria-valuenow", "2");
+    await userEvent.click(create());
+    expect(screen.getByLabelText("Country")).toHaveFocus();
+    expect(screen.getByText("Choose your country.")).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("Country"), "Nigeria");
     await userEvent.type(password(), "short");
     await userEvent.click(create());
     expect(password()).toHaveFocus(); // under 8 characters or no symbol
@@ -136,7 +143,19 @@ describe("sign up page", () => {
     expect(screen.getByText("Please accept to carry on.")).toBeVisible();
     expect(calls.some((c) => c.key === "POST /api/auth/signup")).toBe(false);
     await userEvent.click(agree());
-    expect(bar).toHaveAttribute("aria-valuenow", "4");
+    expect(bar).toHaveAttribute("aria-valuenow", "5");
+  });
+
+  it("fills in the country the visitor seems to be in", async () => {
+    api(false, {
+      "GET /api/auth/providers": () => ({
+        json: { google: false, country: "Ghana" },
+      }),
+    });
+    renderApp(<App />, "/signup");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Country")).toHaveValue("Ghana"),
+    );
   });
 
   it("catches a slip in the email address", async () => {
@@ -173,6 +192,9 @@ describe("sign up page", () => {
       email: "new@example.com",
       password: STRONG,
       full_name: "Jordan Reyes",
+      country: "Nigeria",
+      news: false, // only for someone who ticks the box
+      can_share: true,
     });
     expect(sent.headers.get("x-requested-with")).toBe("meet-practice");
   });
@@ -212,6 +234,7 @@ describe("sign up page: full name", () => {
     const calls = api(false);
     renderApp(<App />, "/signup");
     await typeEmail();
+    await chooseCountry();
     await userEvent.type(password(), STRONG);
     await userEvent.click(agree());
     await userEvent.click(create()); // no name yet
@@ -236,6 +259,7 @@ describe("sign up page: full name", () => {
       "  Ada  Lovelace ",
     );
     await typeEmail();
+    await chooseCountry();
     await userEvent.type(password(), STRONG);
     await userEvent.click(agree());
     await userEvent.click(create());
@@ -342,31 +366,6 @@ describe("log in page", () => {
     expect(
       screen.getByRole("heading", { name: "Sign in" }),
     ).toBeInTheDocument();
-  });
-
-  it("still offers an emailed sign-in link, and needs an email address for it", async () => {
-    const calls = api(false, {
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    const button = await screen.findByRole("button", {
-      name: "Email me a sign-in link",
-    });
-    await userEvent.click(button);
-    expect(calls.some((c) => c.key === "POST /api/auth/request-link")).toBe(
-      false,
-    );
-    await typeEmail("me@example.com");
-    await userEvent.click(button);
-    expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
-    expect(
-      calls.find((c) => c.key === "POST /api/auth/request-link")!.body,
-    ).toEqual({
-      email: "me@example.com",
-    });
   });
 
   it.each([
@@ -591,6 +590,7 @@ describe("an invite link", () => {
       "Jordan Reyes",
     );
     await typeEmail("new@example.com");
+    await chooseCountry();
     await userEvent.type(
       screen.getByLabelText("Password", { exact: true }),
       STRONG,
@@ -639,73 +639,10 @@ describe("an invite link", () => {
       /\/api\/auth\/google\/start\?mode=signup&ref=abc23xyz$/,
     );
   });
-
-  it("sends it with an emailed sign-in link too", async () => {
-    localStorage.setItem("meet-practice-invite", "abc23xyz");
-    const calls = api(false, {
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await typeEmail("me@example.com");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Email me a sign-in link" }),
-    );
-    await screen.findByText(/check your email/i);
-    expect(
-      calls.find((c) => c.key === "POST /api/auth/request-link")!.body,
-    ).toEqual({ email: "me@example.com", ref: "abc23xyz" });
-  });
-
-  it("sends nothing extra when there is no invite", async () => {
-    const calls = api(false, {
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await typeEmail("me@example.com");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Email me a sign-in link" }),
-    );
-    await screen.findByText(/check your email/i);
-    const body = calls.find(
-      (c) => c.key === "POST /api/auth/request-link",
-    )!.body;
-    expect(body).toEqual({ email: "me@example.com" }); // undefined is not sent
-  });
 });
 
 describe("campaign tags on the link", () => {
   beforeEach(() => localStorage.clear());
-
-  it("are sent with the emailed link request", async () => {
-    localStorage.setItem(
-      "meet-practice-utm",
-      JSON.stringify({ source: "linkedin", campaign: "launch" }),
-    );
-    const calls = api(false, {
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await typeEmail("me@example.com");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Email me a sign-in link" }),
-    );
-    await screen.findByText(/check your email/i);
-    expect(
-      calls.find((c) => c.key === "POST /api/auth/request-link")!.body,
-    ).toEqual({
-      email: "me@example.com",
-      utm: { source: "linkedin", campaign: "launch" },
-    });
-  });
 
   it("travel with Google too", async () => {
     localStorage.setItem(
@@ -785,36 +722,6 @@ describe("inside an installed app", () => {
 });
 
 describe("people who are not registered", () => {
-  it("are told so, with a link to sign up, when they ask for an emailed link", async () => {
-    mockApi({
-      "GET /api/me": () => UNAUTH,
-      "GET /api/auth/providers": () => ({ json: { google: false } }),
-      "POST /api/auth/request-link": () => ({
-        status: 404,
-        json: {
-          error: {
-            code: "not_registered",
-            message:
-              "You're not registered on RoleQuiver yet. Please sign up first.",
-          },
-        },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await userEvent.type(
-      await screen.findByLabelText("Email address"),
-      "new@example.com",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: /email me a sign-in link/i }),
-    );
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/not registered/i);
-    expect(
-      within(alert).getByRole("link", { name: "Sign up" }),
-    ).toHaveAttribute("href", "/signup");
-  });
-
   it("are told so, with a link to sign up, when Google sends them back unregistered", async () => {
     mockApi({
       "GET /api/me": () => UNAUTH,
@@ -869,29 +776,6 @@ describe("someone who signed in here before", () => {
     expect(await screen.findByLabelText("Email address")).toHaveValue("");
     expect(password()).toHaveValue("");
     expect(localStorage.getItem("im-last-person")).toBeNull();
-  });
-
-  it("gets a link instead when their account has no password", async () => {
-    before({ password: false });
-    const calls = api(true, {
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await back();
-    expect(screen.queryByLabelText("Password")).toBeNull();
-    expect(
-      await screen.findByRole("button", { name: /continue with google/i }),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Email me a sign-in link" }),
-    );
-    expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
-    expect(
-      calls.find((c) => c.key === "POST /api/auth/request-link")!.body,
-    ).toMatchObject({ email: "ada@example.com" });
   });
 
   it("has the address ready when resetting the password", async () => {

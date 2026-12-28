@@ -24,6 +24,19 @@ class AdapterError(Exception):
         self.code, self.message, self.transient = code, message, transient
         # code "needs_input": the questions only the candidate can answer, found while filling in
         self.need = need or []
+        # what the page showed when it ended, for an outcome that has to be looked into
+        self.page: PagePicture | None = None
+        self.refused = False  # the form said what is wrong and is still open: it can be corrected
+
+
+@dataclass
+class PagePicture:
+    """The employer's page just after the button was pressed: proof when it says thank you, and the
+    way to find out what happened when it does not."""
+
+    url: str = ""
+    text: str = ""  # the words that were not there before the press, short
+    image: bytes = b""  # a small JPEG
 
 
 @dataclass
@@ -92,11 +105,23 @@ class FormReceipt:
     provider: str = ""  # which applicant-tracking system took it
     steps: int = 1  # screens the form was drawn over
     documents: list[dict[str, Any]] = field(default_factory=list)  # [{name, bytes, sha256}]
+    page: PagePicture | None = None
 
 
 # Called at checkpoints while a form is filled: ("field_completed", label=..., kind=...). It may
 # raise to stop the run (skip or stop pressed) at any point before the submit button is pressed.
 Progress = Callable[..., Awaitable[None]]
+# Questions met while a form is being filled in, each {field, question, options?}: the answers that
+# can honestly be given, by field.
+Ask = Callable[[list[dict[str, Any]]], Awaitable[dict[str, str]]]
+
+
+class Watcher(Protocol):
+    """Someone looking on while a form is filled in. Pictures are only taken when there is."""
+
+    async def wanted(self) -> bool: ...
+
+    async def show(self, image: bytes) -> None: ...
 
 
 class FormAdapter(Protocol):
@@ -119,6 +144,8 @@ class FormAdapter(Protocol):
         cv_filename: str,
         cv_file: bytes | None = None,  # the CV as uploaded; else a PDF of the text
         progress: Progress | None = None,
+        ask: Ask | None = None,
+        watcher: Watcher | None = None,
     ) -> FormReceipt:
         """Submit. Must be safe to call twice with the same idempotency key, or raise
         AdapterError(code='ambiguous') when the outcome is unknown."""

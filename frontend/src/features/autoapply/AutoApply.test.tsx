@@ -1430,15 +1430,8 @@ describe("setting up: the guided flow", () => {
     expect(
       screen.getAllByText("Add a country or region you can work in.").length,
     ).toBeGreaterThan(0);
-    const places = screen.getByLabelText(
-      "Where you can work: a country or region",
-      { selector: "input" },
-    ) as HTMLInputElement;
-    const placeOptions = [
-      ...document
-        .getElementById(places.getAttribute("list")!)!
-        .querySelectorAll("option"),
-    ].map((o) => o.getAttribute("value"));
+    const places = screen.getByLabelText("Country") as HTMLSelectElement;
+    const placeOptions = [...places.options].map((o) => o.value);
     expect(placeOptions).toEqual(
       expect.arrayContaining([
         "Kenya",
@@ -1454,8 +1447,10 @@ describe("setting up: the guided flow", () => {
     expect(
       screen.getByRole("button", { name: "Remove All countries" }),
     ).toBeTruthy();
-    await userEvent.type(places, "Nigeria");
-    await userEvent.click(screen.getByRole("button", { name: "Add place" }));
+    await userEvent.selectOptions(places, "Nigeria");
+    expect(
+      screen.getByRole("button", { name: "Remove Nigeria" }),
+    ).toBeInTheDocument();
     expect(all).toHaveAttribute("aria-pressed", "false");
     // the work style tiles, and choosing how strict it is
     await userEvent.click(screen.getByRole("button", { name: /Remote/ }));
@@ -1785,6 +1780,36 @@ describe("setting up: the guided flow", () => {
       "href",
       "/auto-apply/email",
     );
+  });
+
+  it("answers: the ones most forms ask are needed before going on", async () => {
+    let missing = ["linkedin", "work_countries"];
+    const calls = setup({
+      "GET /api/autoapply/dashboard": () => ({
+        json: dash({ missing_answers: missing }),
+      }),
+      "PUT /api/autoapply/answers/linkedin": () => ({ json: {} }),
+      "PUT /api/autoapply/answers/work_countries": () => {
+        missing = [];
+        return { json: {} };
+      },
+    });
+    renderApp(<App />, "/auto-apply/setup?step=answers");
+    const link = await screen.findByLabelText("What is your LinkedIn link?");
+    expect(screen.queryByLabelText("What is your phone number?")).toBeNull(); // the CV has it
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    expect(screen.getAllByText("Needed")).toHaveLength(2);
+    await userEvent.type(link, "None");
+    await userEvent.type(
+      screen.getByLabelText("Which countries can you work in without a visa?"),
+      "Nigeria",
+    );
+    await next();
+    await screen.findByRole("heading", { name: "Review and start" });
+    expect(
+      calls.filter((c) => c.key.startsWith("PUT /api/autoapply/answers/")),
+    ).toHaveLength(2);
   });
 
   it("answers: saves only what was written, and reuse is on unless switched off", async () => {

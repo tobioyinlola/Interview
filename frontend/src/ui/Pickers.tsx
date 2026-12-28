@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type Ref, useId, useState } from "react";
 
 import { COUNTRIES } from "../data/countries";
 import { ROLES } from "../data/roles";
@@ -10,7 +10,15 @@ export function CountrySelect({
   value,
   onChange,
   regions = [],
+  field,
+  problem,
+  countries = COUNTRIES,
+  prompt = "Select a country",
 }: {
+  countries?: string[];
+  prompt?: string;
+  field?: Ref<HTMLSelectElement>;
+  problem?: string | null;
   id: string;
   label: string;
   value: string;
@@ -25,12 +33,14 @@ export function CountrySelect({
       </label>
       <select
         id={id}
+        ref={field}
         className="input mt-1 w-full"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete="country-name"
+        aria-invalid={problem ? true : undefined}
       >
-        <option value="">Select a country</option>
+        <option value="">{prompt}</option>
         {regions.length > 0 && (
           <optgroup label="Regions">
             {regions.map((r) => (
@@ -39,11 +49,70 @@ export function CountrySelect({
           </optgroup>
         )}
         <optgroup label="Countries">
-          {COUNTRIES.map((c) => (
+          {countries.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </optgroup>
       </select>
+      {problem && <p className="mt-1 text-sm text-red-700">{problem}</p>}
+    </div>
+  );
+}
+
+/** Several countries (or wider areas), each chosen from the list: choosing one adds it. */
+export function CountriesPick({
+  id,
+  label,
+  values,
+  onChange,
+  regions = [],
+  mine,
+}: {
+  id: string;
+  label: string;
+  values: string[];
+  onChange: (v: string[]) => void;
+  regions?: string[];
+  /** Their own country, offered as one tap. */
+  mine?: string | null;
+}) {
+  const add = (v: string) => {
+    if (v && !values.includes(v)) onChange([...values, v]);
+  };
+  const left = (list: string[]) => list.filter((x) => !values.includes(x));
+  return (
+    <div className="min-w-0 space-y-3">
+      <CountrySelect
+        id={id}
+        label={label}
+        value=""
+        onChange={add}
+        regions={left(regions)}
+        countries={left(COUNTRIES)}
+        prompt={values.length ? "Add another country" : "Select a country"}
+      />
+      <div className="flex flex-wrap gap-2">
+        {values.map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-label={`Remove ${v}`}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-accent-soft px-3.5 text-sm font-medium text-ink"
+            onClick={() => onChange(values.filter((x) => x !== v))}
+          >
+            {v} <span aria-hidden="true">×</span>
+          </button>
+        ))}
+        {mine && !values.includes(mine) && (
+          <button
+            type="button"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-line px-3.5 text-sm"
+            onClick={() => add(mine)}
+          >
+            + {mine}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

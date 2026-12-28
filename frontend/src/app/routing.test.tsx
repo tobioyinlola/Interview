@@ -32,26 +32,6 @@ describe("routing and auth guard", () => {
     expect(screen.getByText("me@example.com")).toBeInTheDocument();
   });
 
-  it("requests a sign-in link and tells the user to check email", async () => {
-    const calls = mockApi({
-      "GET /api/me": () => UNAUTH,
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await userEvent.type(
-      await screen.findByLabelText("Email address"),
-      "a@example.com",
-    );
-    await userEvent.click(screen.getByRole("button", { name: /email me/i }));
-    expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
-    const sent = calls.find((c) => c.key === "POST /api/auth/request-link")!;
-    expect(sent.body).toEqual({ email: "a@example.com" });
-    expect(sent.headers.get("x-requested-with")).toBe("meet-practice");
-  });
-
   it("verifies the emailed token exactly once, even under StrictMode, then signs in", async () => {
     let signedIn = false;
     const calls = mockApi({

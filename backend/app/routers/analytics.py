@@ -11,6 +11,7 @@ from app.deps import current_user, maybe_user
 from app.models import User
 from app.services import analytics
 from app.services.events import record_from
+from app.services.geo import place
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
@@ -30,7 +31,15 @@ class BatchIn(BaseModel):
     app_version: str = Field(default="", max_length=20)
     locale: str = Field(default="", max_length=12)
     viewport: str = Field(default="", max_length=3)
+    zone: str = Field(default="", max_length=40)  # the device's time zone, to know the country
     events: list[EventIn] = Field(max_length=analytics.MAX_PER_BATCH)
+
+
+class VisitIn(BaseModel):
+    route: str = Field(max_length=120)
+    first: bool = False  # the page they arrived on, not one they moved to
+    source: str = Field(default="direct", max_length=20)
+    zone: str = Field(default="", max_length=40)
 
 
 class IngestOut(BaseModel):
@@ -76,6 +85,7 @@ async def ingest(
         app_version=body.app_version,
         locale=body.locale,
         viewport=body.viewport,
+        place=place(request.headers.get, body.zone),
     )
     if ctx is None:
         return IngestOut(accepted=0, rejected=len(body.events))
@@ -87,6 +97,33 @@ async def ingest(
         datetime.now(UTC),
     )
     return IngestOut(accepted=accepted, rejected=rejected)
+
+
+@router.post("/visit", status_code=204)
+async def visit(
+    body: VisitIn,
+    request: Request,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> None:
+    """Add one to the website's totals. No id comes with it and nothing about the visitor is kept,
+    so nobody can be recognised or followed. Robots, and browsers that ask not to be tracked, are
+    not counted."""
+    route = analytics.clean_route(body.route)
+    if (
+        route is None
+        or _asks_not_to_be_tracked(request)
+        or analytics.ROBOT.search(request.headers.get("user-agent", ""))
+    ):
+        return
+    where = place(request.headers.get, body.zone)
+    await analytics.count_visit(
+        db,
+        day=datetime.now(UTC).date(),
+        country=where.country or "",
+        source=body.source,
+        route=route,
+        first=body.first,
+    )
 
 
 @router.put("/preference")

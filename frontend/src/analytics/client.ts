@@ -1,7 +1,14 @@
 import { API_BASE_URL } from "../api/client";
 import { authInit } from "../api/session";
 import { mayRemember, onCookieChoice } from "./consent";
-import { appVersion, formFactor, locale, platform, viewport } from "./context";
+import {
+  appVersion,
+  formFactor,
+  locale,
+  platform,
+  viewport,
+  zone,
+} from "./context";
 import { deviceId, forgetIds, touchVisit } from "./ids";
 
 /** Usage statistics: a queue of small events, sent in batches to our own server.
@@ -184,6 +191,7 @@ export async function flush(leaving = false): Promise<void> {
     app_version: appVersion(),
     locale: locale(),
     viewport: viewport(),
+    zone: zone(),
     events: batch.map(({ name, ts, route: r, props }) => ({
       name,
       ts,

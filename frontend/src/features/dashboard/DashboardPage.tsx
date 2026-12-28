@@ -13,8 +13,15 @@ import { FOCUS, PLAN } from "../onboarding/content";
 export { firstName } from "../account/names";
 import { ConnectGmail } from "../autoapply/ConnectGmail";
 import { useDashboard } from "../autoapply/api";
-import { HomeFeed } from "../home/HomeFeed";
-import { FounderCard, InterviewCard, Numbers, Replies } from "./Overview";
+import { HomeFeed, HomeHeader } from "../home/HomeFeed";
+import {
+  FounderCard,
+  InterviewCard,
+  Latest,
+  Numbers,
+  Replies,
+} from "./Overview";
+import { Today } from "./Today";
 import { RecentActivity } from "./shared";
 
 /** How many interviews are left. */
@@ -110,8 +117,8 @@ function Hero({ sessions }: { sessions: number }) {
   );
 }
 
-/** The website's first page: the same home as in the phone app, with the numbers and everything else
- *  beside it. */
+/** The website's first page: how today and the last two weeks went, the numbers, then the same jobs
+ *  as in the phone app with everything else beside them. */
 export function DashboardPage() {
   const { data: me } = useMe();
   const sessions = useSessions();
@@ -121,9 +128,14 @@ export function DashboardPage() {
 
   return (
     <main className="page-wide overflow-x-clip">
+      <div className="mb-6 space-y-5">
+        <HomeHeader profile={<ProfileMenu start />} />
+        {d && <Today d={d} />}
+        {d && <Numbers d={d} />}
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <HomeFeed profile={<ProfileMenu start />} />
+          <HomeFeed bare />
           {me && !me.autoapply && (
             <>
               {cv && (
@@ -139,8 +151,8 @@ export function DashboardPage() {
         </div>
 
         <div className="space-y-5">
-          {d && <Numbers d={d} />}
           {d && <Replies d={d} />}
+          {d && <Latest d={d} />}
           {notes.data && cv && <ConnectGmail />}
           <InterviewCard d={d} />
           <FounderCard />

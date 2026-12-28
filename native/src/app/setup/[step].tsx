@@ -6,7 +6,7 @@ import { ALL_COUNTRIES, COUNTRIES, REGIONS } from "@web/data/countries";
 import { ROLES } from "@web/data/roles";
 import { CURRENCIES, PERIODS, stepProblem } from "@web/features/autoapply/setup/draft";
 import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
-import { QUICK } from "@web/features/autoapply/setup/quick";
+import { BASICS_FIRST, QUICK, shown, stillMissing } from "@web/features/autoapply/setup/quick";
 import { credits, freeLine } from "@web/features/plans/money";
 
 import {
@@ -17,6 +17,7 @@ import {
   useDashboard,
   useDisclosure,
   useFacts,
+  useMe,
   useNotes,
 } from "@/lib/data";
 import { type Draft, saveDraft, useDraft } from "@/lib/draft";
@@ -112,6 +113,7 @@ function SaveAndGo({
 }
 
 function RoleStep({ d, set, next }: Props) {
+  const me = useMe().data;
   return (
     <>
       <Card title="Which roles?">
@@ -145,6 +147,7 @@ function RoleStep({ d, set, next }: Props) {
             })
           }
           options={PLACES}
+          first={me?.country}
         />
         <Toggle
           label="Only these places"
@@ -462,8 +465,9 @@ function ScheduleStep({ d, set, next }: Props) {
   );
 }
 
-function AnswersStep({ next }: Props) {
+function AnswersStep({ d, next }: Props) {
   const saved = useAnswers();
+  const missing = useDashboard().data?.missing_answers ?? [];
   const [typed, setTyped] = useState<Record<string, string>>({});
   const save = useChange(async () => {
     for (const q of QUICK) {
@@ -479,17 +483,21 @@ function AnswersStep({ next }: Props) {
     }
   });
   if (!saved.data) return <Waiting error={saved.error} retry={() => void saved.refetch()} />;
+  const open = d.channels.form ? stillMissing(missing, typed) : [];
   return (
     <>
       <Note>
-        Forms ask these again and again. Answer once and we skip fewer roles. Leave any blank: we
-        never make up an answer.
+        Answer once and we use it on every form. The ones marked Needed come up on almost all of
+        them. Leave the rest blank if you like: we never make up an answer.
       </Note>
       <Card>
-        {QUICK.map((q) => (
+        {shown(
+          missing,
+          saved.data.map((x) => x.field),
+        ).map((q) => (
           <Field
             key={q.field}
-            label={q.question}
+            label={open.includes(q.field) ? `${q.question} (Needed)` : q.question}
             placeholder={q.placeholder}
             maxLength={300}
             value={typed[q.field] ?? saved.data.find((x) => x.field === q.field)?.value ?? ""}
@@ -501,8 +509,10 @@ function AnswersStep({ next }: Props) {
       <Button
         label="Next"
         busy={save.isPending}
+        disabled={open.length > 0}
         onPress={() => save.mutate(undefined, { onSuccess: next })}
       />
+      {open.length > 0 ? <T kind="small">{BASICS_FIRST}</T> : null}
     </>
   );
 }

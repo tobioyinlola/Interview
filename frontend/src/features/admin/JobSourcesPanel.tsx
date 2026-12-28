@@ -21,6 +21,7 @@ const KIND_NAMES: Record<string, string> = {
   themuse: "The Muse feed",
   workingnomads: "Working Nomads feed",
   weworkremotely: "We Work Remotely feed",
+  myjobmag: "MyJobMag (Nigeria) feed",
 };
 const kindName = (k: string) => KIND_NAMES[k] ?? k;
 const sourceName = (s: AdminJobSource) =>

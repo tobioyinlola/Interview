@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Loading } from "../../ui/Loading";
 import { Link, Outlet, useLocation } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
@@ -34,7 +36,9 @@ export function PhoneLayout() {
             </div>
           </header>
         )}
-        <Outlet />
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
         <div aria-hidden="true" className="h-32" />
         <FloatingNav startups={!!me?.startup_outreach} />
       </div>

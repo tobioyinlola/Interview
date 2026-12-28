@@ -166,6 +166,7 @@ FIELDS: dict[str, Field] = {
             "",
             [(k, PLATFORM_LABELS[k]) for k in PLATFORMS],
         ),  # fmt: skip
+        Field("country", "Country", "Platform", "text", "The country they signed up from"),
         Field("location", "Place", "Platform", "text", "The place on their profile"),
     )
 }
@@ -217,6 +218,8 @@ def _bool_expr(key: str) -> Any:
 
 
 def _text_expr(key: str) -> Any:
+    if key == "country":
+        return User.country
     if key == "location":
         return User.location
     if key == "utm_source":

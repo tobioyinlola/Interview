@@ -24,6 +24,7 @@ import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -31,10 +32,13 @@ from urllib.parse import urlsplit
 from app.autoapply import ats, cvfile
 from app.autoapply.adapters import (
     AdapterError,
+    Ask,
     FormField,
     FormReceipt,
     FormSchema,
+    PagePicture,
     Progress,
+    Watcher,
 )
 from app.services.url_guard import UrlRejected, validate_public_url, validate_url_syntax
 
@@ -51,6 +55,7 @@ DEFAULT_HOSTS = tuple(h for p in ats.PROVIDERS if p.default_on for h in p.hosts)
 # own checks.
 ANY_SITE = "*"
 
+MAX_REVEALS = 4  # how often answering may open further questions on one screen
 MAX_STEPS = 8  # screens a multi-step form may have
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024  # most forms refuse more; the CV is a page or two
 LOAD_MS = 45_000
@@ -77,6 +82,14 @@ COMPLAINT = re.compile(
     r"complete|answer)|must (be|select|choose)|invalid|cannot be (blank|empty)"
     r"|can'?t be (blank|empty)|this field",
     re.IGNORECASE,
+)
+# The page's own words for "this was not sent", read from what appeared after the press
+NOT_SENT = re.compile(
+    r"needs? corrections?|missing entry for required field"
+    r"|(could ?n[o']t|unable to|failed to) (be )?(submit|send|process)[^.\n]{0,40}"
+    r"|application (could not|was not|wasn'?t) (be )?(submitted|sent)"
+    r"|(fix|correct) the (errors?|following|highlighted)[^.\n]{0,40}",
+    re.I,
 )
 ERROR_TEXT = re.compile(
     r"(is|are) required|required field|please (enter|select|choose|fill|provide)|invalid", re.I
@@ -113,11 +126,13 @@ QUESTIONS = (
     (
         "salary_expectation",
         r"(salary|compensation|pay) (expectation|requirement|range)|expected (salary|compensation)"
-        r"|desired (salary|compensation)",
+        r"|desired (salary|compensation)|salary (are you|do you|would you)"
+        r"|salary .*(target|looking)",
     ),
     (
         "notice_period",
-        r"notice period|how soon can you start|available to start|earliest .*start|start date",
+        r"notice period|how soon can you start|available to start|earliest .*start|start date"
+        r"|when (can|could|would|are) you .*start",
     ),
     ("years_experience", r"years of .*experience|how many years"),
     (
@@ -131,7 +146,9 @@ QUESTIONS = (
     ("eeo_disability", r"disabilit"),
     ("eeo_orientation", r"sexual orientation|lgbt"),
     ("eeo_transgender", r"transgender"),
+    ("eeo_age", r"\byour (current )?age\b|\bage (range|group|bracket)"),
 )
+SHARED = {name for name, _ in QUESTIONS}
 DECLINE = re.compile(
     r"decline|prefer not|do not wish|don'?t wish|do not want to (answer|say|disclose)|rather not"
     r"|not to (say|answer|disclose|identify)|choose not|no answer"
@@ -150,7 +167,7 @@ SYSTEM_FIELDS = {
 
 STATE = """() => ({
   url: location.href,
-  text: (document.body.innerText || '').slice(0, 3000),
+  text: (document.body.innerText || '').slice(0, 60000),
   bad: document.querySelectorAll('[aria-invalid=true]').length,
   errors: [...new Set([...document.querySelectorAll(
     '[role=alert], [class*=error i], [class*=invalid i]')]
@@ -180,6 +197,39 @@ VALIDATE = (Path(__file__).with_name("validate_form.js")).read_text()
 # the whole page for forms drawn without a <form> tag.
 # Reads every control of the application form (the one with a file input, else the whole page).
 SCAN = (Path(__file__).with_name("scan_form.js")).read_text()
+# For each box: what the form says is wrong with it, or null when nothing is.
+REFUSED = """sels => sels.map(s => {
+  let el = null;
+  try { el = document.querySelector(s); } catch (e) { return null; }
+  if (!el) return null;
+  const said = e => { const r = e.getBoundingClientRect(), t = (e.innerText || '').trim();
+    return r.width > 0 && r.height > 0 && t && t.length < 220 ? t.replace(/\\s+/g, ' ') : ''; };
+  for (const a of ['aria-errormessage', 'aria-describedby'])
+    for (const id of (el.getAttribute(a) || '').split(/\\s+/)) {
+      const e = id && document.getElementById(id);
+      if (e && said(e) && (a === 'aria-errormessage' || /error|invalid/i.test(e.className + e.id)))
+        return said(e);
+    }
+  const same = x => x === el || (x.name && x.name === el.name);
+  for (let n = el.parentElement, i = 0; n && i < 4; n = n.parentElement, i++) {
+    const others = [...n.querySelectorAll('input:not([type=hidden]), select, textarea')];
+    if (others.some(x => !same(x))) break;
+    const e = [...n.querySelectorAll('[role=alert], [class*=error i], [class*=invalid i]')]
+      .find(x => !x.contains(el) && said(x));
+    if (e) return said(e);
+  }
+  if (el.getAttribute('aria-invalid') === 'true') return el.validationMessage || '';
+  if (el.willValidate && !el.checkValidity()) return el.validationMessage || '';
+  return null;
+})"""
+CHECKS = re.compile(
+    r"recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha|google\.com/maps"
+    r"|youtube|doubleclick|googletagmanager",
+    re.I,
+)
+# Which button sends the application (the same script the desktop app uses).
+SUBMIT = (Path(__file__).with_name("submit_button.js")).read_text()
+SUBMIT_AT = "[data-im-submit]"
 # Where the cookie notice's accept button is (the same script the desktop app uses).
 BANNER = (Path(__file__).with_name("banner.js")).read_text()
 
@@ -268,7 +318,20 @@ def resolve_values(controls: list["Control"], values: dict[str, str]) -> dict[st
 
 
 def controls_from(raw: dict[str, Any]) -> list[Control]:
-    """The scan turned into controls: kind, canonical name, options."""
+    """The scan turned into controls: kind, canonical name, options. Two different questions on one
+    form never share a name ("authorized in the US?", "authorized in the UK?"): each keeps its own
+    answer."""
+    out = _controls_from(raw)
+    seen: dict[str, str] = {}
+    for c, r in zip(out, raw["controls"], strict=True):
+        shared = c.name in SHARED and c.name in seen and seen[c.name] != c.label
+        if shared and r["key"] != c.name:
+            c.name = r["key"]
+        seen.setdefault(c.name, c.label)
+    return out
+
+
+def _controls_from(raw: dict[str, Any]) -> list[Control]:
     out: list[Control] = []
     for c in raw["controls"]:
         label, ctl = c["label"], c["ctl"]
@@ -398,6 +461,8 @@ class BrowserForm:
 
     def _allowed(self, url: str) -> bool:
         parts = urlsplit(url)
+        if ats.is_board(url) and (parts.hostname or "").lower() not in self.hosts:
+            return False  # an advert on a job board, never the employer's own form
         if self.any_site:
             return self._public_syntax(url)
         if parts.scheme not in ("https", "http"):
@@ -495,6 +560,10 @@ class BrowserForm:
             scan = await page.evaluate(SCAN)
             if await dismiss_banner(page):  # a cookie notice first, with the mouse
                 scan = await page.evaluate(SCAN)
+            inside = await _embedded_form(page, scan)
+            if inside:  # a career page that shows its hiring system's form in a frame
+                await page.goto(inside, wait_until="domcontentloaded", timeout=LOAD_MS)
+                scan = await _settle(page)
             # the form may be behind the page's own Apply button: press it (or follow its link)
             for _hop in range(2):
                 apply = scan.get("apply")
@@ -507,13 +576,14 @@ class BrowserForm:
                         await page.goto(href, wait_until="domcontentloaded", timeout=LOAD_MS)
                     else:
                         await page.locator(apply["selector"]).first.click(timeout=8000)
-                    with contextlib.suppress(Exception):
-                        await page.wait_for_selector("input, select, textarea", timeout=15_000)
-                    await page.wait_for_timeout(1500)
-                    scan = await page.evaluate(SCAN)
+                    scan = await _settle(page)
+                    inside = await _embedded_form(page, scan)
+                    if inside:
+                        await page.goto(inside, wait_until="domcontentloaded", timeout=LOAD_MS)
+                        scan = await _settle(page)
                 except Exception:  # noqa: BLE001 - the button did not lead anywhere: read what is here
                     break
-            system = ats.detect(url)
+            system = ats.detect(page.url) if inside else ats.detect(url)
             if system.key == "generic":  # a company's own domain: the page may say which system
                 system = ats.detect(url, (await page.content())[:200_000])
         except AdapterError:
@@ -534,6 +604,9 @@ class BrowserForm:
             await close()
             if CLOSED_TEXT.search(scan["text"]):
                 raise AdapterError("rejected", "This job is no longer open.")
+            raise AdapterError("rejected", "No application form was found on that page.")
+        if system.key == "generic" and not _looks_like_application(scan):
+            await close()  # a newsletter, a search box: nothing to apply with
             raise AdapterError("rejected", "No application form was found on that page.")
         return page, scan, close, system
 
@@ -561,11 +634,14 @@ class BrowserForm:
         cv_filename: str,
         cv_file: bytes | None = None,  # the CV as uploaded; else a PDF of the text
         progress: Progress | None = None,
+        ask: Ask | None = None,
+        watcher: Watcher | None = None,
     ) -> FormReceipt:
         if idempotency_key in self.receipts:
             return self.receipts[idempotency_key]  # the same intent again changes nothing
         async with self._busy:
             page, scan, close, system = await self._session(application_url)
+            showing = asyncio.create_task(_show(page, watcher)) if watcher else None
             try:
                 receipt = await self._complete(
                     page,
@@ -577,10 +653,15 @@ class BrowserForm:
                     cv_filename,
                     progress,
                     cv_file,
+                    ask,
                 )
                 self.receipts[idempotency_key] = receipt
                 return receipt
             finally:
+                if showing is not None:
+                    showing.cancel()
+                    with contextlib.suppress(asyncio.CancelledError, Exception):
+                        await showing
                 await close()
 
     async def _complete(
@@ -594,8 +675,11 @@ class BrowserForm:
         cv_filename: str,
         progress: Progress | None,
         cv_file: bytes | None = None,
+        ask: Ask | None = None,
     ) -> FormReceipt:
-        """Fill the form screen by screen, check it, press the button, and wait for proof."""
+        """Fill the form screen by screen, check it, press the button, and wait for proof. A
+        question that only appears along the way is answered when it does, and what the form refuses
+        is corrected and tried again, as a person would."""
 
         async def say(kind: str, **data: Any) -> None:
             if progress is not None:
@@ -603,6 +687,55 @@ class BrowserForm:
 
         cover = values.get("cover_letter", "")
         documents: list[dict[str, Any]] = []
+
+        async def settle(controls: list[Control]) -> None:
+            """Every required question here has an answer the form can take, or it stops."""
+            values.update(resolve_values(controls, values))  # what is ours to answer honestly
+            need = _unanswered(controls, values)
+            if need and ask is not None:
+                values.update(await ask(need))
+                need = _unanswered(controls, values)
+            if need:  # nobody has answered it: it is the candidate's, found before it is typed
+                raise AdapterError(
+                    "needs_input", "The form asks something that has not been answered.", need=need
+                )
+
+        async def fill(c: Control) -> dict[str, Any] | None:
+            try:
+                return await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+            except AdapterError as exc:
+                # a cookie notice that came up while filling covers the box: accept it with the
+                # mouse and try this one again
+                if await dismiss_banner(page, say):
+                    return await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+                if "no choice matching" not in exc.message:
+                    raise
+                # the list says it in its own words: choose the one that means the same
+                options = c.options or await _open_choices(page, c)
+                if ask is None or not options:
+                    if c.required:
+                        raise
+                    return None
+                got = await ask(
+                    [_question(c, options, f'The answer on file is "{values[c.name]}"')]
+                )
+                if not got.get(c.name):
+                    if c.required:
+                        raise
+                    return None
+                values[c.name] = got[c.name]
+                return await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+
+        async def put(c: Control) -> None:
+            done = await fill(c)
+            if done is None:
+                return
+            if done.get("document"):
+                documents.append(done["document"])
+                await say("document_uploaded", name=done["document"]["name"], role=c.name)
+            else:
+                await say("field_completed", field=c.name, label=c.label, field_kind=c.kind)
+
         step, seen = 1, set()
         while True:
             if step > 1 and await dismiss_banner(page, say):  # one may come up on any step
@@ -616,31 +749,23 @@ class BrowserForm:
             seen.add(digest)
             if step == 1:
                 await say("form_discovered", fields=len(controls), steps=1, provider=system.key)
-            # a question nobody has answered is the candidate's, found before anything is typed
-            values.update(
-                resolve_values(controls, values)
-            )  # what can honestly be answered for them
-            need = _unanswered(controls, values)
-            if need:
-                raise AdapterError(
-                    "needs_input", "The form asks something that has not been answered.", need=need
-                )
+            await settle(controls)
             for c in controls:
-                try:
-                    done = await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
-                except AdapterError:
-                    # a cookie notice that came up while filling covers the box: accept it with the
-                    # mouse and try this one again
-                    if not await dismiss_banner(page, say):
-                        raise
-                    done = await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
-                if done is None:
-                    continue
-                if done.get("document"):
-                    documents.append(done["document"])
-                    await say("document_uploaded", name=done["document"]["name"], role=c.name)
-                else:
-                    await say("field_completed", field=c.name, label=c.label, field_kind=c.kind)
+                await put(c)
+            met = {(c.name, c.ctl) for c in controls}
+            for _ in range(MAX_REVEALS):  # an answer can open more questions ("If yes, ...")
+                later = [
+                    c
+                    for c in controls_from(await page.evaluate(SCAN))
+                    if (c.name, c.ctl) not in met and c.kind != "file"
+                ]
+                if not later:
+                    break
+                await settle(later)
+                for c in later:
+                    await put(c)
+                    met.add((c.name, c.ctl))
+                controls += later
             if await dismiss_banner(page, say):
                 # it may have swallowed some of the answers: put every one in again (typing
                 # replaces, ticked boxes stay ticked)
@@ -648,6 +773,9 @@ class BrowserForm:
                     if c.kind != "file":
                         with contextlib.suppress(AdapterError):
                             await _fill(page, c, values, cv_text, cv_filename, cover, cv_file)
+            if documents:  # the CV goes up on its own in many systems: let it finish
+                with contextlib.suppress(Exception):
+                    await page.wait_for_load_state("networkidle", timeout=6000)
             missing = await _required_left_empty(page)
             if missing:
                 raise AdapterError(
@@ -662,13 +790,58 @@ class BrowserForm:
             break
         await say("validated", steps=step)
         await dismiss_banner(page, say)  # one may have come up while the form was being filled
-        receipt = await self._press_and_wait(page, key, system, say)
+        for last in (False, False, True):
+            try:
+                receipt = await self._press_and_wait(page, key, system, say)
+                break
+            except AdapterError as exc:
+                # the page says what is wrong and is still there, so nothing was sent
+                if last or not exc.refused or not await self._correct(page, values, ask, fill, say):
+                    raise
         receipt.provider, receipt.steps, receipt.documents = system.key, step, documents
         return receipt
 
+    async def _correct(
+        self,
+        page: Any,
+        values: dict[str, str],
+        ask: Ask | None,
+        fill: Callable[[Control], Awaitable[dict[str, Any] | None]],
+        say: Callable[..., Awaitable[None]],
+    ) -> bool:
+        """Read what the form refused and why, and answer those boxes again. True when something
+        changed, so that pressing the button again is worth it."""
+        await page.wait_for_timeout(400)
+        controls = [c for c in controls_from(await page.evaluate(SCAN)) if c.kind != "file"]
+        said = await page.evaluate(REFUSED, [c.selector for c in controls])
+        wrong = [(c, str(m)) for c, m in zip(controls, said, strict=True) if m is not None]
+        changed: list[Control] = []
+        asking: list[dict[str, Any]] = []
+        for c, why in wrong[:12]:
+            old = values.get(c.name, "")
+            if c.name == "phone" and old:
+                other = other_phone(old)
+                if other:
+                    values[c.name] = other
+                    changed.append(c)
+                continue
+            note = f'The form refused "{old}"' if old else "The form says this is needed"
+            asking.append(_question(c, c.options, f"{note}: {why}" if why else note))
+        if asking and ask is not None:
+            got = await ask(asking)
+            for c, _ in wrong:
+                new = got.get(c.name, "")
+                if new and new != values.get(c.name):
+                    values[c.name] = new
+                    changed.append(c)
+        for c in changed:
+            await fill(c)
+            await say("answer_resolved", field=c.name, label=c.label, source="corrected")
+        return bool(changed)
+
     async def _wants_next(self, page: Any, system: ats.Ats) -> bool:
         """A "Next" button with no submit button on this screen: the form has more screens."""
-        if await _visible(page, _submit_selector(system)):
+        if await _find_submit(page, system):
             return False
         return await _visible(page, _next_selector(system))
 
@@ -697,21 +870,16 @@ class BrowserForm:
     async def _press_and_wait(
         self, page: Any, key: str, system: ats.Ats, say: Callable[..., Awaitable[None]]
     ) -> FormReceipt:
-        button = page.locator(_submit_selector(system)).last
         before = page.url
         try:
             before_text = str((await page.evaluate(STATE))["text"])
         except Exception:  # noqa: BLE001 - the page is busy: nothing to compare with
             before_text = ""
         await say("submitting")  # from here on it can no longer be stopped: the page may have it
-        try:
-            await button.click(timeout=10_000)
-        except Exception:  # noqa: BLE001 - the press itself did not happen: nothing was sent
-            raise AdapterError(
-                "rejected", "The form's submit button could not be pressed."
-            ) from None
+        if not await self._press(page, system):
+            raise AdapterError("rejected", "The form's submit button could not be pressed.")
         # from here on the employer may have the application: an unclear end is "ambiguous"
-        waited = 0
+        waited, state = 0, {"url": before, "text": before_text}
         while waited < SUBMIT_MS:
             await asyncio.sleep(0.5)
             waited += 500
@@ -722,26 +890,160 @@ class BrowserForm:
             proof = ats.confirmation(system, state["url"], state["text"], before, before_text)
             if proof:
                 ref = hashlib.sha256(key.encode()).hexdigest()[:12]
-                return FormReceipt(reference=f"browser-{ref}", evidence=proof)
+                return FormReceipt(
+                    reference=f"browser-{ref}",
+                    evidence=proof,
+                    page=await _picture(page, state, before_text),
+                )
             if state.get("challenge"):
                 # the form stopped for a picture puzzle and has not sent anything
                 raise AdapterError(
                     "rejected", "The form asks for a human check (CAPTCHA) before it sends."
                 )
-            if SPAM_TEXT.search(state["text"]):
-                raise AdapterError(
-                    "rejected", "The employer's site flagged the submission as automated."
+            if fresh(SPAM_TEXT, state["text"], before_text):
+                raise await self._ended(
+                    page,
+                    state,
+                    before_text,
+                    "rejected",
+                    "The employer's site flagged the submission as automated.",
                 )
             complaint = next((e for e in state.get("errors", []) if COMPLAINT.search(e)), "")
+            if not complaint:
+                complaint = fresh(NOT_SENT, state["text"], before_text)
             if (complaint or state["bad"]) and state["url"] == before and waited >= 1500:
                 # the page says something is missing or wrong and has not moved on: nothing was sent
-                raise AdapterError(
+                raise await self._ended(
+                    page,
+                    state,
+                    before_text,
                     "rejected",
                     f"The form did not accept it: {complaint[:160]}"
                     if complaint
                     else "The form refused the application as filled in.",
+                    refused=True,
                 )
-        raise AdapterError("ambiguous", "The form did not show a confirmation in time.")
+        raise await self._ended(
+            page, state, before_text, "ambiguous", "The form did not show a confirmation in time."
+        )
+
+    async def _press(self, page: Any, system: ats.Ats) -> bool:
+        """Press the application's own submit button. False when the press never happened (a press
+        that timed out was not made), so nothing was sent."""
+        for _ in range(3):
+            if not await _find_submit(page, system):
+                await page.wait_for_timeout(700)
+                continue
+            try:  # waits for it to be on screen, still, uncovered and switched on
+                await page.locator(SUBMIT_AT).first.click(timeout=8000, no_wait_after=True)
+                return True
+            except Exception:  # noqa: BLE001 - covered or replaced: clear the way, look again
+                await dismiss_banner(page)
+        try:  # something still lies over it: press the button itself, when it is switched on
+            return bool(
+                await page.locator(SUBMIT_AT).first.evaluate(
+                    "el => { if (el.disabled || el.getAttribute('aria-disabled') === 'true')"
+                    " return false; el.click(); return true; }",
+                    timeout=3000,
+                )
+            )
+        except Exception:  # noqa: BLE001 - it is gone: nothing was sent
+            return False
+
+    async def _ended(
+        self,
+        page: Any,
+        state: dict[str, Any],
+        before_text: str,
+        code: str,
+        message: str,
+        refused: bool = False,
+    ) -> AdapterError:
+        err = AdapterError(code, message)
+        err.refused = refused  # the form itself said no and is still open: it can be corrected
+        err.page = await _picture(page, state, before_text)
+        return err
+
+
+async def _settle(page: Any) -> dict[str, Any]:
+    """Read the page once it has drawn its form."""
+    with contextlib.suppress(Exception):
+        await page.wait_for_selector("input, select, textarea", timeout=15_000)
+    await page.wait_for_timeout(1500)
+    return dict(await page.evaluate(SCAN))
+
+
+async def _embedded_form(page: Any, scan: dict[str, Any]) -> str:
+    """The address of the application form when the page shows it in a frame, as career pages do
+    with their hiring system's form. "" when the page has its own, or no frame holds one."""
+    if scan.get("upload") or len(scan["controls"]) >= 4:
+        return ""
+    best, most = "", 2
+    for frame in page.frames[1:6]:
+        if not frame.url.startswith(("https://", "http://127.0.0.1")) or CHECKS.search(frame.url):
+            continue
+        try:
+            got = await frame.evaluate(SCAN)
+        except Exception:  # noqa: BLE001, S112 - a frame that cannot be read is not the form
+            continue
+        n = len(got["controls"]) + (10 if got.get("upload") else 0)
+        if n > most and _looks_like_application(got):
+            best, most = frame.url, n
+    return best
+
+
+WATCH_EVERY = 1.5  # seconds between pictures while someone is looking on
+
+
+async def _show(page: Any, watcher: Watcher) -> None:
+    """Pictures of the page for the candidate watching it being filled in. Never disturbs it."""
+    while True:
+        with contextlib.suppress(Exception):
+            if await watcher.wanted():
+                await watcher.show(
+                    await page.screenshot(type="jpeg", quality=40, scale="css", timeout=5000)
+                )
+        await asyncio.sleep(WATCH_EVERY)
+
+
+def fresh(rx: re.Pattern[str], text: str, before_text: str) -> str:
+    """What the pattern finds in the page that was not there before the press, or ""."""
+    low = before_text.lower()
+    for m in rx.finditer(text):
+        if m.group(0).lower() not in low:
+            line = text[m.start() : m.start() + 160].split("\n")[0]
+            return line.strip() or m.group(0)
+    return ""
+
+
+async def _picture(page: Any, state: dict[str, Any], before_text: str) -> PagePicture:
+    """The page as it is now: its new words and a small picture. Never raises."""
+    old = {line.strip() for line in before_text.splitlines()}
+    new = [x.strip() for x in str(state.get("text") or "").splitlines()]
+    words = "\n".join(x for x in new if x and x not in old)[:1500]
+    image = b""
+    with contextlib.suppress(Exception):
+        image = await page.screenshot(type="jpeg", quality=45, scale="css", timeout=6000)
+    return PagePicture(
+        str(state.get("url") or "")[:500], words, image if len(image) < 400_000 else b""
+    )
+
+
+async def _find_submit(page: Any, system: ats.Ats) -> str | None:
+    """Mark the button that sends the application (submit_button.js). Its words, or None."""
+    try:
+        got = await page.evaluate(SUBMIT, [system.submit, GENERIC_SUBMIT])
+    except Exception:  # noqa: BLE001 - the page is moving: not found now
+        return None
+    return str(got) if got else None
+
+
+def _looks_like_application(scan: dict[str, Any]) -> bool:
+    """On a site no system is known for: a CV upload, or at least a name and an email address."""
+    if scan.get("upload"):
+        return True
+    names = {canonical(c["label"], c["key"]) for c in scan["controls"]}
+    return "email" in names and bool(names & {"name", "first_name", "last_name"})
 
 
 async def dismiss_banner(page: Any, say: Callable[..., Awaitable[None]] | None = None) -> int:
@@ -807,6 +1109,35 @@ async def _visible(page: Any, selector: str) -> bool:
         return False
 
 
+def _question(c: Control, options: list[str], reason: str) -> dict[str, Any]:
+    q: dict[str, Any] = {
+        "kind": "declaration" if c.kind == "declaration" else "answer",
+        "field": c.name,
+        "question": f"{c.label} ({reason})",
+        "reason": reason,
+    }
+    if options:
+        q["options"] = list(options)
+    return q
+
+
+DIAL = ("234", "233", "254", "256", "255", "250", "251", "353", "351", "27", "20", "44", "49",
+        "33", "31", "34", "39", "46", "61", "91", "1")  # fmt: skip
+
+
+def other_phone(number: str) -> str:
+    """The same telephone number the way it is written at home (+234 801... is 0801...), for a form
+    that will not take the international one."""
+    digits = re.sub(r"[^0-9+]", "", number)
+    if not digits.startswith("+"):
+        return ""
+    for code in DIAL:
+        if digits.startswith("+" + code):
+            rest = digits[len(code) + 1 :].lstrip("0")
+            return rest if code == "1" else "0" + rest
+    return ""
+
+
 def _unanswered(controls: list[Control], values: dict[str, str]) -> list[dict[str, Any]]:
     """Required questions on this screen with no answer: what only the candidate can supply."""
     need: list[dict[str, Any]] = []
@@ -845,6 +1176,45 @@ def _iso_date(value: str) -> str:
         except ValueError:
             continue
     return v
+
+
+SOON = re.compile(r"immediate|right away|straight away|\bnow\b|\basap\b|as soon as", re.I)
+WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "six": 6, "a": 1}
+
+
+def a_date(value: str, today: date) -> str:
+    """A date (yyyy-mm-dd) for a box that takes only a date: the date in the answer, or the notice
+    period counted from today ("two weeks", "immediately"). "" when the answer is not one."""
+    iso = _iso_date(value)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso):
+        return iso
+    if SOON.search(value):
+        return today.isoformat()
+    m = re.search(r"\b(\d{1,3}|one|two|three|four|six|a)\s*(day|week|month)", value, re.I)
+    if not m:
+        return ""
+    n = WORDS.get(m.group(1).lower()) or int(m.group(1))
+    days = {"day": 1, "week": 7, "month": 30}[m.group(2).lower()] * n
+    return (today + timedelta(days=days)).isoformat()
+
+
+async def _type_date(page: Any, box: Any, iso: str) -> bool:
+    """Put a date in a text box with a calendar behind it. The box says what it took: a date it did
+    not keep is tried in the other common way of writing it."""
+    y, m, d = iso.split("-")
+    for text in (f"{m}/{d}/{y}", iso, f"{d}/{m}/{y}" if int(d) > 12 else ""):
+        if not text:
+            continue
+        await box.click(timeout=5000)
+        await box.fill("")
+        await box.type(text, delay=20)
+        await page.keyboard.press("Enter")
+        await page.keyboard.press("Escape")
+        await box.evaluate("el => el.blur()")
+        await page.wait_for_timeout(250)
+        if (await box.input_value()).strip():
+            return True
+    return False
 
 
 async def _open_choices(page: Any, c: Control) -> list[str]:
@@ -898,8 +1268,14 @@ async def _fill(
     where = page.locator(c.selector)
     try:
         if c.ctl == "text":
-            if c.itype == "date":
-                value = _iso_date(value)
+            if c.itype in ("date", "datetext"):
+                value = a_date(value, date.today())
+                if not value:
+                    raise AdapterError("rejected", f"'{c.label}' needs a date.")
+                if c.itype == "datetext":
+                    if not await _type_date(page, where.first, value):
+                        raise AdapterError("rejected", f"'{c.label}' needs a date.")
+                    return {}
             elif c.itype == "number":
                 value = re.sub(r"[^0-9.\-]", "", value)
             await where.first.fill(value, timeout=8000)
@@ -935,15 +1311,52 @@ async def _fill(
     return {}
 
 
+def pick_place(options: list[str], wanted: str) -> int | None:
+    """The place in a list that is the one meant: the same city, and the same country when both say
+    one ("Lagos, Nigeria" is "Lagos, Lagos, Nigeria"; "Paris, France" is never "Paris, Texas")."""
+    parts = [norm(p) for p in wanted.split(",") if norm(p)]
+    if not parts:
+        return None
+    for i, o in enumerate(options):
+        have = [norm(p) for p in o.split(",") if norm(p)]
+        if have and have[0] == parts[0] and (len(parts) == 1 or parts[-1] in have[1:]):
+            return i
+    return None
+
+
+async def _listed(page: Any, tries: int = 10) -> list[str]:
+    """The choices a script-drawn list shows, waited for: some ask a server for them."""
+    texts: list[str] = []
+    for _ in range(tries):
+        await page.wait_for_timeout(250)
+        texts = [t.strip() for t in await page.locator(OPTIONS).all_inner_texts()]
+        if any(texts) and not all(re.search(r"loading|searching", t, re.I) for t in texts if t):
+            return texts
+    return texts
+
+
 async def _choose_in_combo(page: Any, box: Any, c: Control, value: str) -> None:
-    """A dropdown drawn by script: open it, type the answer, take the option that matches."""
-    await box.click(timeout=5000)
-    await box.fill("")
-    await box.type(value[:60], delay=20)
-    await page.wait_for_timeout(500)
-    texts = [t.strip() for t in await page.locator(OPTIONS).all_inner_texts()]
-    i = pick(texts, value)
-    if i is None:
-        await page.keyboard.press("Escape")
-        raise AdapterError("rejected", f"'{c.label}' has no choice matching your answer.")
-    await page.locator(OPTIONS).nth(i).click(timeout=5000)
+    """A dropdown drawn by script: open it, type the answer, take the option that matches. A place
+    is looked for by its city; an answer the list does not find by typing is looked for in the whole
+    list."""
+    place = c.name in ("location", "country") or bool(
+        re.search(r"\b(city|location)\b", c.label, re.I)
+    )
+    tries = [value]
+    if place and "," in value:
+        tries.append(value.split(",", 1)[0])
+    tries.append("")
+    for text in tries:
+        await box.click(timeout=5000)
+        await box.fill("")
+        if text:
+            await box.type(text[:60], delay=20)
+        texts = await _listed(page)
+        i = pick(texts, value)
+        if i is None and place:
+            i = pick_place(texts, value)
+        if i is not None:
+            await page.locator(OPTIONS).nth(i).click(timeout=5000)
+            return
+    await page.keyboard.press("Escape")
+    raise AdapterError("rejected", f"'{c.label}' has no choice matching your answer.")

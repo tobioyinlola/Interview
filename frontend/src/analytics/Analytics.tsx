@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 
 import type { Me } from "../api/types";
 import { useCookieChoice } from "./consent";
+import { countPage } from "./visit";
 import { cleanRoute, setOptOut, setScreen, startAnalytics } from "./index";
 
 /** Starts the usage statistics and reports each screen as the person moves between them. Renders
@@ -23,5 +24,8 @@ export function Analytics() {
     setScreen(null);
     setScreen(pathname.startsWith("/admin") ? null : cleanRoute(pathname));
   }, [pathname, choice]);
+  useEffect(() => {
+    if (!pathname.startsWith("/admin")) countPage(pathname);
+  }, [pathname]);
   return null;
 }

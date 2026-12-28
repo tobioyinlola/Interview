@@ -44,30 +44,7 @@ required = [
   "OPENAI_API_KEY", "RESEND_API_KEY", "EMAIL_FROM", "ADMIN_EMAILS",
 ]
 
-# ------------------------------------------------------------------ the website
-[services.rolequiver-web]
-type = "web"
-region = "eu-central"
-root = "frontend"
-
-[services.rolequiver-web.build]
-dockerfile = "Dockerfile"
-watch = ["frontend/**"]
-
-[services.rolequiver-web.deploy]
-port = 8080
-health = "/"
-
-[services.rolequiver-web.resources]
-cpu = 0.2
-memory = "512mb"
-
-[services.rolequiver-web.scale]
-replicas = 1 # one copy: more cost more
-
-[services.rolequiver-web.env]
-API_UPSTREAM = "{{@rolequiver-api.BRIMBLE_PRIVATE_HOST}}:8000"
-DNS_RESOLVER = "auto"
+# The website is not here: Vercel serves it from the Staging branch (frontend/vercel.json).
 
 # ------------------------------------------------------------------ the worker
 # It finds jobs and sends applications. There must only ever be one: the one on Railway stays off.

@@ -542,6 +542,7 @@ async def user_detail(
             used=used,
         ),
         referral_code=u.referral_code,
+        share_needed=u.share_needed,
         referred_by=inviter,
         invited=int(rc),
         held=int(rh),

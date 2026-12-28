@@ -89,7 +89,7 @@
       const errors = [...document.querySelectorAll('[role=alert], [class*=error i], [class*=invalid i], [class*=Error]')]
         .filter((e) => shown(e) && (e.innerText || '').trim() && (e.innerText || '').trim().length < 220)
         .map((e) => (e.innerText || '').trim().replace(/\s+/g, ' '));
-      return { url: location.href, text: (document.body.innerText || '').slice(0, 3000),
+      return { url: location.href, text: (document.body.innerText || '').slice(0, 60000),
         bad: document.querySelectorAll('[aria-invalid=true]').length, errors: [...new Set(errors)].slice(0, 4),
         len: (document.body.innerText || '').length, challenge: challenge() };
     },

@@ -5,7 +5,7 @@ import re
 import textwrap
 import uuid
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -55,6 +55,7 @@ from app.autoapply.schemas import (
     ConnectOut,
     ConnectSmtpIn,
     DashboardOut,
+    DaySentOut,
     DeckOut,
     Disclosure,
     EnableIn,
@@ -95,6 +96,7 @@ from app.hunt import template as email_template
 from app.models import (
     Application,
     ApplicationEvent,
+    AttemptPage,
     CandidateAnswer,
     CandidateFacts,
     DiscoveryRun,
@@ -504,6 +506,9 @@ async def disclosure(
     )
     if (channels["email"] or channels["outreach"]) and not mailbox:
         problems.append("Connect your email to apply or reach out by email.")
+    if settings.autoapply_require_basics and channels["form"]:
+        if missing := await answers_mod.missing_basics(db, user.id, get_now()):
+            problems.append(answers_mod.basics_problem(missing))
     summary = camp.authorization_summary(prof, mailbox) if prof else {"shared": []}
     chosen = prof.daily_application_cap if prof else 10
     today = clock.local_day(get_now(), prof.timezone if prof else "UTC")
@@ -548,6 +553,7 @@ async def enable(
             policy_version=body.policy_version,
             expected_policy=settings.autoapply_policy_version,
             mailbox=await mailbox_address(db, user.id),
+            require_basics=settings.autoapply_require_basics,
         )
     except camp.CampaignError as exc:
         raise _problem(exc) from None
@@ -865,7 +871,9 @@ async def list_applications(
         .order_by(*((key.desc(), Application.id.desc()) if down else (key, Application.id)))
         .limit(limit + 1)
     )
-    if status:
+    if status == "replied":  # whatever state it is in, an employer answered
+        found = found.where(Application.recruiting_stage.is_not(None))
+    elif status:
         found = found.where(Application.status.in_(status.split(",")))
     found = _narrow(found, arrangement, contract, seniority, paid)
     if saved:
@@ -906,6 +914,40 @@ async def list_applications(
     return ApplicationPage(items=[_app_out(a, p) for a, p, _ in rows], next_cursor=cursor)
 
 
+async def _latest_picture(db: AsyncSession, application_id: uuid.UUID) -> uuid.UUID | None:
+    """The latest attempt at this application with a kept picture of the employer's page."""
+    return (
+        await db.execute(
+            select(AttemptPage.attempt_id)
+            .join(SubmissionAttempt, SubmissionAttempt.id == AttemptPage.attempt_id)
+            .where(
+                SubmissionAttempt.application_id == application_id, AttemptPage.image.is_not(None)
+            )
+            .order_by(AttemptPage.taken_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+@router.get("/applications/{application_id}/page.jpg", response_class=Response)
+async def application_page_picture(
+    application_id: str,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> Response:
+    """What the employer's page showed just after the application was sent. Only for its owner."""
+    a, _ = await _owned(db, user.id, application_id)
+    held = await _latest_picture(db, a.id)
+    if held is None:
+        raise ApiError(404, "not_found", "There is no picture for this one.")
+    image = (
+        await db.execute(select(AttemptPage.image).where(AttemptPage.attempt_id == held))
+    ).scalar_one()
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
 @router.get("/applications/{application_id}")
 async def application_detail(
     application_id: str,
@@ -940,6 +982,7 @@ async def application_detail(
             select(Outreach).where(Outreach.user_id == user.id, Outreach.posting_id == p.id)
         )
     ).scalar_one_or_none()
+    picture = await _latest_picture(db, a.id)
     return ApplicationDetail(
         **_app_out(a, p).model_dump(),
         description=p.description or "",
@@ -956,6 +999,7 @@ async def application_detail(
         ],
         outreach=_outreach_out(note, p) if note else None,
         proof=delivery.proof(a, list(attempts)),
+        page_picture=picture is not None,
         match=a.match,
         package=a.package,
         package_frozen_at=a.package_frozen_at,
@@ -1753,6 +1797,27 @@ async def confirm_time(
 # ---------------------------------------------------------------------------- the dashboard
 
 
+async def _sent_by_day(
+    db: AsyncSession, user_id: uuid.UUID, today: date, days: int = 14
+) -> list[DaySentOut]:
+    """Applications that went out on each of the last days, the quiet days included."""
+    a = SubmissionAttempt
+    first = today - timedelta(days=days - 1)
+    rows = await db.execute(
+        select(a.local_day, func.count())
+        .where(
+            a.user_id == user_id,
+            a.local_day >= first,
+            a.channel.in_(("form", "email")),
+            a.state.in_(("confirmed", "ambiguous")),
+        )
+        .group_by(a.local_day)
+    )
+    n = {d: int(c) for d, c in rows.all()}
+    week = [first + timedelta(days=i) for i in range(days)]
+    return [DaySentOut(day=d.isoformat(), sent=n.get(d, 0)) for d in week]
+
+
 @router.get("/dashboard")
 async def read_dashboard(
     user: User = Depends(current_user),  # noqa: B008
@@ -1871,9 +1936,18 @@ async def read_dashboard(
     if kind == "answer" and waiting:
         primary.application_id = str(waiting[0][0].id)
         primary.href = f"/auto-apply/applications/{waiting[0][0].id}"
+    replied = (
+        await db.execute(
+            select(func.count())
+            .select_from(Application)
+            .where(Application.user_id == user.id, Application.recruiting_stage.is_not(None))
+        )
+    ).scalar_one()
     usage = None
+    daily: list[DaySentOut] = []
     if c is not None and prof is not None:
         day = clock.local_day(now, c.timezone)
+        daily = await _sent_by_day(db, user.id, day)
         usage = UsageOut(
             applications_used=await outbox.used_today(db, user.id, ("form", "email"), day),
             applications_cap=await plans.daily_limit(
@@ -1904,9 +1978,16 @@ async def read_dashboard(
         open_invites=[_interview_out(link, p, now) for link, p in invites],
         needs_input=[_app_out(a, p) for a, p in waiting],
         recent=[_app_out(a, p) for a, p in recent],
+        replied=replied,
+        daily=daily,
         replies=[_app_out(a, p) for a, p in replies],
         counts={status: n for status, n in counts_rows},
         to_choose=to_choose,
+        missing_answers=(
+            await answers_mod.missing_basics(db, user.id, now)
+            if channels.get("form") and settings.autoapply_require_basics
+            else []
+        ),
         review_count=review,
         startups=(await _startup_counts(db, settings, user.id)),
         startup_recent=await _startup_recent(db, settings, user.id),

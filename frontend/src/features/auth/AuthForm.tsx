@@ -3,20 +3,15 @@ import { startNativeGoogle } from "./nativeGoogle";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { API_BASE_URL, ApiError } from "../../api/client";
-import {
-  useLogin,
-  useMe,
-  useProviders,
-  useRequestLink,
-  useSignUp,
-} from "../../api/hooks";
+import { API_BASE_URL } from "../../api/client";
+import { useLogin, useMe, useProviders, useSignUp } from "../../api/hooks";
 import { isWaiting } from "../founder/start";
 import { Avatar } from "../phone/Avatar";
 import { emailOk } from "./emailRule";
 import { LiveEmail, LiveField, Progress } from "./signup";
 import { savedInvite, savedUtm } from "../referral/invite";
 import { PasswordField } from "../../ui/PasswordField";
+import { CountrySelect } from "../../ui/Pickers";
 import { AuthLayout, AuthTitle } from "../../ui/AuthLayout";
 import { PasswordRules, passwordOk } from "./password";
 import { forgetPerson, remembered } from "./remembered";
@@ -91,32 +86,35 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [password, setPassword] = useState("");
   // a code from an older invite link is already filled in
   const [code, setCode] = useState(() => savedInvite() ?? "");
+  // where they seem to be, until they choose
+  const [chosen, setCountry] = useState<string | null>(null);
+  const country = chosen ?? providers.data?.country ?? "";
   const [agreed, setAgreed] = useState(false);
+  const [news, setNews] = useState(false);
   const [asked, setAsked] = useState(false); // they pressed Create account
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const countryRef = useRef<HTMLSelectElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const create = useSignUp();
   const login = useLogin();
-  const link = useRequestLink();
   if (me) return <Navigate to="/" replace />;
 
   const urlError = GOOGLE_ERRORS[params.get("error") ?? ""];
   const longEnough = passwordOk(password);
   const nameOk = fullName.trim().length >= 2;
-  const parts = [nameOk, emailOk(email), longEnough, agreed];
+  const countryOk = !!country;
+  const parts = [nameOk, emailOk(email), countryOk, longEnough, agreed];
   const hello = nameOk ? fullName.trim().split(/\s+/)[0] : null;
-  const sent = create.isSuccess || link.isSuccess;
-  const failure = (signup ? create.error : login.error) ?? link.error;
+  const sent = create.isSuccess;
+  const failure = signup ? create.error : login.error;
   const unregistered =
-    link.error instanceof ApiError && link.error.code === "not_registered"
-      ? link.error.message
-      : params.get("error") === "not_registered"
-        ? GOOGLE_ERRORS.not_registered
-        : null;
+    params.get("error") === "not_registered"
+      ? GOOGLE_ERRORS.not_registered
+      : null;
 
-  const noPassword = !!who && !who.password; // they come in with Google or an emailed link
+  const noPassword = !!who && !who.password; // they came in another way and never made one
   const first = who?.name.trim().split(/\s+/)[0];
   const someoneElse = () => {
     forgetPerson();
@@ -124,7 +122,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setEmail("");
     setPassword("");
     login.reset();
-    link.reset();
   };
 
   const submit = (e: FormEvent) => {
@@ -134,30 +131,29 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setAsked(true);
       const todo = parts.indexOf(false);
       if (todo >= 0) {
-        if (todo === 2)
+        if (todo === 3)
           document
             .querySelector<HTMLInputElement>(
               'input[autocomplete="new-password"]',
             )
             ?.focus();
-        else [nameRef, emailRef, null, termsRef][todo]?.current?.focus();
+        else
+          [nameRef, emailRef, countryRef, null, termsRef][
+            todo
+          ]?.current?.focus();
         return;
       }
       create.mutate({
         email: email.trim(),
         password,
         full_name: fullName.trim(),
+        country,
+        news,
         ref: code.trim() || undefined,
       });
-    } else if (noPassword) {
-      link.mutate(email.trim());
     } else {
       login.mutate({ email: email.trim(), password });
     }
-  };
-  const emailLink = () => {
-    if (who) link.mutate(who.email);
-    else if (emailRef.current?.reportValidity()) link.mutate(email.trim());
   };
   const google = () => {
     const query = new URLSearchParams();
@@ -236,11 +232,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             role="status"
             className="mt-6 rounded-3xl bg-surface p-5 text-center"
           >
-            Check your email for a{" "}
-            {signup
-              ? "link to confirm your address and finish creating your account"
-              : "sign-in link"}
-            . It works once and expires in 15 minutes.
+            Check your email for a link to confirm your address and finish
+            creating your account. It works once and expires in 15 minutes.
             {isNativeApp() && (
               <>
                 {" "}
@@ -287,7 +280,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               className={`space-y-4 ${providers.data?.google ? "" : "mt-8"}`}
             >
               {signup && (
-                <Progress done={parts.filter(Boolean).length} of={4} />
+                <Progress
+                  done={parts.filter(Boolean).length}
+                  of={parts.length}
+                />
               )}
               {signup && (
                 <LiveField
@@ -344,6 +340,25 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 </div>
               )}
 
+              {signup && (
+                <CountrySelect
+                  id="country"
+                  label="Country"
+                  field={countryRef}
+                  value={country}
+                  onChange={setCountry}
+                  problem={asked && !countryOk ? "Choose your country." : null}
+                />
+              )}
+              {noPassword && (
+                <p className="notice-info text-sm">
+                  You have no password yet.{" "}
+                  <Link to="/forgot-password" className="font-medium underline">
+                    Make one
+                  </Link>{" "}
+                  to sign in.
+                </p>
+              )}
               {!noPassword && (
                 <PasswordField
                   label="Password"
@@ -371,6 +386,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                     className="uppercase"
                     ok={false}
                   />
+
+                  <label className="flex items-start gap-3 py-1 text-sm leading-relaxed">
+                    <input
+                      type="checkbox"
+                      checked={news}
+                      onChange={(e) => setNews(e.target.checked)}
+                      className="mt-0.5 h-6 w-6 shrink-0 accent-accent"
+                    />
+                    <span>Email me tips and news (optional)</span>
+                  </label>
 
                   <label className="flex items-start gap-3 py-1 text-sm leading-relaxed">
                     <input
@@ -404,9 +429,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               <button
                 type="submit"
                 disabled={
-                  signup
-                    ? create.isPending
-                    : login.isPending || (noPassword && link.isPending)
+                  signup ? create.isPending : login.isPending || noPassword
                 }
                 className="btn-primary btn-lg w-full"
               >
@@ -414,11 +437,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   ? create.isPending
                     ? "Creating…"
                     : "Create account"
-                  : noPassword
-                    ? "Email me a sign-in link"
-                    : login.isPending
-                      ? "Signing in…"
-                      : "Sign in"}
+                  : login.isPending
+                    ? "Signing in…"
+                    : "Sign in"}
               </button>
               {failure && !unregistered && (
                 <p role="alert" className="text-center text-sm text-red-700">
@@ -435,14 +456,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 >
                   Forgot password?
                 </Link>
-                <button
-                  type="button"
-                  onClick={emailLink}
-                  disabled={link.isPending}
-                  className="inline-flex min-h-[44px] items-center text-muted hover:text-ink disabled:opacity-50"
-                >
-                  Email me a sign-in link
-                </button>
               </div>
             )}
           </>

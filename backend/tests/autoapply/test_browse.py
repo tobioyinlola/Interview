@@ -1,6 +1,7 @@
 """Looking through the jobs we found: what a card shows, search, filters and bookmarks."""
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -111,5 +112,34 @@ async def test_the_dashboard_lists_what_employers_answered(ada, found, maker):
     async with maker() as db:
         (await db.get(Application, uuid.UUID(first["id"]))).recruiting_stage = "invited"
         await db.commit()
-    got = (await ada.get(dash)).json()["replies"]
-    assert [(a["id"], a["recruiting_stage"]) for a in got] == [(first["id"], "invited")]
+    d = (await ada.get(dash)).json()
+    assert [(a["id"], a["recruiting_stage"]) for a in d["replies"]] == [(first["id"], "invited")]
+    assert d["replied"] == 1
+    got = (await ada.get(LIST, params={"status": "replied"})).json()["items"]
+    assert [a["id"] for a in got] == [first["id"]]
+
+
+async def test_the_dashboard_counts_what_was_sent_each_day(ada, found, maker, clock):
+    from app.models import Application, SubmissionAttempt
+
+    dash = "/api/autoapply/dashboard"
+    before = [d["sent"] for d in (await ada.get(dash)).json()["daily"]]
+    first = (await ada.get(LIST)).json()["items"][0]
+    async with maker() as db:
+        a = await db.get(Application, uuid.UUID(first["id"]))
+        for i, (state, back) in enumerate(
+            [("confirmed", 0), ("confirmed", 3), ("failed", 3), ("confirmed", 30)]
+        ):
+            db.add(
+                SubmissionAttempt(
+                    user_id=a.user_id,
+                    application_id=a.id,
+                    channel="form",
+                    idempotency_key=f"d{i}",
+                    state=state,
+                    local_day=(clock.now - timedelta(days=back)).date(),
+                )
+            )
+        await db.commit()
+    after = [d["sent"] for d in (await ada.get(dash)).json()["daily"]]
+    assert [b - a for a, b in zip(before, after, strict=True)] == [0] * 10 + [1, 0, 0, 1]

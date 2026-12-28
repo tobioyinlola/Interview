@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-import { useAnswers } from "../api";
+import { useAnswers, useDashboard } from "../api";
 import { Switch } from "./controls";
-import { QUICK } from "./quick";
+import { QUICK, shown } from "./quick";
 
 export type AnswerDraft = Record<string, { value: string; reusable: boolean }>;
 
@@ -15,6 +15,7 @@ export function StepAnswers({
   setDrafts: (d: AnswerDraft) => void;
 }) {
   const saved = useAnswers();
+  const missing = useDashboard().data?.missing_answers ?? [];
   // start from what was saved before, once
   useEffect(() => {
     if (!saved.data) return;
@@ -48,20 +49,23 @@ export function StepAnswers({
   return (
     <div className="space-y-4">
       <p className="rounded-2xl bg-accent-soft p-4 text-sm">
-        Answer once and we use it on every application form, with no need to
-        approve each job. A blank answer is not a blocker: when a form asks
-        something your answers do not cover, we answer from your CV only if it
-        clearly supports the answer, and otherwise skip that role and tell you
-        why in your daily summary. Answering these here means fewer roles are
-        skipped.
+        Answer once and we use it on every form. The ones marked Needed come up
+        on almost all of them. Leave the rest blank if you like: we never make
+        up an answer.
       </p>
-      {QUICK.map((q) => {
+      {shown(
+        missing,
+        (saved.data ?? []).map((a) => a.field),
+      ).map((q) => {
         const a = drafts[q.field] ?? { value: "", reusable: true };
         return (
           <div key={q.field} className="rounded-2xl bg-canvas p-4">
             <label htmlFor={`qa-${q.field}`} className="block font-medium">
               {q.question}
             </label>
+            {missing.includes(q.field) && !a.value.trim() && (
+              <span className="text-sm font-medium text-muted">Needed</span>
+            )}
             <input
               id={`qa-${q.field}`}
               className="input mt-2 w-full !bg-surface"

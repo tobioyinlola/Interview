@@ -9,6 +9,7 @@ import {
 
 import {
   useAnalyticsPreference,
+  useMarketingEmails,
   useChangePassword,
   useDeleteAccount,
   useMe,
@@ -336,7 +337,7 @@ function PasswordTab() {
         <p className="text-sm text-muted">
           {had
             ? "You will stay signed in here and be signed out everywhere else."
-            : "You sign in with an emailed link. Add a password if you also want to sign in with one."}{" "}
+            : "You have no password yet. Add one to sign in with."}{" "}
           Use at least 8 characters with a symbol, like ! or @.
         </p>
       </div>
@@ -446,6 +447,37 @@ function ScreenPrivacy() {
   );
 }
 
+/** Tips and news by email: off here is the same as "unsubscribe" in one of them. */
+function MarketingEmails() {
+  const me = useMe();
+  const save = useMarketingEmails();
+  return (
+    <section aria-labelledby="mk-mail" className="card space-y-3">
+      <h2 id="mk-mail" className="text-lg font-semibold">
+        Emails from us
+      </h2>
+      <label className="flex min-h-[44px] items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={me.data?.marketing_emails ?? false}
+          disabled={save.isPending || !me.data}
+          onChange={(e) => save.mutate(e.target.checked)}
+          className="h-5 w-5 accent-accent"
+        />
+        Send me tips and news
+      </label>
+      <p className="text-sm text-muted">
+        Emails about your account and applications always arrive.
+      </p>
+      {save.isError && (
+        <p role="alert" className="notice-error">
+          {save.error.message}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The switch for usage statistics on every device; turning it off also deletes them. In a browser it is
  *  the same answer as the cookie question. */
 function UsageStatistics() {
@@ -533,6 +565,7 @@ function PrivacyTab() {
   return (
     <>
       <PrivacyNotice />
+      <MarketingEmails />
       <UsageStatistics />
       <ScreenPrivacy />
       <section aria-labelledby="danger" className="card space-y-2 !bg-red-50">

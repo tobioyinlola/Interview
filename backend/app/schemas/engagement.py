@@ -65,6 +65,38 @@ class RetentionRow(BaseModel):
     pct: float | None
 
 
+class PlaceRow(BaseModel):
+    country: str
+    city: str | None = None
+    visitors: int  # devices
+    users: int  # of them, signed in
+    visits: int
+    engaged_minutes: int
+    share_pct: float
+
+
+class SignupRow(BaseModel):
+    country: str
+    people: int
+
+
+class VisitRow(BaseModel):
+    key: str  # a day, a country, a source or a page
+    visits: int
+    views: int
+
+
+class WebsiteOut(BaseModel):
+    """Totals for the website that count everyone, whatever they said about cookies."""
+
+    visits: int
+    views: int
+    days: list[VisitRow]
+    countries: list[VisitRow]
+    sources: list[VisitRow]
+    pages: list[VisitRow]
+
+
 class EngagementOut(BaseModel):
     days: int
     has_data: bool
@@ -72,6 +104,7 @@ class EngagementOut(BaseModel):
     people: int  # signed-in people active in the window
     people_prev: int
     devices: int
+    devices_prev: int
     sessions: int
     sessions_prev: int
     dau: int
@@ -92,3 +125,8 @@ class EngagementOut(BaseModel):
     errors: list[ErrorRow]
     load: list[LoadRow]
     retention: list[RetentionRow]
+    countries: list[PlaceRow]
+    cities: list[PlaceRow]
+    signups: list[SignupRow]
+    website: WebsiteOut
+    known_countries: list[str]  # to choose from

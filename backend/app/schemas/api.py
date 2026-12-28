@@ -49,6 +49,9 @@ class SignUpIn(BaseModel):
     password: str = Field(min_length=1, max_length=256)  # the real rules are checked server-side
     ref: str | None = Field(default=None, max_length=40)  # an invite code from a link
     utm: Utm | None = None
+    country: str | None = Field(default=None, max_length=60)  # where they are signing up from
+    news: bool = False  # said yes to tips and news by email
+    can_share: bool = False  # this version shows how to share for the free applications
     app_challenge: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
@@ -64,6 +67,7 @@ class ResetIn(BaseModel):
 
 class ProvidersOut(BaseModel):
     google: bool
+    country: str | None = None  # where this visitor seems to be, to fill in the sign-up form
 
 
 class VerifyIn(BaseModel):
@@ -136,7 +140,9 @@ class MeOut(BaseModel):
     location: str | None = None
     headline: str | None = None
     linkedin_url: str | None = None
+    marketing_emails: bool = False  # gets tips and news by email
     analytics_opt_out: bool = False  # usage statistics are switched off for this account
+    country: str | None = None  # where they signed up from
 
 
 class TourIn(BaseModel):
@@ -501,6 +507,7 @@ class BillingOut(BaseModel):
     free_days_left: int
     max_daily_applications: int  # free and paid together
     daily_applications: int  # the most that can go out today with the credits they have
+    share_locked: bool = False  # the free ones wait until they have shared
     credits: int  # in the wallet; one for each application beyond the free ones
     prices: list["PlanPrice"]
     currency: str | None  # what they last paid in

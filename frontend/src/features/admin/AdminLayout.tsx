@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 
 import {
@@ -21,6 +21,7 @@ import {
 } from "../../app/icons";
 import { LogoMark, Wordmark } from "../landing/Logo";
 import { CommandPalette } from "./CommandPalette";
+import { doorKey } from "../../app/door";
 import { PrivateScreen } from "../../app/usePrivateScreen";
 import { useAdminSupport } from "./api";
 import { useStaff, useStaffLogout } from "./staff";
@@ -147,7 +148,8 @@ export function AdminLayout() {
 
   const signOut = () =>
     logout.mutate(undefined, {
-      onSuccess: () => window.location.assign("/admin/login"),
+      onSuccess: () =>
+        window.location.assign(`/${doorKey() ?? ""}/admin/login`),
     });
 
   return (
@@ -318,7 +320,9 @@ export function AdminLayout() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1400px] space-y-6 px-1 pb-10 pt-3 sm:px-3 lg:px-4">
             <PrivateScreen>
-              <Outlet />
+              <Suspense fallback={<Loading />}>
+                <Outlet />
+              </Suspense>
             </PrivateScreen>
           </div>
         </main>

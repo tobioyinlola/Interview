@@ -65,6 +65,8 @@ class User(Base):
     # Bio data the person chooses to keep on their account (all optional).
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     location: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # The country they chose when they signed up (null for accounts from before it was asked).
+    country: Mapped[str | None] = mapped_column(String(60), nullable=True, index=True)
     headline: Mapped[str | None] = mapped_column(
         String(120), nullable=True
     )  # e.g. "Product manager"
@@ -83,6 +85,10 @@ class User(Base):
     # Usage statistics (see services/analytics.py): on until the person turns them off, on every
     # device at once. Turning them off also deletes what was collected.
     analytics_opt_out: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # said yes to marketing emails (the ones about their account always arrive)
+    marketing_ok: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # their free applications wait until they have shared RoleQuiver (services/shares.py)
+    share_needed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # told by email that their free applications have ended
     free_end_told: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
@@ -530,6 +536,7 @@ class ClientEvent(Base):
         Index("ix_client_events_device_ts", "device_id", "ts"),
         Index("ix_client_events_name_ts", "name", "ts"),
         Index("ix_client_events_platform_ts", "platform", "ts"),
+        Index("ix_client_events_country_ts", "country", "ts"),
     )
     id: Mapped[uuid.UUID] = _pk()
     ts: Mapped[datetime] = mapped_column(_TS, index=True)  # when it happened, clamped by the server
@@ -551,6 +558,22 @@ class ClientEvent(Base):
     app_version: Mapped[str] = mapped_column(String(20), default="")
     locale: Mapped[str] = mapped_column(String(12), default="")
     viewport: Mapped[str] = mapped_column(String(3), default="")  # xs | sm | md | lg | xl
+    # As the network names it (services/geo.py). The address itself is never kept.
+    country: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+
+class VisitCount(Base):
+    """How many times the website was opened: one number per day, country, source and page. There is
+    nothing about any visitor in it, so it counts everyone, whatever they said about cookies."""
+
+    __tablename__ = "visit_counts"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    country: Mapped[str] = mapped_column(String(60), primary_key=True)  # "" when not known
+    source: Mapped[str] = mapped_column(String(20), primary_key=True)
+    route: Mapped[str] = mapped_column(String(80), primary_key=True)
+    visits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # arrived here
+    views: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 # ------------------------------------------------------------------------------ Auto-Apply
@@ -871,6 +894,33 @@ class SubmissionAttempt(Base):
     executor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     lease_until: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)  # claim to result
+
+
+class AttemptPage(Base):
+    """The employer's page just after an application was sent: the proof it arrived, or what to look
+    at when it did not. The picture is kept for a month (see scheduler.housekeeping)."""
+
+    __tablename__ = "aa_attempt_pages"
+    attempt_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("aa_attempts.id", ondelete="CASCADE"), primary_key=True
+    )
+    url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    taken_at: Mapped[datetime] = mapped_column(_TS, default=_now, index=True)
+
+
+class LiveView(Base):
+    """What the browser shows right now while an application is filled in, for its owner watching
+    it. One small picture, replaced as it goes and removed at the end (autoapply/live.py)."""
+
+    __tablename__ = "aa_live_views"
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    watching_until: Mapped[datetime] = mapped_column(_TS)
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
 
 
 class RunState(Base):
@@ -1390,6 +1440,68 @@ class Announcement(Base):
     # the people it was meant for, at the time of the last look (for the "reached" figure)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class EmailCampaign(Base):
+    """A marketing email. Either sent once, to a segment, at a time; or switched on for a stage (no
+    CV yet, gone quiet...), so each person gets it once, when they reach that stage."""
+
+    __tablename__ = "email_campaigns"
+    __table_args__ = (Index("ix_email_campaigns_segment", "segment_id"),)
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(80))
+    stage: Mapped[str | None] = mapped_column(String(20), nullable=True)  # none: sent once
+    after_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    segment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("segments.id", ondelete="SET NULL"), nullable=True
+    )
+    # its segment was deleted: it must not go to everyone instead
+    segment_lost: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    subject: Mapped[str] = mapped_column(String(150))
+    preheader: Mapped[str] = mapped_column(String(150), default="", server_default="")
+    heading: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    cta_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    cta_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # draft | scheduled | sending | done | on | paused | cancelled
+    status: Mapped[str] = mapped_column(String(10), default="draft", server_default="draft")
+    send_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class EmailCampaignSend(Base):
+    """One marketing email to one person. Written before it is sent, so nobody gets it twice. Its
+    id is the unguessable part of the links in that email."""
+
+    __tablename__ = "email_campaign_sends"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "user_id", name="uq_email_campaign_sends_person"),
+        Index("ix_email_campaign_sends_user", "user_id", "sent_at"),
+        Index("ix_email_campaign_sends_sent_at", "sent_at"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    campaign_id: Mapped[uuid.UUID] = _fk("email_campaigns.id")
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    status: Mapped[str] = mapped_column(String(8))  # sending | sent | failed
+    sent_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    clicked_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+
+
+class ShareLink(Base):
+    """One person's own link for one place they can share to, and whether it was seen there."""
+
+    __tablename__ = "share_links"
+    __table_args__ = (UniqueConstraint("user_id", "place", name="uq_share_links_place"),)
+    token: Mapped[str] = mapped_column(String(16), primary_key=True)
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    place: Mapped[str] = mapped_column(String(10))  # a key of shares.PLACES
+    seen_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    seen_by: Mapped[str | None] = mapped_column(String(8), nullable=True)  # place | person
+    opens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class AnnouncementReceipt(Base):

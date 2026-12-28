@@ -213,5 +213,7 @@ export const REGIONS: string[] = [
   "Africa",
   "Europe",
   "North America",
+  "South America",
   "Asia",
+  "Oceania",
 ];

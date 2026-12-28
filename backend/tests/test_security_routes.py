@@ -26,6 +26,12 @@ PUBLIC = {
     ("POST", "/api/billing/paystack/webhook"),
     # health, metrics (token), published releases
     ("GET", "/api/app/releases"),  # the download links on the website
+    # links in marketing emails: whoever holds one follows it or unsubscribes, with no sign-in
+    ("GET", "/api/mail/{send_id}/open"),
+    ("GET", "/api/mail/{send_id}/stop"),
+    ("POST", "/api/mail/{send_id}/stop"),
+    # a link somebody shared: shows the preview or goes to the website
+    ("GET", "/api/s/{token}"),
     ("GET", "/healthz"),
     ("GET", "/readyz"),
     ("GET", "/metrics"),

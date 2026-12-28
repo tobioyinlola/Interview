@@ -5,11 +5,14 @@ Honest status: Jobicy was written from its published README. The others (Himalay
 Working Nomads, We Work Remotely, SmartRecruiters, Recruitee, Workable, Personio) were written from
 descriptions of each feed's format and tested only against sample responses of that shape. NONE has
 been run against the live service (no outbound network here), so expect to adjust a field name or
-two the first time each is switched on."""
+two the first time each is switched on. MyJobMag was written from its live feed and pages."""
 
+import asyncio
+import contextlib
 import re
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
+from typing import Any, ClassVar
 
 import httpx
 from defusedxml import ElementTree
@@ -217,8 +220,6 @@ class WeWorkRemotelySource(_XmlSource):
         link = (item.findtext("link") or "").strip()
         posted = None
         try:
-            from email.utils import parsedate_to_datetime
-
             posted = parsedate_to_datetime(item.findtext("pubDate") or "")
         except (TypeError, ValueError):
             posted = None
@@ -247,6 +248,117 @@ class WeWorkRemotelySource(_XmlSource):
         if root is None:
             return []
         return _clean([self.parse(i) for i in root.iter("item")])
+
+
+class MyJobMagSource(_XmlSource):
+    """myjobmag.com: jobs in Nigeria, through the feed it publishes for other sites to use
+    (myjobmag.com/feeds). The feed says what is new; each job's own page, which their robots.txt
+    allows, says the pay in naira and how to apply, very often "send your CV to this address". A
+    page is read once, slowly, newest first. The way out to an employer's own site is not ours to
+    follow (robots.txt), so such a job keeps its MyJobMag address."""
+
+    name = "myjobmag"
+    FEED = "https://www.myjobmag.com/jobsxml.xml"
+    PAGES = 30  # new pages read in one go; the rest come with the next reading
+    PAUSE = 0.5
+    OPEN_DAYS = 30  # an advert that gives no closing date
+    ALL_OVER = ("all", "other", "others", "nigeria", "nationwide")
+    _read: ClassVar[dict[str, RawPosting | None]] = {}
+
+    _FACT = re.compile(
+        r'<span class="jkey-title">([^<]+)</span>\s*<span class="jkey-info">(.*?)</span>', re.S
+    )
+    _HOW = re.compile(r'id="application-method".*?</h2>\s*<div[^>]*>(.*?)</div>', re.S)
+    _BODY = re.compile(r'<div class="job-details">(.*?)</div>', re.S)
+    _DEADLINE = re.compile(
+        r"(?:Deadline|Expires):?(?:\s|&nbsp;|<[^>]+>)*([A-Z][a-z]{2} \d{1,2}, \d{4})"
+    )
+    _PHONE = re.compile(r"\bor Whatsapp\b.*?(?=using|$)", re.I | re.S)
+
+    @classmethod
+    def parse(cls, item: Any, page: str) -> RawPosting | None:
+        title, _, company = (item.findtext("title") or "").strip().rpartition(" at ")
+        link = (item.findtext("link") or "").strip()
+        bodies = cls._BODY.findall(page)
+        if not title or not link or len(bodies) != 1:
+            return None  # a page about several vacancies at once, or one we cannot read
+        facts = {k.strip().lower(): text_of(v).strip() for k, v in cls._FACT.findall(page)}
+        how = cls._HOW.search(page)
+        apply = text_of(how.group(1)).strip() if how else ""
+        apply = cls._PHONE.sub("", apply)
+        posted = None
+        with contextlib.suppress(TypeError, ValueError):
+            posted = parsedate_to_datetime(item.findtext("pubDate") or "")
+        ends = None
+        deadline = cls._DEADLINE.search(page)
+        if deadline:
+            with contextlib.suppress(ValueError):
+                ends = datetime.strptime(deadline.group(1), "%b %d, %Y").replace(
+                    hour=23, minute=59, tzinfo=UTC
+                )
+        pay = facts.get("salary range") or facts.get("salary") or ""
+        states = [x.strip() for x in facts.get("location", "").split(",") if x.strip()]
+        nationwide = not states or len(states) > 5 or states[0].lower() in cls.ALL_OVER
+        place = ", ".join([*([facts["city"]] if facts.get("city") else []), *states])
+        about = text_of(item.findtext("description")).strip()
+        lines = [
+            text_of(bodies[0]).strip(),
+            f"Experience: {facts['experience']}" if facts.get("experience") else "",
+            f"Qualification: {facts['qualification']}" if facts.get("qualification") else "",
+            f"Salary: {pay}" if pay else "",
+            f"About {company}: {about}" if about else "",
+            f"How to apply: {apply}" if "@" in apply else "",
+        ]
+        kind = facts.get("job type", "").lower()
+        return RawPosting(
+            source="myjobmag",
+            source_url=link,
+            company=company.strip(),
+            title=title.strip(),
+            description="\n\n".join(x for x in lines if x),
+            requisition_id=f"myjobmag-{link.rsplit('/', 1)[-1]}",
+            region="Nigeria" if nationwide else f"{place}, Nigeria",
+            arrangement=next((w for w in ("remote", "hybrid", "onsite") if w in kind), None),
+            contract=next((w for w in ("full time", "part time", "contract") if w in kind), None),
+            industry=(item.findtext("industry") or "").strip() or None,
+            posted_at=posted,
+            expires_at=ends or ((posted or datetime.now(UTC)) + timedelta(days=cls.OPEN_DAYS)),
+            application_url=link,
+            evidence={"region": "MyJobMag's location", "listing": "myjobmag.com"},
+        )
+
+    async def search(self, criteria: dict[str, Any], now: datetime) -> list[RawPosting]:
+        root = await self._xml(self.FEED)
+        if root is None:
+            return []
+        out: list[RawPosting] = []
+        new = 0
+        async with httpx.AsyncClient(
+            transport=self._transport, timeout=20, follow_redirects=False
+        ) as c:
+            for item in root.iter("item"):
+                link = (item.findtext("link") or "").strip()
+                if not link.startswith("https://www.myjobmag.com/job"):
+                    continue
+                if link not in self._read:
+                    if new >= self.PAGES:
+                        continue
+                    new += 1
+                    try:
+                        r = await c.get(link, headers={"user-agent": UA})
+                    except httpx.HTTPError:
+                        continue
+                    if r.status_code == 429 or r.status_code >= 500:
+                        new = self.PAGES  # they are busy: leave them alone until next time
+                        continue
+                    self._read[link] = self.parse(item, r.text) if r.status_code == 200 else None
+                    await asyncio.sleep(self.PAUSE)
+                got = self._read[link]
+                if got is not None:
+                    out.append(got)
+        while len(self._read) > 1000:
+            self._read.pop(next(iter(self._read)))
+        return _clean(out)
 
 
 class _CompanySource(JsonSource):

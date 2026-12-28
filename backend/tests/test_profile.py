@@ -127,7 +127,10 @@ async def test_a_stranger_cannot_set_the_name_on_an_existing_account(
         await sign_in(owner, EMAIL)  # account exists, no name
     async with new_client() as stranger:
         await signup(stranger, name="Mallory Mallet")
-        await confirm(stranger, sender)
+        # the email that comes is only good for choosing a new password: it signs nobody in
+        r = await stranger.post("/api/auth/verify", json={"token": sender.token_for(EMAIL)})
+        assert r.status_code == 400 and (await stranger.get("/api/me")).status_code == 401
+        await sign_in(stranger, EMAIL)
         assert (await stranger.get("/api/me")).json()["full_name"] is None
 
 

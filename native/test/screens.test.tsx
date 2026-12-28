@@ -3,7 +3,7 @@ import { server, storage } from "./setup";
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { Keyboard, Platform, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { client, deleteAccount, signOut, useBilling, useMe } from "@/lib/data";
@@ -31,6 +31,7 @@ import Notifications from "@/app/notifications";
 import Search from "@/app/search";
 import { Bell } from "@/ui/Bell";
 import { TabBar } from "@/ui/TabBar";
+import Share from "@/app/share";
 import Invite from "@/app/invite";
 import Plan from "@/app/plan";
 import ApplicationEmail from "@/app/application-email";
@@ -108,6 +109,9 @@ it("signs up with a referral code, only after agreeing", async () => {
   await show(<SignUp />);
   await fireEvent.changeText(screen.getByLabelText("Full name"), "Ada Okoye");
   await fireEvent.changeText(screen.getByLabelText("Email address"), "ada@example.com");
+  await fireEvent.press(screen.getByRole("button", { name: /^Country/ }));
+  await fireEvent.changeText(screen.getByLabelText("Type a country"), "nigeria");
+  await fireEvent.press(screen.getByRole("button", { name: "Nigeria" }));
   await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse!");
   await fireEvent.changeText(screen.getByLabelText("Referral code (optional)"), "ABC23XYZ");
   const button = screen.getByRole("button", { name: "Create account" });
@@ -123,6 +127,7 @@ it("signs up with a referral code, only after agreeing", async () => {
   expect(await screen.findByText("Confirm your address")).toBeTruthy();
   const sent = calls.find((c) => c.key.includes("signup"))!.body as Record<string, string>;
   expect(sent.ref).toBe("ABC23XYZ");
+  expect(sent.country).toBe("Nigeria");
   expect(sent.app_challenge).toMatch(/^[\w-]{43}$/);
 });
 
@@ -140,6 +145,37 @@ it("sign-up offers Google first, says what to fix, and catches a slip in the add
   await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
   expect(screen.getByText(/Use at least 8 characters/)).toBeTruthy();
   expect(calls.some((c) => c.key.includes("signup"))).toBe(false);
+});
+
+it("sharing shows what is ticked, and copies the words where a network takes none", async () => {
+  const place = (key: string, label: string, seen: boolean) => ({
+    key,
+    label,
+    words: `Words for ${key}`,
+    link: `https://www.rolequiver.com/s/${key}`,
+    compose: `https://post.example/${key}`,
+    paste: true,
+    seen,
+    opens: 0,
+  });
+  server({
+    "GET /api/shares": () => ({
+      json: {
+        locked: true,
+        needed: 3,
+        done: 1,
+        image: "https://www.rolequiver.com/share.png",
+        places: [place("whatsapp", "WhatsApp Status", true), place("linkedin", "LinkedIn", false)],
+      },
+    }),
+  });
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  await show(<Share />);
+  expect(await screen.findByText("Shared")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Share on WhatsApp Status" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Share on LinkedIn" }));
+  expect(await screen.findByText(/Waiting for your post/)).toBeTruthy();
+  await waitFor(() => expect(open).toHaveBeenCalledWith("https://post.example/linkedin"));
 });
 
 describe("coming back", () => {
@@ -168,11 +204,11 @@ describe("coming back", () => {
     expect(storage.get(KEY)).toBeUndefined();
   });
 
-  it("offers a link when the account has no password", async () => {
+  it("says how to make a password when the account has none", async () => {
     await rememberPerson({ ...ME, has_password: false } as never);
     server({ "GET /api/auth/providers": () => ({ json: { google: false } }) });
     await show(<SignIn />);
-    expect(await screen.findByRole("button", { name: "Email me a sign-in link" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Make a password" })).toBeTruthy();
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
@@ -945,4 +981,40 @@ it("has startups in the tabs, and no notifications tab", async () => {
   expect(screen.queryByLabelText(/Needs you|Saved/)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Startups"));
   expect(go).toHaveBeenCalledWith("startups");
+});
+
+it("needs the answers most forms ask before setup goes on, and says which", async () => {
+  mockParams = { step: "answers" };
+  const calls = server({
+    "GET /api/me": () => ({ json: { id: "1" } }),
+    "GET /api/notes": () => ({ json: { role: "", content: "cv" } }),
+    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/autoapply/profile": () => ({
+      json: {
+        criteria: {},
+        timezone: "UTC",
+        channels: { form: true, email: false, outreach: false },
+        active_hours: {},
+        daily_application_cap: 20,
+        daily_outreach_cap: 5,
+      },
+    }),
+    "GET /api/autoapply/answers": () => ({ json: [] }),
+    "GET /api/autoapply/dashboard": () => ({ json: { missing_answers: ["work_countries"] } }),
+    "PUT /api/autoapply/answers/work_countries": () => ({ json: {} }),
+  });
+  await show(<Setup />);
+  const box = await screen.findByLabelText(
+    "Which countries can you work in without a visa? (Needed)",
+  );
+  expect(screen.queryByLabelText(/phone number/)).toBeNull(); // the CV has it
+  const next = () => screen.getByRole("button", { name: "Next" });
+  expect(next().props.accessibilityState.disabled).toBe(true);
+  await fireEvent.changeText(box, "Nigeria");
+  await fireEvent.press(next());
+  await waitFor(() =>
+    expect(calls.find((c) => c.key.endsWith("/work_countries"))?.body).toMatchObject({
+      value: "Nigeria",
+    }),
+  );
 });

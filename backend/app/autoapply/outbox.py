@@ -11,6 +11,7 @@ The rules that make this safe:
   * an unknown outcome is settled by looking for evidence (a receipt, the sent message), never by
     sending again, and a form is never retried by email."""
 
+import contextlib
 import hashlib
 import logging
 import re
@@ -21,11 +22,23 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, repair, runlog, switches
+from app.autoapply import (
+    ats,
+    campaign,
+    clock,
+    cvfile,
+    live,
+    mailbox,
+    pipeline,
+    repair,
+    runlog,
+    switches,
+)
 from app.autoapply.adapters import (
     AdapterError,
     FormAdapter,
@@ -37,6 +50,7 @@ from app.autoapply.postings import apply_to
 from app.config import Settings
 from app.models import (
     Application,
+    AttemptPage,
     Campaign,
     JobPosting,
     SearchProfile,
@@ -143,6 +157,9 @@ class Claim:
     channel: str
 
 
+BOARD_PAGE = "This is a job board's page: apply on the employer's own site."
+
+
 async def _precheck(
     db: AsyncSession,
     settings: Settings,
@@ -176,6 +193,8 @@ async def _precheck(
     pkg = app.package or {}
     dest = pkg.get("destination", {})
     if channel == "form":
+        if ats.is_board(posting.application_url or ""):
+            return "manual", BOARD_PAGE
         if dest.get("url") != posting.application_url:
             return "recheck", "the application address changed"
         if not dispatch_allowed(settings, "form", adapters.form.real, None):
@@ -347,6 +366,11 @@ async def claim_next(
                 await pipeline.log(db, app, "expired", reason="the listing expired")
                 moved = True
                 continue
+            if blocked is not None and blocked[0] == "manual":
+                app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
+                await pipeline.log(db, app, "handed_over", reason=blocked[1])
+                moved = True
+                continue
             if blocked is not None:
                 continue  # this one cannot go now; another might
             n = (
@@ -504,6 +528,12 @@ async def execute(
             # statement), so a question the live form adds does not stop the application
             known, facts = await answers_mod.on_file(db, app.user_id, now)
             extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
+            # the right to work and sponsorship, for the country this form asks about
+            extra.update(
+                answers_mod.apply_work_right(
+                    [(f.name, f.label) for f in schema.fields], posting.region, known
+                )
+            )
             problem = form_problem(schema, pkg, extra)
             # every field that can honestly be filled is, the optional ones too (nothing is
             # invented: what the CV and answers cannot support is left empty)
@@ -583,15 +613,22 @@ async def execute(
             )
             for name, a in (pkg.get("answers") or {}).items():
                 await progress("answer_resolved", field=name, label=name, source=a.get("source"))
-            result = await adapters.form.submit(
-                posting.application_url or "",
-                idempotency_key=key,
-                values=values,
-                cv_text=cv_text,
-                cv_filename=cv_name,
-                cv_file=cv_data,
-                progress=progress,
-            )
+            watcher = live.DbWatcher(maker, claim_user)
+            try:
+                result = await adapters.form.submit(
+                    posting.application_url or "",
+                    idempotency_key=key,
+                    values=values,
+                    cv_text=cv_text,
+                    cv_filename=cv_name,
+                    cv_file=cv_data,
+                    progress=progress,
+                    ask=_asker(maker, settings, adapters.llm, claim_user, posting, cv_text, now),
+                    watcher=watcher,
+                )
+            finally:
+                with contextlib.suppress(Exception):  # the picture must never decide the outcome
+                    await watcher.end()
         else:
             result = await adapters.mailbox.send(
                 token,
@@ -608,6 +645,56 @@ async def execute(
         log.warning("dispatch crashed", extra={"fields": {"error": type(exc).__name__}})
         error = AdapterError("ambiguous", "The send did not finish cleanly.")
     return await _record(maker, claim, result, error, now)
+
+
+def _asker(
+    maker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    llm: Any,
+    user_id: Any,
+    posting: JobPosting,
+    cv_text: str,
+    now: datetime,
+) -> Any:
+    """Answers questions that only come up while the form is being filled in (a later step, "if yes,
+    ...", an answer the form refused), by the same rules as the ones known beforehand: from what is
+    on file, else written from the CV, never an invented or a legal statement."""
+
+    async def ask(questions: list[dict[str, Any]]) -> dict[str, str]:
+        async with maker() as db:
+            known, facts = await answers_mod.on_file(db, user_id, now)
+        right = answers_mod.apply_work_right(
+            [(str(q["field"]), str(q["question"])) for q in questions], posting.region, known
+        )
+        out: dict[str, str] = {}
+        rest: list[dict[str, Any]] = []
+        for q in questions:
+            field, options = str(q["field"]), [str(o) for o in q.get("options") or []]
+            have = str((right.get(field) or known.get(field) or {}).get("value") or "")
+            refused = "refused" in str(q.get("reason") or "")
+            if have and not refused and (not options or pick(options, have) is not None):
+                out[field] = have
+            else:
+                rest.append(q)
+        if rest and llm is not None:
+            with contextlib.suppress(answers_mod.AnswersPausedError):
+                out |= await answers_mod.draft(
+                    llm,
+                    rest,
+                    facts=facts,
+                    cv_text=cv_text,
+                    saved={**known, **right},
+                    autonomous=bool(settings.autoapply_autonomous),
+                    job={
+                        "title": posting.title,
+                        "company": posting.company,
+                        "description": posting.description,
+                    },
+                    allow=answers_mod.allowance(maker, user_id, now, settings),
+                )
+        return out
+
+    return ask
 
 
 def form_problem(
@@ -841,6 +928,19 @@ async def settle(
     """Record how a carried-out attempt ended, whoever carried it out (this server or the desktop).
     Commits."""
     attempt.duration_ms = max(0, int((now - attempt.claimed_at).total_seconds() * 1000))
+    seen = getattr(result, "page", None) or getattr(error, "page", None)
+    if seen is not None:  # what the employer's page showed, whichever way it went
+        await db.execute(
+            pg_insert(AttemptPage)
+            .values(
+                attempt_id=attempt.id,
+                url=seen.url[:500],
+                text=seen.text[:1500].replace("\x00", ""),
+                image=seen.image or None,
+                taken_at=now,
+            )
+            .on_conflict_do_nothing()
+        )
     if channel == "form":
         metrics.autoapply_browser_seconds.labels(attempt.executor).inc(attempt.duration_ms / 1000)
     if error is None:
@@ -1062,6 +1162,43 @@ async def _look_for_evidence(
         return {"ref": sent.message_id, "thread": sent.thread_id or ""} if sent else None
     except AdapterError:
         return None  # cannot look right now; try again on the next pass
+
+
+async def confirmed_by_employer(
+    db: AsyncSession, app: Application, *, subject: str, now: datetime
+) -> bool:
+    """The employer wrote back about an application we could not confirm: that is the proof it
+    arrived. The caller commits. Returns whether there was one to settle."""
+    if app.status != "confirmation_pending":
+        return False
+    attempt = (
+        (
+            await db.execute(
+                select(SubmissionAttempt)
+                .where(
+                    SubmissionAttempt.application_id == app.id,
+                    SubmissionAttempt.state == "ambiguous",
+                    SubmissionAttempt.channel.in_(("form", "email")),
+                )
+                .order_by(SubmissionAttempt.claimed_at.desc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if attempt is None:
+        return False
+    attempt.state, attempt.finished_at = "confirmed", now
+    attempt.receipt = {
+        **(attempt.receipt or {}),
+        "evidence": f"The employer's email: {subject}"[:300],
+        "found_later": True,
+        "verified_at": now.isoformat(),
+    }
+    app.status = "sent_email" if attempt.channel == "email" else "submitted"
+    app.needs_input = []
+    await pipeline.log(db, app, "confirmed_later", channel=attempt.channel, by="employer's email")
+    return True
 
 
 async def resolve_by_candidate(

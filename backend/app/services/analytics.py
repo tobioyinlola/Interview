@@ -9,13 +9,15 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models import ClientEvent
+from app.models import ClientEvent, VisitCount
+from app.services.geo import Place
 
 log = logging.getLogger("app.analytics")
 
@@ -87,11 +89,12 @@ class Context:
     app_version: str
     locale: str
     viewport: str
+    place: Place = Place()
 
 
 def clean_context(
     *, device_id: str, session_id: str, platform: str, form_factor: str,
-    app_version: str, locale: str, viewport: str,
+    app_version: str, locale: str, viewport: str, place: Place | None = None,
 ) -> Context | None:  # fmt: skip
     """The device the batch came from, or None when it does not look like our app."""
     if not (ANON_ID.match(device_id) and ANON_ID.match(session_id)):
@@ -106,6 +109,7 @@ def clean_context(
         app_version=re.sub(r"[^0-9a-zA-Z.\-+]", "", app_version)[:20],
         locale=re.sub(r"[^a-zA-Z\-]", "", locale)[:12],
         viewport=viewport if viewport in VIEWPORTS else "",
+        place=place or Place(),
     )
 
 
@@ -153,12 +157,45 @@ async def ingest(
                 app_version=ctx.app_version,
                 locale=ctx.locale,
                 viewport=ctx.viewport,
+                country=ctx.place.country,
+                city=ctx.place.city,
             )
         )
     if rows:
         db.add_all(rows)
         await db.commit()
     return len(rows), min(len(events), MAX_PER_BATCH) - len(rows)
+
+
+SOURCES = (
+    "direct", "google", "bing", "linkedin", "x", "whatsapp", "facebook", "instagram", "tiktok",
+    "youtube", "reddit", "telegram", "email", "chatgpt", "other",
+)  # fmt: skip
+ROBOT = re.compile(r"bot|crawl|spider|slurp|headless|preview|monitor|lighthouse|curl|python", re.I)
+
+
+async def count_visit(
+    db: AsyncSession, *, day: date, country: str, source: str, route: str, first: bool
+) -> None:
+    """Add one to the totals. Commits."""
+    row = insert(VisitCount).values(
+        day=day,
+        country=country,
+        source=source if source in SOURCES else "other",
+        route=route,
+        visits=int(first),
+        views=1,
+    )
+    await db.execute(
+        row.on_conflict_do_update(
+            index_elements=["day", "country", "source", "route"],
+            set_={
+                "visits": VisitCount.visits + row.excluded.visits,
+                "views": VisitCount.views + row.excluded.views,
+            },
+        )
+    )
+    await db.commit()
 
 
 async def forget_user(db: AsyncSession, user_id: uuid.UUID) -> int:

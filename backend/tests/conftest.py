@@ -21,6 +21,8 @@ from app.workers.research_worker import ResearchRunner
 from tests.helpers import AnswerLlm, ControlledStt, FakeFetcher, ScriptedLlm, good_reply, ok
 
 # plans have their own tests (test_plans.py); everything else runs with no plan limits
+# most tests sign people in with the emailed link; test_sign_in_rules.py turns it off like the real site
+os.environ.setdefault("EMAIL_LINK_SIGN_IN", "true")
 os.environ.setdefault("PLANS_ENABLED", "false")
 # interviews on request have their own tests (test_interview_access.py)
 os.environ.setdefault("INTERVIEWS_BY_REQUEST", "false")
@@ -80,6 +82,7 @@ def settings() -> Settings:
         database_url=TEST_DB,
         cookie_secret="test-secret",
         enforce_session_credits=False,  # billing tests turn it on
+        email_link_sign_in=True,  # and sign in the same way; test_sign_in_rules has it off
         open_link_signup=True,  # most tests make accounts with an emailed link; see test_registration
         mailbox_sync_minutes=0,  # tests tick repeatedly; every tick may read a mailbox
     )
@@ -165,12 +168,15 @@ CSRF = {"x-requested-with": "meet-practice"}
 
 
 @pytest.fixture
-def new_client(app) -> Callable[[], httpx.AsyncClient]:
+def new_client(app, settings) -> Callable[[], httpx.AsyncClient]:
     """Each client has its own cookie jar, so two clients are two browsers."""
+
+    # everyone here knows the back office's address; test_sign_in_rules covers those who do not
+    headers = {**CSRF, "x-office-key": settings.office_path}
 
     def make() -> httpx.AsyncClient:
         return httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test", headers=CSRF
+            transport=httpx.ASGITransport(app=app), base_url="http://test", headers=headers
         )
 
     return make

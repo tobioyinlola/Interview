@@ -305,6 +305,25 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
     from app.autoapply import runlog
 
     await runlog.purge(maker, max(settings.event_retention_days, 30))
+    try:  # pictures of employers' pages: a month is long enough to settle any question
+        from sqlalchemy import update
+
+        from app.autoapply import live
+        from app.models import AttemptPage
+
+        async with maker() as db:
+            await live.clear_old(db, utcnow())
+            await db.execute(
+                update(AttemptPage)
+                .where(
+                    AttemptPage.image.is_not(None),
+                    AttemptPage.taken_at < utcnow() - timedelta(days=30),
+                )
+                .values(image=None)
+            )
+            await db.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("page picture clean-up failed")
     try:  # listings stored before apply-by-email sentences were read: a batch each hour
         from app.autoapply.postings import backfill_apply_emails
 

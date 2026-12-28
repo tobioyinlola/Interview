@@ -98,10 +98,10 @@ def failed(r: httpx.Response) -> bool:
 
 async def test_providers_reports_whether_google_is_configured(new_client, app) -> None:
     async with new_client() as c:
-        assert (await c.get("/api/auth/providers")).json() == {"google": False}
+        assert (await c.get("/api/auth/providers")).json()["google"] is False
         cfg = google_settings()
         app.dependency_overrides[get_google] = lambda: GoogleOAuth(cfg)
-        assert (await c.get("/api/auth/providers")).json() == {"google": True}
+        assert (await c.get("/api/auth/providers")).json()["google"] is True
 
 
 async def test_start_is_not_found_when_google_is_not_configured(new_client) -> None:

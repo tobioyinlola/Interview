@@ -100,6 +100,28 @@ describe("the application run panel", () => {
     expect(now.getByText("Do you need visa sponsorship?")).toBeInTheDocument();
   });
 
+  it("shows the employer's page live while our servers fill it in", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:live");
+    URL.revokeObjectURL = vi.fn();
+    const calls = base({
+      "GET /api/autoapply/run/live.jpg": () => ({ json: "picture" }),
+    });
+    renderApp(<App />, "/auto-apply/run");
+    expect(
+      await screen.findByAltText("Acme's application form being filled in"),
+    ).toHaveAttribute("src", "blob:live");
+    expect(calls.some((c) => c.key.includes("live.jpg"))).toBe(true);
+  });
+
+  it("asks for no picture when nothing is being filled in", async () => {
+    const calls = base({
+      "GET /api/autoapply/run": () => ({ json: run({ current: null }) }),
+    });
+    renderApp(<App />, "/auto-apply/run");
+    await screen.findByRole("heading", { name: "Right now" });
+    expect(calls.some((c) => c.key.includes("live.jpg"))).toBe(false);
+  });
+
   it("shows the totals and the activity history", async () => {
     base();
     renderApp(<App />, "/auto-apply/run");

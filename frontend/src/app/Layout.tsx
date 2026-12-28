@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { Loading } from "../ui/Loading";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { Bookmark, Handshake, Wallet } from "lucide-react";
@@ -375,7 +376,9 @@ export function Layout() {
               </header>
             )}
             {!hud && <OutreachTabs />}
-            <Outlet />
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </div>
       </div>

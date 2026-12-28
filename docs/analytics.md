@@ -30,6 +30,18 @@ Every batch also says the device it came from: `platform` (web, windows, macos, 
 scrolled in the last 30 seconds. The live interview is the exception: there people listen rather than
 click, so being in front is enough.
 
+Each event also carries the **country and city**, as the network names them (`services/geo.py`: Vercel for the
+website, Cloudflare for the apps, else the device's time zone). The network address is never stored.
+
+## Plain totals of website visits
+`POST /api/analytics/visit` adds one to `visit_counts` (day, country, source, page). It carries no id and no
+sign-in, stores nothing in the browser and nothing about the visitor, so it counts everyone. Browsers that ask
+not to be tracked, and robots, are skipped.
+
+## Downloads
+Back office → Engagement → Download: each table as CSV (`services/engagement_export.py`), for the window and
+country being looked at.
+
 ## Who it is about
 - A random `device_id` kept on the device (not a fingerprint), and a `session_id` that is one visit and
   ends after 30 minutes of nothing.

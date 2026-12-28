@@ -46,8 +46,8 @@ const QUESTIONS = [
   ["security_clearance", /clearance/],
   ["criminal_record", /criminal|convicted|conviction|felony|misdemeanou?r/],
   ["relocate", /relocat/],
-  ["salary_expectation", /(salary|compensation|pay) (expectation|requirement|range)|expected (salary|compensation)|desired (salary|compensation)/],
-  ["notice_period", /notice period|how soon can you start|available to start|earliest .*start|start date/],
+  ["salary_expectation", /(salary|compensation|pay) (expectation|requirement|range)|expected (salary|compensation)|desired (salary|compensation)|salary (are you|do you|would you)|salary .*(target|looking)/],
+  ["notice_period", /notice period|how soon can you start|available to start|earliest .*start|start date|when (can|could|would|are) you .*start/],
   ["years_experience", /years of .*experience|how many years/],
   ["how_heard", /how did you (hear|find|learn)|where did you (hear|find|learn)|how .*hear about/],
   ["cover_letter", /cover letter/],
@@ -57,6 +57,7 @@ const QUESTIONS = [
   ["eeo_disability", /disabilit/],
   ["eeo_orientation", /sexual orientation|lgbt/],
   ["eeo_transgender", /transgender/],
+  ["eeo_age", /\byour (current )?age\b|\bage (range|group|bracket)/],
 ];
 
 /** The name a question goes by, when it is one of the usual ones: null otherwise. */
@@ -124,7 +125,21 @@ function pick(options, wanted) {
   return null;
 }
 
+/** The scan turned into controls. Two different questions on one form never share a name
+ *  ("authorized in the US?", "authorized in the UK?"): each keeps its own answer. */
+const SHARED = new Set(QUESTIONS.map(([name]) => name));
 function controlsFrom(raw) {
+  const out = eachControl(raw);
+  const seen = new Map();
+  out.forEach((c, i) => {
+    const key = raw.controls[i].key;
+    if (SHARED.has(c.name) && seen.has(c.name) && seen.get(c.name) !== c.label && key !== c.name) c.name = key;
+    if (!seen.has(c.name)) seen.set(c.name, c.label);
+  });
+  return out;
+}
+
+function eachControl(raw) {
   const out = [];
   for (const c of raw.controls) {
     const label = c.label;
@@ -189,6 +204,44 @@ function isoDate(value) {
     if (i >= 0) return `${m[3]}-${pad(i + 1)}-${pad(m[2])}`;
   }
   return v;
+}
+
+const SOON = /immediate|right away|straight away|\bnow\b|\basap\b|as soon as/i;
+const COUNT = { one: 1, two: 2, three: 3, four: 4, six: 6, a: 1 };
+
+/** A date (yyyy-mm-dd) for a box that takes only a date: the date in the answer, or the notice period
+ *  counted from today. "" when the answer is not one. `today` is yyyy-mm-dd. */
+function aDate(value, today) {
+  const iso = isoDate(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  if (SOON.test(value)) return today;
+  const m = String(value).match(/\b(\d{1,3}|one|two|three|four|six|a)\s*(day|week|month)/i);
+  if (!m) return "";
+  const days = (COUNT[m[1].toLowerCase()] || Number(m[1])) * { day: 1, week: 7, month: 30 }[m[2].toLowerCase()];
+  return new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The place in a list that is the one meant: the same city, and the same country when both say one. */
+function pickPlace(options, wanted) {
+  const parts = String(wanted).split(",").map(norm).filter(Boolean);
+  if (!parts.length) return null;
+  for (let i = 0; i < options.length; i++) {
+    const have = String(options[i]).split(",").map(norm).filter(Boolean);
+    if (have.length && have[0] === parts[0] && (parts.length === 1 || have.slice(1).includes(parts[parts.length - 1]))) return i;
+  }
+  return null;
+}
+
+// The page's own words for "this was not sent", read from what appeared after the press
+const NOT_SENT = /needs? corrections?|missing entry for required field|(could ?n[o']t|unable to|failed to) (be )?(submit|send|process)[^.\n]{0,40}|application (could not|was not|wasn'?t) (be )?(submitted|sent)|(fix|correct) the (errors?|following|highlighted)[^.\n]{0,40}/i;
+
+/** What the pattern finds in the page that was not there before the button was pressed, or "". */
+function fresh(rx, text, beforeText) {
+  const low = String(beforeText || "").toLowerCase();
+  for (const m of String(text).matchAll(new RegExp(rx.source, "gi"))) {
+    if (!low.includes(m[0].toLowerCase())) return text.slice(m.index, m.index + 160).split("\n")[0].trim() || m[0];
+  }
+  return "";
 }
 
 // ------------------------------------------------------------------------------------ the ATS
@@ -276,6 +329,6 @@ function titleOnPage(title, text) {
 module.exports = {
   titleOnPage,
   isConsent, LEGAL,
-  MAX_OPTIONS, MAX_STEPS, MAX_DOCUMENT_BYTES, canonical, semantic, declineIndex, heardIndex, resolve, norm, pick, controlsFrom, unanswered, isoDate,
+  MAX_OPTIONS, MAX_STEPS, MAX_DOCUMENT_BYTES, canonical, semantic, declineIndex, heardIndex, resolve, norm, pick, controlsFrom, unanswered, isoDate, aDate, pickPlace, fresh, NOT_SENT,
   PROVIDERS, GENERIC, BY_KEY, detect, confirmation, submitSelector, nextSelector,
 };

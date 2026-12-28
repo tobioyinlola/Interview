@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, apiFetch } from "../../api/client";
+import { doorKey } from "../../app/door";
 
 export interface Staff {
   email: string;
@@ -10,6 +11,7 @@ export interface Staff {
 const post = <T>(path: string, body?: unknown) =>
   apiFetch<T>(path, {
     method: "POST",
+    headers: { "x-office-key": doorKey() ?? "" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
@@ -38,13 +40,6 @@ export function useStaffLogin() {
     mutationFn: (v: { email: string; password: string }) =>
       post<Staff>("/api/admin/auth/login", v),
     onSuccess: (s) => qc.setQueryData(["staff"], s),
-  });
-}
-
-export function useStaffLink() {
-  return useMutation({
-    mutationFn: (email: string) =>
-      post<{ status: string }>("/api/admin/auth/request-link", { email }),
   });
 }
 

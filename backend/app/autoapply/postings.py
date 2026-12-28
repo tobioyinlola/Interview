@@ -4,7 +4,7 @@ already seen on another board."""
 import hashlib
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.autoapply import ats
 from app.autoapply.adapters import RawPosting
 from app.models import JobAlias, JobPosting
 
@@ -191,6 +192,42 @@ def canonical_key(raw: RawPosting) -> tuple[str, bool]:
     return key, confident
 
 
+_NAIRA = re.compile(
+    r"(?:₦|\bNGN\b|\bN(?=\s?\d{2,3},\d{3}))\s*(\d[\d,]*(?:\.\d+)?)\s*(k|m|million)?\b"
+    r"(?:\s*(?:-|–|—|to|and)\s*(?:₦|NGN|N)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|m|million)?\b)?",
+    re.IGNORECASE,
+)
+_NAIRA_PAY = re.compile(r"salary|pay|remuneration|compensation|package|net|gross|wage", re.I)
+_NAIRA_YEAR = re.compile(r"per annum|annual|yearly|per year|/\s*year|\bp\.?a\b", re.I)
+_NAIRA_MONTH = re.compile(r"month", re.I)
+
+
+def naira_pay(text: str) -> tuple[float, float, str | None] | None:
+    """(low, high, period) when a listing states its pay in naira, as Nigerian adverts do ("Salary:
+    N250,000 - N300,000 monthly"). Only a figure said to be pay; the period only when it says."""
+
+    def amount(digits: str, unit: str) -> float:
+        times = {"k": 1e3, "m": 1e6, "million": 1e6}.get(unit.lower(), 1)
+        return float(digits.replace(",", "")) * times
+
+    for m in _NAIRA.finditer(text):
+        around = text[max(0, m.start() - 60) : m.end() + 40]
+        if not _NAIRA_PAY.search(around):
+            continue
+        unit = m.group(2) or ""
+        high = amount(m.group(3), m.group(4) or "") if m.group(3) else 0.0
+        low = amount(m.group(1), unit or (m.group(4) or "" if m.group(3) else ""))
+        high = high or low
+        if not 20_000 <= low <= high <= 500_000_000:
+            continue  # not a wage: a price, a fee, or a typing slip
+        after = text[m.start() : m.end() + 40]
+        said = _NAIRA_YEAR.search(after), _NAIRA_MONTH.search(after)
+        if not any(said):
+            said = _NAIRA_YEAR.search(around), _NAIRA_MONTH.search(around)
+        return low, high, "month" if said[1] else "year" if said[0] else None
+    return None
+
+
 def _canonical_key(raw: RawPosting) -> tuple[str, bool]:
     """(key, confident). A requisition id is the best identity, then the employer's own
     application address; without either, a company-and-title guess that is flagged uncertain."""
@@ -242,6 +279,12 @@ def normalise(raw: RawPosting) -> dict[str, Any]:
         if "no sponsorship" in low or "unable to sponsor" in low or "not sponsor" in low:
             sponsor = "not_offered"
     currency = (raw.salary_currency or "").upper() or None
+    low_pay, high_pay, period = raw.salary_min, raw.salary_max, raw.salary_period
+    if low_pay is None and high_pay is None:
+        naira = naira_pay(raw.description)
+        if naira:
+            (low_pay, high_pay, period), currency = naira, "NGN"
+            evidence["salary"] = "said in the listing"
     return {
         "company": raw.company.strip()[:160],
         "title": raw.title.strip()[:240],
@@ -254,10 +297,10 @@ def normalise(raw: RawPosting) -> dict[str, Any]:
             raw.seniority if raw.seniority in SENIORITY_LEVELS else infer_seniority(raw.title)
         ),
         "industry": (raw.industry or "").strip()[:80] or None,
-        "salary_min": raw.salary_min,
-        "salary_max": raw.salary_max if raw.salary_max is not None else raw.salary_min,
+        "salary_min": low_pay,
+        "salary_max": high_pay if high_pay is not None else low_pay,
         "salary_currency": currency if currency and len(currency) == 3 else None,
-        "salary_period": PERIOD_WORDS.get((raw.salary_period or "").lower().strip()),
+        "salary_period": PERIOD_WORDS.get((period or "").lower().strip()),
         "sponsorship": sponsor,
         "posted_at": _aware(raw.posted_at),
         "expires_at": _aware(raw.expires_at),
@@ -353,6 +396,49 @@ async def upsert(
                 break
     await db.flush()
     return posting, created, dup
+
+
+async def on_employer_site(
+    db: AsyncSession, posting: JobPosting, now: datetime
+) -> JobPosting | None:
+    """The same job, seen on the employer's own application system: same company and title. When it
+    is open in several places there, the one in the listing's own region, else none (the wrong
+    office is never chosen by guessing)."""
+    first = (re.findall(r"[a-z0-9]+", posting.company.lower()) or [""])[0]
+    if len(first) < 2:
+        return None
+    rows = (
+        (
+            await db.execute(
+                select(JobPosting).where(
+                    func.lower(JobPosting.title) == posting.title.lower().strip(),
+                    func.lower(JobPosting.company).like(f"{first}%"),
+                    JobPosting.source.not_in(ats.BOARD_SOURCES),
+                    JobPosting.id != posting.id,
+                    JobPosting.last_seen_at >= now - timedelta(days=10),
+                    (JobPosting.expires_at.is_(None)) | (JobPosting.expires_at > now),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    same = [
+        p
+        for p in rows
+        if _company(p.company) == _company(posting.company)
+        and p.application_url
+        and not ats.is_board(p.application_url)
+    ]
+    if len(same) > 1:
+        same = [p for p in same if slug(p.region) == slug(posting.region)]
+    return same[0] if len(same) == 1 else None
+
+
+def _company(name: str) -> str:
+    """A company's name without its legal form, for telling whether two are the same."""
+    plain = re.sub(r"\b(inc|ltd|llc|gmbh|limited|corp|ag|se|bv|co|plc)\b\.?", "", name.lower())
+    return re.sub(r"[^a-z0-9]", "", plain)
 
 
 def is_expired(posting: JobPosting, now: datetime) -> bool:

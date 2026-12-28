@@ -99,6 +99,16 @@ export async function apiFetch<T>(
 }
 
 /** A file from the API (a PDF), with the same sign-in and error handling as any other call. */
+/** A picture that changes: null when there is nothing newer. `at` is what to ask after next. */
+export async function apiPicture(
+  path: string,
+): Promise<{ blob: Blob; at: number } | null> {
+  const res = await request(path);
+  if (res.status === 204) return null;
+  const at = Number(res.headers.get("x-taken-at")) || Date.now();
+  return { blob: await res.blob(), at };
+}
+
 export async function apiBlob(path: string): Promise<Blob> {
   return (await request(path)).blob();
 }

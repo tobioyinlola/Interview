@@ -262,9 +262,15 @@ async def test_a_schedule_fires_once_however_many_workers_ask(maker, settings):
     c = WorkerContext(maker=maker, settings=settings)
     first = await asyncio.gather(*(schedule.due(c, T0) for _ in range(3)))
     fired = [n for names in first for n in names]
-    assert sorted(fired) == ["autoapply", "maintenance", "marketing.tags"]
+    assert sorted(fired) == [
+        "autoapply",
+        "maintenance",
+        "marketing.emails",
+        "marketing.tags",
+    ]
     assert await schedule.due(c, T0 + timedelta(seconds=30)) == []  # not due again yet
-    assert await schedule.due(c, T0 + timedelta(seconds=61)) == ["autoapply"]
+    again = await schedule.due(c, T0 + timedelta(seconds=61))
+    assert sorted(again) == ["autoapply", "marketing.emails"]
 
 
 async def test_firing_queues_each_person_once_and_never_twice_while_waiting(maker, settings):

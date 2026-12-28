@@ -166,6 +166,11 @@ async def claim(
         on_file, _ = await answers_mod.on_file(db, app.user_id, now)
         for k, v in on_file.items():
             values.setdefault(k, str(v["value"]))
+        if answers_mod.WORK_COUNTRIES in on_file:
+            # which country a form means is only known from its words: it asks for these answers
+            # (draft_answers) with the question, and is told Yes or No for that country
+            for k in answers_mod.LEGAL_FIELDS:
+                values.pop(k, None)
         cover = str(pkg.get("cover_text") or "").strip()
         if cover:
             values.setdefault("cover_letter", cover)  # for a cover-letter box that takes text
@@ -398,6 +403,19 @@ async def stale_leases(maker: async_sessionmaker[AsyncSession], now: datetime) -
         return len(rows)
 
 
+def _as_option(questions: list[dict[str, Any]], field: str, value: str) -> str:
+    """The answer in the form's own words, or "" when none of its choices says it."""
+    from app.autoapply.browserform import pick
+
+    options = next(
+        ([str(o) for o in q.get("options") or []] for q in questions if q.get("field") == field), []
+    )
+    if not options:
+        return value
+    i = pick(options, value)
+    return options[i] if i is not None else ""
+
+
 async def draft_answers(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -427,8 +445,16 @@ async def draft_answers(
         await db.commit()
     allow = answers_mod.allowance(maker, user_id, now, settings)
     try:
+        settled = answers_mod.apply_work_right(
+            [(str(q.get("field") or ""), str(q.get("question") or "")) for q in questions],
+            posting.region if posting is not None else None,
+            known,
+        )
+        done = {k: _as_option(questions, k, v["value"]) for k, v in settled.items()}
+        done = {k: v for k, v in done.items() if v}
+        rest = [q for q in questions if str(q.get("field") or "") not in done]
         out = await answers_mod.draft(
-            llm, questions, facts=facts, cv_text=cv_text, saved=known, job=job, allow=allow
+            llm, rest, facts=facts, cv_text=cv_text, saved=known, job=job, allow=allow
         )
     except answers_mod.AnswersPausedError:
         async with maker() as db:
@@ -436,6 +462,7 @@ async def draft_answers(
             if held is not None:
                 await outbox.hold_for_tomorrow(db, *held, now)
         return None  # no longer this computer's: it moves on to the next one
+    out = {**done, **out}
     if out:
         async with maker() as db:
             for field in out:

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.autoapply import interviews, mailbox, pipeline, recruiting
+from app.autoapply import interviews, mailbox, outbox, pipeline, recruiting
 from app.autoapply.adapters import AdapterError, InboundMessage, MailboxAdapter
 from app.autoapply.postings import apply_addresses
 from app.config import Settings
@@ -32,7 +32,7 @@ log = logging.getLogger("app.autoapply.mailsync")
 ATS_DOMAINS = {
     "greenhouse.io", "lever.co", "ashbyhq.com", "workable.com", "smartrecruiters.com",
     "icims.com", "myworkday.com", "jobvite.com", "bamboohr.com", "recruitee.com",
-    "teamtailor.com", "breezy.hr", "applytojob.com",
+    "teamtailor.com", "breezy.hr", "applytojob.com", "greenhouse-mail.io", "workablemail.com",
 }  # fmt: skip
 STAGE = {
     "acknowledgment": ("acknowledged", 1),
@@ -161,6 +161,10 @@ def match(msg: InboundMessage, text: str, known: list[Known]) -> tuple[list[Know
 async def _apply(
     db: AsyncSession, ev: RecruitingEvent, app: Application, posting: JobPosting, now: datetime
 ) -> None:
+    # any word from the employer about it is proof that it arrived
+    await outbox.confirmed_by_employer(
+        db, app, subject=str((ev.evidence or {}).get("subject") or ""), now=now
+    )
     stage, rank = STAGE[ev.kind]
     current = STAGE_RANK.get(app.recruiting_stage or "", 0)
     if ev.kind in ALWAYS_APPLY or rank >= current:

@@ -25,6 +25,7 @@ from app.models import (
     Wallet,
     WalletEntry,
 )
+from app.services import shares
 
 # Accounts older than the limit on free days had theirs start the day it came in.
 FREE_DAYS_SINCE = date(2026, 12, 26)
@@ -104,7 +105,10 @@ async def free_days_left(db: AsyncSession, user_id: uuid.UUID, today: date, s: S
 
 
 async def free_today(db: AsyncSession, user_id: uuid.UUID, today: date, s: Settings) -> int:
-    """How many applications are free today: none once the free days are over."""
+    """How many applications are free today: none before they have shared, or once the free days
+    are over."""
+    if await shares.is_locked(db, user_id, s):
+        return 0
     if s.free_application_days > 0 and await free_days_left(db, user_id, today, s) == 0:
         return 0
     return s.free_daily_applications
@@ -116,7 +120,7 @@ async def daily_limit(
     """The most applications that may go out today: what the person chose, within the free ones and
     what their credits cover (counting the ones already used today)."""
     if not s.plans_enabled:
-        return chosen
+        return 0 if await shares.is_locked(db, user_id, s) else chosen
     paid = (await used(db, user_id, today)).paid
     free = await free_today(db, user_id, today, s)
     covered = free + paid + await balance(db, user_id)
@@ -139,7 +143,7 @@ async def cover(db: AsyncSession, attempt: SubmissionAttempt, now: datetime, s: 
     that makes one person's claims go one at a time. The caller commits."""
     attempt.credit = False
     if not s.plans_enabled:
-        return True
+        return not await shares.is_locked(db, attempt.user_id, s)
     free = await free_today(db, attempt.user_id, attempt.local_day, s)
     if (await used(db, attempt.user_id, attempt.local_day)).free < free:
         return True

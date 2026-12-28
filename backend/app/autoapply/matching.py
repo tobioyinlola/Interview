@@ -26,17 +26,32 @@ CONTINENT = {
         "rwanda", "senegal", "morocco", "ivory coast", "cameroon", "zambia", "zimbabwe",
         "botswana", "namibia", "tunisia", "algeria", "malawi", "mozambique", "benin", "togo",
         "burkina faso", "mali", "sierra leone", "liberia", "gambia", "mauritius", "madagascar",
-        "angola", "democratic republic of the congo", "sudan", "somalia", "niger",
+        "angola", "democratic republic of the congo", "sudan", "somalia", "niger", "burundi",
+        "gabon", "guinea bissau", "equatorial guinea", "cape verde", "seychelles", "comoros",
+        "djibouti", "eritrea", "eswatini", "lesotho", "libya", "mauritania", "south sudan",
+        "central african republic",
     ],
     "europe": [
         "united kingdom", "ireland", "germany", "france", "spain", "portugal", "italy",
-        "netherlands", "poland", "sweden",
+        "netherlands", "poland", "sweden", "norway", "denmark", "finland", "iceland", "belgium",
+        "luxembourg", "switzerland", "austria", "czechia", "slovakia", "hungary", "romania",
+        "bulgaria", "greece", "cyprus", "malta", "croatia", "slovenia", "serbia", "albania",
+        "bosnia and herzegovina", "montenegro", "north macedonia", "kosovo", "moldova", "ukraine",
+        "belarus", "estonia", "latvia", "lithuania", "russia",
     ],
     "north america": ["united states", "canada", "mexico"],
+    "south america": [
+        "brazil", "argentina", "chile", "colombia", "peru", "uruguay", "paraguay", "bolivia",
+        "ecuador", "venezuela", "guyana", "suriname",
+    ],
     "asia": [
         "india", "singapore", "japan", "philippines", "indonesia", "pakistan", "bangladesh",
-        "vietnam",
+        "vietnam", "china", "hong kong", "taiwan", "south korea", "malaysia", "thailand",
+        "sri lanka", "nepal", "cambodia", "myanmar", "mongolia", "kazakhstan", "uzbekistan",
+        "united arab emirates", "saudi arabia", "qatar", "kuwait", "bahrain", "oman", "israel",
+        "lebanon", "iraq", "iran", "turkey", "armenia", "azerbaijan",
     ],
+    "oceania": ["australia", "new zealand", "fiji", "papua new guinea"],
 }  # fmt: skip
 COUNTRY_ALIASES = {
     "uk": "united kingdom", "usa": "united states", "us": "united states",
@@ -51,6 +66,10 @@ COUNTRY_ALIASES = {
     "addis ababa": "ethiopia", "dakar": "senegal", "abidjan": "ivory coast",
     "cote d ivoire": "ivory coast", "casablanca": "morocco", "lusaka": "zambia",
     "harare": "zimbabwe", "tunis": "tunisia",
+    "kano": "nigeria", "enugu": "nigeria", "benin city": "nigeria", "kaduna": "nigeria",
+    "abeokuta": "nigeria", "uyo": "nigeria", "owerri": "nigeria", "ilorin": "nigeria",
+    "dubai": "united arab emirates", "abu dhabi": "united arab emirates",
+    "uae": "united arab emirates", "czech republic": "czechia", "turkiye": "turkey",
 }  # fmt: skip
 STOP = {"the", "and", "of", "a", "an", "for", "in", "at", "to", "senior", "junior", "lead"}
 # Words that say "some kind of manager" and nothing about which: sharing only them is no match.

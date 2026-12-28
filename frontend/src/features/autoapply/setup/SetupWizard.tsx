@@ -30,7 +30,7 @@ import {
   toProfileIn,
 } from "./draft";
 import { StepAnswers, type AnswerDraft } from "./StepAnswers";
-import { QUICK } from "./quick";
+import { QUICK, stillMissing } from "./quick";
 import { StepApply } from "./StepApply";
 import { StepDetails } from "./StepDetails";
 import { StepPreferences } from "./StepPreferences";
@@ -58,8 +58,8 @@ function SetupWizardInner() {
   const facts = useFacts();
   const box = useMailbox();
   const email = useAppEmail();
-  const dash = useDashboard();
   const answers = useAnswers();
+  const dash = useDashboard();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const save = useSaveProfile();
@@ -97,8 +97,14 @@ function SetupWizardInner() {
       mailbox: !!box.data?.connected,
       // not known yet (or not reachable): do not hold the person back for it
       firstEmail: email.data ? email.data.ready : true,
+      missing: stillMissing(
+        dash.data?.missing_answers ?? [],
+        Object.fromEntries(
+          Object.entries(drafts).map(([f, a]) => [f, a.value]),
+        ),
+      ),
     }),
-    [facts.data, notes.data, box.data, email.data],
+    [facts.data, notes.data, box.data, email.data, dash.data, drafts],
   );
   const ready =
     !!d &&
@@ -201,7 +207,8 @@ function SetupWizardInner() {
   };
   const back = () => go(STEPS[Math.max(idx - 1, 0)].id);
   const saving = save.isPending || saveAnswer.isPending;
-  const optional = current === "preferences" || current === "answers";
+  const optional =
+    current === "preferences" || (current === "answers" && !problem);
   const percent = Math.round((idx / (STEPS.length - 1)) * 100);
 
   return (
@@ -306,7 +313,9 @@ function SetupWizardInner() {
           </div>
 
           {current === "details" && <StepDetails />}
-          {current === "role" && <StepRole d={d} set={set} />}
+          {current === "role" && (
+            <StepRole d={d} set={set} country={me.data?.country} />
+          )}
           {current === "preferences" && <StepPreferences d={d} set={set} />}
           {current === "schedule" && <StepSchedule d={d} set={set} />}
           {current === "apply" && <StepApply d={d} set={set} />}

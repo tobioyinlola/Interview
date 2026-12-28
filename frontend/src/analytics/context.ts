@@ -44,3 +44,12 @@ export function formFactor(): FormFactor {
 
 export const appVersion = (): string => RUNNING_UI;
 export const locale = (): string => navigator.language ?? "";
+
+/** The device's time zone, such as Africa/Lagos: enough to know the country, and no finer. */
+export const zone = (): string => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  } catch {
+    return "";
+  }
+};

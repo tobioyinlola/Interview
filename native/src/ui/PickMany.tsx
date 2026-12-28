@@ -10,12 +10,14 @@ export function PickMany({
   onChange,
   options,
   own = false,
+  first = null,
 }: {
   label: string;
   values: string[];
   onChange: (v: string[]) => void;
   options: string[];
   own?: boolean; // their own words are allowed too
+  first?: string | null; // offered as one tap before anything is typed
 }) {
   const [text, setText] = useState("");
   const typed = text.trim().toLowerCase();
@@ -69,6 +71,10 @@ export function PickMany({
             <Button kind="plain" label={`Add “${text.trim()}”`} onPress={() => add(text.trim())} />
           ) : null}
           {!own && found.length === 0 ? <T kind="small">Nothing matches that.</T> : null}
+        </View>
+      ) : first && !has(first) ? (
+        <View style={s.wrap}>
+          <Chip on={false} label={`+ ${first}`} onPress={() => add(first)} />
         </View>
       ) : null}
     </View>

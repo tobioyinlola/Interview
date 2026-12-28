@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import { useBilling, useInterviewAccess, useMe } from "../../api/hooks";
 import type { AADashboard } from "../../api/types";
-import { STAGE, when } from "../autoapply/ui";
+import { Pill, STAGE, when } from "../autoapply/ui";
 
 function Number({
   to,
@@ -18,7 +18,8 @@ function Number({
   return (
     <Link
       to={to}
-      className="rounded-2xl bg-surface p-4 shadow-card transition-shadow hover:shadow-lift sm:p-5"
+      // five tiles, two across on a phone: the last one takes the whole line
+      className="rounded-2xl max-sm:last:odd:col-span-2 bg-surface p-4 shadow-card transition-shadow hover:shadow-lift sm:p-5"
     >
       <span className="block text-sm text-muted">{label}</span>
       <span className="mt-1 block text-3xl font-semibold tabular-nums tracking-tight">
@@ -32,11 +33,19 @@ export function Numbers({ d }: { d: AADashboard }) {
   const credits = useBilling().data?.credits;
   const n = (...s: string[]) => s.reduce((t, k) => t + (d.counts[k] ?? 0), 0);
   return (
-    <nav aria-label="Your numbers" className="grid grid-cols-2 gap-3">
+    <nav
+      aria-label="Your numbers"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+    >
       <Number
         to="/auto-apply/applications?show=sent"
         label="Sent"
         value={n("submitted", "sent_email", "confirmation_pending")}
+      />
+      <Number
+        to="/auto-apply/applications?show=replied"
+        label="Replies"
+        value={d.replied ?? 0}
       />
       <Number
         to="/auto-apply/applications?show=ready"
@@ -120,6 +129,26 @@ export function Replies({ d }: { d: AADashboard }) {
               {STAGE[a.recruiting_stage ?? ""] ?? a.recruiting_stage}
             </span>
           }
+        />
+      ))}
+    </List>
+  );
+}
+
+/** The last few applications, each with how it went. */
+export function Latest({ d }: { d: AADashboard }) {
+  const rows = d.recent.slice(0, 5);
+  if (!rows.length) return null;
+  return (
+    <List title="Latest applications">
+      {rows.map((a) => (
+        <Line
+          key={a.id}
+          to={`/auto-apply/applications/${a.id}`}
+          icon={<Briefcase size={20} />}
+          title={a.posting.title}
+          line={a.posting.company}
+          right={<Pill status={a.status} />}
         />
       ))}
     </List>
