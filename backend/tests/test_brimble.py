@@ -1,6 +1,5 @@
 """The Brimble settings file says what the code needs, and holds nothing secret."""
 
-import re
 import tomllib
 from pathlib import Path
 
@@ -15,18 +14,15 @@ def test_the_browser_image_is_the_usual_one_with_a_browser() -> None:
     assert wanted != plain and browser.endswith(wanted)
 
 
-def test_the_worker_stays_off_until_the_switch_and_would_be_valid() -> None:
+def test_there_is_one_worker_with_a_browser_and_the_servers_settings() -> None:
     services = tomllib.loads(TEXT)["services"]
-    assert set(services) == {"rolequiver-api", "rolequiver-web"}
-    on = tomllib.loads(
-        re.sub(
-            r"(?m)^# ?(?=[\[\]\w\s#\"]*[\[\]=\",])",
-            "",
-            TEXT.split("the worker\n")[1].split("is stopped.\n")[1],
-        )
-    )["services"]["rolequiver-worker"]
-    assert on["deploy"]["start"] == "python -m app.workers.main" and on["type"] == "worker"
-    assert (ROOT / on["root"] / on["build"]["dockerfile"]).exists()
+    assert set(services) == {"rolequiver-api", "rolequiver-web", "rolequiver-worker"}
+    worker = services["rolequiver-worker"]
+    assert worker["type"] == "worker" and worker["scale"] == {"replicas": 1}
+    assert worker["deploy"]["start"] == "python -m app.workers.main"
+    assert (ROOT / worker["root"] / worker["build"]["dockerfile"]).exists()
+    for name in services["rolequiver-api"]["secrets"]["required"]:
+        assert worker["env"][name] == "{{@rolequiver-api." + name + "}}"
 
 
 def test_no_secret_is_written_in_the_file() -> None:

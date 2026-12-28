@@ -70,35 +70,68 @@ API_UPSTREAM = "{{@rolequiver-api.BRIMBLE_PRIVATE_HOST}}:8000"
 DNS_RESOLVER = "auto"
 
 # ------------------------------------------------------------------ the worker
-# It finds jobs and sends applications. Two of them, here and on Railway, would each send: remove the
-# "#"s only on the day of the switch, after the Railway worker is stopped.
-#
-# [services.rolequiver-worker]
-# type = "worker"
-# region = "eu-central"
-# root = "backend"
-#
-# [services.rolequiver-worker.build]
-# dockerfile = "Dockerfile.browser"
-# watch = ["backend/**"]
-#
-# [services.rolequiver-worker.deploy]
-# start = "python -m app.workers.main"
-#
-# [services.rolequiver-worker.resources]
-# cpu = 0.5
-# memory = "1.5gb"
-# disk = "3gb"
-#
-# [services.rolequiver-worker.scale]
-# replicas = 1
-#
-# [services.rolequiver-worker.env]
-# DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
-# BACKGROUND_MODE = "worker"
-#
-# [services.rolequiver-worker.secrets]
-# required = [
-#   "ENVIRONMENT", "WEB_ORIGIN", "API_PUBLIC_URL", "COOKIE_SECRET", "MAILBOX_ENCRYPTION_KEY",
-#   "OPENAI_API_KEY", "RESEND_API_KEY", "EMAIL_FROM",
-# ]
+# It finds jobs and sends applications. There must only ever be one: the one on Railway stays off.
+# Its settings are the server's own, so a change there reaches it on its next deploy.
+[services.rolequiver-worker]
+type = "worker"
+region = "eu-central"
+root = "backend"
+
+[services.rolequiver-worker.build]
+dockerfile = "Dockerfile.browser"
+watch = ["backend/**"]
+
+[services.rolequiver-worker.deploy]
+start = "python -m app.workers.main"
+
+[services.rolequiver-worker.resources]
+cpu = 0.5
+memory = "1.5gb"
+
+[services.rolequiver-worker.scale]
+replicas = 1
+
+[services.rolequiver-worker.env]
+DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
+BACKGROUND_MODE = "worker"
+MALLOC_ARENA_MAX = "2"
+AUTOAPPLY_CONCURRENCY = "2" # few at a time, to stay inside its memory
+WORKER_MAX_CONCURRENT_TASKS = "3"
+WORKER_MAX_HTTP_TASKS = "3"
+WORKER_MAX_EMAIL_TASKS = "2"
+ADMIN_EMAILS = "{{@rolequiver-api.ADMIN_EMAILS}}"
+API_PUBLIC_URL = "{{@rolequiver-api.API_PUBLIC_URL}}"
+AUTOAPPLY_ATS_ENABLED = "{{@rolequiver-api.AUTOAPPLY_ATS_ENABLED}}"
+AUTOAPPLY_DISCOVERY_MODE = "{{@rolequiver-api.AUTOAPPLY_DISCOVERY_MODE}}"
+AUTOAPPLY_DISCOVERY_SOURCES = "{{@rolequiver-api.AUTOAPPLY_DISCOVERY_SOURCES}}"
+AUTOAPPLY_EMAIL_DISPATCH = "{{@rolequiver-api.AUTOAPPLY_EMAIL_DISPATCH}}"
+AUTOAPPLY_ENABLED = "{{@rolequiver-api.AUTOAPPLY_ENABLED}}"
+AUTOAPPLY_FORM_ADAPTER = "{{@rolequiver-api.AUTOAPPLY_FORM_ADAPTER}}"
+AUTOAPPLY_FORM_DISPATCH = "{{@rolequiver-api.AUTOAPPLY_FORM_DISPATCH}}"
+AUTOAPPLY_FORM_HOSTS = "{{@rolequiver-api.AUTOAPPLY_FORM_HOSTS}}"
+AUTOAPPLY_MAILBOX_PROVIDER = "{{@rolequiver-api.AUTOAPPLY_MAILBOX_PROVIDER}}"
+AUTOAPPLY_SAMPLE_JOBS = "{{@rolequiver-api.AUTOAPPLY_SAMPLE_JOBS}}"
+COOKIE_SECRET = "{{@rolequiver-api.COOKIE_SECRET}}"
+DEEPGRAM_API_KEY = "{{@rolequiver-api.DEEPGRAM_API_KEY}}"
+DEV_LOG_EMAIL_LINKS = "{{@rolequiver-api.DEV_LOG_EMAIL_LINKS}}"
+EMAIL_FROM = "{{@rolequiver-api.EMAIL_FROM}}"
+ENVIRONMENT = "{{@rolequiver-api.ENVIRONMENT}}"
+GOOGLE_CLIENT_ID = "{{@rolequiver-api.GOOGLE_CLIENT_ID}}"
+GOOGLE_CLIENT_SECRET = "{{@rolequiver-api.GOOGLE_CLIENT_SECRET}}"
+LOG_LEVEL = "{{@rolequiver-api.LOG_LEVEL}}"
+MAILBOX_ENCRYPTION_KEY = "{{@rolequiver-api.MAILBOX_ENCRYPTION_KEY}}"
+METRICS_TOKEN = "{{@rolequiver-api.METRICS_TOKEN}}"
+OPENAI_API_KEY = "{{@rolequiver-api.OPENAI_API_KEY}}"
+OPENAI_DISABLED = "{{@rolequiver-api.OPENAI_DISABLED}}"
+OPENAI_REALTIME_PROTOCOL = "{{@rolequiver-api.OPENAI_REALTIME_PROTOCOL}}"
+OUTREACH_ANY_ADDRESS = "{{@rolequiver-api.OUTREACH_ANY_ADDRESS}}"
+OUTREACH_IGNORE_FIT = "{{@rolequiver-api.OUTREACH_IGNORE_FIT}}"
+RESEND_API_KEY = "{{@rolequiver-api.RESEND_API_KEY}}"
+SMTP_MAILBOX_ENABLED = "{{@rolequiver-api.SMTP_MAILBOX_ENABLED}}"
+STARTUP_OUTREACH_ANY_RECIPIENT = "{{@rolequiver-api.STARTUP_OUTREACH_ANY_RECIPIENT}}"
+STARTUP_OUTREACH_DISPATCH = "{{@rolequiver-api.STARTUP_OUTREACH_DISPATCH}}"
+STARTUP_OUTREACH_ENABLED = "{{@rolequiver-api.STARTUP_OUTREACH_ENABLED}}"
+STARTUP_RESEARCH_ENABLED = "{{@rolequiver-api.STARTUP_RESEARCH_ENABLED}}"
+TRANSCRIPTION_PROVIDER = "{{@rolequiver-api.TRANSCRIPTION_PROVIDER}}"
+TTS_PROVIDER = "{{@rolequiver-api.TTS_PROVIDER}}"
+WEB_ORIGIN = "{{@rolequiver-api.WEB_ORIGIN}}"
