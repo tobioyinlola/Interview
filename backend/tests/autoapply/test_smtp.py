@@ -28,8 +28,13 @@ class FakeSMTP:
         if FakeSMTP.mode == "unreachable":
             raise OSError("no route")
         FakeSMTP.hosts.append((host, port))
+        self.private = False
 
     def starttls(self, context=None):
+        assert context is not None and context.check_hostname
+        self.private = True
+
+    def close(self):
         return None
 
     def __enter__(self):
@@ -39,6 +44,7 @@ class FakeSMTP:
         return False
 
     def login(self, user, password):
+        assert self.private, "the password must never be sent before the connection is encrypted"
         FakeSMTP.logins.append((user, password))
         if FakeSMTP.mode == "bad_login":
             raise smtplib.SMTPAuthenticationError(535, b"nope")
@@ -88,7 +94,6 @@ class FakeIMAP:
 def fakes(monkeypatch):
     FakeSMTP.sent, FakeSMTP.logins, FakeSMTP.hosts, FakeSMTP.mode = [], [], [], "ok"
     FakeIMAP.answers, FakeIMAP.calls = {}, []
-    monkeypatch.setattr(smtpmail.smtplib, "SMTP_SSL", FakeSMTP)
     monkeypatch.setattr(smtpmail.smtplib, "SMTP", FakeSMTP)
     monkeypatch.setattr(smtpmail.imaplib, "IMAP4_SSL", FakeIMAP)
 
@@ -125,11 +130,15 @@ async def test_a_note_goes_out_from_their_address_with_the_cv_and_our_message_id
     assert msg["Message-ID"] == "<m-1>" and msg["Subject"] == "PM - Acme"
     parsed = message_from_bytes(msg.as_bytes())
     assert [p.get_filename() for p in parsed.walk() if p.get_filename()] == ["Ada - CV.pdf"]
-    assert FakeSMTP.hosts == [("smtp.gmail.com", 465)]
+    assert FakeSMTP.hosts == [("smtp.gmail.com", 587)]
     assert FakeSMTP.logins == [("ada@gmail.com", "abcdefghijklmnop")]
 
 
-async def test_outlook_uses_starttls_on_its_own_server():
+def test_no_provider_uses_a_port_our_host_blocks():
+    assert {p.smtp_port for p in smtpmail.PROVIDERS.values()} == {587}  # Brimble blocks 465
+
+
+async def test_outlook_uses_its_own_server():
     token = smtpmail.make_token("outlook", "ada@outlook.com", "secretsecret")
     await SmtpAdapter().send(
         token, sender="ada@outlook.com", to="a@b.co", subject="s", body="b", attachments=[],

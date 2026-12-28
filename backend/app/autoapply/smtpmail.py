@@ -41,7 +41,6 @@ class Provider:
     label: str
     smtp_host: str
     smtp_port: int
-    starttls: bool
     imap_host: str
     sent_folder: str
     gmail: bool = (
@@ -50,12 +49,13 @@ class Provider:
     help: str = ""
 
 
+# Port 587 for all of them: hosts such as Brimble block outgoing 465. The connection is encrypted
+# (STARTTLS, certificate checked) before the password is sent, or it stops.
 PROVIDERS: dict[str, Provider] = {
     "gmail": Provider(
         "Gmail or Google Workspace",
         "smtp.gmail.com",
-        465,
-        False,
+        587,
         "imap.gmail.com",
         '"[Gmail]/All Mail"',
         gmail=True,
@@ -65,7 +65,6 @@ PROVIDERS: dict[str, Provider] = {
         "Outlook or Hotmail",
         "smtp.office365.com",
         587,
-        True,
         "outlook.office365.com",
         '"Sent Items"',
         help="Microsoft account, Security, Advanced security options, App passwords.",
@@ -73,8 +72,7 @@ PROVIDERS: dict[str, Provider] = {
     "yahoo": Provider(
         "Yahoo Mail",
         "smtp.mail.yahoo.com",
-        465,
-        False,
+        587,
         "imap.mail.yahoo.com",
         "Sent",
         help="Yahoo Account Security, Generate app password.",
@@ -100,12 +98,13 @@ def parse_token(token: str) -> tuple[Provider, str, str]:
 
 
 def _open_smtp(p: Provider) -> smtplib.SMTP:
-    ctx = ssl.create_default_context()
-    if p.starttls:
-        s = smtplib.SMTP(p.smtp_host, p.smtp_port, timeout=TIMEOUT)
-        s.starttls(context=ctx)
-        return s
-    return smtplib.SMTP_SSL(p.smtp_host, p.smtp_port, timeout=TIMEOUT, context=ctx)
+    s = smtplib.SMTP(p.smtp_host, p.smtp_port, timeout=TIMEOUT)
+    try:
+        s.starttls(context=ssl.create_default_context())
+    except BaseException:
+        s.close()
+        raise
+    return s
 
 
 def _login_hint(p: Provider) -> str:
