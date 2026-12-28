@@ -41,7 +41,6 @@ class Provider:
     label: str
     smtp_host: str
     smtp_port: int
-    starttls: bool
     imap_host: str
     sent_folder: str
     gmail: bool = (
@@ -50,12 +49,13 @@ class Provider:
     help: str = ""
 
 
+# Port 587 for all of them: hosts such as Brimble block outgoing 465. The connection is encrypted
+# (STARTTLS, certificate checked) before the password is sent, or it stops.
 PROVIDERS: dict[str, Provider] = {
     "gmail": Provider(
         "Gmail or Google Workspace",
         "smtp.gmail.com",
-        465,
-        False,
+        587,
         "imap.gmail.com",
         '"[Gmail]/All Mail"',
         gmail=True,
@@ -65,7 +65,6 @@ PROVIDERS: dict[str, Provider] = {
         "Outlook or Hotmail",
         "smtp.office365.com",
         587,
-        True,
         "outlook.office365.com",
         '"Sent Items"',
         help="Microsoft account, Security, Advanced security options, App passwords.",
@@ -73,8 +72,7 @@ PROVIDERS: dict[str, Provider] = {
     "yahoo": Provider(
         "Yahoo Mail",
         "smtp.mail.yahoo.com",
-        465,
-        False,
+        587,
         "imap.mail.yahoo.com",
         "Sent",
         help="Yahoo Account Security, Generate app password.",
@@ -100,12 +98,24 @@ def parse_token(token: str) -> tuple[Provider, str, str]:
 
 
 def _open_smtp(p: Provider) -> smtplib.SMTP:
-    ctx = ssl.create_default_context()
-    if p.starttls:
-        s = smtplib.SMTP(p.smtp_host, p.smtp_port, timeout=TIMEOUT)
-        s.starttls(context=ctx)
-        return s
-    return smtplib.SMTP_SSL(p.smtp_host, p.smtp_port, timeout=TIMEOUT, context=ctx)
+    s = smtplib.SMTP(p.smtp_host, p.smtp_port, timeout=TIMEOUT)
+    try:
+        s.starttls(context=ssl.create_default_context())
+    except BaseException:
+        s.close()
+        raise
+    return s
+
+
+def _login(s: smtplib.SMTP, user: str, password: str) -> None:
+    """Sign in, trying once. smtplib's own login() tries a second way after a refusal; Gmail has
+    hung up by then, so a wrong password would look like a connection that failed."""
+    s.ehlo_or_helo_if_needed()
+    s.user, s.password = user, password  # what auth_* read
+    if "PLAIN" in s.esmtp_features.get("auth", "").upper().split():
+        s.auth("PLAIN", s.auth_plain)
+    else:  # Outlook
+        s.auth("LOGIN", s.auth_login)
 
 
 def _login_hint(p: Provider) -> str:
@@ -118,7 +128,7 @@ def _login_hint(p: Provider) -> str:
 def _verify_blocking(p: Provider, user: str, password: str) -> None:
     try:
         with _open_smtp(p) as s:
-            s.login(user, password)
+            _login(s, user, password)
     except smtplib.SMTPAuthenticationError:
         raise AdapterError("rejected", _login_hint(p)) from None
     except (OSError, smtplib.SMTPException):
@@ -131,7 +141,7 @@ def _send_blocking(p: Provider, user: str, password: str, msg: MimeMessage) -> N
     stage = "connect"
     try:
         with _open_smtp(p) as s:
-            s.login(user, password)
+            _login(s, user, password)
             stage = "data"  # from here on the provider may have the message
             s.send_message(msg)
     except smtplib.SMTPAuthenticationError:
