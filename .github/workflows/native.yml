@@ -138,6 +138,9 @@ jobs:
       run:
         working-directory: .
     steps:
+      - name: The server the app goes to must answer before anything is published
+        shell: bash
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 20 "${{ vars.INTERVIEWMEET_NATIVE_URL || 'https://api.rolequiver.com' }}/readyz"
       - uses: actions/download-artifact@v4
         with: { name: RoleQuiver-next-android }
       - name: Never publish one signed with the test key

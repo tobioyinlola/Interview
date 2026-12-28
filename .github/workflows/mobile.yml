@@ -39,6 +39,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # the interface release compares with the commit of the last one
+      - name: The server the app goes to must answer before anything is published
+        if: env.RELEASE == 'true'
+        shell: bash
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 20 "${{ vars.INTERVIEWMEET_URL || 'https://api.rolequiver.com' }}/readyz"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
