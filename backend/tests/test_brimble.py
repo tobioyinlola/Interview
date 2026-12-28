@@ -33,3 +33,11 @@ def test_no_secret_is_written_in_the_file() -> None:
     for name, service in tomllib.loads(TEXT)["services"].items():
         needed = service.get("secrets", {}).get("required", [])
         assert not set(needed) & set(service["env"]), name
+
+
+def test_the_website_does_not_wait_for_ipv6_on_brimble_but_railway_keeps_it() -> None:
+    web = tomllib.loads(TEXT)["services"]["rolequiver-web"]
+    assert web["env"]["DNS_RESOLVER"] == "auto"
+    assert "DNS_IPV6=off" in (ROOT / "frontend/resolver.envsh").read_text()
+    assert "DNS_IPV6=on" in (ROOT / "frontend/Dockerfile").read_text()
+    assert "ipv6=${DNS_IPV6};" in (ROOT / "frontend/nginx.conf.template").read_text()
