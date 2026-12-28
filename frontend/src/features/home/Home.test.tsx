@@ -180,8 +180,12 @@ describe("choosing jobs", () => {
   });
 
   it.each([
-    [true, "Your free days are over. Add credits.", "/plans"],
-    [false, "Your free days are over. Invite friends for more.", "/referrals"],
+    [true, "No free applications left. Add credits.", "/plans"],
+    [
+      false,
+      "No free applications left. Invite friends for more.",
+      "/referrals",
+    ],
   ])(
     "says how to carry on when the free days are over (payments open: %s)",
     async (canPay, name, href) => {

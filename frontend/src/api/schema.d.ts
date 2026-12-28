@@ -296,6 +296,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interview People
+         * @description Who asked for interviews (longest waiting first) and who has them; `q` finds anyone.
+         */
+        get: operations["interview_people_api_admin_interviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/interviews/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Interviews
+         * @description Switch interviews on for one person (they are told by email), or off again.
+         */
+        put: operations["set_interviews_api_admin_interviews__user_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/job-sources": {
         parameters: {
             query?: never;
@@ -3183,6 +3223,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Interviews
+         * @description Ask for interviews to be switched on. Asking again changes nothing.
+         */
+        post: operations["request_interviews_api_interviews_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intro": {
         parameters: {
             query?: never;
@@ -5609,6 +5669,16 @@ export interface components {
              */
             stop: boolean;
         };
+        /** InterviewAccessIn */
+        InterviewAccessIn: {
+            /** Access */
+            access: string;
+        };
+        /** InterviewAccessOut */
+        InterviewAccessOut: {
+            /** Access */
+            access: string;
+        };
         /** InterviewOut */
         InterviewOut: {
             /** Action */
@@ -5641,6 +5711,28 @@ export interface components {
             time_zone_unclear: boolean;
             /** Title */
             title: string;
+        };
+        /** InterviewPeopleOut */
+        InterviewPeopleOut: {
+            /** Active */
+            active: number;
+            /** Items */
+            items: components["schemas"]["InterviewPersonOut"][];
+            /** Requested */
+            requested: number;
+        };
+        /** InterviewPersonOut */
+        InterviewPersonOut: {
+            /** Access */
+            access: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name?: string | null;
+            /** Requested At */
+            requested_at?: string | null;
         };
         /** IntroDraft */
         IntroDraft: {
@@ -5974,6 +6066,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Interview Access
+             * @default none
+             */
+            interview_access: string;
             /** Linkedin Url */
             linkedin_url?: string | null;
             /** Location */
@@ -8725,6 +8822,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngagementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_people_api_admin_interviews_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewPeopleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_interviews_api_admin_interviews__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewAccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewPersonOut"];
                 };
             };
             /** @description Validation Error */
@@ -13590,6 +13753,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    request_interviews_api_interviews_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewAccessOut"];
                 };
             };
         };

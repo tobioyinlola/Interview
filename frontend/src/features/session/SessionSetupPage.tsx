@@ -6,6 +6,7 @@ import {
   useCompanies,
   useCreateCompany,
   useCreateSession,
+  useInterviewAccess,
   useNotes,
   useSessions,
 } from "../../api/hooks";
@@ -23,6 +24,7 @@ import {
 } from "./modes";
 import { isMobileApp } from "../../app/native";
 import { daysSince } from "../companies/status";
+import { RequestInterviews } from "./RequestInterviews";
 
 const NONE = "none";
 
@@ -191,6 +193,11 @@ function PastInterviews() {
 }
 
 export function SessionSetupPage() {
+  const open = useInterviewAccess() === "active";
+  return open ? <Setup /> : <RequestInterviews />;
+}
+
+function Setup() {
   const notes = useNotes();
   const companies = useCompanies();
   const create = useCreateSession();

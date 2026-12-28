@@ -100,7 +100,7 @@ variants of your own address) does not count, and neither does a sign-up from th
 (a device-id cookie; or the same coarse device fingerprint from the same network address, in another
 browser or a private window), nor a second account made on the same device as another invited one. Those
 are recorded as "held" and the inviter is told. Only keyed hashes are kept, deleted with the account. Settings: `REFERRALS_PER_FREE_SESSION` (default 3) and
-`ENFORCE_SESSION_CREDITS` (default true: everyone gets one free interview and an admin can add more; set false to make every interview free while testing).
+`ENFORCE_SESSION_CREDITS` (default true: everyone gets one free interview, once an admin switches interviews on for them, and an admin can add more; set false to make every interview free while testing).
 
 ## Live practice session
 Sign in, upload your CV, optionally add a company, then **Practice**: start a

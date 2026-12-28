@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.autoapply import answers as answers_mod
 from app.autoapply import ats, campaign, cvfile, outbox, runlog, switches
 from app.autoapply.adapters import AdapterError, FormReceipt, FormSchema
+from app.config import Settings
 from app.models import Application, Executor, JobPosting, SubmissionAttempt
 
 # the checkpoints a desktop may report while filling in a form
@@ -405,6 +406,7 @@ async def draft_answers(
     questions: list[dict[str, Any]],
     llm: Any,
     now: datetime,
+    settings: Settings,
 ) -> dict[str, str] | None:
     """Answers for required questions the live form asks that nothing on file answers, written from
     the CV and the job (never a legal statement). None when the attempt is not this desktop's."""
@@ -423,9 +425,17 @@ async def draft_answers(
             else {}
         )
         await db.commit()
-    out = await answers_mod.draft(
-        llm, questions, facts=facts, cv_text=cv_text, saved=known, job=job
-    )
+    allow = answers_mod.allowance(maker, user_id, now, settings)
+    try:
+        out = await answers_mod.draft(
+            llm, questions, facts=facts, cv_text=cv_text, saved=known, job=job, allow=allow
+        )
+    except answers_mod.AnswersPausedError:
+        async with maker() as db:
+            held = await _mine(db, user_id, attempt_id, executor_id, ("claimed",))
+            if held is not None:
+                await outbox.hold_for_tomorrow(db, *held, now)
+        return None  # no longer this computer's: it moves on to the next one
     if out:
         async with maker() as db:
             for field in out:

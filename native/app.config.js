@@ -1,10 +1,12 @@
-// The site the API is reached through (its web server forwards /api). Must be https, except for
-// localhost while developing. Same variable and same fallback as scripts/build-app-ui.js.
-const FALLBACK = "https://frontend-dev-2d437f97.up.railway.app";
+// The server the API is on. Must be https, except for localhost while developing. Same variable and same fallback as scripts/build-app-ui.js.
+const FALLBACK = "https://api.rolequiver.com";
 const url = new URL(process.env.INTERVIEWMEET_URL || FALLBACK);
 const local = ["localhost", "127.0.0.1"].includes(url.hostname);
 if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
   throw new Error("INTERVIEWMEET_URL must be https");
+
+// The website, for the pages the app opens in a browser (terms, privacy).
+const SITE = "https://rolequiver.com";
 
 module.exports = {
   expo: {
@@ -59,6 +61,6 @@ module.exports = {
       ],
     ],
     experiments: { typedRoutes: false },
-    extra: { apiUrl: url.origin },
+    extra: { apiUrl: url.origin, siteUrl: SITE },
   },
 };

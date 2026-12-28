@@ -223,11 +223,20 @@ class AudioRelay:
             self._stt_prompt = await session_stt_prompt(db, session)
             self._base_seconds = await UsageMeterRepo(db, user_id).stt_seconds_today()
         self.user_id = user_id
-        if self._base_seconds >= self.cfg.cap_stt_seconds_daily:
-            await self._send({"type": "cap"})
-            self._close_code = CLOSE_CAP
+        if self._over(self._base_seconds, session.listened_seconds):
+            await self._cap(session.listened_seconds)
             return False
         return True
+
+    def _over(self, today: int, this_interview: int) -> bool:
+        limit = self.cfg.interview_max_minutes * 60
+        return today >= self.cfg.cap_stt_seconds_daily or 0 < limit <= this_interview
+
+    async def _cap(self, this_interview: int) -> None:
+        limit = self.cfg.interview_max_minutes
+        over = 0 < limit * 60 <= this_interview
+        await self._send({"type": "cap", "minutes": limit if over else None})
+        self._close_code = CLOSE_CAP
 
     async def _open_upstream(self) -> bool:
         for attempt in (1, 2):
@@ -382,18 +391,17 @@ class AudioRelay:
             await self._send({"type": "ping"})
 
     async def _meter(self) -> None:
-        """Count audio seconds against the daily cap. Flush in batches (one upsert every few
-        seconds) and stop the session as soon as the cap is reached."""
+        """Count audio seconds against the daily cap and the interview's own limit. Flush in
+        batches (one upsert every few seconds) and stop as soon as either is reached."""
         assert self.user_id is not None
         while True:
             await asyncio.sleep(self.cfg.usage_flush_seconds)
-            total = await self._flush_usage()
-            if total >= self.cfg.cap_stt_seconds_daily:
-                await self._send({"type": "cap"})
-                self._close_code = CLOSE_CAP
+            today, listened = await self._flush_usage()
+            if self._over(today, listened):
+                await self._cap(listened)
                 return
 
-    async def _flush_usage(self) -> int:
+    async def _flush_usage(self) -> tuple[int, int]:
         assert self.user_id is not None
         delta = int(self._sent_seconds) - self._flushed_seconds
         async with self.sf() as db:
@@ -401,8 +409,11 @@ class AudioRelay:
             total = (
                 await meter.add_stt_seconds(delta) if delta > 0 else await meter.stt_seconds_today()
             )
+            # the microphone runs beside the other person's sound: only one of them is the clock
+            mine = max(delta, 0) if self.speaker == "partner" else 0
+            listened = await LiveRepo(db, self.user_id).add_listened(self.session_id, mine)
         self._flushed_seconds += max(delta, 0)
-        return total
+        return total, listened
 
     async def _cleanup(self) -> None:
         self.hub.sockets.discard(self.ws)

@@ -36,6 +36,11 @@ def start_of_day(day: date, tz: str) -> datetime:
     return datetime.combine(day, time(0, 0), tzinfo=zone(tz)).astimezone(UTC)
 
 
+def next_utc_day(now: datetime) -> datetime:
+    """When the daily counts in `usage` start again."""
+    return start_of_day(now.astimezone(UTC).date() + timedelta(days=1), "UTC")
+
+
 def campaign_end(activated_at: datetime, tz: str) -> datetime:
     """Day 1 is the activation date; outbound work closes at the start of day 31."""
     first = local_day(activated_at, tz)

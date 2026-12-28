@@ -1,0 +1,9 @@
+#!/bin/sh
+# DNS_RESOLVER=auto: ask the DNS server this machine itself uses. Run by the nginx image before it
+# renders its settings.
+if [ "$DNS_RESOLVER" = "auto" ]; then
+  DNS_RESOLVER=$(awk '$1 == "nameserver" { print ($2 ~ /:/ ? "[" $2 "]" : $2); exit }' /etc/resolv.conf)
+  # Brimble never answers an IPv6 lookup of a private name, and nginx would wait for it on every request.
+  DNS_IPV6=off
+  export DNS_RESOLVER DNS_IPV6
+fi

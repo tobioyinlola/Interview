@@ -23,6 +23,7 @@ def google_settings(**over) -> Settings:  # type: ignore[no-untyped-def]
         environment="local",
         cookie_secret="test-secret",
         google_client_id=CLIENT_ID,
+        google_signin_enabled=True,
         google_client_secret="shh",
         api_public_url="https://api.example.com",
         **{"open_link_signup": True, **over},  # these tests make accounts; see test_registration
@@ -474,3 +475,10 @@ async def test_a_bad_invite_code_is_not_kept_for_the_trip(new_client, google) ->
     async with new_client() as c:
         r = await c.get("/api/auth/google/start", params={"ref": "<bad>"})
         assert not any(x.startswith("invite_code=") for x in r.headers.get_list("set-cookie"))
+
+
+def test_google_sign_in_is_off_unless_switched_on() -> None:
+    from app.services.google_oauth import GoogleOAuth
+
+    s = Settings(google_client_id="id", google_client_secret="s")  # type: ignore[arg-type]
+    assert not GoogleOAuth(s).enabled

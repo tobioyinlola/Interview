@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.deps import current_user, get_resolver, get_runner
+from app.deps import current_user, get_resolver, get_runner, require_interviews
 from app.errors import ApiError
 from app.models import Company, ResearchJob, User
 from app.repositories import CompaniesRepo, IdempotencyRepo, UsageRepo
@@ -98,6 +98,7 @@ async def _start_job(
     db: AsyncSession, user: User, settings: Settings, company_id: uuid.UUID, *, refresh: bool
 ) -> ResearchJob:
     """Count the job against the daily cap and add it. Caller commits."""
+    require_interviews(user, settings)
     if not await UsageRepo(db, user.id).consume_research_job(settings.cap_research_jobs_daily):
         raise ApiError(
             429, "daily_cap", "You've reached today's research limit. Try again tomorrow."

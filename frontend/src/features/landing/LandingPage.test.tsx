@@ -157,7 +157,7 @@ describe("the plans", () => {
     plans_enabled: true,
     payments_enabled: true,
     free_daily_applications: 3,
-    free_application_days: 7,
+    free_application_days: 0,
     sessions_free: false,
     max_daily_applications: 20,
     referrals_per_reward: 5,
@@ -189,7 +189,7 @@ describe("the plans", () => {
     );
     expect(
       plans.getByText(
-        "Up to 3 applications a day for 7 days, and 1 interview with live answers. No card.",
+        "Up to 3 applications a day, and an interview on request. No card.",
       ),
     ).toBeInTheDocument();
     expect(plans.getByText(/up to 20 a day/)).toBeInTheDocument();

@@ -65,13 +65,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     assert_safe(settings)  # an unsafe production configuration stops here, before serving
     configure_logging(settings.log_level)
     metrics.configure(settings)
-    if settings.google_client_id and settings.google_client_secret.get_secret_value():
+    if GoogleOAuth(settings).enabled:
         log.info(
             "google sign-in is on",
             extra={"fields": {"redirect_uri": GoogleOAuth(settings).redirect_uri}},
         )
     else:
-        log.info("google sign-in is off: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET")
+        log.info("google sign-in is off (GOOGLE_SIGNIN_ENABLED)")
     metrics.build_info.labels(app.version).set(1)
     init_sentry(settings)
     if settings.use_fake_providers and settings.environment == "production":

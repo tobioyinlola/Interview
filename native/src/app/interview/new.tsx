@@ -14,8 +14,9 @@ import {
 } from "@web/features/session/options";
 
 import { useBilling, useChange, useNotes } from "@/lib/data";
-import { type NewInterview, interviews, useCompanies } from "@/lib/interviews";
+import { type NewInterview, interviews, useCompanies, useInterviewAccess } from "@/lib/interviews";
 import { hearsPhone } from "@/lib/listen";
+import { AskInterviews } from "@/ui/AskInterviews";
 import { Button, Chip, Fail, Field, Fold, Note, Screen, Segments, T, Toggle, s } from "@/ui/kit";
 
 const NONE = "none";
@@ -55,6 +56,10 @@ const Chips = ({
 );
 
 export default function NewInterviewScreen() {
+  return useInterviewAccess() === "active" ? <Start /> : <AskInterviews />;
+}
+
+function Start() {
   const router = useRouter();
   // from Auto-Apply: that interview brings its own company, CV and job
   const { interview, company: chosen } = useLocalSearchParams<{

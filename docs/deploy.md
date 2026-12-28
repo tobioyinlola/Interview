@@ -1,5 +1,7 @@
 # Deploying to Railway
 
+Moving to Brimble: [move-to-brimble.md](move-to-brimble.md).
+
 Four services in one Railway project: **api**, **web**, **Postgres**, and (optional) a metrics
 scraper. Nothing here has been run on Railway yet; the first deploy should be to a staging
 environment and follow the checklist at the end.
@@ -106,6 +108,8 @@ talks to one origin. That makes the login cookie first-party, needs no CORS, and
 | `PORT` | `8080` (the container listens on 8080 as a non-root user) |
 | `API_UPSTREAM` | the backend's private address, `host:port`, for example `backend.railway.internal:8000` |
 | `DNS_RESOLVER` | `[fd12::10]` on Railway (its private DNS). The address is looked up per request, so the backend may start after the web service |
+| `API_SCHEME`, `API_HOST`, `EDGE_KEY` | Only when `/api` goes to a server on the public internet: `https`, that server's name, and the secret it also has as `EDGE_KEY` (so it sees each visitor's own address) |
+| `DNS_IPV6` | `on` (the default; Railway needs it). `DNS_RESOLVER=auto`, used on Brimble, turns it off |
 
 The app is built with an empty `VITE_API_BASE_URL` (the Dockerfile default), which means "same origin".
 The Content-Security-Policy is strict (`script-src 'self'`, no inline scripts, connections only to this

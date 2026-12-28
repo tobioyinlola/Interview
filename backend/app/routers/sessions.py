@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse, StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +17,16 @@ from app.adapters.interfaces import ProviderError, ProviderNotConfigured, SttPro
 from app.autoapply import interviews
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.deps import current_user, get_hub, get_notifier, get_scorer, get_stt, get_suggester
+from app.deps import (
+    current_user,
+    get_hub,
+    get_notifier,
+    get_scorer,
+    get_stt,
+    get_suggester,
+    interview_access,
+    require_interviews,
+)
 from app.errors import ApiError
 from app.models import PracticeSession, User
 from app.repositories import (
@@ -75,6 +85,24 @@ def _stack(row: PracticeSession) -> list[str]:
     return [s for s in row.tech_stack.split(",") if s]
 
 
+class InterviewAccessOut(BaseModel):
+    access: str  # none | requested | active
+
+
+@router.post("/interviews/request")
+async def request_interviews(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> InterviewAccessOut:
+    """Ask for interviews to be switched on. Asking again changes nothing."""
+    if interview_access(user, settings) == "none":
+        user.interview_access, user.interview_requested_at = "requested", datetime.now(UTC)
+        await db.commit()
+        await record_from(db, "interviews.requested", user_id=user.id)
+    return InterviewAccessOut(access=interview_access(user, settings))
+
+
 @router.post("/sessions", status_code=201)
 async def create_session(
     body: SessionCreateIn,
@@ -110,6 +138,7 @@ async def create_session(
             out.sample_rate = settings.stt_sample_rate
             return out
 
+    require_interviews(user, settings)
     company_id = body.company_id
     brief_id = None
     handoff_role: str | None = None
@@ -618,6 +647,9 @@ async def transcribe_segment(
     seconds = max(1, round(len(pcm) / (2 * sample_rate)))
     if await meter.stt_seconds_today() + seconds > settings.cap_stt_seconds_daily:
         raise ApiError(429, "daily_cap", "You've reached today's transcription limit.")
+    limit = settings.interview_max_minutes
+    if 0 < limit * 60 <= session.listened_seconds:
+        raise ApiError(429, "interview_over", f"This interview reached its {limit} minutes.")
     try:
         hint = await session_stt_prompt(db, session)
         text = (await stt.transcribe_segment(pcm, sample_rate=sample_rate, prompt=hint)).strip()
@@ -628,6 +660,8 @@ async def transcribe_segment(
         raise ApiError(502, "transcription_failed", exc.message) from None
     metrics.provider_calls.labels("stt", "segment", "ok").inc()
     await meter.add_stt_seconds(seconds)
+    if speaker == "partner":
+        await live.add_listened(session_id, seconds)
     if not text:
         return SegmentOut(id=None, seq=None, text="", ended_at=None)
 

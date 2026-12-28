@@ -2,7 +2,7 @@ import { Briefcase, ChevronRight, Handshake, Mic } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { useBilling, useMe } from "../../api/hooks";
+import { useBilling, useInterviewAccess, useMe } from "../../api/hooks";
 import type { AADashboard } from "../../api/types";
 import { STAGE, when } from "../autoapply/ui";
 
@@ -129,6 +129,7 @@ export function Replies({ d }: { d: AADashboard }) {
 /** The next real interview when there is one, and always the way into practising. */
 export function InterviewCard({ d }: { d?: AADashboard }) {
   const next = d?.next_interview;
+  const open = useInterviewAccess() === "active";
   return (
     <section aria-labelledby="iv-h" className="card space-y-4">
       <div className="flex items-center gap-3">
@@ -152,7 +153,7 @@ export function InterviewCard({ d }: { d?: AADashboard }) {
           to={next ? "/auto-apply" : "/session/new"}
           className="btn-secondary"
         >
-          {next ? "Prepare" : "Start interview"}
+          {next ? "Prepare" : open ? "Start interview" : "Request an interview"}
         </Link>
         <Link to="/sessions" className="text-sm text-muted underline">
           Past interviews

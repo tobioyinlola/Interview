@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { Company, CompanyInput } from "@web/api/types";
 
 import { useChange, useNotes } from "@/lib/data";
-import { companies, useCompany } from "@/lib/interviews";
+import { companies, useCompany, useInterviewAccess } from "@/lib/interviews";
+import { AskInterviews } from "@/ui/AskInterviews";
 import { Button, Fail, Field, Fold, Screen, Waiting } from "@/ui/kit";
 
 const LINKS = 3;
@@ -92,6 +93,8 @@ export default function CompanyForm() {
   const { id = "", from } = useLocalSearchParams<{ id?: string; from?: string }>();
   const notes = useNotes();
   const old = useCompany(id);
+  const open = useInterviewAccess() === "active";
+  if (!open && !id) return <AskInterviews />;
   if (id ? !old.data : notes.isPending)
     return <Waiting error={old.error} retry={() => void old.refetch()} />;
   return <Form old={old.data?.company} role={notes.data?.role ?? ""} from={from} />;

@@ -22,6 +22,8 @@ from tests.helpers import AnswerLlm, ControlledStt, FakeFetcher, ScriptedLlm, go
 
 # plans have their own tests (test_plans.py); everything else runs with no plan limits
 os.environ.setdefault("PLANS_ENABLED", "false")
+# interviews on request have their own tests (test_interview_access.py)
+os.environ.setdefault("INTERVIEWS_BY_REQUEST", "false")
 get_settings.cache_clear()  # importing the app has already read the settings once
 
 TEST_DB = os.environ.get(

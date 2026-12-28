@@ -64,9 +64,24 @@ that line; if it appears, the account does not have it.
 | Email applications: a model-written cover note | The person's own first email, no model (they must write it before email applications go) | n/a |
 | Live answers: the whole CV and brief re-sent at full price on every question | Cached per session, trimmed, capped in length | see above |
 
+## What an application may cost
+
+Answering forms is the only model call an application makes, and it is limited three ways:
+
+* **Only when something required has no answer.** Optional questions are answered along with a required one,
+  never by a call of their own (`AUTOAPPLY_AI_OPTIONAL=true` brings that back). Saved answers cost nothing.
+* **Per person:** 2 calls a day for each application they can send that day (`AUTOAPPLY_AI_ANSWERS_PER_APPLICATION`),
+  so 6 on the free 3. Paid credits raise it by themselves.
+* **Everybody together:** 500 calls a day (`AUTOAPPLY_AI_ANSWERS_DAILY_TOTAL`). At about a tenth of a cent each
+  that is roughly $15 a month at the very most. **Raise it as the platform grows**: about 2 to 3 for each active
+  person a day.
+
+At a limit nothing is lost: jobs whose forms need no new answer still go, the others wait for the next day
+(UTC). `usage.answer_calls` holds the counts.
+
 What still uses a model, and why it is kept: live answers (the product), the company brief and the
 end-of-session scoring (read by the person), writing answers to a form's questions from the CV
-(required and optional, only when a question has no saved answer), reading a CV on upload (once),
+(only when a required one has no saved answer), reading a CV on upload (once),
 and, in the background, reading startup directories (weekly, a couple of pages per pass) and each
 startup's site (once per startup).
 
@@ -79,3 +94,6 @@ anybody was using startup outreach. That is the largest standing OpenAI cost.
 Now research runs **only for regions somebody with startup outreach switched on has chosen, and not at
 all when nobody has**, at most `HUNT_RESEARCH_PER_DAY` (40) startups a day. Set it to 0 to stop it,
 or higher if outreach has many users. Directories are still read weekly and cost little.
+
+`STARTUP_RESEARCH_ENABLED=false` (on the backend and the worker) stops both the directories and the
+research, and nothing else: startups already on the list can still be written to.

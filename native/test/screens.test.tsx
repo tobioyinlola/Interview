@@ -424,7 +424,7 @@ it("shows a job with its salary, and bookmarks it", async () => {
   expect(calls.find((c) => c.key.endsWith("/save"))!.body).toEqual({ saved: true });
 });
 
-it("says how to carry on when the free days are over", async () => {
+it("says how to carry on when no free ones are left", async () => {
   server({
     ...HOME,
     "GET /api/billing": () => ({ json: BILLING }),
@@ -437,7 +437,7 @@ it("says how to carry on when the free days are over", async () => {
     }),
   });
   await show(<Home />);
-  expect(await screen.findByRole("button", { name: "Free days over. Add credits" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "None left. Add credits" })).toBeTruthy();
 });
 
 it("puts the bookmark back when the server says no", async () => {

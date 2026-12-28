@@ -1178,6 +1178,11 @@ async def delete_directory(
     await db.commit()
 
 
+def _research_on(settings: Settings) -> None:
+    if not settings.startup_research_enabled:
+        raise ApiError(409, "research_off", "Startup research is switched off.")
+
+
 @admin_router.post("/directories/{did}/refresh")
 async def refresh_directory(
     did: uuid.UUID,
@@ -1185,8 +1190,10 @@ async def refresh_directory(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
     fetcher: Fetcher = Depends(get_fetcher),  # noqa: B008
 ) -> DirectoryOut:
+    _research_on(settings)
     d = await _directory(db, did)
     await directory.refresh(db, fetcher, llm, d, now)
     return _dir_out(d)
@@ -1216,8 +1223,10 @@ async def run_research(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
     fetcher: Fetcher = Depends(get_fetcher),  # noqa: B008
 ) -> dict[str, int]:
+    _research_on(settings)
     rows = (
         (
             await db.execute(

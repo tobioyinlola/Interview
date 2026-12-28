@@ -322,7 +322,7 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
           to={canPay ? "/plans" : "/referrals"}
           className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-accent px-5 font-medium text-ink"
         >
-          Your free days are over.{" "}
+          No free applications left.{" "}
           {canPay ? "Add credits." : "Invite friends for more."}
           <ChevronRight aria-hidden="true" size={18} />
         </Link>

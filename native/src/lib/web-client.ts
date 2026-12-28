@@ -5,6 +5,8 @@ import { token } from "./session";
  *  answered by this app: the server's address, and the sign-in as a token. See metro.config.js. */
 export { ApiError };
 export const API_BASE_URL = API_URL;
+/** Live audio goes to the same server. */
+export const SOCKET_BASE_URL = API_URL;
 export const socketBase = (base: string) => base.replace(/^http/i, "ws");
 export const authInit = (init: RequestInit = {}): RequestInit => ({
   ...init,

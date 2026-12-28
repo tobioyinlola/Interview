@@ -1,7 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useCompanies, useCreateCompany, useNotes } from "../../api/hooks";
+import {
+  useCompanies,
+  useCreateCompany,
+  useInterviewAccess,
+  useNotes,
+} from "../../api/hooks";
 import type { CompanyInput } from "../../api/types";
 import { CompanyForm } from "./CompanyForm";
 import { statusText } from "./status";
@@ -13,6 +18,7 @@ export function CompaniesPage() {
   const create = useCreateCompany();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const open = useInterviewAccess() === "active";
   // Reuse one idempotency key while the payload is unchanged, so a retried save cannot start a
   // second research job. A changed payload gets a new key.
   const last = useRef<{ payload: string; key: string } | null>(null);
@@ -33,7 +39,12 @@ export function CompaniesPage() {
     <main className="page-narrow">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">Companies</h1>
-        {!adding && (
+        {!open && (
+          <Link to="/session/new" className="btn-primary">
+            Request an interview
+          </Link>
+        )}
+        {open && !adding && (
           <button className="btn-primary" onClick={() => setAdding(true)}>
             Add a company
           </button>

@@ -244,6 +244,7 @@ async def build(
     email_template: dict[str, Any] | None = None,
     ai_cover: bool = False,
     autonomous: bool = False,
+    allow: answers_mod.Allow | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """(package, missing). `missing` empty means the package is complete; the caller freezes it.
 
@@ -280,6 +281,7 @@ async def build(
             cv_text=cv_text,
             saved=extra,
             autonomous=autonomous,
+            allow=allow,
             job={
                 "title": posting.title,
                 "company": posting.company,

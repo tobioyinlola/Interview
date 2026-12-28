@@ -494,6 +494,7 @@ async def desktop_answers(
     maker: async_sessionmaker[AsyncSession] = Depends(get_sessionmaker),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> dict[str, Any]:
     """Answers for required questions only the live form asks, written from the CV and the job.
     Legal statements (right to work, sponsorship...) are never written here."""
@@ -505,6 +506,7 @@ async def desktop_answers(
         [q.model_dump() for q in body.questions],
         llm,
         now,
+        settings,
     )
     if out is None:
         raise ApiError(409, "not_yours", "This application is no longer yours to carry out.")

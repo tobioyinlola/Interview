@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Startups whose own site is read by a model (a call each) per day, and only for regions
     # somebody with startup outreach switched on has chosen. 0 stops it.
     hunt_research_per_day: int = 40
+    # Off: no startup directory is read and no startup's site is researched (both use the model).
+    # Sending to startups already on the list goes on.
+    startup_research_enabled: bool = True
     research_searches: int = 1  # web searches per company brief (each is billed per call)
     research_max_pages: int = 8
     research_budget_seconds: int = 90
@@ -117,6 +120,9 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     # Sign in with Google (OpenID Connect). Both must be set to turn it on. Register this redirect
     # URI in Google Cloud: `{api_public_url}/api/auth/google/callback`.
+    # Off: accounts are made with an email and password, or an emailed link. The client may still
+    # be set, for connecting Gmail. Google allows only 100 people until it has approved the app.
+    google_signin_enabled: bool = False
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
     api_public_url: str = "http://localhost:8000"  # the API's own public origin
@@ -137,7 +143,7 @@ class Settings(BaseSettings):
     # PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
     free_daily_applications: int = 3
-    free_application_days: int = 7
+    free_application_days: int = 0
     max_daily_applications: int = 20
     credit_packs_kobo: str = "50:500000,110:1000000,250:2100000"
     credit_packs_usd_cents: str = "50:500,110:1000,250:2100"
@@ -153,6 +159,11 @@ class Settings(BaseSettings):
     # Everyone gets one free interview; an admin can add more. ENFORCE_SESSION_CREDITS=false makes
     # every interview free, for testing.
     enforce_session_credits: bool = True
+    # Interviews (and the company research for them) are for people an admin switched them on for;
+    # everybody else can ask. Off: open to everyone.
+    interviews_by_request: bool = True
+    # The longest one interview may listen to the other person. 0: only the daily limit.
+    interview_max_minutes: int = 45
     # Off: an emailed link or Google only signs in people who already have an account, and everyone
     # else is told to sign up. On: they create one (the old behaviour; the test suite uses it).
     open_link_signup: bool = False
@@ -161,6 +172,9 @@ class Settings(BaseSettings):
     email_from: str = ""  # e.g. "Meet Practice <login@yourdomain.com>", a Resend-verified domain
     admin_emails: str = ""  # comma-separated; staff who may sign in to the back office
     staff_session_hours: int = 12  # a back-office sign-in lasts a working day, not weeks
+    # Shared with our own web server when it forwards /api over the public internet (EDGE_KEY there
+    # too): the visitor's address is then read from what it saw, not from the server in between.
+    edge_key: SecretStr = SecretStr("")
     trust_proxy_headers: bool = False  # read the client IP from X-Forwarded-For (behind a proxy)
     rate_limit_per_minute: int = 600  # general /api limit per client
     rate_limit_auth_per_minute: int = 30  # sign-in endpoints, stricter
@@ -243,6 +257,15 @@ class Settings(BaseSettings):
     # model from the CV when it is confident; otherwise the role is skipped and reported in the
     # daily digest, never parked waiting for the person.
     autoapply_autonomous: bool = True
+    # What keeps answering forms cheap. The model may be asked this many times a day for each
+    # application a person can send that day (one call answers all of a form's questions; some jobs
+    # turn out unanswerable), and this many times for everybody together. After that, jobs whose
+    # forms need no new answer still go out and the rest wait for tomorrow. 0: no limit.
+    autoapply_ai_answers_per_application: int = 2
+    autoapply_ai_answers_daily_total: int = 500
+    # On: the model is also asked when only optional questions are open. Off: those are answered
+    # from what is on file, and by the model only when it is being asked something required anyway.
+    autoapply_ai_optional: bool = False
     autoapply_sample_jobs: bool = False  # demo mode: the fixture source offers built-in sample jobs
     autoapply_fixture_jobs_file: str = (
         ""  # JSON list of listings for the fixture source (not production)

@@ -295,7 +295,9 @@ describe("AudioSocket", () => {
       code: "upstream_error",
       message: "Transcription was interrupted.",
     });
-    expect(events.onCap).toHaveBeenCalled();
+    expect(events.onCap).toHaveBeenCalledWith(undefined);
+    last().server({ type: "cap", minutes: 45 });
+    expect(events.onCap).toHaveBeenLastCalledWith(45);
   });
 
   it("ignores garbage and binary messages", async () => {

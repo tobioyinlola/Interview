@@ -57,7 +57,11 @@ class GoogleOAuth:
 
     @property
     def enabled(self) -> bool:
-        return bool(self.s.google_client_id and self.s.google_client_secret.get_secret_value())
+        return bool(
+            self.s.google_signin_enabled
+            and self.s.google_client_id
+            and self.s.google_client_secret.get_secret_value()
+        )
 
     @property
     def redirect_uri(self) -> str:

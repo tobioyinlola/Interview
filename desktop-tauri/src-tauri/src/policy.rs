@@ -5,8 +5,8 @@
 
 use url::Url;
 
-/// The website and API. Same fallback as `desktop/src/config.js` and `scripts/build-app-ui.js`.
-pub const FALLBACK_SITE: &str = "https://frontend-dev-2d437f97.up.railway.app";
+/// The server. Same fallback as `desktop/src/config.js` and `scripts/build-app-ui.js`.
+pub const FALLBACK_SITE: &str = "https://api.rolequiver.com";
 
 pub const SCHEME: &str = "interviewmeet";
 

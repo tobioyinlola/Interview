@@ -204,8 +204,8 @@ def signup_confirmation(
             ("p", _greeting(name)),
             (
                 "p",
-                "You're one click away from mock interviews with answers grounded in your "
-                "own CV. Confirm your email address to create your account.",
+                "You're one click away from having jobs found and applied to for you. "
+                "Confirm your email address to create your account.",
             ),
             ("button", "Confirm email and sign in", link),
             (
@@ -308,37 +308,33 @@ def welcome(brand: Brand, to: str, name: str | None) -> EmailMessage:
         subject=f"Welcome to RoleQuiver, {subject_first}"
         if subject_first
         else "Welcome to RoleQuiver",
-        preheader="Three steps to your first mock interview.",
+        preheader="Three steps to your first application.",
         heading=f"You're in, {first}" if first else "You're in",
         blocks=[
             ("p", _greeting(name)),
             (
                 "p",
-                "Your account is ready. Here's the quickest way to your first mock interview:",
+                "Your account is ready. Here's the quickest way to your first application:",
             ),
             (
                 "steps",
                 [
                     (
                         "Upload your CV",
-                        "Your own stories in an answer come only from it, so every point can be traced back.",
+                        "Everything we write about you comes only from it.",
                     ),
                     (
-                        "Add the company you're interviewing with",
-                        "We build a brief where every fact cites its source.",
+                        "Say what you want",
+                        "The roles, the places and the pay.",
                     ),
                     (
-                        "Run a mock interview on Google Meet with a friend",
-                        "Share the Meet tab and get an answer for each question they ask. Your first interview is free.",
+                        "Swipe right",
+                        "We apply for you. Up to 3 applications a day are free.",
                     ),
                 ],
             ),
             ("button", "Go to your dashboard", f"{brand.web_origin.rstrip('/')}/dashboard"),
-            (
-                "note",
-                "Always tell your interview partner that the assistant is listening. You agreed to "
-                "that when you signed up.",
-            ),
+            ("note", "Got an interview coming up? Ask for help with it on the Interview page."),
         ],
         why="You got this email because you created a RoleQuiver account.",
     )
@@ -630,6 +626,24 @@ def credit_granted(
     )
 
 
+def interviews_approved(brand: Brand, to: str, name: str | None, minutes: int) -> EmailMessage:
+    return _message(
+        "interviews_approved",
+        brand,
+        to,
+        subject="Your interview is ready",
+        preheader="We switched it on for you.",
+        heading="Your interview is ready",
+        blocks=[
+            ("p", _greeting(name)),
+            ("p", "You asked, and we switched interviews on for your account."),
+            *([("p", f"Each one can last up to {minutes} minutes.")] if minutes else []),
+            ("button", "Start an interview", f"{_origin(brand)}/session/new"),
+        ],
+        why="You got this email because you asked for interviews on RoleQuiver.",
+    )
+
+
 def outreach_approved(brand: Brand, to: str, name: str | None) -> EmailMessage:
     return _message(
         "outreach_approved",
@@ -769,6 +783,12 @@ CATALOG: list[tuple[str, str, str, str]] = [
     ),
     ("credit_granted", "Free interview added", "An admin adds free interviews.", "The person"),
     (
+        "interviews_approved",
+        "Interviews switched on",
+        "An admin approves someone's request for interviews.",
+        "The person",
+    ),
+    (
         "outreach_approved",
         "Startup outreach approved",
         "An admin switches startup outreach on for someone.",
@@ -810,6 +830,7 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "free_days_over": lambda: free_days_over(brand, to, name, 7, 0, 5, 50),
         "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),
+        "interviews_approved": lambda: interviews_approved(brand, to, name, 45),
         "outreach_approved": lambda: outreach_approved(brand, to, name),
         "support_reply": lambda: support_reply(
             brand,

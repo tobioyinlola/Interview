@@ -450,7 +450,7 @@ async def test_a_user_already_at_the_cap_is_refused_immediately(alice, live_serv
     await db.commit()
     ws = await connect(live_server, s["session_id"])
     await ws.send(json.dumps({"type": "auth", "token": s["audio_token"]}))
-    assert (await recv(ws))["type"] == "cap"
+    assert await recv(ws) == {"type": "cap", "minutes": None}
     assert await close_code(ws) == 4429
 
 
@@ -516,3 +516,28 @@ async def test_two_replicas_picking_the_same_number_lose_no_line(alice, db, engi
     rows = await utterances(db, s["session_id"])
     assert sorted(u.text for u in rows) == sorted(f"line {n}" for n in range(12))
     assert len({u.seq for u in rows}) == 12
+
+
+async def test_an_interview_ends_at_its_own_limit(alice, live_server, stt, settings, db):
+    settings.interview_max_minutes = 1
+    settings.usage_flush_seconds = 0.15
+    s = await new_session(alice)
+    await db.execute(update(PracticeSession).values(listened_seconds=58))
+    await db.commit()
+    ws, _ = await open_ready(live_server, s["session_id"], s["audio_token"])
+    for _ in range(3):
+        await ws.send(b"\x00" * 24000 * 2)
+    assert (await next_event(ws, "cap"))["minutes"] == 1
+    assert await close_code(ws) == 4429
+    r = await alice.post(f"/api/sessions/{s['session_id']}/segment", content=b"\x00" * 48000)
+    assert (r.status_code, r.json()["error"]["code"]) == (429, "interview_over")
+
+
+async def test_the_microphone_does_not_use_up_the_interview(alice, live_server, stt, db):
+    s = await new_session(alice)
+    ws, _ = await open_ready(live_server, s["session_id"], s["audio_token"], speaker="you")
+    await ws.send(b"\x00" * 24000 * 2 * 3)
+    await ws.send(json.dumps({"type": "stop"}))
+    await close_code(ws)
+    assert await _seconds(db) == 3  # it counts for the day
+    assert (await db.execute(select(PracticeSession.listened_seconds))).scalar_one() == 0

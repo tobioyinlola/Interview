@@ -18,6 +18,7 @@ import { POLL_MS, isActive } from "@web/api/polling";
 import type { InterviewKind, InterviewMode } from "@web/features/session/options";
 
 import { api, post, put } from "./api";
+import { useMe } from "./data";
 
 const once = () => ({ "idempotency-key": Crypto.randomUUID() }); // a double tap makes one
 
@@ -61,7 +62,14 @@ export type NewInterview = {
   authorizedBy: string;
 };
 
+/** Interviews are switched on per person when they ask. Locked only when the server says so. */
+export function useInterviewAccess(): "none" | "requested" | "active" {
+  const access = useMe().data?.interview_access;
+  return access === "none" || access === "requested" ? access : "active";
+}
+
 export const interviews = {
+  ask: () => post("/api/interviews/request"),
   start: (v: NewInterview) =>
     api<SessionCreated>("/api/sessions", {
       method: "POST",

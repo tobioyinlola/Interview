@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { API_URL, put } from "@/lib/api";
+import { put, SITE_URL } from "@/lib/api";
 import { openPage } from "@/lib/browser";
 import { credits } from "@web/features/plans/money";
 
@@ -131,8 +131,13 @@ function Settings({ me }: { me: Me }) {
           onPress={() => router.push("/support")}
         />
         <Row icon={Lock} label="Password" onPress={() => router.push("/password")} />
-        <Row icon={Shield} label="Privacy" onPress={() => void openPage(`${API_URL}/privacy`)} />
-        <Row last icon={FileText} label="Terms" onPress={() => void openPage(`${API_URL}/terms`)} />
+        <Row icon={Shield} label="Privacy" onPress={() => void openPage(`${SITE_URL}/privacy`)} />
+        <Row
+          last
+          icon={FileText}
+          label="Terms"
+          onPress={() => void openPage(`${SITE_URL}/terms`)}
+        />
       </List>
       <Button
         kind="danger"

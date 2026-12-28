@@ -31,8 +31,8 @@ export function PlanCards({ plans }: { plans: Plans }) {
             {plans.free_application_days
               ? ` for ${plans.free_application_days} days`
               : ""}
-            {plans.sessions_free ? "" : ", and 1 interview with live answers"}.
-            No card.
+            {plans.sessions_free ? "" : ", and an interview on request"}. No
+            card.
           </p>
           <Link
             to="/signup"

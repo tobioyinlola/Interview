@@ -70,7 +70,7 @@ export const COOKIES: Group[] = [
               ],
               [
                 "oauth_state, aa_mailbox_state, aa_mailbox_back",
-                "Protect you while you sign in with Google or connect your email.",
+                "Protect you while you connect your email.",
                 "Up to 30 minutes",
               ],
               ["im-cookie-choice", "Remembers your answer here.", "12 months"],

@@ -2,11 +2,15 @@
 
 | | Free | With credits |
 |---|---|---|
-| Applications a day | the first 3, for 7 days | up to 20 in all, 1 credit for each that is not free |
-| Interviews with live answers | 1 | more can be added by an admin; not for sale |
+| Applications a day | the first 3 | up to 20 in all, 1 credit for each that is not free |
+| Interviews with live answers | 1, when an admin has switched them on for the person | more can be added by an admin; not for sale |
 
-The 7 days (`FREE_APPLICATION_DAYS`; 0 means for good) start on the day a person signs up, in their
-own time zone. Accounts made before 26 December 2026 had theirs start that day (`plans.FREE_DAYS_SINCE`). An email goes out when they are over.
+The free ones are for good. `FREE_APPLICATION_DAYS=7` would end them 7 days after sign-up, with an email
+(accounts made before 26 December 2026 count from that day, `plans.FREE_DAYS_SINCE`).
+
+Interviews are on request (`INTERVIEWS_BY_REQUEST`, on by default): someone asks on the Interview page, an admin
+switches them on under Admin → Users, and they are told by email. Until then they can neither start one nor
+have a company researched. Admins always can. An interview listens for at most `INTERVIEW_MAX_MINUTES` (45).
 `ENFORCE_SESSION_CREDITS=false` stops counting interviews. One in which nothing was heard or answered is
 given back when it ends.
 
@@ -80,7 +84,7 @@ What stops one person making five accounts:
 
 Anything suspicious is **held**, not refused, and an admin can release it (Admin, Referrals).
 Separately, Auto-Apply will not start on a second account with the same CV, phone, mailbox or LinkedIn
-as one in use in the last day, so nobody gets the free days several times over.
+as one in use in the last day, so nobody gets a free week several times over.
 
 It cannot stop someone with a different device, phone number and a rewritten CV for each account. That
 costs more effort than the ₦5,000 of credits it earns. Phone verification by SMS would be the next step.

@@ -6,6 +6,8 @@ import { Dimensions, Platform } from "react-native";
 import { loadToken, saveToken, token } from "./session";
 
 export const API_URL: string = Constants.expoConfig?.extra?.apiUrl ?? "";
+/** The website, for pages opened in a browser. */
+export const SITE_URL: string = Constants.expoConfig?.extra?.siteUrl ?? "";
 
 export class ApiError extends Error {
   constructor(
