@@ -1,46 +1,21 @@
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { Suspense, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
-import { SettingsPage } from "../features/account/SettingsPage";
 import { AuthGuard } from "../features/auth/AuthGuard";
-import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
-import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
-import { SignInForm } from "../features/auth/SignInForm";
-import { SignUpForm } from "../features/auth/SignUpForm";
-import { VerifyPage } from "../features/auth/VerifyPage";
-import { CompaniesPage } from "../features/companies/CompaniesPage";
-import { CompanyPage } from "../features/companies/CompanyPage";
-import { ApplicationPage } from "../features/autoapply/ApplicationPage";
-import { ApplicationsPage } from "../features/autoapply/ApplicationsPage";
-import { ApplicationEmailPage } from "../features/autoapply/ApplicationEmailPage";
-import { AutoApplyPage } from "../features/autoapply/AutoApplyPage";
-import { StartupsPage } from "../features/startups/StartupsPage";
-import { SetupPage } from "../features/autoapply/SetupPage";
-import {
-  CookiesPage,
-  PrivacyPage,
-  TermsPage,
-} from "../features/legal/LegalPages";
 import { useMe } from "../api/hooks";
-import { DashboardPage } from "../features/dashboard/DashboardPage";
-import { SessionsPage } from "../features/session/SessionsPage";
-import { OnboardingPage } from "../features/onboarding/OnboardingPage";
 import { BrowserNotice } from "./BrowserNotice";
 import { currentEnv, isSupported } from "./browserSupport";
+import { doorIsOpen } from "./door";
+import { lazyPage, preloadWhenIdle } from "./lazyPage";
 import { Layout } from "./Layout";
 import { AccessToast } from "../features/startups/AccessToast";
 import { EmailsPrompt } from "../features/startups/EmailsPrompt";
 import { CookieBanner } from "../features/site/CookieBanner";
 import { watchCapture } from "./privacy";
-import { AppReturnPage } from "../features/auth/AppReturnPage";
 import { VerifiedToast } from "../features/auth/VerifiedToast";
 import { Splash } from "../features/splash/Splash";
 import { Welcome, welcomeSeen } from "../features/phone/Welcome";
-import { PhoneHome } from "../features/phone/PhoneHome";
-import { NotificationsPage as BellPage } from "../features/home/NotificationsPage";
-import { SavedPage } from "../features/home/SavedPage";
 import { PhoneLayout } from "../features/phone/PhoneLayout";
-import { ProfilePage } from "../features/phone/ProfilePage";
 import { NativeLinks } from "./NativeLinks";
 import { Analytics } from "../analytics/Analytics";
 import { OfflineBanner } from "./OfflineBanner";
@@ -48,16 +23,114 @@ import { confirmReady } from "./liveUpdate";
 import { isMobileApp, isNativeApp } from "./native";
 import { Loading } from "../ui/Loading";
 
-/** Pages most people never open (the back office, live interviews, help) load only when visited, so
- *  the app's first download, and its opening animation, are not held up by them. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function lazyPage<M extends Record<string, ComponentType<any>>>(
-  load: () => Promise<M>,
-  name: keyof M,
-) {
-  return lazy(async () => ({ default: (await load())[name] }));
-}
-
+const SettingsPage = lazyPage(
+  () => import("../features/account/SettingsPage"),
+  "SettingsPage",
+);
+const ForgotPasswordPage = lazyPage(
+  () => import("../features/auth/ForgotPasswordPage"),
+  "ForgotPasswordPage",
+);
+const ResetPasswordPage = lazyPage(
+  () => import("../features/auth/ResetPasswordPage"),
+  "ResetPasswordPage",
+);
+const SignInForm = lazyPage(
+  () => import("../features/auth/SignInForm"),
+  "SignInForm",
+);
+const SignUpForm = lazyPage(
+  () => import("../features/auth/SignUpForm"),
+  "SignUpForm",
+);
+const VerifyPage = lazyPage(
+  () => import("../features/auth/VerifyPage"),
+  "VerifyPage",
+);
+const CompaniesPage = lazyPage(
+  () => import("../features/companies/CompaniesPage"),
+  "CompaniesPage",
+);
+const CompanyPage = lazyPage(
+  () => import("../features/companies/CompanyPage"),
+  "CompanyPage",
+);
+const ApplicationPage = lazyPage(
+  () => import("../features/autoapply/ApplicationPage"),
+  "ApplicationPage",
+);
+const ApplicationsPage = lazyPage(
+  () => import("../features/autoapply/ApplicationsPage"),
+  "ApplicationsPage",
+);
+const ApplicationEmailPage = lazyPage(
+  () => import("../features/autoapply/ApplicationEmailPage"),
+  "ApplicationEmailPage",
+);
+const AutoApplyPage = lazyPage(
+  () => import("../features/autoapply/AutoApplyPage"),
+  "AutoApplyPage",
+);
+const StartupsPage = lazyPage(
+  () => import("../features/startups/StartupsPage"),
+  "StartupsPage",
+);
+const SetupPage = lazyPage(
+  () => import("../features/autoapply/SetupPage"),
+  "SetupPage",
+);
+const DashboardPage = lazyPage(
+  () => import("../features/dashboard/DashboardPage"),
+  "DashboardPage",
+);
+const SessionsPage = lazyPage(
+  () => import("../features/session/SessionsPage"),
+  "SessionsPage",
+);
+const OnboardingPage = lazyPage(
+  () => import("../features/onboarding/OnboardingPage"),
+  "OnboardingPage",
+);
+const AppReturnPage = lazyPage(
+  () => import("../features/auth/AppReturnPage"),
+  "AppReturnPage",
+);
+const CookiesPage = lazyPage(
+  () => import("../features/legal/LegalPages"),
+  "CookiesPage",
+);
+const PrivacyPage = lazyPage(
+  () => import("../features/legal/LegalPages"),
+  "PrivacyPage",
+);
+const TermsPage = lazyPage(
+  () => import("../features/legal/LegalPages"),
+  "TermsPage",
+);
+const AdminRoutes = lazyPage(
+  () => import("../features/admin/AdminRoutes"),
+  "AdminRoutes",
+);
+const PhoneHome = lazyPage(
+  () => import("../features/phone/PhoneHome"),
+  "PhoneHome",
+);
+const SharePage = lazyPage(
+  () => import("../features/referral/SharePage"),
+  "SharePage",
+);
+const SavedPage = lazyPage(
+  () => import("../features/home/SavedPage"),
+  "SavedPage",
+);
+const ProfilePage = lazyPage(
+  () => import("../features/phone/ProfilePage"),
+  "ProfilePage",
+);
+const BellPage = lazyPage(
+  () => import("../features/home/NotificationsPage"),
+  "NotificationsPage",
+);
 const loadLanding = () => import("../features/landing/LandingPage");
 const LandingPage = lazyPage(loadLanding, "LandingPage");
 const SupportPage = lazyPage(
@@ -67,10 +140,6 @@ const SupportPage = lazyPage(
 const SupportThreadPage = lazyPage(
   () => import("../features/support/SupportPage"),
   "SupportThreadPage",
-);
-const SupportAdminPage = lazyPage(
-  () => import("../features/admin/SupportAdminPage"),
-  "SupportAdminPage",
 );
 const RunPage = lazyPage(
   () => import("../features/autoapply/run/RunPage"),
@@ -100,86 +169,6 @@ const ReferralPage = lazyPage(
   () => import("../features/referral/ReferralPage"),
   "ReferralPage",
 );
-const StartupsAdminPage = lazyPage(
-  () => import("../features/admin/StartupsAdminPage"),
-  "StartupsAdminPage",
-);
-const StartupListPage = lazyPage(
-  () => import("../features/admin/StartupLists"),
-  "StartupListPage",
-);
-const OpenRolesPage = lazyPage(
-  () => import("../features/admin/StartupLists"),
-  "OpenRolesPage",
-);
-const AutoApplyAdminPage = lazyPage(
-  () => import("../features/admin/AutoApplyAdminPage"),
-  "AutoApplyAdminPage",
-);
-const EngagementPage = lazyPage(
-  () => import("../features/admin/EngagementPage"),
-  "EngagementPage",
-);
-const ActivityPage = lazyPage(
-  () => import("../features/admin/ActivityPage"),
-  "ActivityPage",
-);
-const AdminLayout = lazyPage(
-  () => import("../features/admin/AdminLayout"),
-  "AdminLayout",
-);
-const EmailsAdminPage = lazyPage(
-  () => import("../features/admin/EmailsAdminPage"),
-  "EmailsAdminPage",
-);
-const SegmentsPage = lazyPage(
-  () => import("../features/admin/marketing/SegmentsPage"),
-  "SegmentsPage",
-);
-const NotificationsPage = lazyPage(
-  () => import("../features/admin/marketing/NotificationsPage"),
-  "NotificationsPage",
-);
-const TagsPage = lazyPage(
-  () => import("../features/admin/marketing/TagsPage"),
-  "TagsPage",
-);
-const MarketingPage = lazyPage(
-  () => import("../features/admin/MarketingPage"),
-  "MarketingPage",
-);
-const OverviewPage = lazyPage(
-  () => import("../features/admin/OverviewPage"),
-  "OverviewPage",
-);
-const QualityPage = lazyPage(
-  () => import("../features/admin/QualityPage"),
-  "QualityPage",
-);
-const ReferralsAdminPage = lazyPage(
-  () => import("../features/admin/ReferralsAdminPage"),
-  "ReferralsAdminPage",
-);
-const StaffLoginPage = lazyPage(
-  () => import("../features/admin/StaffLoginPage"),
-  "StaffLoginPage",
-);
-const StaffVerifyPage = lazyPage(
-  () => import("../features/admin/StaffVerifyPage"),
-  "StaffVerifyPage",
-);
-const UsagePage = lazyPage(
-  () => import("../features/admin/UsagePage"),
-  "UsagePage",
-);
-const UserPage = lazyPage(
-  () => import("../features/admin/UserPage"),
-  "UserPage",
-);
-const UsersPage = lazyPage(
-  () => import("../features/admin/UsersPage"),
-  "UsersPage",
-);
 const PhoneSessionPage = lazyPage(
   () => import("../features/session/PhoneSessionPage"),
   "PhoneSessionPage",
@@ -204,6 +193,7 @@ function Home() {
     if (!isNativeApp()) void loadLanding();
   }, []);
   const { data: me, isPending } = useMe();
+  if (doorIsOpen()) return <Navigate to="/admin" replace />;
   if (isPending) return <Loading full label="Opening RoleQuiver" />;
   if (me) return <Navigate to="/dashboard" replace />;
   // The installed apps are not a website: they open straight on sign-in, not the marketing page.
@@ -219,8 +209,22 @@ function LiveInterview() {
   return <BrowserNotice />;
 }
 
-/** The app's frame. */
-const Frame = () => (isMobileApp() ? <PhoneLayout /> : <Layout />);
+/** The app's frame. Once it is up, the pages people open most are fetched quietly behind it. */
+function Frame() {
+  useEffect(
+    () =>
+      preloadWhenIdle([
+        isMobileApp() ? PhoneHome : DashboardPage,
+        AutoApplyPage,
+        ApplicationsPage,
+        ApplicationPage,
+        StartupsPage,
+        SettingsPage,
+      ]),
+    [],
+  );
+  return isMobileApp() ? <PhoneLayout /> : <Layout />;
+}
 
 export function App() {
   // a new copy of the interface that gets this far is a good one; without this the phone app goes
@@ -257,32 +261,7 @@ function AppRoutes() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/cookies" element={<CookiesPage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route path="/admin/login" element={<StaffLoginPage />} />
-        <Route path="/admin/verify" element={<StaffVerifyPage />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<OverviewPage />} />
-          <Route path="users" element={<UsersPage />} />
-          <Route path="users/:id" element={<UserPage />} />
-          <Route path="support" element={<SupportAdminPage />} />
-          <Route path="support/:id" element={<SupportAdminPage />} />
-          <Route path="engagement" element={<EngagementPage />} />
-          <Route path="activity" element={<ActivityPage />} />
-          <Route path="referrals" element={<ReferralsAdminPage />} />
-          <Route path="marketing" element={<MarketingPage />} />
-          <Route path="marketing/segments" element={<SegmentsPage />} />
-          <Route
-            path="marketing/notifications"
-            element={<NotificationsPage />}
-          />
-          <Route path="marketing/tags" element={<TagsPage />} />
-          <Route path="quality" element={<QualityPage />} />
-          <Route path="emails" element={<EmailsAdminPage />} />
-          <Route path="auto-apply" element={<AutoApplyAdminPage />} />
-          <Route path="startups" element={<StartupsAdminPage />} />
-          <Route path="startups/list" element={<StartupListPage />} />
-          <Route path="startups/roles" element={<OpenRolesPage />} />
-          <Route path="usage" element={<UsagePage />} />
-        </Route>
+        {doorIsOpen() && <Route path="/admin/*" element={<AdminRoutes />} />}
         <Route path="/login" element={<SignInForm />} />
         <Route path="/signup" element={<SignUpForm />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -307,6 +286,7 @@ function AppRoutes() {
               path="/needs-you"
               element={<Navigate to="/notifications" replace />}
             />
+            <Route path="/share" element={<SharePage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/me" element={<ProfilePage />} />
             <Route

@@ -104,7 +104,11 @@ def get_notifier(
 
 
 def email_brand(settings: Settings) -> Brand:
-    return Brand(web_origin=settings.web_origin, support_email=settings.support_email)
+    return Brand(
+        web_origin=settings.web_origin,
+        support_email=settings.support_email,
+        office_path=settings.office_path,
+    )
 
 
 def interview_access(user: User, settings: Settings) -> str:
@@ -141,6 +145,8 @@ def me_out(user: User, settings: Settings) -> MeOut:
         headline=user.headline,
         linkedin_url=user.linkedin_url,
         analytics_opt_out=user.analytics_opt_out,
+        marketing_emails=user.marketing_ok,
+        country=user.country,
         onboarding=OnboardingAnswers(**user.onboarding) if user.onboarding else None,
     )
 

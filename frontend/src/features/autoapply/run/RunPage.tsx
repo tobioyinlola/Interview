@@ -7,6 +7,7 @@ import { currentSessionToken } from "../../../api/session";
 import { isDesktopApp } from "../../../app/desktop";
 import type { AutoRun } from "../../../api/types";
 import { retrySummary, useRetryFailed } from "../api";
+import { LiveView } from "./LiveView";
 import { useRun, useRunControl, useRunLive, useRunSettings } from "./api";
 
 // what each control did, in plain words, once the server has done it
@@ -134,7 +135,7 @@ export function RunPage() {
           <p className="text-sm text-muted">
             {r.forms_run_on === "desktop"
               ? "Forms are filled in on your computer, where you can watch."
-              : "Forms are filled in on our servers, even when your computer is off."}{" "}
+              : "Our servers fill in the forms, even when your computer is off. Watch them here."}{" "}
             {!workspace && (
               <Link to="/auto-apply" className="text-ink underline">
                 Back to Auto-Apply
@@ -318,6 +319,9 @@ export function RunPage() {
                 />
               </div>
             </div>
+            {running && cur.executor !== "desktop" && (
+              <LiveView company={cur.company ?? "The employer"} />
+            )}
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-muted">CV being sent</dt>

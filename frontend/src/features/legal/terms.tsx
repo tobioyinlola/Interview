@@ -83,7 +83,7 @@ export const TERMS: Group[] = [
             One person, one account. Keep your details true and up to date.
           </li>
           <li>
-            Keep your password and sign-in links to yourself, and use an email
+            Keep your password and emailed links to yourself, and use an email
             address only you can open.
           </li>
           <li>

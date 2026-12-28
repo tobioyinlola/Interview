@@ -157,6 +157,7 @@ MORE_BROAD = {
     "themuse": "MuseSource",
     "workingnomads": "WorkingNomadsSource",
     "weworkremotely": "WeWorkRemotelySource",
+    "myjobmag": "MyJobMagSource",
 }
 MORE_COMPANY = {
     "smartrecruiters": ("SmartRecruitersSource", "autoapply_smartrecruiters_companies"),
@@ -171,6 +172,7 @@ SOURCE_LABELS = {
     "themuse": "The Muse",
     "workingnomads": "Working Nomads",
     "weworkremotely": "We Work Remotely",
+    "myjobmag": "MyJobMag",
     "smartrecruiters": "SmartRecruiters boards",
     "recruitee": "Recruitee boards",
     "workable": "Workable boards",

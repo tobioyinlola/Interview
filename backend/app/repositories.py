@@ -36,6 +36,7 @@ from app.models import (
 )
 from app.security import hash_token, new_token
 from app.services.devices import DeviceInfo, same_device
+from app.services.geo import clean_country
 from app.services.referrals import canonical_email, clean_code, new_referral_code
 
 
@@ -213,6 +214,9 @@ class AuthRepo:
             practice_consent_at=_now(),  # agreeing to the terms is part of making an account
             referral_code=new_referral_code(),
             attribution=attribution,
+            country=clean_country((attribution or {}).get("country")),
+            marketing_ok=bool((attribution or {}).get("news")),
+            share_needed=bool((attribution or {}).get("share")),
         )
         self.db.add(user)
         try:

@@ -11,6 +11,7 @@ The rules that make this safe:
   * an unknown outcome is settled by looking for evidence (a receipt, the sent message), never by
     sending again, and a form is never retried by email."""
 
+import contextlib
 import hashlib
 import logging
 import re
@@ -26,7 +27,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, clock, cvfile, mailbox, pipeline, repair, runlog, switches
+from app.autoapply import (
+    ats,
+    campaign,
+    clock,
+    cvfile,
+    live,
+    mailbox,
+    pipeline,
+    repair,
+    runlog,
+    switches,
+)
 from app.autoapply.adapters import (
     AdapterError,
     FormAdapter,
@@ -601,15 +613,22 @@ async def execute(
             )
             for name, a in (pkg.get("answers") or {}).items():
                 await progress("answer_resolved", field=name, label=name, source=a.get("source"))
-            result = await adapters.form.submit(
-                posting.application_url or "",
-                idempotency_key=key,
-                values=values,
-                cv_text=cv_text,
-                cv_filename=cv_name,
-                cv_file=cv_data,
-                progress=progress,
-            )
+            watcher = live.DbWatcher(maker, claim_user)
+            try:
+                result = await adapters.form.submit(
+                    posting.application_url or "",
+                    idempotency_key=key,
+                    values=values,
+                    cv_text=cv_text,
+                    cv_filename=cv_name,
+                    cv_file=cv_data,
+                    progress=progress,
+                    ask=_asker(maker, settings, adapters.llm, claim_user, posting, cv_text, now),
+                    watcher=watcher,
+                )
+            finally:
+                with contextlib.suppress(Exception):  # the picture must never decide the outcome
+                    await watcher.end()
         else:
             result = await adapters.mailbox.send(
                 token,
@@ -626,6 +645,56 @@ async def execute(
         log.warning("dispatch crashed", extra={"fields": {"error": type(exc).__name__}})
         error = AdapterError("ambiguous", "The send did not finish cleanly.")
     return await _record(maker, claim, result, error, now)
+
+
+def _asker(
+    maker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    llm: Any,
+    user_id: Any,
+    posting: JobPosting,
+    cv_text: str,
+    now: datetime,
+) -> Any:
+    """Answers questions that only come up while the form is being filled in (a later step, "if yes,
+    ...", an answer the form refused), by the same rules as the ones known beforehand: from what is
+    on file, else written from the CV, never an invented or a legal statement."""
+
+    async def ask(questions: list[dict[str, Any]]) -> dict[str, str]:
+        async with maker() as db:
+            known, facts = await answers_mod.on_file(db, user_id, now)
+        right = answers_mod.apply_work_right(
+            [(str(q["field"]), str(q["question"])) for q in questions], posting.region, known
+        )
+        out: dict[str, str] = {}
+        rest: list[dict[str, Any]] = []
+        for q in questions:
+            field, options = str(q["field"]), [str(o) for o in q.get("options") or []]
+            have = str((right.get(field) or known.get(field) or {}).get("value") or "")
+            refused = "refused" in str(q.get("reason") or "")
+            if have and not refused and (not options or pick(options, have) is not None):
+                out[field] = have
+            else:
+                rest.append(q)
+        if rest and llm is not None:
+            with contextlib.suppress(answers_mod.AnswersPausedError):
+                out |= await answers_mod.draft(
+                    llm,
+                    rest,
+                    facts=facts,
+                    cv_text=cv_text,
+                    saved={**known, **right},
+                    autonomous=bool(settings.autoapply_autonomous),
+                    job={
+                        "title": posting.title,
+                        "company": posting.company,
+                        "description": posting.description,
+                    },
+                    allow=answers_mod.allowance(maker, user_id, now, settings),
+                )
+        return out
+
+    return ask
 
 
 def form_problem(

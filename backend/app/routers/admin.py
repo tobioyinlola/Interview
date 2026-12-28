@@ -31,7 +31,7 @@ from app.schemas.admin import (
 )
 from app.schemas.api import UsageDay, UsageSummary, UsageUser
 from app.schemas.engagement import EngagementOut
-from app.services import admin_engagement, admin_stats
+from app.services import admin_engagement, admin_stats, engagement_export
 from app.services import email_templates as emails
 from app.services.events import record_from
 from app.services.notify import Notifier
@@ -460,12 +460,37 @@ async def marketing(
 @router.get("/engagement")
 async def engagement(
     days: int = Query(default=30, ge=1, le=90),
+    country: str = Query(default="", max_length=60),
     _: User = Depends(require_admin),  # noqa: B008
     db: AsyncSession = Depends(get_admin_db),  # noqa: B008
 ) -> EngagementOut:
     """How people use the app on every device: who is active, for how long, where, what they use
     and what breaks. From the app's own usage statistics; counts and times only."""
-    return await admin_engagement.engagement(db, days)
+    return await admin_engagement.engagement(db, days, country)
+
+
+@router.get("/engagement/export")
+async def download_engagement(
+    what: str = Query(max_length=20),
+    days: int = Query(default=30, ge=1, le=90),
+    country: str = Query(default="", max_length=60),
+    admin: User = Depends(require_admin),  # noqa: B008
+    db: AsyncSession = Depends(get_admin_db),  # noqa: B008
+) -> Response:
+    """One of the engagement tables as a spreadsheet file (CSV)."""
+    if what not in engagement_export.SHEETS:
+        raise ApiError(404, "not_found", "There is no such download.")
+    text = await engagement_export.sheet(db, what, days, country)
+    await record_from(db, "admin.export", actor_id=admin.id, what=f"engagement_{what}")
+    name = f"rolequiver-{what}-{datetime.now(UTC):%Y-%m-%d}.csv"
+    return Response(
+        text,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "content-disposition": f'attachment; filename="{name}"',
+            "cache-control": "no-store",
+        },
+    )
 
 
 @router.get("/quality")

@@ -1,3 +1,4 @@
+import { zone } from "../analytics/context";
 import {
   useInfiniteQuery,
   useMutation,
@@ -9,10 +10,10 @@ import { trackFeature } from "../analytics";
 import { setOptOut } from "../analytics/client";
 import { ApiError, apiFetch } from "./client";
 import { APP_SHELL, hasSessionToken } from "./session";
-import { isNativeApp } from "../app/native";
+import { isIosApp, isNativeApp } from "../app/native";
 import { newAppChallenge } from "../features/auth/nativeGoogle";
 import { forgetPerson } from "../features/auth/remembered";
-import { savedInvite, savedUtm } from "../features/referral/invite";
+import { savedUtm } from "../features/referral/invite";
 import { POLL_MS, isActive } from "./polling";
 import type {
   Billing,
@@ -60,11 +61,14 @@ export function useMe() {
 
 /** Which sign-in methods the server offers (Google only when it is configured). */
 export function useProviders() {
-  return useQuery<{ google: boolean }>({
+  return useQuery<{ google: boolean; country?: string | null }>({
     queryKey: ["providers"],
     staleTime: 5 * 60_000,
     retry: false,
-    queryFn: () => apiFetch<{ google: boolean }>("/api/auth/providers"),
+    queryFn: () =>
+      apiFetch<{ google: boolean; country?: string | null }>(
+        `/api/auth/providers?zone=${encodeURIComponent(zone())}`,
+      ),
   });
 }
 
@@ -73,28 +77,14 @@ export function useProviders() {
 const appChallenge = async () =>
   isNativeApp() ? { app_challenge: await newAppChallenge() } : {};
 
-export function useRequestLink() {
-  return useMutation({
-    mutationFn: async (email: string) =>
-      apiFetch<{ status: string }>("/api/auth/request-link", {
-        method: "POST",
-        body: json({
-          email,
-          ref: savedInvite(),
-          utm: savedUtm(),
-          ...(await appChallenge()),
-        }),
-      }),
-    onSuccess: () => trackFeature("signup_submit"),
-  });
-}
-
 export function useSignUp() {
   return useMutation({
     mutationFn: async (v: {
       email: string;
       password: string;
       full_name: string;
+      country: string;
+      news: boolean;
       ref?: string;
     }) =>
       apiFetch<{ status: string }>("/api/auth/signup", {
@@ -102,9 +92,12 @@ export function useSignUp() {
         body: json({
           ...v,
           utm: savedUtm(),
+          // Apple does not let an app ask for posts in return for a feature
+          can_share: !isIosApp(),
           ...(await appChallenge()),
         }),
       }),
+    onSuccess: () => trackFeature("signup_submit"),
   });
 }
 
@@ -189,6 +182,22 @@ export function useAnalyticsPreference() {
         me ? { ...me, analytics_opt_out: opt_out } : me,
       );
     },
+  });
+}
+
+/** Tips and news by email, on or off. */
+export function useMarketingEmails() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) =>
+      apiFetch<{ on: boolean }>("/api/account/marketing-emails", {
+        method: "PUT",
+        body: json({ on }),
+      }),
+    onSuccess: ({ on }) =>
+      qc.setQueryData<Me | null>(["me"], (me) =>
+        me ? { ...me, marketing_emails: on } : me,
+      ),
   });
 }
 

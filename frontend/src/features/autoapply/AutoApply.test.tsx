@@ -1430,15 +1430,8 @@ describe("setting up: the guided flow", () => {
     expect(
       screen.getAllByText("Add a country or region you can work in.").length,
     ).toBeGreaterThan(0);
-    const places = screen.getByLabelText(
-      "Where you can work: a country or region",
-      { selector: "input" },
-    ) as HTMLInputElement;
-    const placeOptions = [
-      ...document
-        .getElementById(places.getAttribute("list")!)!
-        .querySelectorAll("option"),
-    ].map((o) => o.getAttribute("value"));
+    const places = screen.getByLabelText("Country") as HTMLSelectElement;
+    const placeOptions = [...places.options].map((o) => o.value);
     expect(placeOptions).toEqual(
       expect.arrayContaining([
         "Kenya",
@@ -1454,8 +1447,10 @@ describe("setting up: the guided flow", () => {
     expect(
       screen.getByRole("button", { name: "Remove All countries" }),
     ).toBeTruthy();
-    await userEvent.type(places, "Nigeria");
-    await userEvent.click(screen.getByRole("button", { name: "Add place" }));
+    await userEvent.selectOptions(places, "Nigeria");
+    expect(
+      screen.getByRole("button", { name: "Remove Nigeria" }),
+    ).toBeInTheDocument();
     expect(all).toHaveAttribute("aria-pressed", "false");
     // the work style tiles, and choosing how strict it is
     await userEvent.click(screen.getByRole("button", { name: /Remote/ }));

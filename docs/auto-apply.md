@@ -47,7 +47,7 @@ the menu link is hidden.
 | --- | --- |
 | `AUTOAPPLY_ENABLED` | Master flag (default off) |
 | `AUTOAPPLY_POLICY_VERSION` | Terms version recorded with each agreement |
-| `AUTOAPPLY_DISCOVERY_SOURCES` | Comma list, any mix. No setup: `remotive`, `arbeitnow`, `remoteok`, `jobicy`, `himalayas`, `themuse`, `workingnomads`, `weworkremotely`. Need employer names (below): `greenhouse`, `lever`, `ashby`, `smartrecruiters`, `recruitee`, `workable`, `personio`. `fixture` is for demo/tests. Only `jobicy` was written from its published docs; the rest were written from descriptions of each feed and have **not** been run against the live services |
+| `AUTOAPPLY_DISCOVERY_SOURCES` | Comma list, any mix. No setup: `remotive`, `arbeitnow`, `remoteok`, `jobicy`, `himalayas`, `themuse`, `workingnomads`, `weworkremotely`, `myjobmag` (Nigeria; also on whenever the African boards are). Need employer names (below): `greenhouse`, `lever`, `ashby`, `smartrecruiters`, `recruitee`, `workable`, `personio`. `fixture` is for demo/tests. Only `jobicy` was written from its published docs; the rest were written from descriptions of each feed and have **not** been run against the live services |
 | `AUTOAPPLY_GREENHOUSE_BOARDS` / `_LEVER_COMPANIES` / `_ASHBY_BOARDS` / `_SMARTRECRUITERS_COMPANIES` / `_RECRUITEE_COMPANIES` / `_WORKABLE_COMPANIES` / `_PERSONIO_COMPANIES` | Comma lists of the employers' board names for those sources |
 | `AUTOAPPLY_SAMPLE_JOBS` | Demo mode: the fixture source offers twelve built-in sample jobs and the app says sending is simulated. Never in production |
 | `AUTOAPPLY_MAILBOX_PROVIDER` | `fixture` (default) or `gmail` |

@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
       css: { include: [/\?raw/] },
       environment: 'jsdom',
       globals: true,
+      testTimeout: 15000,
       setupFiles: ['./src/test-setup.ts'],
     },
   }

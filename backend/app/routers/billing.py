@@ -25,7 +25,7 @@ from app.schemas.api import (
     TopUpStatus,
     WalletLine,
 )
-from app.services import payments, plans
+from app.services import payments, plans, shares
 from app.services.events import record_from
 
 router = APIRouter(prefix="/api", tags=["billing"])
@@ -78,6 +78,7 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
     i = await plans.invites(db, user.id)
     today = await plans.today_for(db, user.id, utcnow())
     most = settings.max_daily_applications
+    waits = await shares.is_locked(db, user.id, settings)
     last_paid = await db.execute(
         select(Payment.currency)
         .where(Payment.user_id == user.id, Payment.status == "paid")
@@ -105,12 +106,15 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         rewards_earned=i.counted // per,
         rewards_redeemable=max(0, i.counted // per - i.redeemed),
         plans_enabled=settings.plans_enabled,
-        free_daily_applications=await plans.free_today(db, user.id, today, settings),
+        free_daily_applications=settings.free_daily_applications  # what the shares will open
+        if waits
+        else await plans.free_today(db, user.id, today, settings),
         free_application_days=settings.free_application_days,
         free_days_left=await plans.free_days_left(db, user.id, today, settings),
         max_daily_applications=settings.max_daily_applications,
         daily_applications=await plans.daily_limit(db, user.id, most, today, settings),
         credits=await plans.balance(db, user.id),
+        share_locked=waits,
         prices=price_list(settings),
         currency=last_paid.scalar(),
     )

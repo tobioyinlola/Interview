@@ -1,5 +1,7 @@
 """Settings read from environment variables only. No secret is ever returned by an endpoint."""
 
+import hashlib
+import hmac
 from functools import lru_cache
 
 from pydantic import SecretStr, field_validator, model_validator
@@ -142,6 +144,10 @@ class Settings(BaseSettings):
     # ceiling. Packs are "credits:price" pairs in kobo and in US cents.
     # PLANS_ENABLED=false gives everyone their own chosen limit, unpaid.
     plans_enabled: bool = True
+    # New people share RoleQuiver in this many places before their free applications start. Only for
+    # accounts made in a version of the site or app that can show them how.
+    share_to_unlock: bool = True
+    shares_to_unlock: int = 3
     free_daily_applications: int = 3
     free_application_days: int = 0
     max_daily_applications: int = 20
@@ -168,8 +174,17 @@ class Settings(BaseSettings):
     # else is told to sign up. On: they create one (the old behaviour; the test suite uses it).
     open_link_signup: bool = False
     dev_log_email_links: bool = False
+    # most marketing emails in a day (UTC), so they never use up what sign-up emails need: Resend's
+    # free plan allows 100 emails a day in all. 0: no limit.
+    marketing_daily_cap: int = 80
     resend_api_key: SecretStr = SecretStr("")  # sends the sign-in email
     email_from: str = ""  # e.g. "Meet Practice <login@yourdomain.com>", a Resend-verified domain
+    # Signing in with an emailed link instead of a password. Off: a password only (someone without
+    # one makes it with "Forgot password").
+    email_link_sign_in: bool = False
+    # The back office lives at WEB_ORIGIN/<this>. It is never in the website's own code, and only
+    # emails to staff carry it. Empty: made from COOKIE_SECRET, so it is never a guessable default.
+    admin_path: SecretStr = SecretStr("")
     admin_emails: str = ""  # comma-separated; staff who may sign in to the back office
     staff_session_hours: int = 12  # a back-office sign-in lasts a working day, not weeks
     # Shared with our own web server when it forwards /api over the public internet (EDGE_KEY there
@@ -350,6 +365,15 @@ class Settings(BaseSettings):
         if self.openai_disabled:
             self.openai_api_key = SecretStr("")
         return self
+
+    @property
+    def office_path(self) -> str:
+        """The back office's address, after the website's own: long, random and only for staff."""
+        chosen = self.admin_path.get_secret_value().strip("/ ")
+        if chosen:
+            return chosen
+        key = self.cookie_secret.get_secret_value().encode()
+        return hmac.new(key, b"back-office", hashlib.sha256).hexdigest()[:32]
 
     @field_validator("database_url")
     @classmethod

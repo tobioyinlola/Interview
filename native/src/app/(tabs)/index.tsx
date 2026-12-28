@@ -148,9 +148,16 @@ function useNext() {
   const d = useDashboard(on).data;
   const notes = useNotes();
   const camp = d?.campaign;
+  const locked = useBilling().data?.share_locked;
   const waiting = d?.needs_input.length ?? 0;
   if (notes.isSuccess && !notes.data.content.trim())
     return { to: "/cv", title: "Add your CV", line: "Everything starts from it." };
+  if (locked)
+    return {
+      to: "/share",
+      title: "Unlock your free applications",
+      line: "Share RoleQuiver in 3 places. It takes a minute.",
+    };
   if (waiting > 0)
     return {
       to: "/notifications",

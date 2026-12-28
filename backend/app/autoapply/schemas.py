@@ -362,6 +362,11 @@ class StartupSentOut(BaseModel):
     sent_at: datetime | None = None
 
 
+class DaySentOut(BaseModel):
+    day: str  # YYYY-MM-DD, in the person's own time zone
+    sent: int
+
+
 class DashboardOut(BaseModel):
     demo: bool  # sample jobs and simulated sending only: nothing reaches a real employer
     sources: list[str] = []  # where jobs are looked for, as readable names
@@ -378,6 +383,8 @@ class DashboardOut(BaseModel):
     needs_input: list[ApplicationOut]
     recent: list[ApplicationOut]
     replies: list[ApplicationOut] = []  # the ones an employer has answered, latest first
+    replied: int = 0  # how many employers have answered
+    daily: list[DaySentOut] = []  # sent on each of the last 14 days, oldest first
     counts: dict[str, int]
     to_choose: int = 0  # matches waiting for a swipe
     missing_answers: list[str] = []  # basics most forms ask and nobody has answered yet

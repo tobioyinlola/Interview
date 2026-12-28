@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 
+import { setDoor } from "./app/door";
+
 type Handler = (req: { body: unknown; headers: Headers }) => {
   status?: number;
   json?: unknown;
@@ -16,6 +18,8 @@ export function mockApi(routes: Record<string, Handler>) {
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const path = new URL(url).pathname;
       // usage statistics go out in the background; they are not part of what a screen test is about
+      if (path === "/api/analytics/visit")
+        return new Response(null, { status: 204 });
       if (path === "/api/analytics/events")
         return new Response('{"accepted":0,"rejected":0}', { status: 202 });
       // announcements are shown on top of every screen; none unless a test says otherwise
@@ -35,7 +39,9 @@ export function mockApi(routes: Record<string, Handler>) {
       const h = routes[key];
       if (!h) throw new Error(`Unmocked request: ${key}`);
       const { status = 200, json = {} } = h({ body, headers });
-      return new Response(JSON.stringify(json), { status });
+      return new Response(status === 204 ? null : JSON.stringify(json), {
+        status,
+      });
     }),
   );
   return calls;
@@ -47,7 +53,9 @@ export const UNAUTH = {
   json: { error: { code: "not_authenticated", message: "x", request_id: "r" } },
 };
 
-export function renderApp(ui: ReactElement, route = "/") {
+export function renderApp(ui: ReactElement, route = "/", door = true) {
+  // the back office is only there at its private address: see app/door.ts and door.test.tsx
+  setDoor(door && route.startsWith("/admin") ? "test-office-key" : null);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

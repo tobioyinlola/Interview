@@ -81,6 +81,8 @@ class FixtureForm:
         cv_filename: str,
         cv_file: bytes | None = None,  # the CV as uploaded; else a PDF of the text
         progress: Any = None,
+        ask: Any = None,
+        watcher: Any = None,
     ) -> FormReceipt:
         self.calls += 1
         if progress is not None:  # the same checkpoints a real browser would report

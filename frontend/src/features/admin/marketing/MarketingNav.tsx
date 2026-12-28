@@ -2,12 +2,13 @@ import { NavLink } from "react-router-dom";
 
 const TABS: [string, string, boolean][] = [
   ["/admin/marketing", "Acquisition", true],
+  ["/admin/marketing/emails", "Email campaigns", false],
   ["/admin/marketing/segments", "Segments", false],
   ["/admin/marketing/notifications", "In-app notifications", false],
   ["/admin/marketing/tags", "Tags", false],
 ];
 
-/** The four parts of Marketing, one tap apart, on every page of it. */
+/** The parts of Marketing, one tap apart, on every page of it. */
 export function MarketingNav() {
   return (
     <nav

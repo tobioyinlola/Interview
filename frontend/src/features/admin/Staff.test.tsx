@@ -81,29 +81,6 @@ describe("back office sign-in", () => {
     );
   });
 
-  it("can email a one-time link, and does not say whether the address is staff", async () => {
-    const calls = mockApi({
-      "GET /api/admin/auth/me": () => NO_STAFF,
-      "POST /api/admin/auth/request-link": () => ({ json: { status: "sent" } }),
-    });
-    renderApp(<App />, "/admin/login");
-    await userEvent.type(
-      await screen.findByLabelText("Work email"),
-      "boss@example.com",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Email me a sign-in link instead" }),
-    );
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "If that address is on the staff list",
-    );
-    expect(
-      calls.find((c) => c.key === "POST /api/admin/auth/request-link")?.body,
-    ).toEqual({
-      email: "boss@example.com",
-    });
-  });
-
   it("goes straight to the console when already signed in", async () => {
     mockApi({
       "GET /api/admin/auth/me": () => STAFF,

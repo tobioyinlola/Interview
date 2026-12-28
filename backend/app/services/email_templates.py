@@ -6,7 +6,7 @@ works in Outlook, a hidden preview line, and dark-mode styles for clients that s
 value that came from a person (a name, an address) is escaped. Links must be http(s)."""
 
 import html
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -27,6 +27,7 @@ class Brand:
 
     web_origin: str
     support_email: str = ""
+    office_path: str = ""  # the back office's private address, for emails to staff only
 
 
 # A body is a list of blocks: ("p", text) a paragraph, ("steps", [(title, text), ...]) a numbered
@@ -98,6 +99,12 @@ def _render_html(
             )
         elif kind == "button":
             body.append(_button_html(block[1], block[2]))
+        elif kind == "link":
+            body.append(
+                f'<p class="m rule" style="margin:24px 0 0;padding-top:16px;border-top:1px solid {LINE};'
+                f'font-size:13px"><a href="{_e(_check_url(block[2]))}" class="fl" style="color:{MUTED}">'
+                f"{_e(block[1])}</a></p>"
+            )
         elif kind == "note":
             body.append(
                 f'<p class="m rule" style="margin:24px 0 0;padding-top:16px;border-top:1px solid {LINE};'
@@ -151,9 +158,13 @@ def _render_text(brand: Brand, *, heading: str, blocks: list[Block], why: str) -
         if kind == "p":
             out += [block[1], ""]
         elif kind == "steps":
-            out += [f"{i}. {t}: {x}" for i, (t, x) in enumerate(block[1], start=1)] + [""]
+            out += [
+                f"{i}. {t}: {x}" if x else f"{i}. {t}" for i, (t, x) in enumerate(block[1], start=1)
+            ] + [""]
         elif kind == "button":
             out += [f"{block[1]}:", _check_url(block[2]), ""]
+        elif kind == "link":
+            out += ["--", f"{block[1]}: {_check_url(block[2])}", ""]
         elif kind == "note":
             out += ["--", block[1], ""]
     origin = brand.web_origin.rstrip("/")
@@ -183,6 +194,63 @@ def _message(
         text=_render_text(brand, heading=heading, blocks=blocks, why=why),
         link=link,
         reply_to=brand.support_email or None,
+    )
+
+
+def marketing(
+    brand: Brand,
+    to: str,
+    name: str | None,
+    *,
+    subject: str,
+    preheader: str,
+    heading: str,
+    body: str,
+    button: tuple[str, str] | None,
+    stop_url: str,
+) -> EmailMessage:
+    """A marketing email in the owner's own words. "{first_name}" becomes the person's name; a line
+    starting with "- " is a list item ("- Title: words"), a blank line starts a new paragraph."""
+    first = first_name(name)
+
+    def fill(text: str, fallback: str = "there") -> str:
+        return text.replace("{first_name}", first or fallback)
+
+    blocks: list[Block] = []
+    for part in body.replace("\r\n", "\n").split("\n\n"):
+        lines = [ln.strip() for ln in part.split("\n") if ln.strip()]
+        items: list[tuple[str, str]] = []
+        words: list[str] = []
+        for line in lines:
+            if line.startswith("- "):
+                title, _, rest = fill(line[2:]).partition(": ")
+                items.append((title, rest))
+            else:
+                words.append(fill(line))
+        if words:
+            blocks.append(("p", " ".join(words)))
+        if items:
+            blocks.append(("steps", items))
+    if button:
+        blocks.append(("button", button[0], button[1]))
+    blocks.append(("link", "Don't want emails like this? Unsubscribe", stop_url))
+    head = _subject_word(first)
+    m = _message(
+        "marketing",
+        brand,
+        to,
+        subject=" ".join(subject.replace("{first_name}", head or "there").split()),
+        preheader=fill(preheader),
+        heading=fill(heading),
+        blocks=blocks,
+        why="You got this email because you have a RoleQuiver account.",
+    )
+    return replace(
+        m,
+        headers={
+            "List-Unsubscribe": f"<{_check_url(stop_url)}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
     )
 
 
@@ -265,6 +333,35 @@ def staff_sign_in_link(
             ),
         ],
         why="You got this email because someone asked to sign in to the back office as you.",
+        link=link,
+    )
+
+
+def have_account(
+    brand: Brand, to: str, name: str | None, link: str, ttl_minutes: int
+) -> EmailMessage:
+    return _message(
+        "have_account",
+        brand,
+        to,
+        subject="You already have a RoleQuiver account",
+        preheader="Sign in with your password, or choose a new one.",
+        heading="You already have an account",
+        blocks=[
+            ("p", _greeting(name)),
+            (
+                "p",
+                "Someone tried to sign up with this address, but it already has an account. Sign in "
+                "with your password. If you have forgotten it, or never made one, choose a new one.",
+            ),
+            ("button", "Choose a new password", link),
+            (
+                "note",
+                f"This link works once and expires in {ttl_minutes} minutes. If it wasn't you, "
+                "ignore this email: nothing has changed.",
+            ),
+        ],
+        why="You got this email because someone used this address to sign up for RoleQuiver.",
         link=link,
     )
 
@@ -725,7 +822,11 @@ def support_new(
         blocks=[
             ("p", f"From {from_email} ({category}, {platform or 'unknown app'})"),
             *_paragraphs(body, 800),
-            ("button", "Open it in the back office", f"{_origin(brand)}/admin/support/{ticket_id}"),
+            (
+                "button",
+                "Open it in the back office",
+                f"{_origin(brand)}/{brand.office_path}/admin/support/{ticket_id}",
+            ),
         ],
         why="You got this email because you are on the RoleQuiver support list.",
     )
@@ -755,6 +856,12 @@ CATALOG: list[tuple[str, str, str, str]] = [
         "Back-office sign-in link",
         "A staff member asks to sign in to the back office.",
         "Staff only",
+    ),
+    (
+        "have_account",
+        "You already have an account",
+        "Someone signs up with an address that has an account.",
+        "Account owner",
     ),
     ("reset", "Reset password", "Someone asks to reset their password.", "Account owner"),
     ("welcome", "Welcome", "An account is created (link, password or Google).", "The new person"),
@@ -817,6 +924,7 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "login": lambda: sign_in_link(brand, to, name, SAMPLE_LINK, 15),
         "staff_login": lambda: staff_sign_in_link(brand, to, name, SAMPLE_LINK, 15),
         "reset": lambda: password_reset(brand, to, name, SAMPLE_LINK, 15),
+        "have_account": lambda: have_account(brand, to, name, SAMPLE_LINK, 15),
         "welcome": lambda: welcome(brand, to, name),
         "password_changed": lambda: password_changed(
             brand, to, name, datetime(2026, 11, 17, 9, 5, tzinfo=UTC)

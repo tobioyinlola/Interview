@@ -30,6 +30,7 @@ class EmailMessage:
     # print it in development logs and to let tests pick it up; never logged otherwise.
     link: str | None = None
     reply_to: str | None = None
+    headers: dict[str, str] | None = None
 
 
 class EmailSender(Protocol):
@@ -97,6 +98,8 @@ class ResendEmailSender:
             "html": message.html,
             "text": message.text,
         }
+        if message.headers:
+            body["headers"] = message.headers
         if message.reply_to:
             body["reply_to"] = message.reply_to
         try:

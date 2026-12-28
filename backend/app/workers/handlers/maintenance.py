@@ -28,3 +28,13 @@ async def refresh_tags(ctx: WorkerContext, t: BgTask) -> None:
 
     async with ctx.maker() as db:
         await tags.refresh_auto(db, utcnow())
+
+
+@task("marketing.emails", priority=LOW, timeout_seconds=300, max_attempts=2)
+async def send_marketing(ctx: WorkerContext, t: BgTask) -> None:
+    """Send the marketing emails that are due, a few at a time."""
+    from app.deps import build_email_sender
+    from app.services import marketing_mail
+
+    sender = ctx.extra.get("email") or build_email_sender(ctx.settings)
+    await marketing_mail.run(ctx.maker, ctx.settings, sender, utcnow())

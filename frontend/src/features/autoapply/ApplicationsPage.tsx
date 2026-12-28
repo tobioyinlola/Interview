@@ -17,6 +17,7 @@ import { Pill, STAGE, day } from "./ui";
 const TABS: [string, string][] = [
   ["", "All"],
   ["submitted,sent_email,confirmation_pending", "Sent"],
+  ["replied", "Replies"],
   ["queued,sending", "Ready to send"],
   ["needs_input", "Needs your input"],
   ["apply_yourself,applied_by_you", "Apply yourself"],
@@ -28,6 +29,7 @@ const TABS: [string, string][] = [
 // the dashboard's numbers open the list already filtered: ?show=sent|ready|skipped|apply
 const SHOW: Record<string, string> = {
   sent: "submitted,sent_email,confirmation_pending",
+  replied: "replied",
   ready: "queued,sending",
   skipped: "skipped",
   expired: "expired",
@@ -61,7 +63,8 @@ export function ApplicationsPage() {
     const t = setTimeout(() => setWords(typed.trim()), 250);
     return () => clearTimeout(t);
   }, [typed]);
-  const counts = useDashboard(wide).data?.counts;
+  const dash = useDashboard(wide).data;
+  const counts = dash && { ...dash.counts, replied: dash.replied ?? 0 };
   const [tab, setTab] = useState(SHOW[params.get("show") ?? ""] ?? "");
   const q = useApplications(
     tab,
@@ -135,7 +138,12 @@ export function ApplicationsPage() {
             {name}
             {counts && value && (
               <span aria-hidden="true" className="ml-1.5 opacity-60">
-                {value.split(",").reduce((n, s) => n + (counts[s] ?? 0), 0)}
+                {value
+                  .split(",")
+                  .reduce(
+                    (n, s) => n + ((counts as Record<string, number>)[s] ?? 0),
+                    0,
+                  )}
               </span>
             )}
           </button>

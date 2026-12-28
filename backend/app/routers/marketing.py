@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.deps import current_user, require_admin
 from app.errors import ApiError
-from app.models import Announcement, Segment, User, UserTag
+from app.models import Announcement, EmailCampaign, Segment, User, UserTag
 from app.routers.admin import get_admin_db
 from app.routers.autoapply import get_now
 from app.schemas.marketing import (
@@ -36,7 +36,7 @@ from app.schemas.marketing import (
     UserSegmentOut,
 )
 from app.services import announcements as ann
-from app.services import segments, tags
+from app.services import marketing_mail, segments, tags
 from app.services.analytics import PLATFORMS
 from app.services.events import record_from
 
@@ -208,6 +208,12 @@ async def delete_segment(
         await db.execute(select(Announcement).where(Announcement.segment_id == s.id))
     ).scalars():
         a.paused = True
+    for c in (
+        await db.execute(select(EmailCampaign).where(EmailCampaign.segment_id == s.id))
+    ).scalars():
+        c.segment_lost = True
+        if c.status in marketing_mail.LIVE:
+            c.status = "paused"
     name = s.name
     await db.delete(s)
     await db.commit()

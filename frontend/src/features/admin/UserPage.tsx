@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { TagEditor } from "./marketing/TagChips";
 import { Link, useParams } from "react-router-dom";
 
-import { useAdminUser, useGrantCredits } from "./api";
+import { useAdminUser, useGrantCredits, useUnlockFree } from "./api";
 import { Empty, Failed, Loading, Stat, num, when } from "./ui";
 
 /** One account: who they are, what they have done, and a way to give them free interviews. */
@@ -10,6 +10,7 @@ export function UserPage() {
   const { id = "" } = useParams();
   const q = useAdminUser(id);
   const grant = useGrantCredits(id);
+  const unlock = useUnlockFree(id);
   const [count, setCount] = useState(1);
   const [reason, setReason] = useState("");
   const [notify, setNotify] = useState(true);
@@ -87,6 +88,35 @@ export function UserPage() {
           hint={d.referred_by ? `invited by ${d.referred_by}` : undefined}
         />
       </dl>
+
+      {d.share_needed && (
+        <section
+          aria-labelledby="unlock-h"
+          className="card flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 id="unlock-h" className="text-base font-semibold">
+              Free applications locked
+            </h2>
+            <p className="text-sm text-muted">
+              They have not shared in enough places yet.
+            </p>
+            {unlock.isError && (
+              <p role="alert" className="text-sm text-red-700">
+                {unlock.error.message}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={unlock.isPending}
+            onClick={() => unlock.mutate()}
+          >
+            Unlock for them
+          </button>
+        </section>
+      )}
 
       <section aria-labelledby="credits-h" className="card space-y-3">
         <h2 id="credits-h" className="text-base font-semibold tracking-tight">

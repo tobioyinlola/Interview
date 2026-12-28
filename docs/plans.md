@@ -29,6 +29,21 @@ Which currency people see first: the one they last paid in, else naira when thei
 Nigeria's (`Africa/Lagos`), else dollars. A ₦/$ switch is on the screen. `PAY_CURRENCIES` (default
 `NGN,USD`) says which are offered; with one, the switch goes away.
 
+## Sharing to unlock the free ones
+
+New people share RoleQuiver in `SHARES_TO_UNLOCK` (3) of five places before their free applications
+start: WhatsApp Status, X, LinkedIn, Facebook, Telegram. `SHARE_TO_UNLOCK=false` turns it off for
+everybody at once. It never applies to accounts made before it, to anyone who signs up in an app
+version without the Share page, or in the iPhone app (Apple does not allow it). Paid credits work
+without it.
+
+Everyone has their own link per place (`/s/...`). No network tells other sites who posted what, so a
+share counts when that network reads the link to draw its preview, or when somebody else opens it.
+Opening your own link does not count. So: a post that is deleted later still counts, and someone who
+starts a post and never sends it may count. If a share is missed, staff can press **Unlock for them**
+on the person's page. The picture is `frontend/public/share.png`; the words are in
+`app/services/shares.py`.
+
 ## How a credit is used
 
 * When an application starts going out (`outbox.claim_next` → `plans.cover`) it takes one of the day's free

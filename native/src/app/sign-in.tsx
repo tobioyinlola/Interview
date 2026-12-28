@@ -5,8 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { initialsOf } from "@web/features/phone/initials";
 
-import { api, post } from "@/lib/api";
-import { newChallenge } from "@/lib/browser";
+import { api } from "@/lib/api";
 import { type Me, client } from "@/lib/data";
 import { forgetPerson, usePerson } from "@/lib/person";
 import { AuthTop, TextLink } from "@/ui/Auth";
@@ -18,37 +17,23 @@ export default function SignIn() {
   const top = useSafeAreaInsets().top;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"password" | "link" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [sent, setSent] = useState(false);
 
-  const run = async (what: "password" | "link", fn: () => Promise<void>) => {
-    setBusy(what);
+  const signIn = async () => {
+    setBusy(true);
     setError(null);
-    setSent(false);
     try {
-      await fn();
-    } catch (e) {
-      setError(e);
-    }
-    setBusy(null);
-  };
-  const signIn = () =>
-    run("password", async () => {
       const me = await api<Me>("/api/auth/login", {
         method: "POST",
         body: { email: email.trim(), password },
       });
       client.setQueryData(["me"], me);
-    });
-  const link = () =>
-    run("link", async () => {
-      await post("/api/auth/request-link", {
-        email: email.trim(),
-        app_challenge: await newChallenge(),
-      });
-      setSent(true);
-    });
+    } catch (e) {
+      setError(e);
+    }
+    setBusy(false);
+  };
 
   const person = usePerson();
   const who = person.data;
@@ -63,9 +48,8 @@ export default function SignIn() {
     setEmail("");
     setPassword("");
     setError(null);
-    setSent(false);
   };
-  const byLinkOnly = !!who && !who.password; // they come in with Google or an emailed link
+  const noPassword = !!who && !who.password; // they came in another way and never made one
   const first = who?.name.trim().split(/\s+/)[0];
 
   return (
@@ -93,7 +77,7 @@ export default function SignIn() {
           textContentType="username"
         />
       )}
-      {byLinkOnly ? null : (
+      {noPassword ? null : (
         <Field
           label="Password"
           value={password}
@@ -106,26 +90,21 @@ export default function SignIn() {
         />
       )}
       <Fail error={error} />
-      {sent ? <Note tone="good">Check your email and open the link on this phone.</Note> : null}
-      {byLinkOnly ? (
-        <Button
-          label="Email me a sign-in link"
-          busy={busy === "link"}
-          onPress={() => void link()}
-        />
+      {noPassword ? (
+        <>
+          <Note>You have no password yet. We will email you a link to make one.</Note>
+          <Button label="Make a password" onPress={() => router.push("/forgot")} />
+        </>
       ) : (
         <>
           <Button
             label="Sign in"
-            busy={busy === "password"}
+            busy={busy}
             disabled={!email.trim() || !password}
             onPress={() => void signIn()}
           />
-          <View style={{ flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <View style={{ flexDirection: "row" }}>
             <TextLink onPress={() => router.push("/forgot")}>Forgot password?</TextLink>
-            <TextLink disabled={!email.trim() || busy !== null} onPress={() => void link()}>
-              Email me a link
-            </TextLink>
           </View>
         </>
       )}

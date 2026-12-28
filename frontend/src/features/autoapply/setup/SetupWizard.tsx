@@ -313,7 +313,9 @@ function SetupWizardInner() {
           </div>
 
           {current === "details" && <StepDetails />}
-          {current === "role" && <StepRole d={d} set={set} />}
+          {current === "role" && (
+            <StepRole d={d} set={set} country={me.data?.country} />
+          )}
           {current === "preferences" && <StepPreferences d={d} set={set} />}
           {current === "schedule" && <StepSchedule d={d} set={set} />}
           {current === "apply" && <StepApply d={d} set={set} />}

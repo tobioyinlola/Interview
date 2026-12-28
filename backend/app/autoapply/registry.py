@@ -34,7 +34,7 @@ COMPANY_KINDS = (
 )  # fmt: skip
 FEED_KINDS = (
     "remotive", "arbeitnow", "remoteok", "jobicy", "himalayas", "themuse", "workingnomads",
-    "weworkremotely",
+    "weworkremotely", "myjobmag",
 )  # fmt: skip
 SETTING_FOR = {
     "greenhouse": "autoapply_greenhouse_boards",
@@ -65,6 +65,13 @@ AFRICA_BOARDS: tuple[tuple[str, str, str], ...] = (
     ("smartrecruiters", "brimore", "Brimore"),  # Egypt
     ("workable", "renmoney", "Renmoney"),  # Lagos
     ("workable", "fairmoney", "FairMoney"),  # Lagos
+    # checked on 2026-12-28: each lists jobs in Nigeria today
+    ("smartrecruiters", "giglogistics", "GIG Logistics"),  # across Nigeria
+    ("smartrecruiters", "renda", "Renda"),  # Nigeria
+    ("greenhouse", "oneacrefund", "One Acre Fund"),  # Nigeria, Kenya, Rwanda
+    ("greenhouse", "teachforall", "Teach For All"),  # Nigeria and beyond
+    ("ashby", "lemfi", "LemFi"),  # Lagos and London
+    ("ashby", "taptapsend", "Taptap Send"),  # Lagos, Dakar, London
 )
 
 
@@ -147,6 +154,7 @@ async def seed(db: AsyncSession, settings: Settings, now: datetime) -> int:
             if board.strip():
                 added += await register(db, kind, board, origin="settings", now=now)
     if settings.autoapply_africa_boards:
+        added += await register(db, "myjobmag", "", origin="africa", now=now, company="MyJobMag")
         for kind, board, company in AFRICA_BOARDS:
             added += await register(db, kind, board, origin="africa", now=now, company=company)
     rows = (
@@ -185,6 +193,7 @@ FEED_URLS = {
     "themuse": "https://www.themuse.com",
     "workingnomads": "https://www.workingnomads.com",
     "weworkremotely": "https://weworkremotely.com",
+    "myjobmag": "https://www.myjobmag.com",
 }
 
 

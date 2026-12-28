@@ -193,14 +193,15 @@ BY_KEY = {p.key: p for p in PROVIDERS} | {GENERIC.key: GENERIC}
 # Job boards: they list other employers' jobs. Their pages are adverts, not application forms (what
 # looks like a form there is a job alert or a sign-up), so an application is never filled in on one.
 BOARD_HOSTS = re.compile(
-    r"(^|\.)(arbeitnow\.[a-z.]{2,6}|jobicy\.com|himalayas\.app|weworkremotely\.com|remoteok\.(com|io)"
+    r"(^|\.)(arbeitnow\.[a-z.]{2,6}|jobicy\.com|himalayas\.app|weworkremotely\.com|myjobmag\.com"
+    r"|remoteok\.(com|io)"
     r"|remotive\.(com|io)|themuse\.com|workingnomads\.(com|co)|linkedin\.com|indeed\.[a-z.]{2,6}"
     r"|glassdoor\.[a-z.]{2,6}|ziprecruiter\.com|monster\.[a-z.]{2,6}|adzuna\.[a-z.]{2,6})$",
     re.I,
 )
 BOARD_SOURCES = (
-    "arbeitnow", "jobicy", "himalayas", "weworkremotely", "remoteok", "remotive", "themuse",
-    "workingnomads",
+    "arbeitnow", "jobicy", "himalayas", "weworkremotely", "myjobmag", "remoteok", "remotive",
+    "themuse", "workingnomads",
 )  # fmt: skip
 
 

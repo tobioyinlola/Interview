@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router-dom";
 import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
 import { App } from "./app/App";
+import { openDoor } from "./app/door";
 import { initFingerprint } from "./api/fingerprint";
 import { persistCache, restoreCache } from "./api/persist";
 import { APP_SHELL, loadSession } from "./api/session";
@@ -21,6 +22,9 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      // going back to a page within a moment shows what is already here instead of asking again;
+      // anything a person changes is refreshed at once whatever this says
+      staleTime: 20_000,
       // In the apps, try the network but never hold the screen: with no internet the last saved
       // content is shown and the request fails quickly, instead of waiting forever.
       ...(APP_SHELL ? { networkMode: "offlineFirst" as const } : {}),
@@ -33,15 +37,15 @@ async function start() {
   await loadSession(); // a returning person is already signed in on the first frame
   restoreCache(queryClient); // and sees what they saw last, even offline
   persistCache(queryClient);
-  render();
+  render(await openDoor(window.location.pathname));
 }
 
-function render() {
+function render(basename?: string) {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <RootBoundary>
         <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
+          <BrowserRouter basename={basename}>
             <App />
           </BrowserRouter>
         </QueryClientProvider>

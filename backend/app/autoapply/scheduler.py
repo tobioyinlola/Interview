@@ -308,9 +308,11 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
     try:  # pictures of employers' pages: a month is long enough to settle any question
         from sqlalchemy import update
 
+        from app.autoapply import live
         from app.models import AttemptPage
 
         async with maker() as db:
+            await live.clear_old(db, utcnow())
             await db.execute(
                 update(AttemptPage)
                 .where(

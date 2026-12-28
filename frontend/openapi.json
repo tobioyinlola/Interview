@@ -2207,6 +2207,12 @@
             "maxLength": 3,
             "title": "Viewport",
             "type": "string"
+          },
+          "zone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Zone",
+            "type": "string"
           }
         },
         "required": [
@@ -2328,6 +2334,11 @@
           "sessions_free": {
             "default": false,
             "title": "Sessions Free",
+            "type": "boolean"
+          },
+          "share_locked": {
+            "default": false,
+            "title": "Share Locked",
             "type": "boolean"
           },
           "trial_available": {
@@ -3336,6 +3347,14 @@
             "title": "Counts",
             "type": "object"
           },
+          "daily": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DaySentOut"
+            },
+            "title": "Daily",
+            "type": "array"
+          },
           "demo": {
             "title": "Demo",
             "type": "boolean"
@@ -3398,6 +3417,11 @@
             },
             "title": "Recent",
             "type": "array"
+          },
+          "replied": {
+            "default": 0,
+            "title": "Replied",
+            "type": "integer"
           },
           "replies": {
             "default": [],
@@ -3479,6 +3503,24 @@
           "review_count"
         ],
         "title": "DashboardOut",
+        "type": "object"
+      },
+      "DaySentOut": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "sent"
+        ],
+        "title": "DaySentOut",
         "type": "object"
       },
       "DeckOut": {
@@ -3760,6 +3802,20 @@
         "title": "DispatchIn",
         "type": "object"
       },
+      "DoorIn": {
+        "properties": {
+          "key": {
+            "maxLength": 80,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "DoorIn",
+        "type": "object"
+      },
       "DraftQuestion": {
         "properties": {
           "field": {
@@ -3940,6 +3996,20 @@
       },
       "EngagementOut": {
         "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceRow"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceRow"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
           "data_since": {
             "anyOf": [
               {
@@ -3962,6 +4032,10 @@
           },
           "devices": {
             "title": "Devices",
+            "type": "integer"
+          },
+          "devices_prev": {
+            "title": "Devices Prev",
             "type": "integer"
           },
           "engaged_minutes_per_person": {
@@ -4010,6 +4084,13 @@
           "has_data": {
             "title": "Has Data",
             "type": "boolean"
+          },
+          "known_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known Countries",
+            "type": "array"
           },
           "load": {
             "items": {
@@ -4099,6 +4180,13 @@
             "title": "Sessions Prev",
             "type": "integer"
           },
+          "signups": {
+            "items": {
+              "$ref": "#/components/schemas/SignupRow"
+            },
+            "title": "Signups",
+            "type": "array"
+          },
           "stickiness_pct": {
             "anyOf": [
               {
@@ -4120,6 +4208,9 @@
           "wau": {
             "title": "Wau",
             "type": "integer"
+          },
+          "website": {
+            "$ref": "#/components/schemas/WebsiteOut"
           }
         },
         "required": [
@@ -4129,6 +4220,7 @@
           "people",
           "people_prev",
           "devices",
+          "devices_prev",
           "sessions",
           "sessions_prev",
           "dau",
@@ -4148,7 +4240,12 @@
           "features",
           "errors",
           "load",
-          "retention"
+          "retention",
+          "countries",
+          "cities",
+          "signups",
+          "website",
+          "known_countries"
         ],
         "title": "EngagementOut",
         "type": "object"
@@ -5827,6 +5924,485 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "MailCampaignIn": {
+        "properties": {
+          "after_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Days"
+          },
+          "body": {
+            "maxLength": 6000,
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_label": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Label"
+          },
+          "cta_url": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Url"
+          },
+          "heading": {
+            "maxLength": 120,
+            "title": "Heading",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "preheader": {
+            "default": "",
+            "maxLength": 150,
+            "title": "Preheader",
+            "type": "string"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "subject": {
+            "maxLength": 150,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "heading",
+          "body"
+        ],
+        "title": "MailCampaignIn",
+        "type": "object"
+      },
+      "MailCampaignListOut": {
+        "properties": {
+          "daily_cap": {
+            "title": "Daily Cap",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailCampaignOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "sent_today": {
+            "title": "Sent Today",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/MailStageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "subscribed": {
+            "title": "Subscribed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "stages",
+          "sent_today",
+          "daily_cap",
+          "subscribed",
+          "ready"
+        ],
+        "title": "MailCampaignListOut",
+        "type": "object"
+      },
+      "MailCampaignOut": {
+        "properties": {
+          "after_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Days"
+          },
+          "audience": {
+            "title": "Audience",
+            "type": "integer"
+          },
+          "audience_label": {
+            "title": "Audience Label",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "clicked": {
+            "title": "Clicked",
+            "type": "integer"
+          },
+          "cta_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Label"
+          },
+          "cta_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cta Url"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "preheader": {
+            "title": "Preheader",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "segment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Id"
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "scheduled",
+              "sending",
+              "done",
+              "on",
+              "paused",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "unsubscribed": {
+            "title": "Unsubscribed",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "after_days",
+          "segment_id",
+          "subject",
+          "preheader",
+          "heading",
+          "body",
+          "cta_label",
+          "cta_url",
+          "status",
+          "audience_label",
+          "audience",
+          "problem",
+          "send_at",
+          "started_at",
+          "finished_at",
+          "updated_at",
+          "sent",
+          "failed",
+          "clicked",
+          "unsubscribed"
+        ],
+        "title": "MailCampaignOut",
+        "type": "object"
+      },
+      "MailCampaignPreviewOut": {
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "integer"
+          },
+          "html": {
+            "title": "Html",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "html",
+          "text",
+          "audience"
+        ],
+        "title": "MailCampaignPreviewOut",
+        "type": "object"
+      },
+      "MailSendOut": {
+        "properties": {
+          "clicked": {
+            "title": "Clicked",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unsubscribed": {
+            "title": "Unsubscribed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "status",
+          "sent_at",
+          "clicked",
+          "unsubscribed"
+        ],
+        "title": "MailSendOut",
+        "type": "object"
+      },
+      "MailStageOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_label": {
+            "title": "Cta Label",
+            "type": "string"
+          },
+          "cta_url": {
+            "title": "Cta Url",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "preheader": {
+            "title": "Preheader",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "when": {
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "when",
+          "days",
+          "subject",
+          "preheader",
+          "heading",
+          "body",
+          "cta_label",
+          "cta_url"
+        ],
+        "title": "MailStageOut",
+        "type": "object"
+      },
+      "MailStartIn": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "title": "MailStartIn",
+        "type": "object"
+      },
       "MailboxCheckOut": {
         "properties": {
           "address": {
@@ -5981,6 +6557,19 @@
         "title": "MailboxOut",
         "type": "object"
       },
+      "MarketingChoice": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "MarketingChoice",
+        "type": "object"
+      },
       "MarketingOut": {
         "properties": {
           "by_campaign": {
@@ -6077,6 +6666,17 @@
             "title": "Autoapply",
             "type": "boolean"
           },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "email": {
             "title": "Email",
             "type": "string"
@@ -6144,6 +6744,11 @@
               }
             ],
             "title": "Location"
+          },
+          "marketing_emails": {
+            "default": false,
+            "title": "Marketing Emails",
+            "type": "boolean"
           },
           "onboarded": {
             "default": true,
@@ -6993,6 +7598,55 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PlaceRow": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "engaged_minutes": {
+            "title": "Engaged Minutes",
+            "type": "integer"
+          },
+          "share_pct": {
+            "title": "Share Pct",
+            "type": "number"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          },
+          "visitors": {
+            "title": "Visitors",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "visitors",
+          "users",
+          "visits",
+          "engaged_minutes",
+          "share_pct"
+        ],
+        "title": "PlaceRow",
+        "type": "object"
+      },
       "PlanOffer": {
         "properties": {
           "amount": {
@@ -7544,6 +8198,17 @@
       },
       "ProvidersOut": {
         "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "google": {
             "title": "Google",
             "type": "boolean"
@@ -9754,6 +10419,90 @@
         "title": "SettingsOut",
         "type": "object"
       },
+      "SharePlaceOut": {
+        "properties": {
+          "compose": {
+            "title": "Compose",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "opens": {
+            "title": "Opens",
+            "type": "integer"
+          },
+          "paste": {
+            "title": "Paste",
+            "type": "boolean"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "words",
+          "link",
+          "compose",
+          "paste",
+          "seen",
+          "opens"
+        ],
+        "title": "SharePlaceOut",
+        "type": "object"
+      },
+      "SharesOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/SharePlaceOut"
+            },
+            "title": "Places",
+            "type": "array"
+          }
+        },
+        "required": [
+          "locked",
+          "needed",
+          "done",
+          "image",
+          "places"
+        ],
+        "title": "SharesOut",
+        "type": "object"
+      },
       "SignUpIn": {
         "properties": {
           "app_challenge": {
@@ -9768,6 +10517,23 @@
             ],
             "title": "App Challenge"
           },
+          "can_share": {
+            "default": false,
+            "title": "Can Share",
+            "type": "boolean"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "email": {
             "format": "email",
             "title": "Email",
@@ -9778,6 +10544,11 @@
             "minLength": 1,
             "title": "Full Name",
             "type": "string"
+          },
+          "news": {
+            "default": false,
+            "title": "News",
+            "type": "boolean"
           },
           "password": {
             "maxLength": 256,
@@ -9814,6 +10585,24 @@
           "password"
         ],
         "title": "SignUpIn",
+        "type": "object"
+      },
+      "SignupRow": {
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "people"
+        ],
+        "title": "SignupRow",
         "type": "object"
       },
       "SmtpProviderOut": {
@@ -11207,6 +11996,19 @@
         "title": "UiRelease",
         "type": "object"
       },
+      "UnlockedOut": {
+        "properties": {
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unlocked"
+        ],
+        "title": "UnlockedOut",
+        "type": "object"
+      },
       "UnreadOut": {
         "properties": {
           "count": {
@@ -11522,6 +12324,11 @@
               }
             ],
             "title": "Referred By"
+          },
+          "share_needed": {
+            "default": false,
+            "title": "Share Needed",
+            "type": "boolean"
           },
           "timeline": {
             "items": {
@@ -11897,6 +12704,60 @@
         "title": "VerifyIn",
         "type": "object"
       },
+      "VisitIn": {
+        "properties": {
+          "first": {
+            "default": false,
+            "title": "First",
+            "type": "boolean"
+          },
+          "route": {
+            "maxLength": 120,
+            "title": "Route",
+            "type": "string"
+          },
+          "source": {
+            "default": "direct",
+            "maxLength": 20,
+            "title": "Source",
+            "type": "string"
+          },
+          "zone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "VisitIn",
+        "type": "object"
+      },
+      "VisitRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "visits",
+          "views"
+        ],
+        "title": "VisitRow",
+        "type": "object"
+      },
       "WalletLine": {
         "properties": {
           "amount": {
@@ -11928,6 +12789,57 @@
           "credits"
         ],
         "title": "WalletLine",
+        "type": "object"
+      },
+      "WebsiteOut": {
+        "description": "Totals for the website that count everyone, whatever they said about cookies.",
+        "properties": {
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/VisitRow"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/VisitRow"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/VisitRow"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/VisitRow"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "views",
+          "days",
+          "countries",
+          "sources",
+          "pages"
+        ],
+        "title": "WebsiteOut",
         "type": "object"
       },
       "WorkerDeadOut": {
@@ -12267,6 +13179,47 @@
         ]
       }
     },
+    "/api/account/marketing-emails": {
+      "put": {
+        "operationId": "choose_api_account_marketing_emails_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingChoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose",
+        "tags": [
+          "account"
+        ]
+      }
+    },
     "/api/account/password": {
       "put": {
         "description": "Change the password, or set a first one if the person only used email links or Google.\nChanging it needs the current password, every other device is signed out, and an email tells\nthe account owner.",
@@ -12543,6 +13496,24 @@
     "/api/admin/auth/login": {
       "post": {
         "operationId": "login_api_admin_auth_login_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-office-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Office-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12627,6 +13598,24 @@
       "post": {
         "description": "Email a single-use back-office link, but only to staff. The answer is the same for every\naddress, so it cannot be used to find out who is on the staff list.",
         "operationId": "request_link_api_admin_auth_request_link_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-office-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Office-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12669,6 +13658,24 @@
       "post": {
         "description": "Exchange the emailed token for a staff cookie. POST, so a mail scanner that opens the link\ncannot use the token up.",
         "operationId": "verify_api_admin_auth_verify_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-office-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Office-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12986,6 +13993,17 @@
               "title": "Days",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 60,
+              "title": "Country",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13011,6 +14029,71 @@
           }
         },
         "summary": "Engagement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/engagement/export": {
+      "get": {
+        "description": "One of the engagement tables as a spreadsheet file (CSV).",
+        "operationId": "download_engagement_api_admin_engagement_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "what",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "title": "What",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 60,
+              "title": "Country",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Engagement",
         "tags": [
           "admin"
         ]
@@ -13474,6 +14557,403 @@
           }
         },
         "summary": "Builder",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails": {
+      "get": {
+        "operationId": "list_campaigns_api_admin_marketing_emails_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Campaigns",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_admin_marketing_emails_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/preview": {
+      "post": {
+        "description": "The email exactly as it would arrive, before anything is saved, and how many would get it.",
+        "operationId": "preview_api_admin_marketing_emails_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/{campaign_id}": {
+      "delete": {
+        "description": "Only one that never went to anybody: the links in a sent email must keep working.",
+        "operationId": "remove_api_admin_marketing_emails__campaign_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "edit_api_admin_marketing_emails__campaign_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/{campaign_id}/people": {
+      "get": {
+        "description": "Who it went to, newest first, and what they did.",
+        "operationId": "people_api_admin_marketing_emails__campaign_id__people_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MailSendOut"
+                  },
+                  "title": "Response People Api Admin Marketing Emails  Campaign Id  People Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "People",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/{campaign_id}/start": {
+      "post": {
+        "description": "Send now, at a time, or (for a stage) switch on. Also carries on after a pause.",
+        "operationId": "start_api_admin_marketing_emails__campaign_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/{campaign_id}/test": {
+      "post": {
+        "description": "Send it to yourself, and nobody else.",
+        "operationId": "send_test_api_admin_marketing_emails__campaign_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Send Test Api Admin Marketing Emails  Campaign Id  Test Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Test",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/marketing/emails/{campaign_id}/{action}": {
+      "post": {
+        "operationId": "change_api_admin_marketing_emails__campaign_id___action__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pause",
+                "stop",
+                "copy"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change",
         "tags": [
           "admin"
         ]
@@ -15257,6 +16737,50 @@
         ]
       }
     },
+    "/api/admin/users/{user_id}/unlock": {
+      "post": {
+        "description": "Open someone's free applications without the shares: they shared and it was not seen, or\nthey have none of these accounts.",
+        "operationId": "unlock_api_admin_users__user_id__unlock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlock",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/worker": {
       "get": {
         "description": "The background queue: what is waiting, how long the oldest has waited, what gave up, and\nhow much worker time each kind of task used in the last day (its share of the cost).",
@@ -15406,6 +16930,41 @@
           }
         },
         "summary": "Set Preference",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/analytics/visit": {
+      "post": {
+        "description": "Add one to the website's totals. No id comes with it and nothing about the visitor is kept,\nso nobody can be recognised or followed. Robots, and browsers that ask not to be tracked, are\nnot counted.",
+        "operationId": "visit_api_analytics_visit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Visit",
         "tags": [
           "analytics"
         ]
@@ -15945,8 +17504,20 @@
     },
     "/api/auth/providers": {
       "get": {
-        "description": "Which sign-in methods the web app should offer.",
+        "description": "Which sign-in methods the web app should offer, and the visitor's likely country.",
         "operationId": "providers_api_auth_providers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "zone",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Zone",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -15957,6 +17528,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Providers",
@@ -16093,7 +17674,7 @@
     },
     "/api/auth/signup": {
       "post": {
-        "description": "Start an account with an email and password. Nothing takes effect until the emailed link is\nopened, which proves the address. The answer is the same whether or not the email already has\nan account; an existing account just gets an ordinary sign-in link.",
+        "description": "Start an account with an email and password. Nothing takes effect until the emailed link is\nopened, which proves the address. The answer is the same whether or not the email already has\nan account; someone who has one is emailed a link to a new password.",
         "operationId": "signup_api_auth_signup_post",
         "requestBody": {
           "content": {
@@ -18677,6 +20258,43 @@
         ]
       }
     },
+    "/api/autoapply/run/live.jpg": {
+      "get": {
+        "description": "The employer's page as it is being filled in, for the candidate watching it. Nothing (204)\nuntil there is a picture newer than `after` (milliseconds). Asking also says they are watching:\nno picture is ever taken for nobody.",
+        "operationId": "run_live_api_autoapply_run_live_jpg_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Live",
+        "tags": [
+          "autoapply-run"
+        ]
+      }
+    },
     "/api/autoapply/run/settings": {
       "put": {
         "operationId": "run_settings_api_autoapply_run_settings_put",
@@ -19489,6 +21107,41 @@
         "summary": "Remove Source",
         "tags": [
           "companies"
+        ]
+      }
+    },
+    "/api/door": {
+      "post": {
+        "description": "Is this address the back office's? The website asks before showing anything.",
+        "operationId": "door_api_door_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Door",
+        "tags": [
+          "staff"
         ]
       }
     },
@@ -20332,6 +21985,126 @@
         ]
       }
     },
+    "/api/mail/{send_id}/open": {
+      "get": {
+        "description": "The button in an email: counts the first use, then goes where the campaign says.",
+        "operationId": "follow_api_mail__send_id__open_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "send_id",
+            "required": true,
+            "schema": {
+              "title": "Send Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Follow",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mail/{send_id}/stop": {
+      "get": {
+        "description": "A page with one button. Opening it changes nothing: mail scanners open every link.",
+        "operationId": "ask_to_stop_api_mail__send_id__stop_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "send_id",
+            "required": true,
+            "schema": {
+              "title": "Send Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask To Stop",
+        "tags": [
+          "mail"
+        ]
+      },
+      "post": {
+        "description": "That button, and the one mail apps show by themselves (RFC 8058).",
+        "operationId": "stop_api_mail__send_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "send_id",
+            "required": true,
+            "schema": {
+              "title": "Send Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "operationId": "me_api_me_get",
@@ -20557,6 +22330,49 @@
         "summary": "Save Profile",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/s/{token}": {
+      "get": {
+        "description": "A shared link. A network gets the preview; a person goes to the site, with the code of\nwhoever shared it.",
+        "operationId": "follow_api_s__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Follow",
+        "tags": [
+          "shares"
         ]
       }
     },
@@ -21153,6 +22969,27 @@
         "summary": "Transcript",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/api/shares": {
+      "get": {
+        "operationId": "mine_api_shares_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "shares"
         ]
       }
     },

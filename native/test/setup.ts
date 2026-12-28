@@ -115,7 +115,9 @@ export function server(routes: Record<string, (c: Call) => Answer>): Call[] {
       headers: init.headers as Record<string, string>,
     };
     calls.push(call);
-    const a = routes[call.key]?.(call) ?? {
+    // a route may leave out what comes after the "?"
+    const answer = routes[call.key] ?? routes[call.key.split("?")[0]];
+    const a = answer?.(call) ?? {
       status: 404,
       json: { error: { code: "none", message: "Not found." } },
     };

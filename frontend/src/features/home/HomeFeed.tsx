@@ -70,12 +70,19 @@ function applied(v: Filters): { label: string; off: Partial<Filters> }[] {
 /** The one most useful thing to do now, when there is one. */
 function useNext(d?: AADashboard) {
   const notes = useNotes();
+  const locked = useBilling().data?.share_locked;
   const waiting = waitingOf(d);
   if (notes.isSuccess && !(notes.data.content ?? "").trim())
     return {
       to: "/settings/cv",
       title: "Add your CV",
       line: "Everything starts from it.",
+    };
+  if (locked)
+    return {
+      to: "/share",
+      title: "Unlock your free applications",
+      line: "Share RoleQuiver in 3 places. It takes a minute.",
     };
   if (waiting)
     return {
@@ -254,9 +261,47 @@ const DayRing = ({ part }: { part: number }) => (
   </svg>
 );
 
+/** Who it is, and how today is going. */
+export function HomeHeader({ profile }: { profile: ReactNode }) {
+  const { data: me } = useMe();
+  const d = useDashboard(!!me?.autoapply).data;
+  const first = firstName(me?.full_name);
+  const used = d?.usage?.applications_used ?? 0;
+  const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
+  const running = d?.campaign.state === "active" && !!d.usage;
+  return (
+    <header className="flex items-center gap-3">
+      <span className="relative flex shrink-0">
+        {profile}
+        {running && (
+          <DayRing part={used / Math.max(1, d?.usage?.applications_cap ?? 1)} />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-xl font-medium leading-tight">
+          {first ? `Hi, ${first}` : "Hi"}
+        </h1>
+        <p className="truncate text-sm text-muted">
+          {running
+            ? `${used} sent today.${left ? ` ${left} left` : d?.usage?.applications_cap ? " Done for today" : ""}`
+            : "Discover your next opportunity"}
+        </p>
+      </div>
+      <NotificationBell />
+    </header>
+  );
+}
+
 /** Home, the same screen as in the phone app: the day's count, search, what needs the person, then
- *  the jobs. `profile` is the person's circle, which does something different on a phone. */
-export function HomeFeed({ profile }: { profile: ReactNode }) {
+ *  the jobs. `profile` is the person's circle, which does something different on a phone. `bare` leaves
+ *  the first line out: the website shows it above the whole page. */
+export function HomeFeed({
+  profile,
+  bare,
+}: {
+  profile?: ReactNode;
+  bare?: boolean;
+}) {
   const { data: me } = useMe();
   const on = !!me?.autoapply;
   const dash = useDashboard(on);
@@ -279,11 +324,9 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `set` is new on every render
   }, [text, q]);
 
-  const first = firstName(me?.full_name);
-  const used = d?.usage?.applications_used ?? 0;
-  const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   const running = d?.campaign.state === "active" && !!d.usage;
-  const canPay = useBilling().data?.payments_enabled;
+  const billing = useBilling().data;
+  const canPay = billing?.payments_enabled;
   const round =
     "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors";
   const dot = (
@@ -295,38 +338,20 @@ export function HomeFeed({ profile }: { profile: ReactNode }) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3">
-        <span className="relative flex shrink-0">
-          {profile}
-          {running && (
-            <DayRing
-              part={used / Math.max(1, d?.usage?.applications_cap ?? 1)}
-            />
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-medium leading-tight">
-            {first ? `Hi, ${first}` : "Hi"}
-          </h1>
-          <p className="truncate text-sm text-muted">
-            {running
-              ? `${used} sent today.${left ? ` ${left} left` : d?.usage?.applications_cap ? " Done for today" : ""}`
-              : "Discover your next opportunity"}
-          </p>
-        </div>
-        <NotificationBell />
-      </header>
+      {!bare && <HomeHeader profile={profile} />}
 
-      {running && d?.usage?.applications_cap === 0 && (
-        <Link
-          to={canPay ? "/plans" : "/referrals"}
-          className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-accent px-5 font-medium text-ink"
-        >
-          No free applications left.{" "}
-          {canPay ? "Add credits." : "Invite friends for more."}
-          <ChevronRight aria-hidden="true" size={18} />
-        </Link>
-      )}
+      {running &&
+        d?.usage?.applications_cap === 0 &&
+        !billing?.share_locked && (
+          <Link
+            to={canPay ? "/plans" : "/referrals"}
+            className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-accent px-5 font-medium text-ink"
+          >
+            No free applications left.{" "}
+            {canPay ? "Add credits." : "Invite friends for more."}
+            <ChevronRight aria-hidden="true" size={18} />
+          </Link>
+        )}
 
       {on && (
         <>

@@ -101,6 +101,7 @@ function App({ me }: { me: ReturnType<typeof useMe> }) {
         />
         <Stack.Screen name="setup/[step]" options={{ title: "Set up Auto-Apply" }} />
         <Stack.Screen name="plan" options={{ title: "Wallet" }} />
+        <Stack.Screen name="share" options={{ title: "Share" }} />
         <Stack.Screen name="invite" options={{ title: "Invite friends" }} />
         <Stack.Screen name="cv" options={{ title: "Your CV" }} />
         <Stack.Screen name="interviews" options={{ title: "Interviews" }} />

@@ -9,6 +9,7 @@ import pytest
 from app.autoapply import discovery
 from app.autoapply import sources_more as more
 from app.autoapply.adapters import AdapterError
+from app.autoapply.postings import normalise
 from app.config import Settings
 
 NOW = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -199,6 +200,54 @@ def test_all_are_built_by_name_and_labelled():
     names = ",".join([*discovery.MORE_BROAD, *discovery.MORE_COMPANY])
     s = Settings(autoapply_discovery_sources=names, autoapply_recruitee_companies="a")
     built = discovery.build_sources(s)
-    assert len(built) == 9
-    assert len(discovery.source_labels(s)) == 9
+    assert len(built) == 10
+    assert len(discovery.source_labels(s)) == 10
     assert all(n in discovery.KNOWN_SOURCES for n in names.split(","))
+
+
+MJM_FEED = """<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title><![CDATA[Field Engineer at Winbert]]></title><industry>Engineering</industry>
+<link>https://www.myjobmag.com/jobs/field-engineer-at-winbert</link>
+<pubDate>Mon, 02 Nov 2026 08:00:00 GMT</pubDate><description>We mend things.</description></item>
+<item><title>Jobs at Many</title><link>https://www.myjobmag.com/jobs/jobs-at-many</link></item>
+<item><title>Elsewhere at X</title><link>https://example.com/jobs/1</link></item>
+</channel></rss>"""
+MJM_PAGE = """<b class="x">Expires:</b> Nov 20, 2026<ul class="job-key-info">
+<li><span class="jkey-title">Job Type</span> <span class="jkey-info"><a>Full Time</a> , <a>Onsite</a></span></li>
+<li><span class="jkey-title">Location</span> <span class="jkey-info"><a>Lagos</a></span></li>
+<li><span class="jkey-title">City</span> <span class="jkey-info"><a>Yaba</a></span></li>
+<li><span class="jkey-title">Salary Range</span> <span class="jkey-info">₦100,000 - ₦150,000/month</span></li></ul>
+<div class="job-details"><p>Mend machines.</p></div>
+<h2 id="application-method"><b>Method of Application </b></h2> <div class="b"> <p>Interested candidates
+should forward their CV to: <strong>jobs@winbert.ng or Whatsapp 09121748860</strong> using the position
+as subject of email.</p></div>"""
+
+
+async def test_myjobmag_reads_naira_pay_and_where_to_send_the_cv(monkeypatch):
+    monkeypatch.setattr(more.MyJobMagSource, "_read", {})
+    monkeypatch.setattr(more.MyJobMagSource, "PAUSE", 0)
+    asked = []
+
+    def handler(req):
+        asked.append(str(req.url))
+        if req.url.path == "/jobsxml.xml":
+            return httpx.Response(200, content=MJM_FEED)
+        two = '<div class="job-details">a</div><div class="job-details">b</div>'
+        return httpx.Response(200, text=two if "many" in req.url.path else MJM_PAGE)
+
+    source = more.MyJobMagSource(httpx.MockTransport(handler))
+    jobs = await source.search({}, NOW)
+    assert len(jobs) == 1  # a page of several vacancies is not one job
+    j = normalise(jobs[0])
+    assert (j["title"], j["company"], j["region"]) == (
+        "Field Engineer", "Winbert", "Yaba, Lagos, Nigeria",
+    )  # fmt: skip
+    assert (j["salary_min"], j["salary_max"]) == (100_000, 150_000)
+    assert (j["salary_currency"], j["salary_period"]) == ("NGN", "month")
+    assert j["apply_email"] == "jobs@winbert.ng" and "0912" not in j["description"]
+    assert (j["arrangement"], j["contract"]) == ("onsite", "full_time")
+    assert j["expires_at"].date().isoformat() == "2026-11-20"
+    before = len(asked)
+    assert len(await source.search({}, NOW)) == 1
+    assert len(asked) == before + 1  # only the feed: a page is read once
+    assert not any("example.com" in u for u in asked)

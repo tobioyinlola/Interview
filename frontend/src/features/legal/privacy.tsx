@@ -80,11 +80,24 @@ export const PRIVACY: Group[] = [
           <li>
             <strong>Usage statistics:</strong> which screens are opened, for how
             long, which buttons are used, what breaks, the kind of device, its
-            language and the app version. They never include what you type, say,
-            upload or see. On the website they start only if you accept cookies.
-            In our apps they may be on until you turn them off in Settings,
-            under Privacy, which also deletes what was collected. A browser set
-            to Do Not Track or Global Privacy Control sends none.
+            language, the app version, and the country and city you use it from.
+            The network we use names the place; we do not keep your network
+            address with it. They never include what you type, say, upload or
+            see. On the website they start only if you accept cookies. In our
+            apps they may be on until you turn them off in Settings, under
+            Privacy, which also deletes what was collected. A browser set to Do
+            Not Track or Global Privacy Control sends none.
+          </li>
+          <li>
+            <strong>Sharing links:</strong> if you share RoleQuiver, whether
+            your link was seen on each network, and how many times other people
+            opened it. We do not see your social accounts or who opened it.
+          </li>
+          <li>
+            <strong>Visit totals:</strong> how many times each page of the
+            website is opened, by country and by the site that linked to it.
+            These are plain totals with nothing about you in them. A browser set
+            to Do Not Track or Global Privacy Control is not counted.
           </li>
           <li>
             <strong>Checks against fake accounts:</strong> when you sign up or
@@ -259,8 +272,9 @@ export const PRIVACY: Group[] = [
           We email you about your account and what you use: signing in,
           security, results that are ready, credits, rewards and answers to your
           questions. News about RoleQuiver is shown in the app, where you can
-          close it. If we ever start sending marketing emails, we will ask first
-          where the law requires it, and each one will have a way to stop.
+          close it. We send tips and news by email only if you say yes, when you
+          sign up or in Settings. Each one has a link to stop them, and we count
+          whether its button was used.
         </p>,
       ],
     ],

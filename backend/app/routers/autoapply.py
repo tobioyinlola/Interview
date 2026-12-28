@@ -5,7 +5,7 @@ import re
 import textwrap
 import uuid
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -55,6 +55,7 @@ from app.autoapply.schemas import (
     ConnectOut,
     ConnectSmtpIn,
     DashboardOut,
+    DaySentOut,
     DeckOut,
     Disclosure,
     EnableIn,
@@ -870,7 +871,9 @@ async def list_applications(
         .order_by(*((key.desc(), Application.id.desc()) if down else (key, Application.id)))
         .limit(limit + 1)
     )
-    if status:
+    if status == "replied":  # whatever state it is in, an employer answered
+        found = found.where(Application.recruiting_stage.is_not(None))
+    elif status:
         found = found.where(Application.status.in_(status.split(",")))
     found = _narrow(found, arrangement, contract, seniority, paid)
     if saved:
@@ -1794,6 +1797,27 @@ async def confirm_time(
 # ---------------------------------------------------------------------------- the dashboard
 
 
+async def _sent_by_day(
+    db: AsyncSession, user_id: uuid.UUID, today: date, days: int = 14
+) -> list[DaySentOut]:
+    """Applications that went out on each of the last days, the quiet days included."""
+    a = SubmissionAttempt
+    first = today - timedelta(days=days - 1)
+    rows = await db.execute(
+        select(a.local_day, func.count())
+        .where(
+            a.user_id == user_id,
+            a.local_day >= first,
+            a.channel.in_(("form", "email")),
+            a.state.in_(("confirmed", "ambiguous")),
+        )
+        .group_by(a.local_day)
+    )
+    n = {d: int(c) for d, c in rows.all()}
+    week = [first + timedelta(days=i) for i in range(days)]
+    return [DaySentOut(day=d.isoformat(), sent=n.get(d, 0)) for d in week]
+
+
 @router.get("/dashboard")
 async def read_dashboard(
     user: User = Depends(current_user),  # noqa: B008
@@ -1912,9 +1936,18 @@ async def read_dashboard(
     if kind == "answer" and waiting:
         primary.application_id = str(waiting[0][0].id)
         primary.href = f"/auto-apply/applications/{waiting[0][0].id}"
+    replied = (
+        await db.execute(
+            select(func.count())
+            .select_from(Application)
+            .where(Application.user_id == user.id, Application.recruiting_stage.is_not(None))
+        )
+    ).scalar_one()
     usage = None
+    daily: list[DaySentOut] = []
     if c is not None and prof is not None:
         day = clock.local_day(now, c.timezone)
+        daily = await _sent_by_day(db, user.id, day)
         usage = UsageOut(
             applications_used=await outbox.used_today(db, user.id, ("form", "email"), day),
             applications_cap=await plans.daily_limit(
@@ -1945,6 +1978,8 @@ async def read_dashboard(
         open_invites=[_interview_out(link, p, now) for link, p in invites],
         needs_input=[_app_out(a, p) for a, p in waiting],
         recent=[_app_out(a, p) for a, p in recent],
+        replied=replied,
+        daily=daily,
         replies=[_app_out(a, p) for a, p in replies],
         counts={status: n for status, n in counts_rows},
         to_choose=to_choose,

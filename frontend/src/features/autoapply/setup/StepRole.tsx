@@ -1,6 +1,6 @@
-import { ALL_COUNTRIES, COUNTRIES, REGIONS } from "../../../data/countries";
+import { ALL_COUNTRIES, REGIONS } from "../../../data/countries";
 import { ROLES } from "../../../data/roles";
-import { MultiPick } from "../../../ui/Pickers";
+import { CountriesPick, MultiPick } from "../../../ui/Pickers";
 import { Block, OptionTile, Priority } from "./controls";
 import type { Draft } from "./draft";
 
@@ -24,7 +24,10 @@ const STYLES: { id: string; icon: string; title: string; hint: string }[] = [
 export function StepRole({
   d,
   set,
+  country,
 }: {
+  /** Where they signed up from. */
+  country?: string | null;
   d: Draft;
   set: (p: Partial<Draft>) => void;
 }) {
@@ -78,9 +81,10 @@ export function StepRole({
             title="All countries"
             hint="Apply wherever I can be hired: no country is held against a job"
           />
-          <MultiPick
+          <CountriesPick
             id="s-locs"
-            label="Where you can work: a country or region"
+            label="Country"
+            mine={country}
             values={d.locations}
             onChange={(v) =>
               set({
@@ -89,8 +93,7 @@ export function StepRole({
                   v.length > 1 ? v.filter((x) => x !== ALL_COUNTRIES) : v,
               })
             }
-            suggestions={[...REGIONS, ...COUNTRIES]}
-            addLabel="Add place"
+            regions={REGIONS.filter((r) => r !== ALL_COUNTRIES)}
           />
         </div>
       </Block>

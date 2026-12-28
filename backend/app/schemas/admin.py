@@ -101,6 +101,7 @@ class UserDetailOut(BaseModel):
     user: UserRow
     credits: CreditBreakdown
     referral_code: str | None
+    share_needed: bool = False  # their free applications wait until they have shared
     referred_by: str | None  # the inviter's email
     invited: int
     held: int

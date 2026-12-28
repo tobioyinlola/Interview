@@ -42,10 +42,11 @@ export const useOverview = (days: number) =>
   });
 
 /** How people use the app on every device, from its own usage statistics. */
-export const useEngagement = (days: number) =>
+export const useEngagement = (days: number, country = "") =>
   useQuery<AdminEngagement>({
-    queryKey: ["admin", "engagement", days],
-    queryFn: () => apiFetch(`/api/admin/engagement${qs({ days })}`),
+    queryKey: ["admin", "engagement", days, country],
+    queryFn: () => apiFetch(`/api/admin/engagement${qs({ days, country })}`),
+    placeholderData: (before) => before, // the page stays while another window is counted
   });
 
 export interface UserParams {
@@ -66,6 +67,16 @@ export const useAdminUser = (id: string) =>
     queryKey: ["admin", "user", id],
     queryFn: () => apiFetch(`/api/admin/users/${id}`),
   });
+
+/** Open someone's free applications without the shares. */
+export function useUnlockFree(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(`/api/admin/users/${id}/unlock`, { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "user", id] }),
+  });
+}
 
 export function useGrantCredits(id: string) {
   const qc = useQueryClient();

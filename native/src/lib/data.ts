@@ -29,6 +29,8 @@ import type {
   OnboardingInput,
 } from "@web/api/types";
 
+import { browserZone } from "@web/features/autoapply/setup/draft";
+
 import { ApiError, api, post, put } from "./api";
 import { forgetPerson } from "./person";
 import { searches } from "./searches";
@@ -72,7 +74,10 @@ export const useOnboard = () =>
 export const useProviders = () =>
   useQuery({
     queryKey: ["providers"],
-    queryFn: () => api<{ google: boolean }>("/api/auth/providers"),
+    queryFn: () =>
+      api<{ google: boolean; country?: string | null }>(
+        `/api/auth/providers?zone=${encodeURIComponent(browserZone())}`,
+      ),
   });
 
 /** Nothing of this person stays in memory. The account itself is set to nobody rather than removed:

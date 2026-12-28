@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 import uuid
 
@@ -38,6 +39,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         return response
 
 
+_UNSUBSCRIBE = re.compile(r"/api/mail/[0-9a-z-]{1,40}/stop")
+
+
 class CsrfMiddleware(BaseHTTPMiddleware):
     """State-changing API requests must carry the custom header. A cross-site form or fetch
     without CORS approval cannot add it, so it blocks cross-site request forgery on top of
@@ -50,6 +54,8 @@ class CsrfMiddleware(BaseHTTPMiddleware):
             and request.headers.get(CSRF_HEADER) != CSRF_VALUE
             # sent by the payment company, not a browser: it proves itself with a signature
             and request.url.path != "/api/billing/paystack/webhook"
+            # "unsubscribe" in an email: pressed in a mail app, and carries its own secret address
+            and not _UNSUBSCRIBE.fullmatch(request.url.path)
             # a bearer token is never sent by the browser on its own, so a forged cross-site request
             # cannot carry one: that is what the header is protecting against
             and not bearer_token(request)

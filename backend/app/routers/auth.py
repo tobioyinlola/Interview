@@ -32,6 +32,7 @@ from app.services import email_templates as emails
 from app.services.app_handoff import CHALLENGE, app_handoff, challenge_of
 from app.services.devices import observe_device
 from app.services.events import record_from
+from app.services.geo import clean_country, place
 from app.services.google_oauth import (
     STATE_COOKIE,
     STATE_COOKIE_PATH,
@@ -111,6 +112,7 @@ async def _log_arrival(
         )
 
 
+LINK_OFF = "Sign in with your password. No password yet? Choose Forgot password to make one."
 BAD_CODE = "We don't know that referral code. Check it, or leave the box empty."
 
 LOGIN_FAILURE_LIMIT = 10  # wrong passwords per email in the window below
@@ -159,6 +161,8 @@ async def request_link(
     told so, plainly, and pointed to sign-up: no link is sent and nothing is created. (This does say
     which addresses are registered; the per-address and per-client limits bound how fast it can be
     asked.)"""
+    if not settings.email_link_sign_in:
+        raise ApiError(410, "link_sign_in_off", LINK_OFF)
     email = body.email.lower().strip()
     repo = AuthRepo(db, settings.cookie_secret.get_secret_value())
     if await repo.recent_login_requests(email, within=timedelta(hours=1)) >= (
@@ -275,7 +279,7 @@ async def signup(
 ) -> StatusOut:
     """Start an account with an email and password. Nothing takes effect until the emailed link is
     opened, which proves the address. The answer is the same whether or not the email already has
-    an account; an existing account just gets an ordinary sign-in link."""
+    an account; someone who has one is emailed a link to a new password."""
     email = body.email.lower().strip()
     full_name = clean_name(body.full_name)
     if full_name is None:
@@ -283,6 +287,10 @@ async def signup(
     problem = password_problem(body.password, email)
     if problem:
         raise ApiError(422, "weak_password", problem)
+    # an app from before the country was asked for does not send one: use where they seem to be
+    country = clean_country(body.country) or place(request.headers.get).country
+    if body.country and clean_country(body.country) is None:
+        raise ApiError(422, "invalid_country", "Choose your country from the list.")
     repo = AuthRepo(db, settings.cookie_secret.get_secret_value())
     await _check_link_rate(repo, email, settings)
     password_hash = await hash_password_async(body.password)  # always, so timing is the same
@@ -300,17 +308,20 @@ async def signup(
             full_name=full_name,
             referral_code=clean_code(body.ref),
             device=observe_device(request, response, settings),
-            attribution=_attribution("password", body.utm),
+            attribution={
+                **_attribution("password", body.utm),
+                **({"country": country} if country else {}),
+                **({"news": True} if body.news else {}),
+                **({"share": True} if body.can_share and settings.share_to_unlock else {}),
+            },
             app_challenge=body.app_challenge,
         )
         link = f"{settings.web_origin}/login/verify?token={token}"
         await sender.send(emails.signup_confirmation(brand, email, full_name, link, ttl))
     else:
-        token = await repo.create_login_token(
-            email, ttl=timedelta(minutes=ttl), app_challenge=body.app_challenge
-        )
-        link = f"{settings.web_origin}/login/verify?token={token}"
-        await sender.send(emails.sign_in_link(brand, email, existing.full_name, link, ttl))
+        token = await repo.create_login_token(email, ttl=timedelta(minutes=ttl), purpose="reset")
+        link = f"{settings.web_origin}/reset-password?token={token}"
+        await sender.send(emails.have_account(brand, email, existing.full_name, link, ttl))
     return StatusOut(status="sent")
 
 
@@ -326,7 +337,9 @@ async def login(
     repo = AuthRepo(db, settings.cookie_secret.get_secret_value())
     if await repo.recent_login_failures(email, within=LOGIN_FAILURE_WINDOW) >= LOGIN_FAILURE_LIMIT:
         raise ApiError(
-            429, "rate_limited", "Too many wrong passwords. Wait 15 minutes, or use an email link."
+            429,
+            "rate_limited",
+            "Too many wrong passwords. Wait 15 minutes, or reset your password.",
         )
     user = await repo.find_user(email)
     ok = await verify_password_async(body.password, user.password_hash if user else None)
@@ -403,9 +416,13 @@ async def reset_password(
 
 
 @router.get("/auth/providers")
-async def providers(google: GoogleOAuth = Depends(get_google)) -> ProvidersOut:  # noqa: B008
-    """Which sign-in methods the web app should offer."""
-    return ProvidersOut(google=google.enabled)
+async def providers(
+    request: Request,
+    zone: str = "",
+    google: GoogleOAuth = Depends(get_google),  # noqa: B008
+) -> ProvidersOut:
+    """Which sign-in methods the web app should offer, and the visitor's likely country."""
+    return ProvidersOut(google=google.enabled, country=place(request.headers.get, zone).country)
 
 
 @router.post("/auth/app-exchange")

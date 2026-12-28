@@ -7,16 +7,16 @@ on the phone really does stop work on the desktop."""
 
 import asyncio
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.interfaces import LlmProvider
-from app.autoapply import ats, campaign, desktop, outbox, runlog
+from app.autoapply import ats, campaign, desktop, live, outbox, runlog
 from app.autoapply.adapters import FormAdapter, MailboxAdapter
 from app.config import Settings, get_settings
 from app.db import get_db, get_sessionmaker
@@ -24,7 +24,7 @@ from app.deps import current_user
 from app.errors import ApiError
 from app.models import Application, Executor, SubmissionAttempt, User
 from app.routers.autoapply import feature_on, get_form, get_llm, get_mailbox_adapter, get_now
-from app.services import plans
+from app.services import plans, shares
 
 router = APIRouter(
     prefix="/api/autoapply", tags=["autoapply-run"], dependencies=[Depends(feature_on)]
@@ -220,7 +220,12 @@ async def _snapshot(
         cur = None  # left over from an application that ended without saying so
     waiting = None
     if label == "running" and not busy:
-        if settings.plans_enabled and chosen and not cap:
+        if chosen and not cap and await shares.is_locked(db, user_id, settings):
+            waiting = (
+                f"Share RoleQuiver in {shares.needed(settings)} places and your free applications "
+                "start by themselves."
+            )
+        elif settings.plans_enabled and chosen and not cap:
             waiting = "Your free days are over. Add credits and it carries on by itself."
         elif cap and used >= cap:
             waiting = (
@@ -272,6 +277,24 @@ async def run_view(
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> RunViewOut:
     return await _snapshot(db, user.id, now, settings)
+
+
+@router.get("/run/live.jpg", response_class=Response)
+async def run_live(
+    after: int = 0,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> Response:
+    """The employer's page as it is being filled in, for the candidate watching it. Nothing (204)
+    until there is a picture newer than `after` (milliseconds). Asking also says they are watching:
+    no picture is ever taken for nobody."""
+    seen = datetime.fromtimestamp(after / 1000, UTC) if 0 < after < 10**14 else None
+    got = await live.look(db, user.id, seen)
+    headers = {"cache-control": "no-store"}
+    if got is None:
+        return Response(status_code=204, headers=headers)
+    headers["x-taken-at"] = str(int(got[1].timestamp() * 1000) + 1)
+    return Response(got[0], media_type="image/jpeg", headers=headers)
 
 
 @router.get("/run/events")

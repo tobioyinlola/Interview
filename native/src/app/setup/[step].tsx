@@ -17,6 +17,7 @@ import {
   useDashboard,
   useDisclosure,
   useFacts,
+  useMe,
   useNotes,
 } from "@/lib/data";
 import { type Draft, saveDraft, useDraft } from "@/lib/draft";
@@ -112,6 +113,7 @@ function SaveAndGo({
 }
 
 function RoleStep({ d, set, next }: Props) {
+  const me = useMe().data;
   return (
     <>
       <Card title="Which roles?">
@@ -145,6 +147,7 @@ function RoleStep({ d, set, next }: Props) {
             })
           }
           options={PLACES}
+          first={me?.country}
         />
         <Toggle
           label="Only these places"

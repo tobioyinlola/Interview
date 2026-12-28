@@ -1,7 +1,28 @@
-# Marketing: segments, in-app notifications and tags
+# Marketing: emails, segments, in-app notifications and tags
 
-Back office → Marketing has four tabs: **Acquisition** (where people come from), **Segments**,
+Back office → Marketing has five tabs: **Acquisition** (where people come from), **Email campaigns**,
+**Segments**,
 **In-app notifications** and **Tags**.
+
+## Email campaigns
+
+Marketing emails, sent through Resend like the account ones. Two kinds:
+
+* **One-time**: written once, sent to everyone or a segment, now or at a set time.
+* **Automatic, by stage**: each person gets it once, when they reach the stage (new, no CV, set up but
+  not started, applying, time to invite, gone quiet, long gone). Ready-made words can be changed.
+
+Write it beside a live preview (computer and phone), send yourself a test, then start it. It can be
+paused, stopped, copied, and followed: sent, clicked, unsubscribed, failed, and who got it. Nothing
+goes out until a person presses the button.
+
+Rules the server keeps: only people who said yes (a box at sign-up, or Settings) get them; nobody
+gets the same one twice; no two stage emails within two days; at most `MARKETING_DAILY_CAP` a day
+(default 80, because Resend's free plan sends 100 in all; raise it with the plan). Every email has an
+unsubscribe link and the one-click header mail apps use.
+
+Code: `app/services/marketing_mail.py`, `app/routers/marketing_mail.py`, worker task
+`marketing.emails` (every minute), `features/admin/marketing/Campaign*.tsx`, migration `0065`.
 
 ## Segments
 

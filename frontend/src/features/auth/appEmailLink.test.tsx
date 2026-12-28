@@ -44,6 +44,7 @@ async function fillAndSubmit() {
     screen.getByLabelText("Email address"),
     "new@example.com",
   );
+  await userEvent.selectOptions(screen.getByLabelText("Country"), "Nigeria");
   await userEvent.type(screen.getByLabelText("Password"), STRONG);
   await userEvent.click(screen.getByRole("checkbox", { name: /i agree/i }));
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -68,31 +69,6 @@ describe("creating an account in an installed app", () => {
       /^[\w-]{43}$/,
     );
     expect(localStorage.getItem("im-app-verifier")).not.toBeNull(); // the secret stays in the app
-  });
-
-  it("a sign-in link asked for in the app does the same", async () => {
-    inTheApp();
-    const calls = mockApi({
-      "GET /api/me": () => UNAUTH,
-      "GET /api/auth/providers": () => ({ json: { google: false } }),
-      "POST /api/auth/request-link": () => ({
-        status: 202,
-        json: { status: "sent" },
-      }),
-    });
-    renderApp(<App />, "/login");
-    await userEvent.type(
-      await screen.findByLabelText("Email address"),
-      "me@example.com",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Email me a sign-in link" }),
-    );
-    await screen.findByText(/check your email/i);
-    const sent = calls.find((c) => c.key === "POST /api/auth/request-link")!;
-    expect((sent.body as { app_challenge: string }).app_challenge).toMatch(
-      /^[\w-]{43}$/,
-    );
   });
 
   it("on the website nothing about an app is sent", async () => {

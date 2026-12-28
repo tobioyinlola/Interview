@@ -108,10 +108,69 @@ describe("DashboardPage (FR-33)", () => {
       [/^Credits\s*35$/, "/plans"],
     ] as const)
       expect(numbers.getByRole("link", { name })).toHaveAttribute("href", href);
+    // nothing went out in these two weeks: no empty chart
+    expect(
+      screen.queryByRole("region", { name: /Sent in the last/ }),
+    ).toBeNull();
     // nobody has answered: no empty box
     expect(screen.queryByRole("region", { name: "Replies" })).toBeNull();
     // one search box on the page, and it looks through jobs
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+  });
+
+  it("shows today beside the last two weeks, day by day", async () => {
+    withApply(
+      dash({
+        usage: {
+          applications_used: 2,
+          applications_cap: 20,
+          outreach_used: 0,
+          outreach_cap: 0,
+        },
+        daily: Array.from({ length: 14 }, (_, i) => ({
+          day: `2026-12-${15 + i}`,
+          sent: i === 13 ? 2 : i % 5,
+        })),
+      }),
+    );
+    renderApp(<App />, "/dashboard");
+    const today = within(
+      await screen.findByRole("region", { name: "Auto-Apply is on" }),
+    );
+    expect(today.getByText("of 20 today")).toBeInTheDocument();
+    expect(today.getByRole("link", { name: "Watch live" })).toHaveAttribute(
+      "href",
+      "/auto-apply/run",
+    );
+    const table = within(
+      screen.getByRole("table", { name: "Applications sent each day" }),
+    );
+    expect(table.getByRole("row", { name: "Dec 28 2" })).toBeInTheDocument();
+    expect(table.getAllByRole("row")).toHaveLength(14);
+  });
+
+  it("asks a new person to share before the free applications start", async () => {
+    withApply(
+      dash({
+        usage: {
+          applications_used: 0,
+          applications_cap: 0,
+          outreach_used: 0,
+          outreach_cap: 0,
+        },
+      }),
+      {
+        "GET /api/billing": () => ({
+          json: { ...BILLING, share_locked: true },
+        }),
+      },
+    );
+    renderApp(<App />, "/dashboard");
+    expect(await screen.findByRole("link", { name: "Unlock" })).toHaveAttribute(
+      "href",
+      "/share",
+    );
+    expect(screen.queryByText(/No free applications left/)).toBeNull();
   });
 
   it.each([

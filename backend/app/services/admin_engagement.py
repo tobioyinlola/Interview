@@ -10,16 +10,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ClientEvent as E
 from app.models import User
+from app.models import VisitCount as V
 from app.schemas.engagement import (
     EngagementOut,
     EngagementPoint,
     ErrorRow,
     FeatureRow,
     LoadRow,
+    PlaceRow,
     RetentionRow,
     ScreenRow,
+    SignupRow,
     SplitRow,
     VersionRow,
+    VisitRow,
+    WebsiteOut,
 )
 
 # a person, for counting: the signed-in account when there is one, else the device
@@ -32,26 +37,35 @@ def _pct(part: float, whole: float) -> float | None:
     return round(100 * part / whole, 1) if whole else None
 
 
+def window(since: datetime, until: datetime | None = None, country: str = "") -> Any:
+    """The events being asked about: a stretch of time and, optionally, one country."""
+    cond = [E.ts >= since]
+    if until:
+        cond.append(E.ts < until)
+    if country:
+        cond.append(E.country == country)
+    return and_(*cond)
+
+
 async def _scalar(db: AsyncSession, q: Any) -> Any:
     return (await db.execute(q)).scalar_one()
 
 
-async def _distinct_users(db: AsyncSession, since: datetime, until: datetime | None = None) -> int:
-    cond = [E.ts >= since, E.user_id.is_not(None)]
-    if until:
-        cond.append(E.ts < until)
-    return int(await _scalar(db, select(func.count(distinct(E.user_id))).where(*cond)))
+async def _distinct_users(db: AsyncSession, w: Any) -> int:
+    q = select(func.count(distinct(E.user_id))).where(w, E.user_id.is_not(None))
+    return int(await _scalar(db, q))
 
 
-async def _sessions(db: AsyncSession, since: datetime, until: datetime | None = None) -> int:
-    cond = [E.ts >= since]
-    if until:
-        cond.append(E.ts < until)
-    return int(await _scalar(db, select(func.count(distinct(E.session_id))).where(*cond)))
+async def _sessions(db: AsyncSession, w: Any) -> int:
+    return int(await _scalar(db, select(func.count(distinct(E.session_id))).where(w)))
+
+
+async def _devices(db: AsyncSession, w: Any) -> int:
+    return int(await _scalar(db, select(func.count(distinct(E.device_id))).where(w)))
 
 
 async def _session_shape(
-    db: AsyncSession, since: datetime
+    db: AsyncSession, w: Any
 ) -> tuple[int | None, float | None, float | None, float | None]:
     """(median seconds, screens per session, share with an error, share that went offline)."""
     per = (
@@ -64,7 +78,7 @@ async def _session_shape(
             .filter(and_(E.name == "connectivity", E.props["state"].astext == "offline"))
             .label("offline"),
         )
-        .where(E.ts >= since)
+        .where(w)
         .group_by(E.session_id)
         .subquery()
     )
@@ -88,7 +102,9 @@ async def _session_shape(
     )
 
 
-async def _series(db: AsyncSession, days: int, now: datetime) -> list[EngagementPoint]:
+async def _series(
+    db: AsyncSession, days: int, now: datetime, country: str = ""
+) -> list[EngagementPoint]:
     since = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
     day = func.date_trunc("day", E.ts)
     rows = (
@@ -100,7 +116,7 @@ async def _series(db: AsyncSession, days: int, now: datetime) -> list[Engagement
                 func.count(distinct(E.session_id)),
                 func.coalesce(func.sum(SECONDS).filter(E.name == "screen_engaged"), 0),
             )
-            .where(E.ts >= since)
+            .where(window(since, country=country))
             .group_by(day)
         )
     ).all()
@@ -115,7 +131,7 @@ async def _series(db: AsyncSession, days: int, now: datetime) -> list[Engagement
     return out
 
 
-async def _split(db: AsyncSession, column: Any, since: datetime) -> list[SplitRow]:
+async def _split(db: AsyncSession, column: Any, w: Any) -> list[SplitRow]:
     rows = (
         await db.execute(
             select(
@@ -125,7 +141,7 @@ async def _split(db: AsyncSession, column: Any, since: datetime) -> list[SplitRo
                 func.count(distinct(E.session_id)),
                 func.coalesce(func.sum(SECONDS).filter(E.name == "screen_engaged"), 0),
             )
-            .where(E.ts >= since)
+            .where(w)
             .group_by(column)
             .order_by(func.count(distinct(E.session_id)).desc())
         )
@@ -144,21 +160,21 @@ async def _split(db: AsyncSession, column: Any, since: datetime) -> list[SplitRo
     ]
 
 
-async def _screens(db: AsyncSession, since: datetime) -> list[ScreenRow]:
+async def _screens(db: AsyncSession, w: Any, limit: int = 25) -> list[ScreenRow]:
     views = (
         await db.execute(
             select(E.route, func.count(), func.count(distinct(PERSON)))
-            .where(E.ts >= since, E.name == "screen_view", E.route.is_not(None))
+            .where(w, E.name == "screen_view", E.route.is_not(None))
             .group_by(E.route)
             .order_by(func.count().desc())
-            .limit(25)
+            .limit(limit)
         )
     ).all()
     spent: dict[str | None, Any] = dict(
         (
             await db.execute(
                 select(E.route, func.avg(SECONDS))
-                .where(E.ts >= since, E.name == "screen_engaged", E.route.is_not(None))
+                .where(w, E.name == "screen_engaged", E.route.is_not(None))
                 .group_by(E.route)
             )
         ).all()
@@ -174,7 +190,7 @@ async def _screens(db: AsyncSession, since: datetime) -> list[ScreenRow]:
     ]
 
 
-async def _features(db: AsyncSession, since: datetime) -> list[FeatureRow]:
+async def _features(db: AsyncSession, w: Any, limit: int = 40) -> list[FeatureRow]:
     out: list[FeatureRow] = []
     for name, prop, kind in (
         ("interaction", "ev", "interaction"),
@@ -184,22 +200,22 @@ async def _features(db: AsyncSession, since: datetime) -> list[FeatureRow]:
         rows = (
             await db.execute(
                 select(key, func.count(), func.count(distinct(PERSON)))
-                .where(E.ts >= since, E.name == name, key.is_not(None))
+                .where(w, E.name == name, key.is_not(None))
                 .group_by(key)
                 .order_by(func.count().desc())
-                .limit(30)
+                .limit(limit)
             )
         ).all()
         out += [FeatureRow(key=k, kind=kind, uses=n, people=p) for k, n, p in rows]
-    return sorted(out, key=lambda f: -f.uses)[:40]
+    return sorted(out, key=lambda f: -f.uses)[:limit]
 
 
-async def _errors(db: AsyncSession, since: datetime) -> list[ErrorRow]:
+async def _errors(db: AsyncSession, w: Any) -> list[ErrorRow]:
     kind = E.props["kind"].astext
     rows = (
         await db.execute(
             select(kind, E.route, func.count(), func.count(distinct(E.device_id)), func.max(E.ts))
-            .where(E.ts >= since, E.name == "ui_error")
+            .where(w, E.name == "ui_error")
             .group_by(kind, E.route)
             .order_by(func.count().desc())
             .limit(15)
@@ -211,7 +227,7 @@ async def _errors(db: AsyncSession, since: datetime) -> list[ErrorRow]:
     ]
 
 
-async def _load(db: AsyncSession, since: datetime) -> list[LoadRow]:
+async def _load(db: AsyncSession, w: Any) -> list[LoadRow]:
     ms = cast(E.props["ms"].astext, Integer)
     rows = (
         await db.execute(
@@ -221,18 +237,18 @@ async def _load(db: AsyncSession, since: datetime) -> list[LoadRow]:
                 func.percentile_cont(0.95).within_group(ms),
                 func.count(),
             )
-            .where(E.ts >= since, E.name == "app_loaded", E.props["ms"].astext.is_not(None))
+            .where(w, E.name == "app_loaded", E.props["ms"].astext.is_not(None))
             .group_by(E.platform)
         )
     ).all()
     return [LoadRow(platform=p, p50_ms=int(a), p95_ms=int(b), samples=n) for p, a, b, n in rows]
 
 
-async def _versions(db: AsyncSession, since: datetime) -> list[VersionRow]:
+async def _versions(db: AsyncSession, w: Any) -> list[VersionRow]:
     rows = (
         await db.execute(
             select(E.platform, E.app_version, func.count(distinct(E.device_id)))
-            .where(E.ts >= since)
+            .where(w)
             .group_by(E.platform, E.app_version)
             .order_by(func.count(distinct(E.device_id)).desc())
             .limit(12)
@@ -273,34 +289,126 @@ async def _retention(db: AsyncSession, now: datetime) -> list[RetentionRow]:
     return out
 
 
-async def engagement(db: AsyncSession, days: int) -> EngagementOut:
+async def _places(db: AsyncSession, column: Any, w: Any, limit: int = 60) -> list[PlaceRow]:
+    """Visits by country or city, the most first."""
+    seconds = func.coalesce(func.sum(SECONDS).filter(E.name == "screen_engaged"), 0)
+    visits = func.count(distinct(E.session_id))
+    rows = (
+        await db.execute(
+            select(
+                E.country,
+                column,
+                func.count(distinct(E.device_id)),
+                func.count(distinct(E.user_id)),
+                visits,
+                seconds,
+            )
+            .where(w, *([E.city.is_not(None)] if column is E.city else []))
+            .group_by(E.country, column)
+            .order_by(visits.desc())
+            .limit(limit)
+        )
+    ).all()
+    total = sum(r[4] for r in rows)
+    return [
+        PlaceRow(
+            country=c or "Unknown",
+            city=k if column is E.city else None,
+            visitors=dv,
+            users=u,
+            visits=v,
+            engaged_minutes=int(sec) // 60,
+            share_pct=_pct(v, total) or 0.0,
+        )
+        for c, k, dv, u, v, sec in rows
+    ]
+
+
+async def _signups_by_country(db: AsyncSession, since: datetime) -> list[SignupRow]:
+    rows = (
+        await db.execute(
+            select(User.country, func.count())
+            .where(User.created_at >= since)
+            .group_by(User.country)
+            .order_by(func.count().desc())
+        )
+    ).all()
+    return [SignupRow(country=c or "Not asked", people=n) for c, n in rows]
+
+
+async def _website(db: AsyncSession, since: datetime, country: str = "") -> WebsiteOut:
+    """The plain totals: every opening of the website, with or without cookies."""
+    cond = [V.day >= since.date()]
+    if country:
+        cond.append(V.country == country)
+
+    async def by(column: Any, order: Any) -> list[VisitRow]:
+        rows = (
+            await db.execute(
+                select(column, func.sum(V.visits), func.sum(V.views))
+                .where(*cond)
+                .group_by(column)
+                .order_by(order.desc())
+                .limit(40)
+            )
+        ).all()
+        return [VisitRow(key=str(k) or "Unknown", visits=a, views=b) for k, a, b in rows]
+
+    total = (
+        await db.execute(
+            select(func.coalesce(func.sum(V.visits), 0), func.coalesce(func.sum(V.views), 0)).where(
+                *cond
+            )
+        )
+    ).one()
+    days = await by(V.day, V.day)
+    return WebsiteOut(
+        visits=total[0],
+        views=total[1],
+        days=list(reversed(days)),
+        countries=await by(V.country, func.sum(V.visits)),
+        sources=await by(V.source, func.sum(V.visits)),
+        pages=await by(V.route, func.sum(V.views)),
+    )
+
+
+async def _known_countries(db: AsyncSession, since: datetime) -> list[str]:
+    q = select(E.country).distinct().where(E.ts >= since, E.country.is_not(None))
+    v = select(V.country).distinct().where(V.day >= since.date(), V.country != "")
+    found = [*(await db.execute(q)).scalars(), *(await db.execute(v)).scalars()]
+    return sorted({c for c in found if c})
+
+
+async def engagement(db: AsyncSession, days: int, country: str = "") -> EngagementOut:
     now = datetime.now(UTC)
     since = now - timedelta(days=days)
+    before = window(now - timedelta(days=2 * days), since, country)
+    w = window(since, country=country)
+
+    def last(n: int) -> Any:
+        return window(now - timedelta(days=n), country=country)
+
     first = await _scalar(db, select(func.min(E.ts)))
-    people = await _distinct_users(db, since)
-    sessions = await _sessions(db, since)
-    dau = await _distinct_users(db, now - timedelta(days=1))
-    mau = await _distinct_users(db, now - timedelta(days=30))
-    median, screens_per, err_pct, off_pct = await _session_shape(db, since)
+    website = await _website(db, since, country)
+    people = await _distinct_users(db, w)
+    dau = await _distinct_users(db, last(1))
+    mau = await _distinct_users(db, last(30))
+    median, screens_per, err_pct, off_pct = await _session_shape(db, w)
     engaged = await _scalar(
-        db,
-        select(func.coalesce(func.sum(SECONDS), 0)).where(
-            E.ts >= since, E.name == "screen_engaged"
-        ),
+        db, select(func.coalesce(func.sum(SECONDS), 0)).where(w, E.name == "screen_engaged")
     )
     return EngagementOut(
         days=days,
-        has_data=first is not None,
+        has_data=first is not None or website.views > 0,
         data_since=first,
         people=people,
-        people_prev=await _distinct_users(db, now - timedelta(days=2 * days), since),
-        devices=int(
-            await _scalar(db, select(func.count(distinct(E.device_id))).where(E.ts >= since))
-        ),
-        sessions=sessions,
-        sessions_prev=await _sessions(db, now - timedelta(days=2 * days), since),
+        people_prev=await _distinct_users(db, before),
+        devices=await _devices(db, w),
+        devices_prev=await _devices(db, before),
+        sessions=await _sessions(db, w),
+        sessions_prev=await _sessions(db, before),
         dau=dau,
-        wau=await _distinct_users(db, now - timedelta(days=7)),
+        wau=await _distinct_users(db, last(7)),
         mau=mau,
         stickiness_pct=_pct(dau, mau),
         median_session_seconds=median,
@@ -308,13 +416,18 @@ async def engagement(db: AsyncSession, days: int) -> EngagementOut:
         engaged_minutes_per_person=round(int(engaged) / 60 / people, 1) if people else None,
         error_session_pct=err_pct,
         offline_session_pct=off_pct,
-        series=await _series(db, days, now),
-        platforms=await _split(db, E.platform, since),
-        form_factors=await _split(db, E.form_factor, since),
-        versions=await _versions(db, since),
-        screens=await _screens(db, since),
-        features=await _features(db, since),
-        errors=await _errors(db, since),
-        load=await _load(db, since),
+        series=await _series(db, days, now, country),
+        platforms=await _split(db, E.platform, w),
+        form_factors=await _split(db, E.form_factor, w),
+        versions=await _versions(db, w),
+        screens=await _screens(db, w),
+        features=await _features(db, w),
+        errors=await _errors(db, w),
+        load=await _load(db, w),
         retention=await _retention(db, now),
+        countries=await _places(db, E.country, w),
+        cities=await _places(db, E.city, w, 40),
+        signups=await _signups_by_country(db, since),
+        website=website,
+        known_countries=await _known_countries(db, since),
     )

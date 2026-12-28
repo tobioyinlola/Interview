@@ -26,6 +26,7 @@ class AdapterError(Exception):
         self.need = need or []
         # what the page showed when it ended, for an outcome that has to be looked into
         self.page: PagePicture | None = None
+        self.refused = False  # the form said what is wrong and is still open: it can be corrected
 
 
 @dataclass
@@ -110,6 +111,17 @@ class FormReceipt:
 # Called at checkpoints while a form is filled: ("field_completed", label=..., kind=...). It may
 # raise to stop the run (skip or stop pressed) at any point before the submit button is pressed.
 Progress = Callable[..., Awaitable[None]]
+# Questions met while a form is being filled in, each {field, question, options?}: the answers that
+# can honestly be given, by field.
+Ask = Callable[[list[dict[str, Any]]], Awaitable[dict[str, str]]]
+
+
+class Watcher(Protocol):
+    """Someone looking on while a form is filled in. Pictures are only taken when there is."""
+
+    async def wanted(self) -> bool: ...
+
+    async def show(self, image: bytes) -> None: ...
 
 
 class FormAdapter(Protocol):
@@ -132,6 +144,8 @@ class FormAdapter(Protocol):
         cv_filename: str,
         cv_file: bytes | None = None,  # the CV as uploaded; else a PDF of the text
         progress: Progress | None = None,
+        ask: Ask | None = None,
+        watcher: Watcher | None = None,
     ) -> FormReceipt:
         """Submit. Must be safe to call twice with the same idempotency key, or raise
         AdapterError(code='ambiguous') when the outcome is unknown."""

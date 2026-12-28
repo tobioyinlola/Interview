@@ -25,6 +25,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/marketing-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose */
+        put: operations["choose_api_account_marketing_emails_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/password": {
         parameters: {
             query?: never;
@@ -296,6 +313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/engagement/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Engagement
+         * @description One of the engagement tables as a spreadsheet file (CSV).
+         */
+        get: operations["download_engagement_api_admin_engagement_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/interviews": {
         parameters: {
             query?: never;
@@ -497,6 +534,142 @@ export interface paths {
         get: operations["builder_api_admin_marketing_builder_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Campaigns */
+        get: operations["list_campaigns_api_admin_marketing_emails_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_admin_marketing_emails_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description The email exactly as it would arrive, before anything is saved, and how many would get it.
+         */
+        post: operations["preview_api_admin_marketing_emails_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit */
+        put: operations["edit_api_admin_marketing_emails__campaign_id__put"];
+        post?: never;
+        /**
+         * Remove
+         * @description Only one that never went to anybody: the links in a sent email must keep working.
+         */
+        delete: operations["remove_api_admin_marketing_emails__campaign_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/{campaign_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People
+         * @description Who it went to, newest first, and what they did.
+         */
+        get: operations["people_api_admin_marketing_emails__campaign_id__people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/{campaign_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Send now, at a time, or (for a stage) switch on. Also carries on after a pause.
+         */
+        post: operations["start_api_admin_marketing_emails__campaign_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/{campaign_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test
+         * @description Send it to yourself, and nobody else.
+         */
+        post: operations["send_test_api_admin_marketing_emails__campaign_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing/emails/{campaign_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change */
+        post: operations["change_api_admin_marketing_emails__campaign_id___action__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1175,6 +1348,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{user_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock
+         * @description Open someone's free applications without the shares: they shared and it was not seen, or
+         *     they have none of these accounts.
+         */
+        post: operations["unlock_api_admin_users__user_id__unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/worker": {
         parameters: {
             query?: never;
@@ -1253,6 +1447,28 @@ export interface paths {
          */
         put: operations["set_preference_api_analytics_preference_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Visit
+         * @description Add one to the website's totals. No id comes with it and nothing about the visitor is kept,
+         *     so nobody can be recognised or followed. Robots, and browsers that ask not to be tracked, are
+         *     not counted.
+         */
+        post: operations["visit_api_analytics_visit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1452,7 +1668,7 @@ export interface paths {
         };
         /**
          * Providers
-         * @description Which sign-in methods the web app should offer.
+         * @description Which sign-in methods the web app should offer, and the visitor's likely country.
          */
         get: operations["providers_api_auth_providers_get"];
         put?: never;
@@ -1539,7 +1755,7 @@ export interface paths {
          * Signup
          * @description Start an account with an email and password. Nothing takes effect until the emailed link is
          *     opened, which proves the address. The answer is the same whether or not the email already has
-         *     an account; an existing account just gets an ordinary sign-in link.
+         *     an account; someone who has one is emailed a link to a new password.
          */
         post: operations["signup_api_auth_signup_post"];
         delete?: never;
@@ -2598,6 +2814,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/run/live.jpg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Live
+         * @description The employer's page as it is being filled in, for the candidate watching it. Nothing (204)
+         *     until there is a picture newer than `after` (milliseconds). Asking also says they are watching:
+         *     no picture is ever taken for nobody.
+         */
+        get: operations["run_live_api_autoapply_run_live_jpg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/run/settings": {
         parameters: {
             query?: never;
@@ -2920,6 +3158,26 @@ export interface paths {
         post?: never;
         /** Remove Source */
         delete: operations["remove_source_api_companies__company_id__sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Door
+         * @description Is this address the back office's? The website asks before showing anything.
+         */
+        post: operations["door_api_door_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3360,6 +3618,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mail/{send_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow
+         * @description The button in an email: counts the first use, then goes where the campaign says.
+         */
+        get: operations["follow_api_mail__send_id__open_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail/{send_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask To Stop
+         * @description A page with one button. Opening it changes nothing: mail scanners open every link.
+         */
+        get: operations["ask_to_stop_api_mail__send_id__stop_get"];
+        put?: never;
+        /**
+         * Stop
+         * @description That button, and the one mail apps show by themselves (RFC 8058).
+         */
+        post: operations["stop_api_mail__send_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -3472,6 +3774,27 @@ export interface paths {
         get?: never;
         /** Save Profile */
         put: operations["save_profile_api_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/s/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow
+         * @description A shared link. A network gets the preview; a person goes to the site, with the code of
+         *     whoever shared it.
+         */
+        get: operations["follow_api_s__token__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3678,6 +4001,23 @@ export interface paths {
          * @description The saved transcript as text, with timestamps (FR-34).
          */
         get: operations["transcript_api_sessions__session_id__transcript_txt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_shares_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4712,6 +5052,11 @@ export interface components {
              * @default
              */
             viewport: string;
+            /**
+             * Zone
+             * @default
+             */
+            zone: string;
         };
         /**
          * BillingOut
@@ -4772,6 +5117,11 @@ export interface components {
              * @default false
              */
             sessions_free: boolean;
+            /**
+             * Share Locked
+             * @default false
+             */
+            share_locked: boolean;
             /** Trial Available */
             trial_available: boolean;
         };
@@ -5137,6 +5487,11 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["DaySentOut"][];
             /** Demo */
             demo: boolean;
             last_run: components["schemas"]["RunOut"] | null;
@@ -5156,6 +5511,11 @@ export interface components {
             primary: components["schemas"]["PrimaryAction"];
             /** Recent */
             recent: components["schemas"]["ApplicationOut"][];
+            /**
+             * Replied
+             * @default 0
+             */
+            replied: number;
             /**
              * Replies
              * @default []
@@ -5185,6 +5545,13 @@ export interface components {
              */
             to_choose: number;
             usage: components["schemas"]["UsageOut"] | null;
+        };
+        /** DaySentOut */
+        DaySentOut: {
+            /** Day */
+            day: string;
+            /** Sent */
+            sent: number;
         };
         /**
          * DeckOut
@@ -5281,6 +5648,11 @@ export interface components {
             /** Executor Id */
             executor_id: string;
         };
+        /** DoorIn */
+        DoorIn: {
+            /** Key */
+            key: string;
+        };
         /** DraftQuestion */
         DraftQuestion: {
             /** Field */
@@ -5349,6 +5721,10 @@ export interface components {
         };
         /** EngagementOut */
         EngagementOut: {
+            /** Cities */
+            cities: components["schemas"]["PlaceRow"][];
+            /** Countries */
+            countries: components["schemas"]["PlaceRow"][];
             /** Data Since */
             data_since: string | null;
             /** Dau */
@@ -5357,6 +5733,8 @@ export interface components {
             days: number;
             /** Devices */
             devices: number;
+            /** Devices Prev */
+            devices_prev: number;
             /** Engaged Minutes Per Person */
             engaged_minutes_per_person: number | null;
             /** Error Session Pct */
@@ -5369,6 +5747,8 @@ export interface components {
             form_factors: components["schemas"]["SplitRow"][];
             /** Has Data */
             has_data: boolean;
+            /** Known Countries */
+            known_countries: string[];
             /** Load */
             load: components["schemas"]["LoadRow"][];
             /** Mau */
@@ -5395,12 +5775,15 @@ export interface components {
             sessions: number;
             /** Sessions Prev */
             sessions_prev: number;
+            /** Signups */
+            signups: components["schemas"]["SignupRow"][];
             /** Stickiness Pct */
             stickiness_pct: number | null;
             /** Versions */
             versions: components["schemas"]["app__schemas__engagement__VersionRow"][];
             /** Wau */
             wau: number;
+            website: components["schemas"]["WebsiteOut"];
         };
         /** EngagementPoint */
         EngagementPoint: {
@@ -5988,6 +6371,163 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MailCampaignIn */
+        MailCampaignIn: {
+            /** After Days */
+            after_days?: number | null;
+            /** Body */
+            body: string;
+            /** Cta Label */
+            cta_label?: string | null;
+            /** Cta Url */
+            cta_url?: string | null;
+            /** Heading */
+            heading: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Preheader
+             * @default
+             */
+            preheader: string;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Stage */
+            stage?: string | null;
+            /** Subject */
+            subject: string;
+        };
+        /** MailCampaignListOut */
+        MailCampaignListOut: {
+            /** Daily Cap */
+            daily_cap: number;
+            /** Items */
+            items: components["schemas"]["MailCampaignOut"][];
+            /** Ready */
+            ready: boolean;
+            /** Sent Today */
+            sent_today: number;
+            /** Stages */
+            stages: components["schemas"]["MailStageOut"][];
+            /** Subscribed */
+            subscribed: number;
+        };
+        /** MailCampaignOut */
+        MailCampaignOut: {
+            /** After Days */
+            after_days: number | null;
+            /** Audience */
+            audience: number;
+            /** Audience Label */
+            audience_label: string;
+            /** Body */
+            body: string;
+            /** Clicked */
+            clicked: number;
+            /** Cta Label */
+            cta_label: string | null;
+            /** Cta Url */
+            cta_url: string | null;
+            /** Failed */
+            failed: number;
+            /** Finished At */
+            finished_at: string | null;
+            /** Heading */
+            heading: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Preheader */
+            preheader: string;
+            /** Problem */
+            problem: string | null;
+            /** Segment Id */
+            segment_id: string | null;
+            /** Send At */
+            send_at: string | null;
+            /** Sent */
+            sent: number;
+            /** Stage */
+            stage: string | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "scheduled" | "sending" | "done" | "on" | "paused" | "cancelled";
+            /** Subject */
+            subject: string;
+            /** Unsubscribed */
+            unsubscribed: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** MailCampaignPreviewOut */
+        MailCampaignPreviewOut: {
+            /** Audience */
+            audience: number;
+            /** Html */
+            html: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+        };
+        /** MailSendOut */
+        MailSendOut: {
+            /** Clicked */
+            clicked: boolean;
+            /** Email */
+            email: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Status */
+            status: string;
+            /** Unsubscribed */
+            unsubscribed: boolean;
+        };
+        /** MailStageOut */
+        MailStageOut: {
+            /** Body */
+            body: string;
+            /** Cta Label */
+            cta_label: string;
+            /** Cta Url */
+            cta_url: string;
+            /** Days */
+            days: number;
+            /** Heading */
+            heading: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Preheader */
+            preheader: string;
+            /** Subject */
+            subject: string;
+            /** When */
+            when: string;
+        };
+        /** MailStartIn */
+        MailStartIn: {
+            /** At */
+            at?: string | null;
+        };
         /** MailboxCheckOut */
         MailboxCheckOut: {
             /** Address */
@@ -6036,6 +6576,11 @@ export interface components {
             /** Status */
             status?: string | null;
         };
+        /** MarketingChoice */
+        MarketingChoice: {
+            /** On */
+            on: boolean;
+        };
         /** MarketingOut */
         MarketingOut: {
             /** By Campaign */
@@ -6075,6 +6620,8 @@ export interface components {
              * @default false
              */
             autoapply: boolean;
+            /** Country */
+            country?: string | null;
             /** Email */
             email: string;
             /**
@@ -6105,6 +6652,11 @@ export interface components {
             linkedin_url?: string | null;
             /** Location */
             location?: string | null;
+            /**
+             * Marketing Emails
+             * @default false
+             */
+            marketing_emails: boolean;
             /**
              * Onboarded
              * @default true
@@ -6359,6 +6911,23 @@ export interface components {
             /** Name */
             name: string | null;
         };
+        /** PlaceRow */
+        PlaceRow: {
+            /** City */
+            city?: string | null;
+            /** Country */
+            country: string;
+            /** Engaged Minutes */
+            engaged_minutes: number;
+            /** Share Pct */
+            share_pct: number;
+            /** Users */
+            users: number;
+            /** Visitors */
+            visitors: number;
+            /** Visits */
+            visits: number;
+        };
         /** PlanOffer */
         PlanOffer: {
             /** Amount */
@@ -6544,6 +7113,8 @@ export interface components {
         };
         /** ProvidersOut */
         ProvidersOut: {
+            /** Country */
+            country?: string | null;
             /** Google */
             google: boolean;
         };
@@ -7417,10 +7988,49 @@ export interface components {
              */
             sender_name: string;
         };
+        /** SharePlaceOut */
+        SharePlaceOut: {
+            /** Compose */
+            compose: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Link */
+            link: string;
+            /** Opens */
+            opens: number;
+            /** Paste */
+            paste: boolean;
+            /** Seen */
+            seen: boolean;
+            /** Words */
+            words: string;
+        };
+        /** SharesOut */
+        SharesOut: {
+            /** Done */
+            done: number;
+            /** Image */
+            image: string;
+            /** Locked */
+            locked: boolean;
+            /** Needed */
+            needed: number;
+            /** Places */
+            places: components["schemas"]["SharePlaceOut"][];
+        };
         /** SignUpIn */
         SignUpIn: {
             /** App Challenge */
             app_challenge?: string | null;
+            /**
+             * Can Share
+             * @default false
+             */
+            can_share: boolean;
+            /** Country */
+            country?: string | null;
             /**
              * Email
              * Format: email
@@ -7428,11 +8038,23 @@ export interface components {
             email: string;
             /** Full Name */
             full_name: string;
+            /**
+             * News
+             * @default false
+             */
+            news: boolean;
             /** Password */
             password: string;
             /** Ref */
             ref?: string | null;
             utm?: components["schemas"]["Utm"] | null;
+        };
+        /** SignupRow */
+        SignupRow: {
+            /** Country */
+            country: string;
+            /** People */
+            people: number;
         };
         /** SmtpProviderOut */
         SmtpProviderOut: {
@@ -8050,6 +8672,11 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** UnlockedOut */
+        UnlockedOut: {
+            /** Unlocked */
+            unlocked: boolean;
+        };
         /** UnreadOut */
         UnreadOut: {
             /** Count */
@@ -8165,6 +8792,11 @@ export interface components {
             referral_code: string | null;
             /** Referred By */
             referred_by: string | null;
+            /**
+             * Share Needed
+             * @default false
+             */
+            share_needed: boolean;
             /** Timeline */
             timeline: components["schemas"]["TimelineItem"][];
             user: components["schemas"]["UserRow"];
@@ -8285,6 +8917,35 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** VisitIn */
+        VisitIn: {
+            /**
+             * First
+             * @default false
+             */
+            first: boolean;
+            /** Route */
+            route: string;
+            /**
+             * Source
+             * @default direct
+             */
+            source: string;
+            /**
+             * Zone
+             * @default
+             */
+            zone: string;
+        };
+        /** VisitRow */
+        VisitRow: {
+            /** Key */
+            key: string;
+            /** Views */
+            views: number;
+            /** Visits */
+            visits: number;
+        };
         /** WalletLine */
         WalletLine: {
             /** Amount */
@@ -8297,6 +8958,24 @@ export interface components {
             currency: string;
             /** Kind */
             kind: string;
+        };
+        /**
+         * WebsiteOut
+         * @description Totals for the website that count everyone, whatever they said about cookies.
+         */
+        WebsiteOut: {
+            /** Countries */
+            countries: components["schemas"]["VisitRow"][];
+            /** Days */
+            days: components["schemas"]["VisitRow"][];
+            /** Pages */
+            pages: components["schemas"]["VisitRow"][];
+            /** Sources */
+            sources: components["schemas"]["VisitRow"][];
+            /** Views */
+            views: number;
+            /** Visits */
+            visits: number;
         };
         /** WorkerDeadOut */
         WorkerDeadOut: {
@@ -8441,6 +9120,39 @@ export interface operations {
             };
         };
     };
+    choose_api_account_marketing_emails_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_password_api_account_password_put: {
         parameters: {
             query?: never;
@@ -8547,7 +9259,9 @@ export interface operations {
     login_api_admin_auth_login_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-office-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8620,7 +9334,9 @@ export interface operations {
     request_link_api_admin_auth_request_link_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-office-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8653,7 +9369,9 @@ export interface operations {
     verify_api_admin_auth_verify_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-office-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8838,6 +9556,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
+                country?: string;
             };
             header?: never;
             path?: never;
@@ -8852,6 +9571,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngagementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_engagement_api_admin_engagement_export_get: {
+        parameters: {
+            query: {
+                what: string;
+                days?: number;
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -9217,6 +9969,287 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+        };
+    };
+    list_campaigns_api_admin_marketing_emails_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignListOut"];
+                };
+            };
+        };
+    };
+    create_api_admin_marketing_emails_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailCampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_admin_marketing_emails_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailCampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_admin_marketing_emails__campaign_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailCampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_admin_marketing_emails__campaign_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_api_admin_marketing_emails__campaign_id__people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSendOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_admin_marketing_emails__campaign_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_test_api_admin_marketing_emails__campaign_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_api_admin_marketing_emails__campaign_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                action: "pause" | "stop" | "copy";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10416,6 +11449,37 @@ export interface operations {
             };
         };
     };
+    unlock_api_admin_users__user_id__unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     worker_stats_api_admin_worker_get: {
         parameters: {
             query?: never;
@@ -10523,6 +11587,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PreferenceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visit_api_analytics_visit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -10843,7 +11938,9 @@ export interface operations {
     };
     providers_api_auth_providers_get: {
         parameters: {
-            query?: never;
+            query?: {
+                zone?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10857,6 +11954,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvidersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12742,6 +13848,35 @@ export interface operations {
             };
         };
     };
+    run_live_api_autoapply_run_live_jpg_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_settings_api_autoapply_run_settings_put: {
         parameters: {
             query?: never;
@@ -13327,6 +14462,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["app__schemas__api__StatusOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    door_api_door_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13991,6 +15157,97 @@ export interface operations {
             };
         };
     };
+    follow_api_mail__send_id__open_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                send_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_to_stop_api_mail__send_id__stop_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                send_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_mail__send_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                send_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_api_me_get: {
         parameters: {
             query?: never;
@@ -14177,6 +15434,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_api_s__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
@@ -14576,6 +15864,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_api_shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharesOut"];
                 };
             };
         };

@@ -37,10 +37,12 @@ from app.routers import (
     hunt,
     intro,
     marketing,
+    marketing_mail,
     metrics_route,
     notes,
     profile,
     sessions,
+    shares,
     staff_auth,
     support,
     testimonials,
@@ -150,7 +152,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["x-request-id", "x-session-token"],
+        expose_headers=["x-request-id", "x-session-token", "x-taken-at"],
     )
     install_error_handlers(app)
 
@@ -172,6 +174,7 @@ def create_app() -> FastAPI:
         intro.router,
         hunt.admin_router,
         staff_auth.router,
+        staff_auth.door_router,
         admin.router,
         admin_autoapply.router,
         app_releases.router,
@@ -179,6 +182,11 @@ def create_app() -> FastAPI:
         support.admin_router,
         marketing.admin_router,
         marketing.router,
+        marketing_mail.admin_router,
+        marketing_mail.public_router,
+        marketing_mail.account_router,
+        shares.router,
+        shares.admin_router,
         testimonials.router,
     ):
         app.include_router(r)
