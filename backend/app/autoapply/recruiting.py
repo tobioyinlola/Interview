@@ -75,7 +75,10 @@ PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     (
         "acknowledgment",
         ("received your application", "thank you for applying", "thanks for applying",
-         "application received", "we have received", "we've received"),
+         "application received", "we have received", "we've received",
+         "thank you for your application", "thanks for your application", "got your application",
+         "application has been received", "application was received", "application was submitted",
+         "application has been submitted"),
     ),
 ]  # fmt: skip
 CONFIRM_WORDS = ("confirm", "is scheduled", "scheduled for", "booked", "calendar invite", "see you")

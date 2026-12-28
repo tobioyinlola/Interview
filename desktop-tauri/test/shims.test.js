@@ -54,6 +54,9 @@ test("the built page has no Node left in it", () => {
     assert.ok(!/require\(["']node:/.test(js), "a node: require is left in the page");
     assert.ok(!/\bprocess\.(env|platform)/.test(js));
     assert.ok(js.includes("__im") && js.includes("aa_cdp"), "the engine and the commands are in it");
+    const engine = fs.readFileSync(path.join(__dirname, "..", "workspace", "auto", "engine.js"), "utf8");
+    const built = fs.readFileSync(path.join(__dirname, "..", "workspace", "build.mjs"), "utf8");
+    for (const [, f] of engine.matchAll(/read\("([\w.]+)"\)/g)) assert.ok(built.includes(`"${f}"`), `${f} is not built into the page`);
     const html = fs.readFileSync(path.join(dist, "workspace", "index.html"), "utf8");
     assert.match(html, /<script src="workspace\.js"><\/script>/);
     assert.match(html, /script-src 'self'/);

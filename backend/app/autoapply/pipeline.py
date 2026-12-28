@@ -7,16 +7,16 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import and_, func, not_, select
+from sqlalchemy import and_, case, func, not_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
-from app.autoapply import clock, matching, package, routing
+from app.autoapply import ats, clock, matching, package, routing
 from app.autoapply.adapters import FormAdapter
-from app.autoapply.postings import is_expired
+from app.autoapply.postings import is_expired, on_employer_site
 from app.models import (
     Application,
     ApplicationEvent,
@@ -255,6 +255,17 @@ async def process(
         or app.skip_reason == USER_SKIPPED
     ):
         return app, "kept"  # out the door, handed to the candidate, or the candidate decided
+    if not posting.apply_email and ats.is_board(posting.application_url or ""):
+        # a job board's advert: when the same job is on the employer's own site, apply there
+        twin = await on_employer_site(db, posting, ctx.now)
+        if twin is not None:
+            mine, _ = await get_or_create(db, ctx.user_id, twin, ctx.campaign.id, ctx.now)
+            if PICKED in (app.answers or {}) and PICKED not in (mine.answers or {}):
+                mine.answers = {**(mine.answers or {}), PICKED: "yes"}
+            app.status, app.needs_input = "skipped", []
+            app.skip_reason = "The same job is on the employer's own site: applying there."
+            await log(db, app, "skipped", reason=app.skip_reason)
+            return await process(db, ctx, twin)
     approved = overrides(app)
     routes = routes_for(posting, ctx.form)
     # an application link on a site we cannot fill in is not a dead end: the job is kept and
@@ -453,7 +464,21 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
                 (Application.not_before.is_(None)) | (Application.not_before <= ctx.now),
                 *chosen,
             )
-            .order_by(Application.score.desc(), Application.created_at)
+            # the ones we can send first; a board's advert only ever ends as "apply yourself"
+            .order_by(
+                case(
+                    (
+                        and_(
+                            JobPosting.source.in_(ats.BOARD_SOURCES),
+                            JobPosting.apply_email.is_(None),
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                ),
+                Application.score.desc(),
+                Application.created_at,
+            )
             .limit(ctx.prepare_room)
         )
     ).all()

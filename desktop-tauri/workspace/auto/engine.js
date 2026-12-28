@@ -14,6 +14,8 @@ const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const SCAN = read("scan_form.js");
 const VALIDATE = read("validate_form.js");
 const BANNER = read("banner.js");
+const SUBMIT = read("submit_button.js"); // which button sends the application (the server's own)
+const SUBMIT_AT = "[data-im-submit]";
 
 const CLOSED = /no longer (accepting|available|open)|position (has been |is )?(filled|closed)|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)|page (you are looking for )?(was )?not found|404/i;
 const BLOCK_TITLE = /just a moment|access denied|attention required|are you a robot/i;
@@ -174,10 +176,10 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     await dismissBanner(page, say); // one may have come up while the form was being filled
     const beforeState = await page.state().catch(() => ({ url: "", text: "" }));
     const before = beforeState.url || (await page.url());
-    // the system's own submit button when it is on screen; the general rule only otherwise
-    const own = sys.submit && (await page.visible(sys.submit)) ? sys.submit : rules.submitSelector(sys);
+    // the application's own button, in its form: never a cookie notice's or a newsletter's
     try {
-      await page.click(own, "last");
+      if (!(await findSubmit(page, sys))) throw new Error("no button");
+      await page.click(SUBMIT_AT, "first");
     } catch {
       throw out("failed", "The form's submit button could not be pressed.", { provider, sent: false });
     }
@@ -201,10 +203,11 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
         t0 = now();
         continue;
       }
-      if (proof) return { status: "confirmed", provider, evidence: st.text.slice(0, 3000), url: st.url, before_url: before, steps, documents, message: proof };
-      if (SPAM.test(st.text)) throw out("failed", "The employer's site flagged the submission as automated.", { provider, sent_unknown: true });
+      if (proof) return { status: "confirmed", provider, evidence: around(st.text, proof), url: st.url, before_url: before, steps, documents, message: proof };
+      if (rules.fresh(SPAM, st.text, beforeState.text)) throw out("failed", "The employer's site flagged the submission as automated.", { provider, sent_unknown: true });
       // the page says something is missing or wrong and has not moved on: nothing was sent
-      const complaint = st.errors.find((e) => ERROR_TEXT.test(e)) || (st.bad ? "A field is marked as wrong." : "");
+      const complaint = st.errors.find((e) => ERROR_TEXT.test(e)) || rules.fresh(rules.NOT_SENT, st.text, beforeState.text)
+        || (st.bad ? "A field is marked as wrong." : "");
       if (complaint && st.url === before && now() - t0 >= 1500) {
         let left = await missingNow(page, filled);
         if (left.length && !retried) {
@@ -217,7 +220,8 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
               if (filled.has(c.name) || c.kind === "file" || !values[c.name]) continue;
               if (await fill(page, c, job, values)) filled.add(c.name);
             }
-            await page.click(own, "last").catch(() => {});
+            await findSubmit(page, sys);
+            await page.click(SUBMIT_AT, "first").catch(() => {});
             t0 = now();
             continue;
           }
@@ -301,8 +305,19 @@ async function missingNow(page, filled) {
       reason: "The form asked for this and it could not be filled in.", ...(c.options.length ? { options: c.options } : {}) }));
 }
 
+/** Mark the button that sends the application (submit_button.js). Its words, or null. */
+async function findSubmit(page, sys) {
+  try { return await page.ev(`(${SUBMIT})(${JSON.stringify([sys.submit || "", rules.submitSelector(rules.GENERIC)])})`); } catch { return null; }
+}
+
+/** The part of the page's words with the employer's confirmation in it (the server checks it again). */
+function around(text, proof) {
+  const i = text.toLowerCase().indexOf(String(proof).toLowerCase());
+  return i < 0 ? text.slice(0, 3000) : text.slice(Math.max(0, i - 200), i + 2700);
+}
+
 async function wantsNext(page, sys) {
-  if (await page.visible(rules.submitSelector(sys))) return false;
+  if (await findSubmit(page, sys)) return false;
   return page.visible(rules.nextSelector(sys));
 }
 
@@ -336,7 +351,13 @@ async function fill(page, c, job, values) {
   try {
     if (c.ctl === "text") {
       let v = String(value);
-      if (c.itype === "date") { await page.setDate(c.selector, rules.isoDate(v)); return {}; }
+      if (c.itype === "date" || c.itype === "datetext") {
+        v = rules.aDate(v, new Date().toISOString().slice(0, 10));
+        if (!v) throw out("failed", `'${c.label}' needs a date.`);
+        if (c.itype === "date") { await page.setDate(c.selector, v); return {}; }
+        if (!(await typeDate(page, c.selector, v))) throw out("failed", `'${c.label}' needs a date.`);
+        return {};
+      }
       if (c.itype === "number") v = v.replace(/[^0-9.\-]/g, "");
       // a link box wants a full address
       if ((c.itype === "url" || /linkedin|github|website|portfolio/i.test(c.name)) && /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(v)) v = `https://${v}`;
@@ -373,14 +394,49 @@ async function fill(page, c, job, values) {
   return {};
 }
 
+/** Put a date in a text box with a calendar behind it. The box says what it took: a date it did not
+ *  keep is tried in the other common ways of writing it. */
+async function typeDate(page, sel, iso) {
+  const [y, m, d] = iso.split("-");
+  for (const text of [`${m}/${d}/${y}`, iso, Number(d) > 12 ? `${d}/${m}/${y}` : ""]) {
+    if (!text) continue;
+    await page.type(sel, text);
+    await page.press("Enter");
+    await page.press("Escape");
+    await page.ev(`document.querySelector(${JSON.stringify(sel)}).blur()`);
+    await page.sleep(250);
+    if (String((await page.call("value", sel)) || "").trim()) return true;
+  }
+  return false;
+}
+
+/** The choices a script-drawn list shows, waited for: some ask a server for them. */
+async function listed(page) {
+  let texts = [];
+  for (let i = 0; i < 10; i++) {
+    await page.sleep(250);
+    texts = await page.call("optionTexts", OPTIONS);
+    if (texts.length && !texts.every((t) => /loading|searching/i.test(t))) return texts;
+  }
+  return texts;
+}
+
 async function chooseInCombo(page, c, value, bad) {
-  await page.click(c.selector, "first");
-  await page.type(c.selector, value.slice(0, 60));
-  await page.sleep(500);
-  const texts = await page.call("optionTexts", OPTIONS);
-  const i = rules.pick(texts, value);
-  if (i == null) { await page.press("Escape"); throw bad(); }
-  await page.click(OPTIONS, i);
+  // a place is looked for by its city; an answer typing does not find is looked for in the whole list
+  const place = ["location", "country"].includes(c.name) || /\b(city|location)\b/i.test(c.label);
+  const tries = [value.slice(0, 60)];
+  if (place && value.includes(",")) tries.push(value.split(",")[0]);
+  tries.push("");
+  for (const text of tries) {
+    await page.click(c.selector, "first");
+    await page.type(c.selector, text);
+    const texts = await listed(page);
+    let i = rules.pick(texts, value);
+    if (i == null && place) i = rules.pickPlace(texts, value);
+    if (i != null) { await page.click(OPTIONS, i); return; }
+  }
+  await page.press("Escape");
+  throw bad();
 }
 
 module.exports = { runJob, CLOSED, LOGIN, SPAM };

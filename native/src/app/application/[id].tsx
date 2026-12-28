@@ -2,11 +2,13 @@ import type { LucideIcon } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
+import { API_URL } from "@/lib/api";
 import { openPage } from "@/lib/browser";
 import { aa, useApplication, useChange, useChoose, useDashboard, useSave } from "@/lib/data";
 import { salary, when, words } from "@/lib/format";
+import { token } from "@/lib/session";
 import { Bookmark, Briefcase, Building, MapPin, Money } from "@/ui/icons";
 import { Status, Tile } from "@/ui/JobCard";
 import {
@@ -151,6 +153,33 @@ const Line = ({ icon: Glyph, name, value }: { icon: LucideIcon; name: string; va
     </View>
   ) : null;
 
+/** What the employer's page showed just after we pressed send. Loaded only when asked for. */
+function PagePicture({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!open)
+    return (
+      <Button
+        kind="soft"
+        label="See the employer's page after sending"
+        onPress={() => setOpen(true)}
+      />
+    );
+  if (failed) return <Note tone="muted">The picture could not be loaded.</Note>;
+  return (
+    <Image
+      accessibilityLabel="The employer's page just after we sent your application"
+      source={{
+        uri: `${API_URL}/api/autoapply/applications/${id}/page.jpg`,
+        headers: { "x-client": "app", authorization: `Bearer ${token() ?? ""}` },
+      }}
+      onError={() => setFailed(true)}
+      resizeMode="contain"
+      style={{ width: "100%", height: 460, borderRadius: 16, backgroundColor: c.soft }}
+    />
+  );
+}
+
 export default function Application() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useApplication(id);
@@ -250,6 +279,8 @@ export default function Application() {
           </T>
         </Card>
       ) : null}
+
+      {a.page_picture ? <PagePicture id={a.id} /> : null}
 
       {a.needs_input.length > 0 ? (
         <Card outline title="Needs you">

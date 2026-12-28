@@ -1,8 +1,9 @@
 """Proof of delivery: what we can show the person for an application that went out.
 
-Three honest levels, and the person is told which one they have:
+Four honest levels, and the person is told which one they have:
 * `employer_page`: the employer's own site showed its confirmation after we submitted (the words it
   showed are kept, with the reference when it gave one);
+* `employer_email`: the page said nothing clear, and the employer then wrote about the application;
 * `your_mailbox`: it was sent from the person's own mailbox, so a copy is in their Sent folder (the
   message id is kept);
 * `you_confirmed`: the person told us it went through.
@@ -20,6 +21,15 @@ def proof(app: Application, attempts: list[SubmissionAttempt]) -> dict[str, Any]
     a = done[-1]
     when = a.finished_at
     receipt = a.receipt or {}
+    if receipt.get("found_later") and receipt.get("evidence"):
+        return {
+            "level": "employer_email",
+            "summary": "The employer wrote back about it",
+            "evidence": str(receipt.get("evidence"))[:300],
+            "reference": a.provider_ref,
+            "at": when,
+            "carried_out_by": a.executor,
+        }
     if a.channel == "form" and receipt.get("evidence"):
         return {
             "level": "employer_page",

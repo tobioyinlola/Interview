@@ -1787,6 +1787,36 @@ describe("setting up: the guided flow", () => {
     );
   });
 
+  it("answers: the ones most forms ask are needed before going on", async () => {
+    let missing = ["linkedin", "work_countries"];
+    const calls = setup({
+      "GET /api/autoapply/dashboard": () => ({
+        json: dash({ missing_answers: missing }),
+      }),
+      "PUT /api/autoapply/answers/linkedin": () => ({ json: {} }),
+      "PUT /api/autoapply/answers/work_countries": () => {
+        missing = [];
+        return { json: {} };
+      },
+    });
+    renderApp(<App />, "/auto-apply/setup?step=answers");
+    const link = await screen.findByLabelText("What is your LinkedIn link?");
+    expect(screen.queryByLabelText("What is your phone number?")).toBeNull(); // the CV has it
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    expect(screen.getAllByText("Needed")).toHaveLength(2);
+    await userEvent.type(link, "None");
+    await userEvent.type(
+      screen.getByLabelText("Which countries can you work in without a visa?"),
+      "Nigeria",
+    );
+    await next();
+    await screen.findByRole("heading", { name: "Review and start" });
+    expect(
+      calls.filter((c) => c.key.startsWith("PUT /api/autoapply/answers/")),
+    ).toHaveLength(2);
+  });
+
   it("answers: saves only what was written, and reuse is on unless switched off", async () => {
     const calls = setup({
       "PUT /api/autoapply/answers/notice_period": () => ({ json: {} }),

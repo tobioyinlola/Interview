@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { apiBlob } from "../../api/client";
@@ -217,6 +217,46 @@ function DeliveryProof({ proof }: { proof: Proof | null | undefined }) {
         {proof.at ? when(proof.at) : ""}
       </p>
     </Section>
+  );
+}
+
+/** What the employer's page showed just after we pressed send. Loaded only when asked for. */
+function PagePicture({ id }: { id: string }) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return (
+    <details
+      className="rounded-3xl bg-surface p-5 shadow-card"
+      onToggle={async (e) => {
+        if (!e.currentTarget.open || url) return;
+        setFailed(false);
+        try {
+          const blob = await apiBlob(
+            `/api/autoapply/applications/${id}/page.jpg`,
+          );
+          setUrl(URL.createObjectURL(blob));
+        } catch {
+          setFailed(true);
+        }
+      }}
+    >
+      <summary className="cursor-pointer font-medium">
+        See the employer's page after sending
+      </summary>
+      {url && (
+        <img
+          src={url}
+          alt="The employer's page just after we sent your application"
+          className="mt-3 w-full rounded-xl border border-line"
+        />
+      )}
+      {failed && (
+        <p role="alert" className="mt-3 text-sm">
+          The picture could not be loaded. Close and open to try again.
+        </p>
+      )}
+    </details>
   );
 }
 
@@ -503,6 +543,7 @@ export function ApplicationView({
       )}
 
       <DeliveryProof proof={a.proof as Proof | null | undefined} />
+      {a.page_picture && <PagePicture id={a.id} />}
 
       {a.attempts.length > 0 && (
         <Section id="att-h" title="Sending">

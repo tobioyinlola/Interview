@@ -257,6 +257,9 @@ class Settings(BaseSettings):
     # model from the CV when it is confident; otherwise the role is skipped and reported in the
     # daily digest, never parked waiting for the person.
     autoapply_autonomous: bool = True
+    # Before Auto-Apply starts, the few things nearly every form asks must be answered (LinkedIn,
+    # where the person can work, when they can start, the salary they want).
+    autoapply_require_basics: bool = True
     # What keeps answering forms cheap. The model may be asked this many times a day for each
     # application a person can send that day (one call answers all of a form's questions; some jobs
     # turn out unanswerable), and this many times for everybody together. After that, jobs whose

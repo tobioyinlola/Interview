@@ -1803,6 +1803,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/page.jpg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Application Page Picture
+         * @description What the employer's page showed just after the application was sent. Only for its owner.
+         */
+        get: operations["application_page_picture_api_autoapply_applications__application_id__page_jpg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/resolve": {
         parameters: {
             query?: never;
@@ -4413,6 +4433,11 @@ export interface components {
             /** Package Frozen At */
             package_frozen_at: string | null;
             /**
+             * Page Picture
+             * @default false
+             */
+            page_picture: boolean;
+            /**
              * Picked
              * @default false
              */
@@ -5116,6 +5141,11 @@ export interface components {
             demo: boolean;
             last_run: components["schemas"]["RunOut"] | null;
             mailbox: components["schemas"]["MailboxOut"];
+            /**
+             * Missing Answers
+             * @default []
+             */
+            missing_answers: string[];
             /** Needs Input */
             needs_input: components["schemas"]["ApplicationOut"][];
             next_interview: components["schemas"]["InterviewOut"] | null;
@@ -11409,6 +11439,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OutreachOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_page_picture_api_autoapply_applications__application_id__page_jpg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

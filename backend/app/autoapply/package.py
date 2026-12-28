@@ -78,6 +78,7 @@ def resolve_answers(
     per_application: dict[str, Any],
     saved: dict[str, CandidateAnswer],
     extra: dict[str, dict[str, str]] | None = None,
+    region: str | None = None,
 ) -> tuple[dict[str, dict[str, str]], list[dict[str, Any]]]:
     """Fill in the form's questions from what is known, and list exactly what is still missing.
 
@@ -105,6 +106,11 @@ def resolve_answers(
             answers[field] = {"value": str(per_application[field]), "source": "this application"}
             continue
         opts = [str(o) for o in q.get("options") or []]
+        right = answers_mod.apply_work_right([(field, label)], region, extra or {})
+        if right and (not opts or pick(opts, right[field]["value"]) is not None):
+            answers[field] = right[field]
+            metrics.autoapply_answers.labels("profile").inc()
+            continue
         if extra and field in extra and (not opts or pick(opts, extra[field]["value"]) is not None):
             # a saved answer (under any of its names), a search preference or a CV fact
             answers[field] = dict(extra[field])
@@ -265,7 +271,7 @@ async def build(
     facts = facts_row.data
     extra = answers_mod.known(saved, criteria, facts, now)
     answers, missing = resolve_answers(
-        posting.questions or [], facts, app.answers or {}, saved, extra
+        posting.questions or [], facts, app.answers or {}, saved, extra, posting.region
     )
     if missing:
         # what nothing on file answers is written from the CV and the job (never a legal statement)

@@ -105,6 +105,13 @@ export default function Jobs() {
         <Fail error={campaign.error ?? search.error} />
       </Card>
 
+      {camp.state === "active" && d.missing_answers?.length ? (
+        <Card title="A few answers are missing">
+          <T kind="small">Most forms ask for them, so we have to skip those jobs.</T>
+          <Button label="Answer now" onPress={() => router.push("/setup/answers")} />
+        </Card>
+      ) : null}
+
       {profile?.channels.email && email?.ready === false ? (
         <Card title="Write your first email">
           <T kind="small">Jobs that ask for an email are waiting for it.</T>

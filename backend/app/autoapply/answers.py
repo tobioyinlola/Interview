@@ -70,6 +70,10 @@ CONSENT = re.compile(
     re.I,
 )
 YEAR = re.compile(r"(19|20)\d{2}")
+# The countries the candidate may work in with no visa, as they said it. Never typed into a form: it
+# decides the answer to "may you work in X?" and "do you need sponsorship for X?".
+WORK_COUNTRIES = "work_countries"
+LINKS = ("linkedin", "github", "website")
 
 
 # The wording forms use for the same few questions, mapped to the name the profile keeps the answer
@@ -195,6 +199,80 @@ def years_of_experience(facts: dict[str, Any], now: datetime) -> str:
     return str(n) if 0 < n < 60 else ""
 
 
+def work_right(label: str, region: str | None, countries: str) -> str | None:
+    """ "Yes" or "No" to a question about the right to work or sponsorship, from the countries the
+    candidate said they can work in and the country the question (or else the job) names. None when
+    the question is not one of the two, or no country is named: then nothing is assumed."""
+    from app.autoapply import matching
+    from app.autoapply.browserform import semantic
+
+    kind = semantic(label)
+    if kind not in LEGAL_FIELDS or not countries.strip():
+        return None
+
+    def named(text: str) -> set[str]:
+        text = re.sub(r"\bU\.?\s?S\.?(A\.?)?(?=\W|$)", "US ", text)
+        text = re.sub(r"\bU\.K\.?", "UK", text)
+        return matching._named(re.sub(r"\b(EU|European Union)\b", "Europe", text))
+
+    mine = named(countries)
+    asked = named(label) or named(region or "")
+    if not mine or not asked or asked == {"africa"} or asked == {"asia"}:
+        return None
+    ok = any(
+        matching._covers(mine, t) and not (t == "united kingdom" and t not in mine) for t in asked
+    )
+    return "Yes" if ok == (kind == "work_authorization") else "No"
+
+
+def apply_work_right(
+    asked: list[tuple[str, str]], region: str | None, known: dict[str, dict[str, str]]
+) -> dict[str, dict[str, str]]:
+    """The same for a form's questions [(name, label)]: {name: answer} for those it settles."""
+    countries = (known.get(WORK_COUNTRIES) or {}).get("value", "")
+    out = {}
+    for name, label in asked:
+        if said := work_right(label, region, countries):
+            out[name] = {"value": said, "source": "the countries you can work in"}
+    return out
+
+
+# What nearly every form asks and only the candidate can say: asked once, before Auto-Apply starts.
+BASICS = (
+    ("phone", "your phone number"),
+    ("location", "the city and country you live in"),
+    ("linkedin", "your LinkedIn link"),
+    (WORK_COUNTRIES, "the countries you can work in"),
+    ("notice_period", "how soon you can start"),
+    ("salary_expectation", "the salary you want"),
+)
+
+
+async def missing_basics(db: Any, user_id: Any, now: datetime) -> list[str]:
+    """The names of the basics not answered yet. "None" is an answer (no LinkedIn page)."""
+    from app.autoapply.package import contact_values
+
+    known_now, facts = await on_file(db, user_id, now)
+    typed = {
+        f
+        for (f,) in (
+            await db.execute(
+                select(CandidateAnswer.field).where(
+                    CandidateAnswer.user_id == user_id, CandidateAnswer.value != ""
+                )
+            )
+        ).all()
+    }
+    have = set(known_now) | {canonical(f) for f in typed} | set(contact_values(facts))
+    return [f for f, _ in BASICS if f not in have]
+
+
+def basics_problem(missing: list[str]) -> str:
+    said = [label for f, label in BASICS if f in missing]
+    listed = f"{', '.join(said[:-1])} and {said[-1]}" if len(said) > 1 else "".join(said)
+    return f"Tell us {listed}: most forms ask."
+
+
 def known(
     saved: dict[str, CandidateAnswer],
     criteria: dict[str, Any] | None,
@@ -208,6 +286,8 @@ def known(
         value = (a.value or "").strip()
         if not value or not a.reusable:
             continue
+        if a.field in LINKS and "." not in value:
+            continue  # "none": they have no such page, and a form is never given the word
         for name in {a.field, canonical(a.field)}:
             out.setdefault(name, {"value": value, "source": "saved answer"})
     c = criteria or {}

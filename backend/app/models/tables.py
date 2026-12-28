@@ -873,6 +873,20 @@ class SubmissionAttempt(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)  # claim to result
 
 
+class AttemptPage(Base):
+    """The employer's page just after an application was sent: the proof it arrived, or what to look
+    at when it did not. The picture is kept for a month (see scheduler.housekeeping)."""
+
+    __tablename__ = "aa_attempt_pages"
+    attempt_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("aa_attempts.id", ondelete="CASCADE"), primary_key=True
+    )
+    url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    taken_at: Mapped[datetime] = mapped_column(_TS, default=_now, index=True)
+
+
 class RunState(Base):
     """What the candidate asked of the application run, one row each. Shared by every executor
     and every screen, so a control pressed on the phone is obeyed by the desktop and the server."""

@@ -4,7 +4,7 @@ already seen on another board."""
 import hashlib
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.autoapply import ats
 from app.autoapply.adapters import RawPosting
 from app.models import JobAlias, JobPosting
 
@@ -353,6 +354,49 @@ async def upsert(
                 break
     await db.flush()
     return posting, created, dup
+
+
+async def on_employer_site(
+    db: AsyncSession, posting: JobPosting, now: datetime
+) -> JobPosting | None:
+    """The same job, seen on the employer's own application system: same company and title. When it
+    is open in several places there, the one in the listing's own region, else none (the wrong
+    office is never chosen by guessing)."""
+    first = (re.findall(r"[a-z0-9]+", posting.company.lower()) or [""])[0]
+    if len(first) < 2:
+        return None
+    rows = (
+        (
+            await db.execute(
+                select(JobPosting).where(
+                    func.lower(JobPosting.title) == posting.title.lower().strip(),
+                    func.lower(JobPosting.company).like(f"{first}%"),
+                    JobPosting.source.not_in(ats.BOARD_SOURCES),
+                    JobPosting.id != posting.id,
+                    JobPosting.last_seen_at >= now - timedelta(days=10),
+                    (JobPosting.expires_at.is_(None)) | (JobPosting.expires_at > now),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    same = [
+        p
+        for p in rows
+        if _company(p.company) == _company(posting.company)
+        and p.application_url
+        and not ats.is_board(p.application_url)
+    ]
+    if len(same) > 1:
+        same = [p for p in same if slug(p.region) == slug(posting.region)]
+    return same[0] if len(same) == 1 else None
+
+
+def _company(name: str) -> str:
+    """A company's name without its legal form, for telling whether two are the same."""
+    plain = re.sub(r"\b(inc|ltd|llc|gmbh|limited|corp|ag|se|bv|co|plc)\b\.?", "", name.lower())
+    return re.sub(r"[^a-z0-9]", "", plain)
 
 
 def is_expired(posting: JobPosting, now: datetime) -> bool:

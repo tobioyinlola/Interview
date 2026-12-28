@@ -1523,6 +1523,11 @@
             ],
             "title": "Package Frozen At"
           },
+          "page_picture": {
+            "default": false,
+            "title": "Page Picture",
+            "type": "boolean"
+          },
           "picked": {
             "default": false,
             "title": "Picked",
@@ -3347,6 +3352,14 @@
           },
           "mailbox": {
             "$ref": "#/components/schemas/MailboxOut"
+          },
+          "missing_answers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Answers",
+            "type": "array"
           },
           "needs_input": {
             "items": {
@@ -16878,6 +16891,42 @@
           }
         },
         "summary": "Request Outreach",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/applications/{application_id}/page.jpg": {
+      "get": {
+        "description": "What the employer's page showed just after the application was sent. Only for its owner.",
+        "operationId": "application_page_picture_api_autoapply_applications__application_id__page_jpg_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Application Page Picture",
         "tags": [
           "autoapply"
         ]

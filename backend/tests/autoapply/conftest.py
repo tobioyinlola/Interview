@@ -81,6 +81,7 @@ def cv_llm() -> FakeLlmProvider:
 @pytest.fixture(autouse=True)
 def feature_on(app, settings, clock, cv_llm):
     settings.autoapply_enabled = True
+    settings.autoapply_require_basics = False  # test_basics.py turns it on
     app.dependency_overrides[get_now] = lambda: clock.now
     app.dependency_overrides[get_llm] = lambda: cv_llm
 

@@ -1,3 +1,4 @@
+import { BASICS_FIRST } from "./quick";
 import type { AAProfile, AAProfileIn } from "../../../api/types";
 
 /** Everything the setup flow edits, held as one draft so every step sees the same picture. */
@@ -150,6 +151,8 @@ export type SetupContext = {
   mailbox: boolean;
   /** the person has written their first email (email applications say exactly that) */
   firstEmail: boolean;
+  /** the basics most forms ask that have no answer yet */
+  missing?: string[];
 };
 
 /** What each step needs before Next is allowed. Optional steps have no entry. */
@@ -182,6 +185,8 @@ export function stepProblem(
       if (d.channels.email && !ctx.firstEmail)
         return "Write your first email, or switch off email applications.";
       return null;
+    case "answers":
+      return d.channels.form && ctx.missing?.length ? BASICS_FIRST : null;
     default:
       return null;
   }

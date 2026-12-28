@@ -190,6 +190,25 @@ PROVIDERS: tuple[Ats, ...] = (
 BY_KEY = {p.key: p for p in PROVIDERS} | {GENERIC.key: GENERIC}
 
 
+# Job boards: they list other employers' jobs. Their pages are adverts, not application forms (what
+# looks like a form there is a job alert or a sign-up), so an application is never filled in on one.
+BOARD_HOSTS = re.compile(
+    r"(^|\.)(arbeitnow\.[a-z.]{2,6}|jobicy\.com|himalayas\.app|weworkremotely\.com|remoteok\.(com|io)"
+    r"|remotive\.(com|io)|themuse\.com|workingnomads\.(com|co)|linkedin\.com|indeed\.[a-z.]{2,6}"
+    r"|glassdoor\.[a-z.]{2,6}|ziprecruiter\.com|monster\.[a-z.]{2,6}|adzuna\.[a-z.]{2,6})$",
+    re.I,
+)
+BOARD_SOURCES = (
+    "arbeitnow", "jobicy", "himalayas", "weworkremotely", "remoteok", "remotive", "themuse",
+    "workingnomads",
+)  # fmt: skip
+
+
+def is_board(url: str) -> bool:
+    """Is this address a job board's page rather than the employer's own?"""
+    return bool(BOARD_HOSTS.search((urlsplit(url or "").hostname or "").lower()))
+
+
 def detect(url: str, page_html: str = "") -> Ats:
     """Which system this application page belongs to: by address first, then by what the page
     itself says (a company can host the form on its own domain). Never the generic one by mistake:

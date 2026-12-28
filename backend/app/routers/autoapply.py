@@ -95,6 +95,7 @@ from app.hunt import template as email_template
 from app.models import (
     Application,
     ApplicationEvent,
+    AttemptPage,
     CandidateAnswer,
     CandidateFacts,
     DiscoveryRun,
@@ -504,6 +505,9 @@ async def disclosure(
     )
     if (channels["email"] or channels["outreach"]) and not mailbox:
         problems.append("Connect your email to apply or reach out by email.")
+    if settings.autoapply_require_basics and channels["form"]:
+        if missing := await answers_mod.missing_basics(db, user.id, get_now()):
+            problems.append(answers_mod.basics_problem(missing))
     summary = camp.authorization_summary(prof, mailbox) if prof else {"shared": []}
     chosen = prof.daily_application_cap if prof else 10
     today = clock.local_day(get_now(), prof.timezone if prof else "UTC")
@@ -548,6 +552,7 @@ async def enable(
             policy_version=body.policy_version,
             expected_policy=settings.autoapply_policy_version,
             mailbox=await mailbox_address(db, user.id),
+            require_basics=settings.autoapply_require_basics,
         )
     except camp.CampaignError as exc:
         raise _problem(exc) from None
@@ -906,6 +911,40 @@ async def list_applications(
     return ApplicationPage(items=[_app_out(a, p) for a, p, _ in rows], next_cursor=cursor)
 
 
+async def _latest_picture(db: AsyncSession, application_id: uuid.UUID) -> uuid.UUID | None:
+    """The latest attempt at this application with a kept picture of the employer's page."""
+    return (
+        await db.execute(
+            select(AttemptPage.attempt_id)
+            .join(SubmissionAttempt, SubmissionAttempt.id == AttemptPage.attempt_id)
+            .where(
+                SubmissionAttempt.application_id == application_id, AttemptPage.image.is_not(None)
+            )
+            .order_by(AttemptPage.taken_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+@router.get("/applications/{application_id}/page.jpg", response_class=Response)
+async def application_page_picture(
+    application_id: str,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> Response:
+    """What the employer's page showed just after the application was sent. Only for its owner."""
+    a, _ = await _owned(db, user.id, application_id)
+    held = await _latest_picture(db, a.id)
+    if held is None:
+        raise ApiError(404, "not_found", "There is no picture for this one.")
+    image = (
+        await db.execute(select(AttemptPage.image).where(AttemptPage.attempt_id == held))
+    ).scalar_one()
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
 @router.get("/applications/{application_id}")
 async def application_detail(
     application_id: str,
@@ -940,6 +979,7 @@ async def application_detail(
             select(Outreach).where(Outreach.user_id == user.id, Outreach.posting_id == p.id)
         )
     ).scalar_one_or_none()
+    picture = await _latest_picture(db, a.id)
     return ApplicationDetail(
         **_app_out(a, p).model_dump(),
         description=p.description or "",
@@ -956,6 +996,7 @@ async def application_detail(
         ],
         outreach=_outreach_out(note, p) if note else None,
         proof=delivery.proof(a, list(attempts)),
+        page_picture=picture is not None,
         match=a.match,
         package=a.package,
         package_frozen_at=a.package_frozen_at,
@@ -1907,6 +1948,11 @@ async def read_dashboard(
         replies=[_app_out(a, p) for a, p in replies],
         counts={status: n for status, n in counts_rows},
         to_choose=to_choose,
+        missing_answers=(
+            await answers_mod.missing_basics(db, user.id, now)
+            if channels.get("form") and settings.autoapply_require_basics
+            else []
+        ),
         review_count=review,
         startups=(await _startup_counts(db, settings, user.id)),
         startup_recent=await _startup_recent(db, settings, user.id),

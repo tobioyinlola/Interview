@@ -378,6 +378,17 @@ export function AutoApplyPage() {
       <Hero d={d} />
 
       <FirstEmailPrompt />
+      {d.campaign.state === "active" && !!d.missing_answers?.length && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="min-w-0 flex-1">
+            <strong>A few answers are missing.</strong> Most forms ask for them,
+            so we have to skip those jobs.
+          </p>
+          <Link to="/auto-apply/setup?step=answers" className="btn-primary">
+            Answer now
+          </Link>
+        </div>
+      )}
 
       <dl
         className={`grid gap-3 ${phone ? "grid-cols-2 gap-2" : "grid-cols-2 lg:grid-cols-4"}`}

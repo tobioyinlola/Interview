@@ -144,6 +144,7 @@ async def enable(
     policy_version: str,
     expected_policy: str,
     mailbox: str | None,
+    require_basics: bool = False,
 ) -> Campaign:
     """Start a campaign after explicit authorisation. Renewing after one ends is the same call."""
     prof = await get_profile(db, user_id)
@@ -160,6 +161,11 @@ async def enable(
     problems = rules.readiness_problems(prof.criteria or {}, channels, has_cv)
     if (channels["email"] or channels["outreach"]) and not mailbox:
         problems.append("Connect your email to apply or reach out by email.")
+    if require_basics and channels["form"]:
+        from app.autoapply import answers
+
+        if missing := await answers.missing_basics(db, user_id, now):
+            problems.append(answers.basics_problem(missing))
     if problems:
         raise CampaignError("not_ready", " ".join(problems), 422)
     existing = await current(db, user_id)

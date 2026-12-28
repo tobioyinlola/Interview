@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import metrics
-from app.autoapply import campaign, clock, matching, pipeline, postings
+from app.autoapply import ats, campaign, clock, matching, pipeline, postings
 from app.autoapply.adapters import AdapterError, DiscoveryAdapter, RawPosting
 from app.autoapply.fixtures import FixtureDiscovery
 from app.config import Settings
@@ -300,6 +300,10 @@ async def run_if_due(
         items.append((posting, dup))
     if stored is not None:
         items.extend((p, None) for p in await _stored_since(db, user_id, prof, now, *stored))
+    # employers' own sites first: those are the ones we can send, and room to prepare is limited
+    items.sort(
+        key=lambda i: i[0].source in ats.BOARD_SOURCES and not i[0].apply_email
+    )  # keeps the order otherwise
     seen: set[uuid.UUID] = set()
     for posting, dup in items:
         run.found += 1

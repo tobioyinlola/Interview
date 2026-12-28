@@ -137,6 +137,7 @@ class ApplicationDetail(ApplicationOut):
     package_frozen_at: datetime | None
     history: list[ApplicationEventOut]
     proof: dict[str, Any] | None = None  # see autoapply.delivery
+    page_picture: bool = False  # a picture of the employer's page after sending is kept
 
 
 class ChooseIn(BaseModel):
@@ -379,6 +380,7 @@ class DashboardOut(BaseModel):
     replies: list[ApplicationOut] = []  # the ones an employer has answered, latest first
     counts: dict[str, int]
     to_choose: int = 0  # matches waiting for a swipe
+    missing_answers: list[str] = []  # basics most forms ask and nobody has answered yet
     review_count: int
     startups: dict[str, int] | None = None  # startup outreach, when it is switched on
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out

@@ -946,3 +946,39 @@ it("has startups in the tabs, and no notifications tab", async () => {
   await fireEvent.press(screen.getByLabelText("Startups"));
   expect(go).toHaveBeenCalledWith("startups");
 });
+
+it("needs the answers most forms ask before setup goes on, and says which", async () => {
+  mockParams = { step: "answers" };
+  const calls = server({
+    "GET /api/me": () => ({ json: { id: "1" } }),
+    "GET /api/notes": () => ({ json: { role: "", content: "cv" } }),
+    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/autoapply/profile": () => ({
+      json: {
+        criteria: {},
+        timezone: "UTC",
+        channels: { form: true, email: false, outreach: false },
+        active_hours: {},
+        daily_application_cap: 20,
+        daily_outreach_cap: 5,
+      },
+    }),
+    "GET /api/autoapply/answers": () => ({ json: [] }),
+    "GET /api/autoapply/dashboard": () => ({ json: { missing_answers: ["work_countries"] } }),
+    "PUT /api/autoapply/answers/work_countries": () => ({ json: {} }),
+  });
+  await show(<Setup />);
+  const box = await screen.findByLabelText(
+    "Which countries can you work in without a visa? (Needed)",
+  );
+  expect(screen.queryByLabelText(/phone number/)).toBeNull(); // the CV has it
+  const next = () => screen.getByRole("button", { name: "Next" });
+  expect(next().props.accessibilityState.disabled).toBe(true);
+  await fireEvent.changeText(box, "Nigeria");
+  await fireEvent.press(next());
+  await waitFor(() =>
+    expect(calls.find((c) => c.key.endsWith("/work_countries"))?.body).toMatchObject({
+      value: "Nigeria",
+    }),
+  );
+});
