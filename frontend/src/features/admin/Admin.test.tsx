@@ -242,6 +242,38 @@ const row = (over: object = {}) => ({
 });
 
 describe("admin console: users", () => {
+  it("shows who asked for interviews and switches one on", async () => {
+    const put = vi.fn(() => ({ json: {} }));
+    base({
+      "GET /api/admin/users": () => ({ json: { total: 0, items: [] } }),
+      "GET /api/admin/interviews": () => ({
+        json: {
+          requested: 1,
+          active: 0,
+          items: [
+            {
+              id: "u7",
+              email: "ada@example.com",
+              name: "Ada",
+              access: "requested",
+              requested_at: "2026-12-01T08:00:00Z",
+            },
+          ],
+        },
+      }),
+      "PUT /api/admin/interviews/u7": put,
+    });
+    renderApp(<App />, "/admin/users");
+    const list = await screen.findByRole("region", {
+      name: "Interview access",
+    });
+    expect(await within(list).findByText("1 waiting")).toBeVisible();
+    await userEvent.click(
+      within(list).getByRole("button", { name: "Switch on" }),
+    );
+    await waitFor(() => expect(put).toHaveBeenCalledOnce());
+  });
+
   it("lists people with their activity and where they came from", async () => {
     base({
       "GET /api/admin/users": () => ({

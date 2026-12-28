@@ -435,6 +435,24 @@ async def _release(
     )
 
 
+async def hold_for_tomorrow(
+    db: AsyncSession, attempt: SubmissionAttempt, app: Application, now: datetime
+) -> str:
+    """The form asks something new and today's written answers are used up: nothing is sent, the
+    application keeps its place and tries again when the count starts over."""
+    await _release(
+        db,
+        attempt,
+        app,
+        action="wait",
+        reason="today's written answers are used up",
+        now=now,
+        not_before=clock.next_utc_day(now),
+    )
+    await db.commit()
+    return "cancelled"
+
+
 async def execute(
     maker: async_sessionmaker[AsyncSession], claim: Claim, adapters: Adapters, now: datetime
 ) -> str:
@@ -490,20 +508,29 @@ async def execute(
             # every field that can honestly be filled is, the optional ones too (nothing is
             # invented: what the CV and answers cannot support is left empty)
             optional = optional_open(schema, pkg, extra)
-            if (problem is not None or optional) and adapters.llm is not None:
-                drafted = await answers_mod.draft(
-                    adapters.llm,
-                    [p for p in (problem or []) if p["kind"] != "unsupported"] + optional,
-                    facts=facts,
-                    cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
-                    saved=known,
-                    autonomous=bool(settings.autoapply_autonomous),
-                    job={
-                        "title": posting.title,
-                        "company": posting.company,
-                        "description": posting.description,
-                    },
-                )
+            # the model is only worth asking for something the form requires; the optional ones
+            # are answered along with it
+            needed = [p for p in (problem or []) if p["kind"] != "unsupported"]
+            if (
+                needed or (optional and settings.autoapply_ai_optional)
+            ) and adapters.llm is not None:
+                try:
+                    drafted = await answers_mod.draft(
+                        adapters.llm,
+                        needed + optional,
+                        facts=facts,
+                        cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
+                        saved=known,
+                        autonomous=bool(settings.autoapply_autonomous),
+                        job={
+                            "title": posting.title,
+                            "company": posting.company,
+                            "description": posting.description,
+                        },
+                        allow=answers_mod.allowance(maker, app.user_id, now, settings),
+                    )
+                except answers_mod.AnswersPausedError:
+                    return await hold_for_tomorrow(db, attempt, app, now)
                 for field, value in drafted.items():
                     extra[field] = {"value": value, "source": "written from your CV"}
                     metrics.autoapply_answers.labels("model").inc()

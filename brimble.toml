@@ -1,0 +1,95 @@
+#:schema https://brimble.io/schema/brimble.json
+# RoleQuiver on Brimble. How to move, step by step: docs/move-to-brimble.md
+# No secrets here: they are typed in Brimble's dashboard. A deploy stops until the required ones are.
+
+# ------------------------------------------------------------------ the database
+[databases.rolequiver-db]
+engine = "postgresql"
+version = "18" # the version on Railway: a copy cannot go into an older one
+region = "eu-central"
+cpu = 0.5
+memory = "1gb"
+disk = "10gb"
+public = false
+backups = { schedule = "0 2 * * *", timezone = "UTC", keep = "7d" }
+
+# ------------------------------------------------------------------ the server
+[services.rolequiver-api]
+type = "web"
+region = "eu-central"
+root = "backend"
+
+[services.rolequiver-api.build]
+dockerfile = "Dockerfile"
+watch = ["backend/**"]
+
+[services.rolequiver-api.deploy]
+port = 8000
+health = "/readyz"
+
+[services.rolequiver-api.resources]
+cpu = 0.3
+memory = "512mb"
+
+[services.rolequiver-api.env]
+DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
+BACKGROUND_MODE = "worker"
+
+[services.rolequiver-api.secrets]
+required = [
+  "ENVIRONMENT", "WEB_ORIGIN", "API_PUBLIC_URL", "COOKIE_SECRET", "MAILBOX_ENCRYPTION_KEY",
+  "OPENAI_API_KEY", "RESEND_API_KEY", "EMAIL_FROM", "ADMIN_EMAILS",
+]
+
+# ------------------------------------------------------------------ the website
+[services.rolequiver-web]
+type = "web"
+region = "eu-central"
+root = "frontend"
+
+[services.rolequiver-web.build]
+dockerfile = "Dockerfile"
+watch = ["frontend/**"]
+
+[services.rolequiver-web.deploy]
+port = 8080
+health = "/"
+
+[services.rolequiver-web.resources]
+cpu = 0.2
+memory = "512mb"
+
+[services.rolequiver-web.env]
+API_UPSTREAM = "{{@rolequiver-api.BRIMBLE_PRIVATE_HOST}}:8000"
+DNS_RESOLVER = "auto"
+
+# ------------------------------------------------------------------ the worker
+# It finds jobs and sends applications. Two of them, here and on Railway, would each send: remove the
+# "#"s only on the day of the switch, after the Railway worker is stopped.
+#
+# [services.rolequiver-worker]
+# type = "worker"
+# region = "eu-central"
+# root = "backend"
+#
+# [services.rolequiver-worker.build]
+# dockerfile = "Dockerfile.browser"
+# watch = ["backend/**"]
+#
+# [services.rolequiver-worker.deploy]
+# start = "python -m app.workers.main"
+#
+# [services.rolequiver-worker.resources]
+# cpu = 0.5
+# memory = "1.5gb"
+# disk = "3gb"
+#
+# [services.rolequiver-worker.env]
+# DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
+# BACKGROUND_MODE = "worker"
+#
+# [services.rolequiver-worker.secrets]
+# required = [
+#   "ENVIRONMENT", "WEB_ORIGIN", "API_PUBLIC_URL", "COOKIE_SECRET", "MAILBOX_ENCRYPTION_KEY",
+#   "OPENAI_API_KEY", "RESEND_API_KEY", "EMAIL_FROM",
+# ]

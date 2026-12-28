@@ -122,12 +122,13 @@ export class LiveSessionController {
         },
         onFinal: (f) => this.onFinal(f),
         onError: (e) => this.fail(e.message || "Transcription failed.", e.code),
-        onCap: () => {
+        onCap: (minutes) => {
           this.stopAudio();
           this.state.set({
             status: "stopped",
-            problem:
-              "Daily limit reached. Your CV and past sessions are still available.",
+            problem: minutes
+              ? `That is the full ${minutes} minutes. Everything so far is saved.`
+              : "Daily limit reached. Your CV and past sessions are still available.",
           });
         },
         onResumed: (gapMs) => {
@@ -286,7 +287,13 @@ export class LiveSessionController {
       this.scheduleAsk(res.text);
     } catch (e) {
       if (this.ended) return;
-      if (e instanceof ApiError && e.code === "daily_cap") {
+      if (e instanceof ApiError && e.code === "interview_over") {
+        this.stopAudio();
+        this.state.set({
+          status: "stopped",
+          problem: `${e.message} Everything so far is saved.`,
+        });
+      } else if (e instanceof ApiError && e.code === "daily_cap") {
         this.stopAudio();
         this.state.set({
           status: "stopped",
@@ -338,7 +345,10 @@ export class LiveSessionController {
         onPartial: () => undefined,
         onFinal: (f) => this.onFinal(f),
         onError: (e) => fail(e.message || "Microphone transcription failed."),
-        onCap: () => fail("Daily limit reached."),
+        onCap: (minutes) =>
+          fail(
+            minutes ? "The interview's time is up." : "Daily limit reached.",
+          ),
         onResumed: () => undefined,
         onLost: () => fail("The microphone connection was lost."),
       },

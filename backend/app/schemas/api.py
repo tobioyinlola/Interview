@@ -130,6 +130,7 @@ class MeOut(BaseModel):
     startup_outreach: bool = False  # startup outreach is switched on for this server
     founder_intro: bool = False  # this person may use the free weekly introduction to a founder
     outreach_access: str = "none"  # none | requested | active: by invitation, per person
+    interview_access: str = "none"  # none | requested | active: switched on when they ask
     has_password: bool = False  # false for people who only use email links or Google
     phone: str | None = None
     location: str | None = None

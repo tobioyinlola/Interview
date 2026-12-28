@@ -660,6 +660,27 @@ class UsageRepo:
             return False
         return (await self.db.execute(stmt)).scalar_one_or_none() is not None
 
+    async def consume_answer_call(self, cap: int, total: int) -> bool:
+        """Count one request to the model for form answers against today's limits, the person's own
+        and everybody's together (0: none). False means one is reached. The shared one is read
+        first, so calls at the same instant can go over it by a few. The caller commits."""
+        today = datetime.now(UTC).date()
+        if total > 0:
+            made = select(func.coalesce(func.sum(Usage.answer_calls), 0)).where(Usage.day == today)
+            if (await self.db.execute(made)).scalar_one() >= total:
+                return False
+        stmt = (
+            pg_insert(Usage)
+            .values(user_id=self.user_id, day=today, answer_calls=1)
+            .on_conflict_do_update(
+                index_elements=[Usage.user_id, Usage.day],
+                set_={"answer_calls": Usage.answer_calls + 1},
+                where=(Usage.answer_calls < cap) if cap > 0 else None,
+            )
+            .returning(Usage.answer_calls)
+        )
+        return (await self.db.execute(stmt)).scalar_one_or_none() is not None
+
 
 class SessionsRepo:
     def __init__(self, db: AsyncSession, user_id: uuid.UUID) -> None:
@@ -773,6 +794,20 @@ class LiveRepo:
     async def active_session(self, session_id: uuid.UUID) -> PracticeSession | None:
         row = await SessionsRepo(self.db, self.user_id).get(session_id)
         return row if row is not None and row.status == "active" else None
+
+    async def add_listened(self, session_id: uuid.UUID, seconds: int) -> int:
+        """Add to how long this interview has listened, and say how long that is now."""
+        total = (
+            await self.db.execute(
+                update(PracticeSession)
+                .where(PracticeSession.id == session_id, PracticeSession.user_id == self.user_id)
+                .values(listened_seconds=PracticeSession.listened_seconds + seconds)
+                .returning(PracticeSession.listened_seconds)
+                .execution_options(synchronize_session=False)
+            )
+        ).scalar_one_or_none()
+        await self.db.commit()
+        return int(total or 0)
 
     async def max_seq(self, session_id: uuid.UUID) -> int:
         stmt = select(func.coalesce(func.max(Utterance.seq), 0)).where(

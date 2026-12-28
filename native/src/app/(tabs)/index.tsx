@@ -298,7 +298,7 @@ export default function Home() {
           </View>
           {running && d?.usage?.applications_cap === 0 ? (
             <Button
-              label={canPay ? "Free days over. Add credits" : "Free days over. Invite friends"}
+              label={canPay ? "None left. Add credits" : "None left. Invite friends"}
               onPress={() => router.push(canPay ? "/plan" : "/invite")}
             />
           ) : null}

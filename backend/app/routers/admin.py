@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -274,6 +274,84 @@ async def grant_credits(
     out = await admin_stats.user_detail(db, user_id, set())
     assert out is not None
     return out
+
+
+class InterviewPersonOut(BaseModel):
+    id: str
+    email: str
+    name: str | None = None
+    access: str  # none | requested | active
+    requested_at: datetime | None = None
+
+
+class InterviewPeopleOut(BaseModel):
+    requested: int
+    active: int
+    items: list[InterviewPersonOut]
+
+
+class InterviewAccessIn(BaseModel):
+    access: str = Field(pattern="^(active|none)$")
+
+
+def _interview_person(u: User) -> InterviewPersonOut:
+    return InterviewPersonOut(
+        id=str(u.id),
+        email=u.email,
+        name=u.full_name,
+        access=u.interview_access,
+        requested_at=u.interview_requested_at,
+    )
+
+
+@router.get("/interviews")
+async def interview_people(
+    q: str = Query("", max_length=100),
+    _: User = Depends(require_admin),  # noqa: B008
+    db: AsyncSession = Depends(get_admin_db),  # noqa: B008
+) -> InterviewPeopleOut:
+    """Who asked for interviews (longest waiting first) and who has them; `q` finds anyone."""
+    by = select(User.interview_access, func.count()).group_by(User.interview_access)
+    counts = {access: int(n) for access, n in (await db.execute(by)).all()}
+    rows = select(User)
+    if q.strip():
+        rows = rows.where(User.email.ilike(f"%{q.strip()}%"))
+    else:
+        rows = rows.where(User.interview_access != "none")
+    rows = rows.order_by(
+        (User.interview_access != "requested"), User.interview_requested_at.asc().nulls_last()
+    ).limit(100)
+    return InterviewPeopleOut(
+        requested=counts.get("requested", 0),
+        active=counts.get("active", 0),
+        items=[_interview_person(u) for u in (await db.execute(rows)).scalars()],
+    )
+
+
+@router.put("/interviews/{user_id}")
+async def set_interviews(
+    user_id: uuid.UUID,
+    body: InterviewAccessIn,
+    admin: User = Depends(require_admin),  # noqa: B008
+    db: AsyncSession = Depends(get_admin_db),  # noqa: B008
+    notifier: Notifier = Depends(get_notifier),  # noqa: B008
+) -> InterviewPersonOut:
+    """Switch interviews on for one person (they are told by email), or off again."""
+    u = await db.get(User, user_id)
+    if u is None:
+        raise ApiError(404, "not_found", "Not found.")
+    newly = body.access == "active" and u.interview_access != "active"
+    u.interview_access = body.access
+    await db.commit()
+    await record_from(
+        db,
+        f"interviews.{'approved' if body.access == 'active' else 'revoked'}",
+        user_id=u.id,
+        actor_id=admin.id,
+    )
+    if newly:
+        await notifier.interviews_approved(u.id)
+    return _interview_person(u)
 
 
 @router.get("/activity")

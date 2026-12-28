@@ -107,6 +107,20 @@ def email_brand(settings: Settings) -> Brand:
     return Brand(web_origin=settings.web_origin, support_email=settings.support_email)
 
 
+def interview_access(user: User, settings: Settings) -> str:
+    """none | requested | active. Admins, and everyone when it is not by request, have it."""
+    if not settings.interviews_by_request or is_admin(user, settings):
+        return "active"
+    return user.interview_access
+
+
+def require_interviews(user: User, settings: Settings) -> None:
+    if interview_access(user, settings) != "active":
+        raise ApiError(
+            403, "interviews_not_active", "Interviews are on request. Ask, and we switch them on."
+        )
+
+
 def me_out(user: User, settings: Settings) -> MeOut:
     """The signed-in person as the web app sees them."""
     return MeOut(
@@ -118,6 +132,7 @@ def me_out(user: User, settings: Settings) -> MeOut:
         autoapply=settings.autoapply_enabled,
         startup_outreach=settings.startup_outreach_enabled,
         outreach_access=user.outreach_access,
+        interview_access=interview_access(user, settings),
         founder_intro=settings.startup_outreach_enabled
         and (settings.founder_intro_enabled or user.outreach_access == "active"),
         has_password=user.password_hash is not None,

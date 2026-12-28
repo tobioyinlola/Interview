@@ -394,6 +394,28 @@ export const useSetOutreachAccess = () =>
     }),
   );
 
+/** Who asked for interviews (waiting first) and who has them; `q` finds anyone by email. */
+export const useInterviewPeople = (q: string) =>
+  useQuery<AdminAccessList>({
+    queryKey: ["admin", "interviews", q],
+    queryFn: () =>
+      apiFetch(`/api/admin/interviews?${new URLSearchParams({ q })}`),
+    refetchInterval: 30_000,
+  });
+
+export const useSetInterviews = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; access: "active" | "none" }) =>
+      apiFetch<AdminAccessPerson>(`/api/admin/interviews/${v.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ access: v.access }),
+      }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["admin", "interviews"] }),
+  });
+};
+
 /** The background queue: backlog, the oldest waiting task, what gave up, time used by kind. */
 export const useWorker = () =>
   useQuery<AdminWorker>({

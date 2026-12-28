@@ -116,6 +116,23 @@ it("starts a real interview with live help only once they say who allowed it", a
   expect(screen.getByText(/Everyone on the call must know/)).toBeTruthy();
 });
 
+it("asks for interviews when they are not switched on yet", async () => {
+  mockParams = {};
+  let access = "none";
+  const calls = server({
+    "GET /api/me": () => ({ json: { id: "u1", email: "a@b.com", interview_access: access } }),
+    "POST /api/interviews/request": () => {
+      access = "requested";
+      return { json: { access } };
+    },
+  });
+  await show(<NewInterview />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Request an interview" }));
+  expect(await screen.findByText("Your request is in")).toBeTruthy();
+  expect(calls.filter((x) => x.key === "POST /api/interviews/request")).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+});
+
 it("listens, answers what was asked, and stops the microphone when it ends", async () => {
   mockParams = { id: "s1", rate: "24000", mode: "mock", sound: "mic" };
   jest.spyOn(Alert, "alert").mockImplementation((_t, _b, buttons) => buttons?.[1].onPress?.());

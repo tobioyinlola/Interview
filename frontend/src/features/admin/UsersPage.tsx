@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { useAdminUsers } from "./api";
+import { AccessList } from "./AccessList";
+import { useAdminUsers, useInterviewPeople, useSetInterviews } from "./api";
 import { TagChips } from "./marketing/TagChips";
 import {
   Avatar,
@@ -55,6 +56,13 @@ export function UsersPage() {
       <PageHead
         title="Users"
         intro="Everyone who has an account. Open someone to see their activity and give them free interviews. You see what people did, never what they wrote or said."
+      />
+      <AccessList
+        name="Interview access"
+        title="Who can have interviews"
+        line="People ask, you switch them on. They are told by email."
+        useList={useInterviewPeople}
+        useSet={useSetInterviews}
       />
       <div className="flex flex-wrap items-center gap-3">
         <form

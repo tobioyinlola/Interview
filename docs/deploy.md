@@ -1,5 +1,7 @@
 # Deploying to Railway
 
+Moving to Brimble: [move-to-brimble.md](move-to-brimble.md).
+
 Four services in one Railway project: **api**, **web**, **Postgres**, and (optional) a metrics
 scraper. Nothing here has been run on Railway yet; the first deploy should be to a staging
 environment and follow the checklist at the end.

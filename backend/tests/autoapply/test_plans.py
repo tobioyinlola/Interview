@@ -159,6 +159,7 @@ async def test_three_are_free_and_each_one_after_that_uses_a_credit(
 async def test_the_free_ones_last_seven_days_from_sign_up(
     ada, maker, discovery_source, form, tick, gateway, clock, settings, sender, monkeypatch
 ) -> None:
+    settings.free_application_days = 7  # for good unless this is set
     await start(ada, daily_application_cap=10)
     uid = await me(maker)
 

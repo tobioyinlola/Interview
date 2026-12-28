@@ -88,7 +88,7 @@ from app.autoapply.schemas import (
 )
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.deps import current_user, get_notifier, get_runner, maybe_user
+from app.deps import current_user, get_notifier, get_runner, maybe_user, require_interviews
 from app.errors import ApiError
 from app.hunt import engine as hunt_engine
 from app.hunt import template as email_template
@@ -1603,6 +1603,7 @@ async def prepare_interview(
 ) -> PrepareOut:
     """Open this interview in the preparation part of the app: its company is created (or found)
     and researched, and the session starts with the submitted CV and application."""
+    require_interviews(user, settings)
     try:
         key = uuid.UUID(interview_id)
         company_id, _role, _snapshot = await interviews.session_context(db, user.id, key)

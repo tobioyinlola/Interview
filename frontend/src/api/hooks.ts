@@ -425,6 +425,23 @@ export function useRemoveSource(id: string) {
 
 // ------------------------------------------------------------------ sessions
 
+/** Interviews are switched on per person when they ask. Locked only when the server says so. */
+export function useInterviewAccess(): "none" | "requested" | "active" {
+  const access = useMe().data?.interview_access;
+  return access === "none" || access === "requested" ? access : "active";
+}
+
+export function useRequestInterviews() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ access: string }>("/api/interviews/request", {
+        method: "POST",
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
 export function useCreateSession() {
   const qc = useQueryClient();
   return useMutation({

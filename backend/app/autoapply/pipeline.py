@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy import and_, func, not_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider
@@ -53,6 +53,8 @@ class Context:
     # Preparing costs model calls, so only about two days' worth waits ready to send; the rest of
     # the matches wait as 'eligible' and the best of them are prepared as room frees up.
     prepare_room: int | None = None
+    # counts a request to the model for form answers; None: not counted
+    allow: answers_mod.Allow | None = None
 
 
 async def load_context(
@@ -91,9 +93,12 @@ async def load_context(
             db, user_id, campaign.daily_application_cap, today, fit_settings()
         )
         room = max(0, limit * ahead - int(ready))
+    allow = answers_mod.allowance(
+        async_sessionmaker(db.bind, expire_on_commit=False), user_id, now, fit_settings()
+    )
     return Context(
         user_id, campaign, profile, facts, cv or "", {a.field: a for a in answers}, llm, form, now,
-        room,
+        room, allow,
     )  # fmt: skip
 
 
@@ -355,30 +360,39 @@ async def process(
     hunt = (
         await db.execute(select(HuntSettings).where(HuntSettings.user_id == app.user_id))
     ).scalar_one_or_none()
-    built, missing = await package.build(
-        app=app,
-        posting=posting,
-        facts_row=ctx.facts,
-        cv_text=ctx.cv_text,
-        saved=ctx.saved,
-        llm=ctx.llm,
-        channel=channel,
-        match=app.match,
-        profile_version=ctx.profile.version,
-        now=ctx.now,
-        criteria=ctx.profile.criteria,
-        ai_cover=bool(fit_settings().autoapply_ai_cover_note),
-        autonomous=autonomous,
-        email_template=(
-            {
-                "template": hunt.template,
-                "variables": hunt.variables,
-                "sender_name": hunt.sender_name,
-            }
-            if hunt is not None
-            else None
-        ),
-    )
+    try:
+        built, missing = await package.build(
+            app=app,
+            posting=posting,
+            facts_row=ctx.facts,
+            cv_text=ctx.cv_text,
+            saved=ctx.saved,
+            llm=ctx.llm,
+            channel=channel,
+            match=app.match,
+            profile_version=ctx.profile.version,
+            now=ctx.now,
+            criteria=ctx.profile.criteria,
+            ai_cover=bool(fit_settings().autoapply_ai_cover_note),
+            autonomous=autonomous,
+            email_template=(
+                {
+                    "template": hunt.template,
+                    "variables": hunt.variables,
+                    "sender_name": hunt.sender_name,
+                }
+                if hunt is not None
+                else None
+            ),
+            allow=ctx.allow,
+        )
+    except answers_mod.AnswersPausedError:
+        # its form asks something new and today's answers are used up: it waits, others go first
+        if app.status != "eligible":
+            app.status, app.needs_input, app.skip_reason = "eligible", [], None
+            await log(db, app, "matched")
+        app.not_before = clock.next_utc_day(ctx.now)
+        return app, "eligible"
     app.channel = channel
     if built is None and autonomous and all(m.get("kind") in ANSWERABLE for m in missing):
         # no per-job approval: what could not be answered with confidence is skipped, and the daily
@@ -412,6 +426,8 @@ async def process(
     if ctx.prepare_room is not None:
         ctx.prepare_room -= 1
     app.needs_input, app.skip_reason = [], None
+    if app.status == "eligible":  # it was waiting for an answer; a retry keeps its own wait
+        app.not_before = None
     if channel == "manual":
         # nothing here sends it: it waits, ready, for the candidate to submit on the employer's site
         app.status = "apply_yourself"
@@ -431,7 +447,12 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
         await db.execute(
             select(Application, JobPosting)
             .join(JobPosting, JobPosting.id == Application.posting_id)
-            .where(Application.user_id == ctx.user_id, Application.status == "eligible", *chosen)
+            .where(
+                Application.user_id == ctx.user_id,
+                Application.status == "eligible",
+                (Application.not_before.is_(None)) | (Application.not_before <= ctx.now),
+                *chosen,
+            )
             .order_by(Application.score.desc(), Application.created_at)
             .limit(ctx.prepare_room)
         )

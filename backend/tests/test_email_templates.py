@@ -28,6 +28,7 @@ def all_messages(brand: t.Brand = BRAND, name: str | None = "Jordan Reyes") -> l
         t.free_days_over(brand, "a@b.com", name, 7, 0, 5, 50),
         t.trial_used(brand, "a@b.com", name),
         t.credit_granted(brand, "a@b.com", name, 2, "Thanks for the feedback."),
+        t.interviews_approved(brand, "a@b.com", name, 45),
         t.outreach_approved(brand, "a@b.com", name),
     ]
 
@@ -47,6 +48,7 @@ KINDS = [
     "free_days_over",
     "trial_used",
     "credit_granted",
+    "interviews_approved",
     "outreach_approved",
 ]
 
@@ -101,6 +103,7 @@ def test_subjects_are_short_plain_and_on_brand(m: EmailMessage) -> None:
         "free_days_over",
         "trial_used",
         "credit_granted",
+        "interviews_approved",
         "outreach_approved",
     }
 
@@ -113,7 +116,7 @@ def test_the_action_emails_carry_their_link_in_the_button_the_fallback_and_the_t
 
 
 def test_the_other_emails_have_no_one_time_link_so_it_can_never_be_logged() -> None:
-    assert [m.link for m in all_messages()[3:]] == [None] * 12
+    assert [m.link for m in all_messages()[3:]] == [None] * 13
 
 
 def test_expiry_is_stated_and_the_ignore_advice_is_there() -> None:
@@ -129,8 +132,8 @@ def test_each_message_says_what_it_is_for() -> None:
     )
     assert ">Sign in<" in login.html and "no password to type" in login.text
     assert "Choose a new password" in reset.html and "signed out everywhere else" in reset.text
-    assert "Upload your CV" in welcome.text and "Add the company" in welcome.text
-    assert "mock interview on Google Meet" in welcome.text and "/dashboard" in welcome.html
+    assert "Upload your CV" in welcome.text and "Say what you want" in welcome.text
+    assert "Swipe right" in welcome.text and "/dashboard" in welcome.html
     assert "November 17, 2026 at 09:05 UTC" in changed.text and "/forgot-password" in changed.html
     assert "signed you out of your other devices" in changed.text
     assert "deleted" in deleted.text and "/signup" in deleted.html

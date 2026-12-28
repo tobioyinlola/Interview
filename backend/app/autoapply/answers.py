@@ -19,13 +19,21 @@ asks the candidate once, and the answer is saved for every later form."""
 
 import json
 import re
+import uuid
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider, ProviderError
 from app.autoapply.tailor import fact_text, invented_numbers
-from app.models import CandidateAnswer
+from app.config import Settings
+from app.models import Campaign, CandidateAnswer
+from app.repositories import UsageRepo
+from app.services import plans
 from app.services.untrusted import UNTRUSTED_NOTE, safe_to_send
 
 # names a saved answer is kept under -> the name forms use for it
@@ -305,6 +313,50 @@ def _option(options: list[str], value: str) -> str:
     return ""
 
 
+class AnswersPausedError(Exception):
+    """Today's limit on asking the model is reached: the application waits, it is not given up."""
+
+
+Allow = Callable[[], Awaitable[bool]]
+
+
+def allowance(
+    maker: async_sessionmaker[AsyncSession], user_id: uuid.UUID, now: datetime, s: Settings
+) -> Allow:
+    """Counts one request to the model for this person, in a transaction of its own (a model call is
+    slow, and the count must not hold anything up). False when today's limit is reached."""
+
+    async def allow() -> bool:
+        async with maker() as db:
+            cap = 0
+            if s.autoapply_ai_answers_per_application > 0:
+                chosen = (
+                    await db.execute(
+                        select(Campaign.daily_application_cap).where(
+                            Campaign.user_id == user_id, Campaign.status == "active"
+                        )
+                    )
+                ).scalar()
+                today = await plans.today_for(db, user_id, now)
+                most = chosen or s.free_daily_applications
+                sends = await plans.daily_limit(db, user_id, most, today, s)
+                cap = max(1, sends) * s.autoapply_ai_answers_per_application
+            ok = await UsageRepo(db, user_id).consume_answer_call(
+                cap, s.autoapply_ai_answers_daily_total
+            )
+            await db.commit()
+        return ok
+
+    return allow
+
+
+def _on_file_for_prompt(saved: dict[str, dict[str, str]]) -> dict[str, str]:
+    """The saved answers a model is shown: their own profile first, then what earlier forms asked,
+    cut to a size that stays cheap however many forms someone has been through."""
+    names = sorted(saved, key=lambda k: k.startswith("qa_"))  # keeps their order otherwise
+    return {k: saved[k]["value"][:300] for k in names if not k.startswith("qa_")}
+
+
 async def draft(
     llm: LlmProvider,
     questions: list[dict[str, Any]],
@@ -314,6 +366,7 @@ async def draft(
     saved: dict[str, dict[str, str]],
     job: dict[str, str],
     autonomous: bool = False,
+    allow: Allow | None = None,
 ) -> dict[str, str]:
     """Answers for required questions nothing else could answer: {field: value}. Legal statements
     are never drafted; a choice is always one of the form's options; anything that fails the
@@ -351,6 +404,8 @@ async def draft(
             rest.append(q)
     if not rest:
         return out
+    if allow is not None and not await allow():
+        raise AnswersPausedError
     metrics.autoapply_model_calls.labels("answers").inc()
     try:
         reply = await llm.generate_json(
@@ -358,8 +413,8 @@ async def draft(
             user=json.dumps(
                 {
                     "facts": facts,
-                    "saved_answers": {k: v["value"] for k, v in saved.items()},
-                    "job": {k: str(v)[:3000] for k, v in job.items()},
+                    "saved_answers": _on_file_for_prompt(saved),
+                    "job": {k: str(v)[:1800] for k, v in job.items()},
                     "questions": [
                         {
                             "field": str(q["field"]),
@@ -414,8 +469,6 @@ async def on_file(
 ) -> tuple[dict[str, dict[str, str]], dict[str, Any]]:
     """(everything known for this person, their verified CV facts), read fresh at the time a form
     is filled, so answers saved after an application was prepared are used too."""
-    from sqlalchemy import select
-
     from app.models import CandidateFacts, SearchProfile
 
     saved = {

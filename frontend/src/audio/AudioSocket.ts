@@ -22,7 +22,8 @@ export interface SocketEvents {
   /** A message from the server worth showing (the socket then closes or reconnects). */
   onError: (e: SocketError) => void;
   /** The daily audio limit was reached. */
-  onCap: () => void;
+  /** The day's limit, or (with `minutes`) this interview's own. */
+  onCap: (minutes?: number) => void;
   /** Audio was missed while reconnecting (ms), so the transcript can mark the gap. */
   onResumed: (gapMs: number) => void;
   /** Reconnecting did not work: capture is lost. */
@@ -173,7 +174,7 @@ export class AudioSocket {
         if (ws.readyState === 1) ws.send(JSON.stringify({ type: "pong" }));
         break;
       case "cap":
-        this.ev.onCap();
+        this.ev.onCap(msg.minutes ? Number(msg.minutes) : undefined);
         break;
       case "error":
         this.ev.onError({

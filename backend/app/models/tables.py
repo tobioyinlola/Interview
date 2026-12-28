@@ -73,6 +73,9 @@ class User(Base):
     # active (the operator switched it on for this person).
     outreach_access: Mapped[str] = mapped_column(String(12), default="none", server_default="none")
     outreach_requested_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # Interviews are switched on per person the same way: none, requested, active.
+    interview_access: Mapped[str] = mapped_column(String(12), default="none", server_default="none")
+    interview_requested_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     # When the person finished or skipped the first-time tour of the app. Null: not yet shown.
     tour_done_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     # The code in this person's invite link. Every account has one.
@@ -208,6 +211,8 @@ class Usage(Base):
     llm_input_tokens: Mapped[int] = mapped_column(BigInteger, default=0)
     llm_output_tokens: Mapped[int] = mapped_column(BigInteger, default=0)
     research_jobs: Mapped[int] = mapped_column(Integer, default=0)
+    # times a model was asked to answer an application form's questions
+    answer_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class Company(Base):
@@ -307,6 +312,8 @@ class PracticeSession(Base):
     )
     started_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     ended_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # Sound heard from the other person, in seconds: what the interview's time limit counts.
+    listened_seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Required: the partner has agreed. The server refuses to create a session without it.
     consent_confirmed_at: Mapped[datetime] = mapped_column(_TS)
     # mock: a practice interview with someone who knows the assistant is on (real-time answers).

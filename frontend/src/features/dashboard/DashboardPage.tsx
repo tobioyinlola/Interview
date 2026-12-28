@@ -1,6 +1,12 @@
 import { Link } from "react-router-dom";
 
-import { useBilling, useMe, useNotes, useSessions } from "../../api/hooks";
+import {
+  useBilling,
+  useInterviewAccess,
+  useMe,
+  useNotes,
+  useSessions,
+} from "../../api/hooks";
 import { ArrowIcon, MicIcon } from "../../app/icons";
 import { ProfileMenu } from "../../app/ProfileMenu";
 import { FOCUS, PLAN } from "../onboarding/content";
@@ -14,7 +20,8 @@ import { RecentActivity } from "./shared";
 /** How many interviews are left. */
 function SessionsCard() {
   const b = useBilling().data;
-  if (!b || b.sessions_free) return null; // free while testing: nothing to count
+  const open = useInterviewAccess() === "active";
+  if (!b || b.sessions_free || !open) return null; // free while testing: nothing to count
   const n = b.sessions_available;
   return (
     <section

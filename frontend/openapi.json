@@ -4913,6 +4913,33 @@
         "title": "IngestOut",
         "type": "object"
       },
+      "InterviewAccessIn": {
+        "properties": {
+          "access": {
+            "pattern": "^(active|none)$",
+            "title": "Access",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access"
+        ],
+        "title": "InterviewAccessIn",
+        "type": "object"
+      },
+      "InterviewAccessOut": {
+        "properties": {
+          "access": {
+            "title": "Access",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access"
+        ],
+        "title": "InterviewAccessOut",
+        "type": "object"
+      },
       "InterviewOut": {
         "properties": {
           "action": {
@@ -5036,6 +5063,78 @@
           "history"
         ],
         "title": "InterviewOut",
+        "type": "object"
+      },
+      "InterviewPeopleOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewPersonOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requested",
+          "active",
+          "items"
+        ],
+        "title": "InterviewPeopleOut",
+        "type": "object"
+      },
+      "InterviewPersonOut": {
+        "properties": {
+          "access": {
+            "title": "Access",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "access"
+        ],
+        "title": "InterviewPersonOut",
         "type": "object"
       },
       "IntroDraft": {
@@ -6004,6 +6103,11 @@
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "interview_access": {
+            "default": "none",
+            "title": "Interview Access",
             "type": "string"
           },
           "linkedin_url": {
@@ -12894,6 +12998,105 @@
           }
         },
         "summary": "Engagement",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/interviews": {
+      "get": {
+        "description": "Who asked for interviews (longest waiting first) and who has them; `q` finds anyone.",
+        "operationId": "interview_people_api_admin_interviews_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPeopleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Interview People",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/interviews/{user_id}": {
+      "put": {
+        "description": "Switch interviews on for one person (they are told by email), or off again.",
+        "operationId": "set_interviews_api_admin_interviews__user_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewAccessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPersonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Interviews",
         "tags": [
           "admin"
         ]
@@ -19829,6 +20032,28 @@
         "summary": "Unpause Outreach",
         "tags": [
           "hunt"
+        ]
+      }
+    },
+    "/api/interviews/request": {
+      "post": {
+        "description": "Ask for interviews to be switched on. Asking again changes nothing.",
+        "operationId": "request_interviews_api_interviews_request_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewAccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Request Interviews",
+        "tags": [
+          "sessions"
         ]
       }
     },
