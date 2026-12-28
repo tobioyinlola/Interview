@@ -107,6 +107,17 @@ def _open_smtp(p: Provider) -> smtplib.SMTP:
     return s
 
 
+def _login(s: smtplib.SMTP, user: str, password: str) -> None:
+    """Sign in, trying once. smtplib's own login() tries a second way after a refusal; Gmail has
+    hung up by then, so a wrong password would look like a connection that failed."""
+    s.ehlo_or_helo_if_needed()
+    s.user, s.password = user, password  # what auth_* read
+    if "PLAIN" in s.esmtp_features.get("auth", "").upper().split():
+        s.auth("PLAIN", s.auth_plain)
+    else:  # Outlook
+        s.auth("LOGIN", s.auth_login)
+
+
 def _login_hint(p: Provider) -> str:
     return (
         f"{p.label} did not accept that address and app password. Use an app password, not your "
@@ -117,7 +128,7 @@ def _login_hint(p: Provider) -> str:
 def _verify_blocking(p: Provider, user: str, password: str) -> None:
     try:
         with _open_smtp(p) as s:
-            s.login(user, password)
+            _login(s, user, password)
     except smtplib.SMTPAuthenticationError:
         raise AdapterError("rejected", _login_hint(p)) from None
     except (OSError, smtplib.SMTPException):
@@ -130,7 +141,7 @@ def _send_blocking(p: Provider, user: str, password: str, msg: MimeMessage) -> N
     stage = "connect"
     try:
         with _open_smtp(p) as s:
-            s.login(user, password)
+            _login(s, user, password)
             stage = "data"  # from here on the provider may have the message
             s.send_message(msg)
     except smtplib.SMTPAuthenticationError:

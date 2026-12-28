@@ -43,9 +43,19 @@ class FakeSMTP:
     def __exit__(self, *a):
         return False
 
-    def login(self, user, password):
+    def ehlo_or_helo_if_needed(self):
+        ways = "LOGIN XOAUTH2" if "office365" in FakeSMTP.hosts[-1][0] else "LOGIN PLAIN XOAUTH2"
+        self.esmtp_features = {"auth": f" {ways}"}
+
+    auth_plain = auth_login = None
+
+    def auth(self, way, _):
+        assert way in self.esmtp_features["auth"].split()
         assert self.private, "the password must never be sent before the connection is encrypted"
-        FakeSMTP.logins.append((user, password))
+        FakeSMTP.logins.append((self.user, self.password))
+        self.tries = getattr(self, "tries", 0) + 1
+        if self.tries > 1:
+            raise smtplib.SMTPServerDisconnected("Gmail hangs up after a refusal")
         if FakeSMTP.mode == "bad_login":
             raise smtplib.SMTPAuthenticationError(535, b"nope")
 
