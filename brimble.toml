@@ -31,6 +31,9 @@ health = "/readyz"
 cpu = 0.3
 memory = "512mb"
 
+[services.rolequiver-api.scale]
+replicas = 1 # one copy: more cost more
+
 [services.rolequiver-api.env]
 DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
 BACKGROUND_MODE = "worker"
@@ -59,6 +62,9 @@ health = "/"
 cpu = 0.2
 memory = "512mb"
 
+[services.rolequiver-web.scale]
+replicas = 1 # one copy: more cost more
+
 [services.rolequiver-web.env]
 API_UPSTREAM = "{{@rolequiver-api.BRIMBLE_PRIVATE_HOST}}:8000"
 DNS_RESOLVER = "auto"
@@ -83,6 +89,9 @@ DNS_RESOLVER = "auto"
 # cpu = 0.5
 # memory = "1.5gb"
 # disk = "3gb"
+#
+# [services.rolequiver-worker.scale]
+# replicas = 1
 #
 # [services.rolequiver-worker.env]
 # DATABASE_URL = "{{@rolequiver-db.PRIVATE_CONNECTION_STRING}}"
