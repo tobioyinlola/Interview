@@ -4,10 +4,10 @@ const path = require("node:path");
 const { resolveAppUrl, originOf } = require("./policy");
 const { ORIGIN } = require("./protocol");
 
-// The website and API. Change it at build time in app-config.json, or when running with the
+// The server. Change it at build time in app-config.json, or when running with the
 // INTERVIEWMEET_URL environment variable (handy for a staging site). The interface itself is inside
-// the app; this is only where Google sign-in starts and where the API lives.
-const FALLBACK = "https://frontend-dev-2d437f97.up.railway.app";
+// the app; this is only where the API lives.
+const FALLBACK = "https://api.rolequiver.com";
 
 function load() {
   let file = null;

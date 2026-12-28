@@ -5,13 +5,12 @@
 //
 //   node scripts/build-app-ui.js <folder>        (run from mobile/ or desktop/, or give a full path)
 //
-// INTERVIEWMEET_URL is the site the API is reached through (the web server forwards /api to it). It
-// must be https, except for localhost while developing.
+// INTERVIEWMEET_URL is the server the API is on. It must be https, except for localhost while developing.
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const FALLBACK = "https://frontend-dev-2d437f97.up.railway.app";
+const FALLBACK = "https://api.rolequiver.com";
 const target = path.resolve(process.cwd(), process.argv[2] || "");
 if (!process.argv[2]) throw new Error("Usage: build-app-ui.js <folder>");
 

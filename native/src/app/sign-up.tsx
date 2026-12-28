@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { emailOk, suggestEmail } from "@web/features/auth/emailRule";
 import { passwordOk } from "@web/features/auth/passwordRule";
 
-import { API_URL, post } from "@/lib/api";
+import { post, SITE_URL } from "@/lib/api";
 import { newChallenge, openPage } from "@/lib/browser";
 import { AuthTop, TextLink } from "@/ui/Auth";
 import { GoogleButton } from "@/ui/GoogleButton";
@@ -140,8 +140,8 @@ export default function SignUp() {
         onChange={setAgreed}
       />
       <View style={{ flexDirection: "row", gap: 24 }}>
-        <TextLink onPress={() => void openPage(`${API_URL}/terms`)}>Terms</TextLink>
-        <TextLink onPress={() => void openPage(`${API_URL}/privacy`)}>Privacy Policy</TextLink>
+        <TextLink onPress={() => void openPage(`${SITE_URL}/terms`)}>Terms</TextLink>
+        <TextLink onPress={() => void openPage(`${SITE_URL}/privacy`)}>Privacy Policy</TextLink>
       </View>
       {asked && !agreed ? (
         <T kind="small" accessibilityLiveRegion="polite" style={{ color: c.bad }}>
