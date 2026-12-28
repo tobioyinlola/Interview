@@ -7,11 +7,13 @@ ROOT = Path(__file__).parents[2]
 TEXT = (ROOT / "brimble.toml").read_text()
 
 
-def test_the_browser_image_is_the_usual_one_with_a_browser() -> None:
+def test_the_worker_image_is_the_servers_with_a_browser_and_starts_the_worker() -> None:
     plain = (ROOT / "backend/Dockerfile").read_text()
     browser = (ROOT / "backend/Dockerfile.browser").read_text()
-    wanted = plain.replace("ARG WITH_BROWSER=0", "ARG WITH_BROWSER=1")
-    assert wanted != plain and browser.endswith(wanted)
+    wanted = plain.replace("ARG WITH_BROWSER=0", "ARG WITH_BROWSER=1").split("EXPOSE")[0]
+    assert "ARG WITH_BROWSER=1" in wanted and wanted in browser
+    # Brimble runs an image it built by its own command, whatever brimble.toml says
+    assert browser.splitlines()[-1] == 'CMD ["python", "-m", "app.workers.main"]'
 
 
 def test_there_is_one_worker_with_a_browser_and_the_servers_settings() -> None:
