@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><title>Data Analyst</title><style>.select2-container{display:inline-block;border:1px solid #aaa;width:250px;height:26px}.off{position:absolute;left:-9999px;width:1px;height:1px}</style></head><body>
+<h1>Data Analyst</h1><form id="application_form" method="post" action="/submit/greenhouse_old" enctype="multipart/form-data">
+<div class="field"><label for="fn">First Name <span class="asterisk">*</span></label><input id="fn" name="job_application[first_name]" aria-required="true"></div>
+<div class="field"><label for="ln">Last Name <span class="asterisk">*</span></label><input id="ln" name="job_application[last_name]" aria-required="true"></div>
+<div class="field"><label for="em">Email <span class="asterisk">*</span></label><input id="em" name="job_application[email]" aria-required="true"></div>
+<div class="field"><label for="ph">Phone</label><input id="ph" name="job_application[phone]"></div>
+<div class="field"><label>Resume/CV <span class="asterisk">*</span></label><div class="attach-or-paste"><button type="button">Attach</button> or <button type="button">Paste</button><input type="file" name="resume" style="opacity:0;width:90px"></div></div>
+<div class="field"><label>Do you require visa sponsorship? <span class="asterisk">*</span><br>
+ <input type="hidden" name="job_application[answers][0][question_id]" value="771">
+ <select id="s1" name="job_application[answers][0][boolean_value]" class="off" tabindex="-1" aria-hidden="true"><option value="">--</option><option value="1">Yes</option><option value="0">No</option></select>
+ <div class="select2-container" id="s2id_s1"><a href="javascript:void(0)" class="select2-choice"><span class="select2-chosen">--</span></a></div></label></div>
+<div class="field"><label for="a1">Years of SQL <span class="asterisk">*</span><br><input id="a1" name="job_application[answers][1][text_value]" aria-required="true"></label></div>
+<div class="field"><label>Tick all tools you use <span class="asterisk">*</span></label>
+ <label><input type="checkbox" name="job_application[answers][2][answer_selected_options_attributes][][id]" value="11"> Excel</label>
+ <label><input type="checkbox" name="job_application[answers][2][answer_selected_options_attributes][][id]" value="12"> Tableau</label>
+ <label><input type="checkbox" name="job_application[answers][2][answer_selected_options_attributes][][id]" value="13"> Looker</label></div>
+<input type="submit" id="submit_app" value="Submit Application"></form>
+<script>s1.addEventListener("change",()=>{document.querySelector(".select2-chosen").textContent=s1.selectedOptions[0].text})</script></body></html>

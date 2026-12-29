@@ -1,0 +1,4 @@
+{"like": "Lever: the CV is read on arrival and overwrites the name", "fields": ["Resume/CV", "Full name", "Email", "Phone", "Current location", "Current company", "LinkedIn URL", "Why do you want", "require sponsorship"],
+ "answers": {"why do you want": "I like the team."},
+ "expect": {"name": "Ada Okoye", "email": "ada@example.com", "phone": {"digits": "2348012345678"}, "location": "Lagos, Lagos, Nigeria", "selectedLocation": "{\"name\":\"Lagos, Lagos, Nigeria\"}", "org": "Northwind", "urls[LinkedIn]": "https://linkedin.com/in/adaokoye",
+  "cards[ab12][field0]": "I like the team.", "cards[ab12][field1]": "No", "resume": {"file": "pdf"}}}

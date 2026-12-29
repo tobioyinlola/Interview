@@ -1,0 +1,3 @@
+{"like": "SmartRecruiters: web components inside web components, two steps", "fields": ["First name", "Last name", "Email", "Resume"],
+ "answers": {"shift": "Night"},
+ "expect": {"first": "Ada", "last": "Okoye", "email": "ada@example.com", "resume": {"file": "pdf"}, "notice": "Two weeks", "shift": "Night"}}

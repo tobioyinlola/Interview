@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><title>Engineer</title><style>._required_x1::after{content:"*"}._hid{position:absolute;opacity:0;width:1px}</style><script src="/kit.js"></script></head><body><div class="ashby-application-form-container">
+<div class="_fieldEntry_1"><label class="_heading _required_x1" for="_systemfield_name">Name</label><input id="_systemfield_name" name="_systemfield_name" required></div>
+<div class="_fieldEntry_1"><label class="_heading _required_x1" for="_systemfield_email">Email</label><input id="_systemfield_email" type="email" required></div>
+<fieldset class="_fieldEntry_1"><label class="_heading _required_x1" for="l0c">Location</label><div id="loc"></div></fieldset>
+<div class="_fieldEntry_1"><label class="_heading _required_x1" for="_systemfield_resume">Resume</label><div id="cvbox"><button type="button">Upload File</button> or drag and drop here</div><input id="_systemfield_resume" type="file" style="display:none"></div>
+<div class="_fieldEntry_1" id="spon"><label class="_heading _required_x1">Do you require sponsorship to work in the UK?</label><div class="_yesno_1"><button type="button">Yes</button><button type="button">No</button><input type="checkbox" class="_hid" tabindex="-1" name="0d00"></div></div>
+<fieldset class="_fieldEntry_1" id="hear"><label class="_heading _label" for="a63b">Which of these have you built? Select all that apply.</label>
+ <div><span><input type="checkbox" id="x-0" name="APIs"></span><label for="x-0">APIs</label></div><div><span><input type="checkbox" id="x-1" name="Mobile apps"></span><label for="x-1">Mobile apps</label></div><div><span><input type="checkbox" id="x-2" name="Data pipelines"></span><label for="x-2">Data pipelines</label></div></fieldset>
+<div class="_fieldEntry_1"><label class="_heading _required_x1" for="long">What are you proud of?</label><textarea id="long" placeholder="Type here..." required></textarea></div>
+<button type="submit" class="ashby-application-form-submit-button">Submit Application</button></div>
+<script>
+const q=s=>document.querySelector(s);let spon="";
+Kit.select("loc",{id:"",remote:"/cities?q="});const lb=q("#loc input");lb.removeAttribute("id");lb.placeholder="Start typing...";
+document.querySelectorAll("#spon button").forEach(b=>b.onclick=()=>{spon=b.textContent;document.querySelectorAll("#spon button").forEach(x=>x.className=x===b?"_active_1":"")});
+let up="";q("#_systemfield_resume").onchange=async e=>{const d=new FormData();d.append("f",e.target.files[0]);q("#cvbox").textContent="Uploading...";const r=await(await fetch("/upload/ashby?wait=0.7",{method:"POST",body:d})).json();up=r.id;q("#cvbox").textContent=e.target.files[0].name};
+q(".ashby-application-form-submit-button").onclick=()=>{if(!Kit.values[""]||!spon||!up){const p=document.createElement("p");p.textContent="Your form needs corrections";document.body.prepend(p);return}
+ Kit.post({name:_systemfield_name.value,email:_systemfield_email.value,place:Kit.values[""],spon,resume:up,built:[...document.querySelectorAll("#hear input:checked")].map(x=>x.name),long:long.value},{thanks:"Your application was successfully submitted."})};
+</script></body></html>

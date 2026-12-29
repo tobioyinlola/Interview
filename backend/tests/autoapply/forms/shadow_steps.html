@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><title>Technician</title><script src="/kit.js"></script></head><body><h1>Technician</h1><app-root></app-root>
+<script>
+const data={};
+customElements.define("x-field",class extends HTMLElement{connectedCallback(){if(this.shadowRoot)return;const r=this.attachShadow({mode:"open"}),k=this.getAttribute("k"),t=this.getAttribute("type")||"text";
+ r.innerHTML=`<label for="i">${this.getAttribute("label")}${this.hasAttribute("need")?" *":""}</label>`+(t==="area"?`<textarea id="i"></textarea>`:t==="pick"?`<select id="i"><option value="">Select</option>${this.getAttribute("options").split("|").map(o=>`<option>${o}</option>`).join("")}</select>`:`<input id="i" type="${t}" ${this.hasAttribute("need")?"required":""}>`);
+ const i=r.getElementById("i");i.addEventListener("input",()=>{if(t!=="file")data[k]=i.value});i.addEventListener("change",()=>{data[k]=t==="file"?i.files[0]:i.value})}});
+customElements.define("app-root",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"});this.step(1)}
+ step(n){const r=this.shadowRoot;r.innerHTML=n===1?`<h2>Personal information</h2><x-field label="First name" k="first" need></x-field><x-field label="Last name" k="last" need></x-field><x-field label="Email" type="email" k="email" need></x-field><x-field label="Resume" type="file" k="resume" need></x-field><button type="button" id="n">Next</button>`
+ :`<h2>Preliminary questions</h2><x-field label="What is your notice period?" k="notice" need></x-field><x-field label="Which shift suits you?" type="pick" options="Day|Night" k="shift" need></x-field><button type="button" id="s">Submit</button>`;
+ const b=r.getElementById("n");if(b)b.onclick=()=>{if(data.first&&data.last&&data.email&&data.resume)setTimeout(()=>this.step(2),200)};
+ const s=r.getElementById("s");if(s)s.onclick=()=>Kit.post(data)}});
+</script></body></html>

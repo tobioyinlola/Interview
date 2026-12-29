@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><title>Product Manager</title><style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style><script src="/kit.js"></script></head><body>
+<h1>Product Manager</h1>
+<form id="application-form"><p>* indicates a required field</p>
+<div><label id="first_name-label" for="first_name">First Name<span aria-hidden="true">*</span></label><input id="first_name" aria-required="true" maxlength="255" autocomplete="given-name"></div>
+<div><label id="last_name-label" for="last_name">Last Name<span aria-hidden="true">*</span></label><input id="last_name" aria-required="true" maxlength="255" autocomplete="family-name"></div>
+<div><label id="email-label" for="email">Email<span aria-hidden="true">*</span></label><input id="email" aria-required="true" autocomplete="email"></div>
+<fieldset class="phone-input"><legend class="sr">Phone</legend>
+ <div class="phone-input__country"><label id="country-label" for="country">Country<span aria-hidden="true">*</span></label><div id="dial"></div></div>
+ <div class="phone-input__phone"><label for="phone">Phone<span aria-hidden="true">*</span></label><input id="phone" type="tel" aria-required="true"></div></fieldset>
+<div role="group" aria-labelledby="upload-label-resume" aria-required="true" class="file-upload"><div id="upload-label-resume" class="label">Resume/CV<span class="required">*</span></div>
+ <button type="button">Attach</button><label class="sr" for="resume">Attach</label><input id="resume" class="sr" type="file" accept=".pdf,.doc,.docx,.txt,.rtf"><p>Accepted file types: pdf, doc, docx, txt, rtf</p></div>
+<div role="group" aria-labelledby="upload-label-cover" aria-required="false" class="file-upload"><div id="upload-label-cover" class="label">Cover Letter</div>
+ <button type="button">Attach</button><label class="sr" for="cover_letter">Attach</label><input id="cover_letter" class="sr" type="file" accept=".pdf,.doc,.docx"></div>
+<div><label id="q1-label" for="question_101">Are you legally authorized to work in the country where this job is based?<span aria-hidden="true">*</span></label><div id="q1"></div></div>
+<div><label id="q2-label" for="question_102">Which team would you like to join?<span aria-hidden="true">*</span></label><div id="q2"></div></div>
+<div><label for="question_103">What appeals to you about this role?<span aria-hidden="true">*</span></label><textarea id="question_103" aria-required="true"></textarea></div>
+<div><label for="question_104">LinkedIn Profile</label><input id="question_104"></div>
+<div><label id="g-label" for="gender">Gender</label><div id="g"></div></div>
+<button type="submit">Submit application</button></form>
+<script>
+const A=(n)=>document.getElementById(n);
+Kit.select("dial",{id:"country",required:true,labelledby:"country-label",options:["Germany +49","Ghana +233","Niger +227","Nigeria +234","United Kingdom +44","United States +1"]});
+Kit.select("q1",{id:"question_101",required:true,labelledby:"q1-label",options:["Yes","No"]});
+Kit.select("q2",{id:"question_102",required:true,labelledby:"q2-label",options:["Payments","Cards","Lending"]});
+Kit.select("g",{id:"gender",labelledby:"g-label",options:["Male","Female","Decline To Self Identify"]});
+A("application-form").onsubmit=(e)=>{e.preventDefault();const f=new FormData();
+ for(const i of ["first_name","last_name","email","phone","question_103","question_104"])f.append(i,A(i).value);
+ for(const i of ["country","question_101","question_102","gender"])f.append(i,Kit.values[i]);
+ for(const i of ["resume","cover_letter"])if(A(i).files[0])f.append(i,A(i).files[0]);
+ Kit.post(f)};
+</script></body></html>
