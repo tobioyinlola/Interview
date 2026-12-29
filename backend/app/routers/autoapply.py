@@ -1045,6 +1045,10 @@ async def answer_question(
         raise ApiError(409, "not_waiting", "This application is not waiting for an answer.")
     value = body.value.strip()
     a.answers = {**(a.answers or {}), body.field: value}
+    a.needs_input = [  # their word is taken, even when the form was given the same before
+        {k: v for k, v in n.items() if k != "tried"} if n.get("field") == body.field else n
+        for n in a.needs_input or []
+    ]
     await pipeline.log(db, a, "answered", field=body.field)  # never the answer itself
     if body.save_for_reuse:
         row = (

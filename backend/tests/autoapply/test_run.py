@@ -626,5 +626,5 @@ async def test_a_quiet_run_says_why_and_an_unclear_one_does_not_stay_on_screen(a
         await rl.add(db, uid, "application_paused", reason="waiting to confirm it")
         await db.commit()
     v = await view(ada)
-    assert v["current"]["stage"] == "Sent? Check it"
+    assert v["current"]["stage"] == "Checking it arrived"
     assert v["waiting"] and v["daily_limit"] == 1
