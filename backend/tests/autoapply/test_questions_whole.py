@@ -156,3 +156,10 @@ def test_how_many_to_pick():
     assert how_many("Choose up to two") == (None, 2)
     assert how_many("Pick at least 2") == (2, None)
     assert how_many("Select all that apply") == (None, None)
+
+
+def test_yes_and_no_as_tick_boxes_are_one_answer():
+    n = {"kind": "answer", "question": "Will you work from Paris?", "many": True}
+    v = gaps.view({**n, "options": ["Yes", "No"]})
+    assert v["control"] == "yesno" and not v["multi"]
+    assert gaps.view({**n, "options": ["Mondays", "Fridays"]})["multi"]

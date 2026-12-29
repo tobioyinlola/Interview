@@ -252,7 +252,8 @@ def view(n: Mapping[str, Any], label: str = "") -> dict[str, Any]:
     label = label or _plain(n)
     options = [str(o) for o in n.get("options") or []]
     kind = str(n.get("kind") or "answer")
-    several = bool(n.get("many")) and len(options) > 1
+    # yes and no drawn as tick boxes are still one answer
+    several = bool(n.get("many")) and len(options) > 1 and {_norm(o) for o in options} != YES_NO
     most = n.get("pick_max") if several else None
     least = n.get("pick_min") if several else None
     limit = n.get("maxlength")
