@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - long patterns are read as rows
 """What one person truly answers to one question, or a gap: the short question to ask them.
 
 Every answer comes from what the person saved or from the CV they checked, and says which. A detail
@@ -93,6 +94,9 @@ class _Gap(Exception):
 Said = tuple[str, str, float]  # value, source, confidence
 
 
+_ASKS = "are|do|does|did|will|would|can|could|have|has|is|may"
+
+
 @dataclass(frozen=True)
 class _Ask:
     q: Question
@@ -110,16 +114,18 @@ class _Ask:
         if self.q.options:
             said = [ch.leaning(o) for o in self.q.options]
             return True in said and False in said
-        return bool(
-            re.match(
-                r"\W*(are|do|does|did|will|would|can|could|have|has|is|may)\b|\W*(haben|sind|besitzen|durfen|benotigen) sie|\W*(avez|etes|disposez|avez)[- ]vous",
-                self.low,
-            )
-        ) or bool(re.search(r"\?\s*(will|do|are|have) you\b|[.?)] (are|do|will|have|can) you\b", self.low))
+        if re.match(rf"\W*({_ASKS})\b", self.low):
+            return True
+        m = re.search(rf"\b({_ASKS}) (you|your|there)\b|\b(haben|sind|besitzen|durfen|benotigen|konnen) sie\b|\b(avez|etes|disposez|pouvez)[- ]vous\b|\b(heeft|bent) u\b|\bheb je\b|\b(tiene|necesita|tienes|necesitas|puede|possui|precisa|tem|hai|puoi) ", self.low)  # fmt: skip
+        return m is not None and not re.search(
+            r"\b(what|which|when|where|how|who|why)\b", self.low[: m.start()].split(". ")[-1]
+        )
 
     def put(self, yes: bool) -> str:
         """Yes or no in the form's own words."""
         if not self.q.options:
+            if not self.yes_no and self.q.kind != "declaration":
+                raise _Gap(why="It is not a yes or no question.")
             return "Yes" if yes else "No"
         i = ch.choose(self.q.options, "Yes" if yes else "No", self.q.label)
         if i is None:
@@ -216,7 +222,9 @@ def work_state(a: _Ask) -> _Right:
         spons, source2 = p.own(f"requires_sponsorship__{slug}")
         if auth or spons:
             may, needs = ch.leaning(auth), ch.leaning(spons)
-            each.append((not needs if may is None and needs is not None else may, needs, source or source2))
+            each.append(
+                (not needs if may is None and needs is not None else may, needs, source or source2)
+            )
             continue
         may = may_work(p, place)
         needs, source = None if may is None else not may, "the countries you can work in"
@@ -274,7 +282,7 @@ def _option_facts(option: str, topic: str, negated: bool) -> dict[str, bool]:
     elif re.search(
         r"\b(need|requir\w*|with|subject to|only if|seeking)\b.{0,60}\b(sponsor|visa|permit|immigration)"
         r"|sponsorship (is )?(required|needed)|(present|current|specific|one|single) employer( only)?"
-        r"|limited to|time[- ]limited|temporary", body
+        r"|limited to", body
     ):  # fmt: skip
         says["needs"] = True
     if re.search(
@@ -282,16 +290,24 @@ def _option_facts(option: str, topic: str, negated: bool) -> dict[str, bool]:
         r"|\bno (legal )?right|unauthori[sz]ed", body
     ):  # fmt: skip
         says["may"] = False
-    elif w.AUTHORISED.search(body) and not re.search(r"(need|requir)\w*\b.{0,60}(authori|right|permit)", body):  # fmt: skip
+    elif w.AUTHORISED.search(body) and not re.search(r"(need|requir)\w*\b.{0,60}(authori|right|permit|legally|work)", body):  # fmt: skip
         says["may"] = True
-    if says.get("needs") and re.search(r"\bfuture\b|\blater\b", body) and "now" not in body.split():
-        says["may"] = True  # allowed today, and not for ever
-    if re.search(r"\bcitizen|\bnational\b", body):
+    if re.search(r"(due to|because of|based on|by) (my )?(nationality|citizenship)", body):
+        says["by_birth"] = True
+    elif re.search(r"\bcitizen|\bnational\b", body):
         says["citizen"] = not re.search(r"\b(not|non)\b.{0,20}(citizen|national)", body)
     elif re.search(r"permanent resid|green card|settled status|indefinite leave", body):
         says["resident"] = True
-    elif "needs" not in says and re.search(r"\bvisa\b|h-?1b|\bopt\b|\bcpt\b|\bead\b|permit\b", body):
+    elif (
+        "may" not in says
+        and "needs" not in says
+        and re.search(r"\bvisa\b|h-?1b|\bopt\b|\bcpt\b|\bead\b|permit\b", body)
+    ):
         says["visa"] = True
+    if re.search(r"(based on|with|have|hold) an? (valid )?(work permit|visa)", body):
+        says["visa"] = True
+    if re.search(r"time[- ]limited|temporary", body) and "sponsor" not in body:
+        says["limited"] = True
     if lead:
         yes = lead[1] == "yes"
         if topic == "requires_sponsorship" and not negated:
@@ -304,6 +320,8 @@ def _option_facts(option: str, topic: str, negated: bool) -> dict[str, bool]:
                 says["never"] = True
             if topic == "requires_sponsorship" and yes:
                 says.setdefault("needs", False)
+    if says.get("needs") and re.search(r"\bfuture\b|\blater\b", body) and "now" not in body.split():
+        says["may"] = True  # allowed today, and not for ever
     return says
 
 
@@ -320,7 +338,9 @@ def _work_choice(a: _Ask, r: _Right, topic: str) -> str:
         "citizen": citizen,
         "resident": False if r.may is False or citizen else None,
         "visa": False if r.may is False or citizen else None,
+        "limited": False if r.may is False or citizen else None,
         "never": False,
+        "by_birth": None if not citizenships(a.p) or not r.where else _by_birth(a.p, r.where),
     }
     if r.may is False:
         truth["citizen"] = False
@@ -330,17 +350,28 @@ def _work_choice(a: _Ask, r: _Right, topic: str) -> str:
         says = _option_facts(o, topic, a.m.negated)
         if not says:
             continue
-        got = [None if truth[k] is None else truth[k] is v for k, v in says.items()]
+        known = dict(truth)
+        if "citizen" in says and (named := places.named(places.tidy(o))) and citizenships(a.p):
+            known["citizen"] = any(places.inside(c, x) for c in citizenships(a.p) for x in named)
+        got = [None if known[k] is None else known[k] is v for k, v in says.items()]
         if all(g is True for g in got):
             true.append((i, says))
         elif False not in got:
             open_.append(says)
     if len(true) > 1:  # the one that says the most: "authorized with no sponsorship"
         best = [t for t in true if all(o[1].items() <= t[1].items() for o in true)]
+        if not best and r.may is False:  # "I need sponsorship" says more than "not authorized"
+            best = [t for t in true if t[1].get("needs")]
         true = best if len(best) == 1 else []
     if len(true) != 1 or any(o.get("may") == true[0][1].get("may") and "visa" not in o and "resident" not in o for o in open_):  # fmt: skip
         raise _Gap(why="More than one of the form's choices could be yours.")
     return a.q.options[true[0][0]]
+
+
+def _by_birth(p: Person, place: str) -> bool:
+    """Do they work there as a citizen, of that country or of one that may work there freely?"""
+    alone = Person(known={k: v for k, v in p.known.items() if k == "citizenship"})
+    return may_work(alone, place) is True
 
 
 def _here(a: _Ask, r: _Right) -> str:
@@ -362,6 +393,8 @@ def _work(a: _Ask) -> Said:
     )
     if m.tag("unread") or m.tag("outside"):
         raise _Gap(a.q.label, key=question_key(a.q))
+    if m.tag("permit") and _work_truth(m, r) is None:
+        raise _Gap(a.q.label, key=question_key(a.q))  # a citizen has no permit, and needs none
     topic = "work_authorization" if m.topic == "visa_status" else m.topic
     truth = _work_truth(m, r) if m.topic != "visa_status" else r.may
     if truth is None and r.may is None and r.needs is None:
@@ -419,7 +452,10 @@ def _citizenship(a: _Ask) -> Said:
     if a.m.place or a.yes_no:
         said, source = _citizen_of(a)
         if said is None:
-            raise _Gap("What is your citizenship, and do you have permanent residency anywhere?", key="citizenship")
+            raise _Gap(
+                "What is your citizenship, and do you have permanent residency anywhere?",
+                key="citizenship",
+            )
         if a.q.options and not a.yes_no:
             raise _Gap(_which(a))
         return a.put(said is not a.m.negated), source, 0.95
@@ -427,6 +463,19 @@ def _citizenship(a: _Ask) -> Said:
     mine = citizenships(a.p)
     if not value:
         raise _Gap("What is your citizenship?", key="citizenship")
+    if (
+        a.q.options
+        and len(mine) == 1
+        and len(a.q.options) < 20
+        and any(re.search(r"\bcitizen|\bresident", fold(o)) for o in a.q.options)
+    ):
+        c = next(iter(mine))
+        for o in a.q.options:
+            if c in places.named(places.tidy(o)) and _option_facts(o, "citizenship", False).get(
+                "citizen"
+            ):
+                return o, source, 0.95
+        raise _Gap(_which(a))
     if a.q.options:
         for c in mine if len(mine) == 1 else ():
             for wording in (c, *(n for n, x in places.PEOPLE.items() if x == c)):
@@ -446,10 +495,10 @@ def _located(a: _Ask) -> tuple[bool | None, str]:
         spot = CITY_SAME.get(a.m.about, a.m.about)
         if re.search(rf"(?<![a-z]){re.escape(spot)}(?![a-z])", fold(where)):
             return True, source
-        if spot in places.US_STATES and re.search(rf",\s*{places.US_STATES[spot].upper()}\b", where):
-            return True, source
         if mine and asked and mine[0] not in asked:
             return False, source
+        if spot in places.US_STATES and (home := _state(where)):
+            return home == spot, source
         known_city = places.cities(where) or places.states(where) or "," in where
         return (False if known_city and spot not in places.US_STATES else None), source
     if len(mine) != 1 or not asked:
@@ -464,7 +513,10 @@ CITY_SAME = {"new york city": "new york", "nyc": "new york", "munchen": "munich"
 def _located_in(a: _Ask) -> Said:
     said, source = _located(a)
     if said is None:
-        raise _Gap("Which city and country do you live in?" if not a.p.location[0] else a.q.label, key="" if a.p.location[0] else "location")
+        raise _Gap(
+            "Which city and country do you live in?" if not a.p.location[0] else a.q.label,
+            key="" if a.p.location[0] else "location",
+        )
     return a.put(said is not a.m.negated), source, 0.9
 
 
@@ -488,6 +540,9 @@ def _relocate_truth(a: _Ask) -> tuple[bool | None, str]:
 
 def _relocate(a: _Ask) -> Said:
     said, source = _relocate_truth(a)
+    if a.m.tag("or_there") and not said:
+        there, _ = _located(_there(a))
+        said = True if there else None if there is None or said is None else False
     if said is None:
         value, source = a.p.own("relocate", "relocation")
         if value and not a.q.options and not a.yes_no and not a.m.place:
@@ -497,10 +552,22 @@ def _relocate(a: _Ask) -> Said:
     return a.put(said is not a.m.negated), source, 0.9
 
 
+def _there(a: _Ask) -> _Ask:
+    """The same question, asking only whether they live there now."""
+    spots = places.cities(a.low) or places.states(a.low)
+    one = spots[0] if len(spots) == 1 else ""
+    place = a.m.place or "/".join(places.where(a.q.label))
+    unread = () if place and (one or not spots) else ("unread",)
+    return _Ask(a.q, Meaning(topic="located_in", place=place, about=one, tags=unread), a.p, a.job)
+
+
 def _travel(a: _Ask) -> Said:
     value, source = a.p.own(fact_key(a.m), "travel", "willing_to_travel")
     if not value or a.m.place:
-        raise _Gap("Will you travel for work, and how much of the time?" if not a.m.place else a.q.label, key="willing_to_travel" if not a.m.place else "")
+        raise _Gap(
+            "Will you travel for work, and how much of the time?" if not a.m.place else a.q.label,
+            key="willing_to_travel" if not a.m.place else "",
+        )
     most = re.search(r"(\d+)\s*%", value)
     asked = a.m.tag("percent")
     said = ch.leaning(value)
@@ -532,9 +599,14 @@ def _age(a: _Ask) -> tuple[bool | None, str]:
 
 def _age_over(a: _Ask) -> Said:
     said, source = _age(a)
+    if a.m.tag("unread"):
+        raise _Gap(a.q.label)
     if said is None:
         n = a.m.about if a.m.about.isdigit() else ""
-        raise _Gap(f"Are you {n} or over?" if n else "Are you old enough to work by law?", key=fact_key(a.m))
+        raise _Gap(
+            f"Are you {n} or over?" if n else "Are you old enough to work by law?",
+            key=fact_key(a.m),
+        )
     return a.put(said), source, 0.95
 
 
@@ -567,7 +639,11 @@ def _truth_of(part: str, a: _Ask) -> bool | None:
 def _compound(a: _Ask) -> Said:
     """Two questions in one. Worked out only when every part is known and one word answers both."""
     parts = [t[5:] for t in a.m.tags if t.startswith("part:")]
-    if a.m.tag("twofold") and a.q.options and set(parts) == {"work_authorization", "requires_sponsorship"}:
+    if (
+        a.m.tag("twofold")
+        and a.q.options
+        and set(parts) == {"work_authorization", "requires_sponsorship"}
+    ):
         if not any(ch.yes_no(o) is not None for o in a.q.options):
             r = work_state(a)
             return _work_choice(a, r, "work_authorization"), r.source, 0.9
@@ -619,7 +695,12 @@ def _salary(a: _Ask) -> Said:
     if there is None or (period and not mine.period):
         raise ask
     if a.q.itype == "number":
-        if not mine.currency or not cur or not ch.same_currency(cur, mine.currency) or not (period or mine.period == "year"):
+        if (
+            not mine.currency
+            or not cur
+            or not ch.same_currency(cur, mine.currency)
+            or not (period or mine.period == "year")
+        ):
             raise ask
         return str(round(there.span.lo)), source, 0.85
     if there is mine:
@@ -652,7 +733,14 @@ def _notice(a: _Ask) -> Said:
     mine = ch.days(value)
     if a.m.tag("yesno"):
         wanted = ch.days(a.low)
-        if not mine or not wanted or re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december|20\d\d)\b", a.low):
+        if (
+            not mine
+            or not wanted
+            or re.search(
+                r"\b(january|february|march|april|may|june|july|august|september|october|november|december|20\d\d)\b",
+                a.low,
+            )
+        ):
             raise _Gap(a.q.label)
         return a.put(mine.hi <= wanted.hi), source, 0.85
     if a.q.options:
@@ -661,7 +749,13 @@ def _notice(a: _Ask) -> Said:
             raise _Gap(_which(a))
         return a.q.options[i], source, 0.9
     unit = re.search(r"\b(day|week|month)s?\b", fold(f"{a.q.label} {a.q.help}"))
-    if a.q.itype == "number" or (unit and re.search(r"\(?in (days|weeks|months)|\((days|weeks|months)\)|number of (days|weeks|months)|how many (days|weeks|months)", a.low)):
+    if a.q.itype == "number" or (
+        unit
+        and re.search(
+            r"\(?in (days|weeks|months)|\((days|weeks|months)\)|number of (days|weeks|months)|how many (days|weeks|months)",
+            a.low,
+        )
+    ):
         if not mine or not mine.point or not unit:
             raise ask
         n = mine.lo / {"day": 1, "week": 7, "month": 30}[unit[1]]
@@ -693,7 +787,9 @@ def month_of(text: str) -> tuple[int, int | None] | None:
     for i, name in enumerate(_MONTHS):
         if re.search(rf"\b{name}", t):
             return int(y[0]), i + 1
-    m = re.search(r"\b(0?[1-9]|1[0-2])\s*[/.-]\s*(?:19|20)\d{2}|(?:19|20)\d{2}\s*[/.-]\s*(0[1-9]|1[0-2])\b", t)
+    m = re.search(
+        r"\b(0?[1-9]|1[0-2])\s*[/.-]\s*(?:19|20)\d{2}|(?:19|20)\d{2}\s*[/.-]\s*(0[1-9]|1[0-2])\b", t
+    )
     return int(y[0]), int(m[1] or m[2]) if m else None
 
 
@@ -722,7 +818,11 @@ def _has(text: str, what: str) -> bool:
 
 def _split(about: str) -> tuple[list[str], str]:
     """ "python or java" -> (["python", "java"], "or")."""
-    parts = [x.strip() for x in re.split(r"\s*(?:,|/|\band/or\b|\bor\b|\band\b|&)\s*", about) if x.strip()]
+    parts = [
+        x.strip()
+        for x in re.split(r"\s*(?:,|/|\band/or\b|\bor\b|\band\b|&)\s*", about)
+        if x.strip()
+    ]
     either = bool(re.search(r"/|\bor\b", about))
     return parts, "or" if either else "and"
 
@@ -811,16 +911,27 @@ def _years(a: _Ask) -> Said:
             return a.put(False), source, 0.9
         raise ask  # the CV shows less, and may not show it all
     n = f"{count:g}"
+    if not a.q.options and a.q.itype != "number" and re.search(r"how (long|much)", a.low):
+        n = f"{n} years"
     if a.q.options:
         i = ch.choose(a.q.options, f"{n} years")
         if i is None:
             raise _Gap(_which(a))
         return a.q.options[i], source, 0.9
-    return (value if exact and a.q.itype != "number" else n), source, 0.9 if exact or not about else 0.75
+    return (
+        (value if exact and a.q.itype != "number" else n),
+        source,
+        0.9 if exact or not about else 0.75,
+    )
 
 
 def _schools(p: Person) -> list[str]:
     return [str(x) for x in p.cv.get("education") or [] if str(x).strip()]
+
+
+_SUBJECT = re.compile(
+    r"\b(bachelor|master|doctor)('?s)? of (science|arts|engineering|technology)\b", re.I
+)
 
 
 def _education(a: _Ask) -> Said:
@@ -846,11 +957,17 @@ def _education(a: _Ask) -> Said:
         raise ask
     top, entry = max(ranked)
     if a.m.tag("yesno"):
+        if places.named(places.tidy(a.q.label)) or re.search(r"accredited|recogni[sz]ed", a.low):
+            raise _Gap(a.q.label)
         need = ch.degree(a.low) or 3
         if top < need:
             return a.put(False), source, 0.8
         if a.m.about:
-            if not any(r >= need and _has(e, a.m.about) for r, e in ranked):
+            subjects = [x for x in _split(a.m.about)[0] if x]
+            if not any(
+                r >= need and any(_has(_SUBJECT.sub(" ", e), x) for x in subjects)
+                for r, e in ranked
+            ):
                 raise _Gap(a.q.label)
         elif re.search(r"\b(relevant|related|this field|similar)\b", a.low):
             raise _Gap(a.q.label)
@@ -897,7 +1014,11 @@ def _history(a: _Ask) -> Said:
     if not value:
         raise _Gap(a.q.label)
     if name in ("start", "end"):
-        if name == "end" and _PRESENT.search(value) and (a.q.options or a.q.itype or "month" in a.low or "year" in a.low):
+        if (
+            name == "end"
+            and _PRESENT.search(value)
+            and (a.q.options or a.q.itype or "month" in a.low or "year" in a.low)
+        ):
             raise _Gap(a.q.label)
         value = _month_or_year(a, value)
     return _offered(a, value), CV, 0.85
@@ -906,8 +1027,17 @@ def _history(a: _Ask) -> Said:
 def _school_part(a: _Ask) -> Said:
     entry = str(_entry_of(a, _schools(a.p)))
     if a.m.topic == "education_school":
-        parts = [x.strip() for x in re.split(r",|\s[-–|]\s|\bat\b|\(", entry)]
-        named = [x for x in parts if re.search(r"universit|college|school|institut|polytechnic|academy", fold(x))]
+        parts = [
+            x.strip()
+            for x in re.split(
+                r",|\s[-–|]\s|\(|\bat\b(?=.*(?:univers|college|school|institut))", entry, flags=re.I
+            )
+        ]
+        named = [
+            x
+            for x in parts
+            if re.search(r"universit|college|school|institut|polytechnic|academy", fold(x))
+        ]
         if len(named) != 1:
             raise _Gap("Which school or university did you go to?")
         return _offered(a, named[0]), CV, 0.85
@@ -939,11 +1069,17 @@ def _language(a: _Ask) -> Said:
     value, source = a.p.own(fact_key(a.m), name)
     if not value:
         facts = fold(" ; ".join([*(str(s) for s in a.p.cv.get("skills") or []), a.p.cv_text]))
-        m = re.search(rf"\b{name}\b\s*[-:(–,]?\s*\(?{_CV_LEVEL}\b", facts) or re.search(rf"\b{_CV_LEVEL}\s+(?:in\s+)?{name}\b", facts)
+        m = re.search(rf"\b{name}\b\s*[-:(–,]?\s*\(?{_CV_LEVEL}\b", facts) or re.search(
+            rf"\b{_CV_LEVEL}\s+(?:in\s+)?{name}\b", facts
+        )
         if not m:
             raise ask
         value, source = m[1].upper() if len(m[1]) == 2 else m[1].capitalize(), CV
     mine = ch.language_level(value)
+    if a.yes_no and re.search(r"\b(first|native) language|mother tongue|\bnative\b", a.low):
+        if re.search(r"native|mother", fold(value)):
+            return a.put(True), source, 0.9
+        raise ask
     if a.yes_no:
         if mine is None:
             said = ch.leaning(value)
@@ -968,7 +1104,10 @@ def _language(a: _Ask) -> Said:
 def _held(a: _Ask) -> Said:
     """A licence or certificate: what they saved, or its own name in the CV they checked."""
     what = a.m.about or a.m.topic.replace("_", " ")
-    value, source = a.p.own(fact_key(a.m), *(("drivers_license", "driving_license") if a.m.topic == "driving_licence" else ()))
+    value, source = a.p.own(
+        fact_key(a.m),
+        *(("drivers_license", "driving_license") if a.m.topic == "driving_licence" else ()),
+    )
     ask = _Gap(a.q.label, key=fact_key(a.m) if a.m.about or a.m.topic == "driving_licence" else "")
     if value:
         said = ch.leaning(value)
@@ -989,7 +1128,19 @@ def _worked_here(a: _Ask) -> Said:
     ask = _Gap(f"Have you worked for {company} before?" if company else a.q.label, key="")
     if a.m.tag("unread") or not a.p.history:
         raise ask
-    us = {"", "us", "our company", "this company", "company", "our organisation", "our organization", "this organisation", "this organization", "our firm", "our team"}
+    us = {
+        "",
+        "us",
+        "our company",
+        "this company",
+        "company",
+        "our organisation",
+        "our organization",
+        "this organisation",
+        "this organization",
+        "our firm",
+        "our team",
+    }
     if about in us:
         about = norm(company)
     elif about != norm(company) and not a.m.about[:1].isupper():
@@ -1007,6 +1158,15 @@ def _worked_here(a: _Ask) -> Said:
 # ------------------------------------------------------------------- boxes and the rest
 
 
+def _state(where: str) -> str:
+    """The US state in "Austin, TX"."""
+    if named := places.states(where):
+        return named[0]
+    m = re.search(r",\s*([A-Z]{2})\b", where)
+    code = m[1].lower() if m and places.where(where) == ["united states"] else ""
+    return next((s for s, c in places.US_STATES.items() if c.lower() == code), "")
+
+
 def _box(a: _Ask) -> Said:
     from app.autoapply.package import contact_values
 
@@ -1015,12 +1175,18 @@ def _box(a: _Ask) -> Said:
     if not value:
         value, source = contact_values(dict(a.p.cv)).get(topic, ""), CV
     where, where_source = a.p.location
+    if topic in ("city", "state", "location", "postcode", "street_address"):
+        asked, home = places.named(places.tidy(a.q.label)), places.where(where)
+        if asked and not (home and any(places.inside(home[0], x) for x in asked)):
+            raise _Gap()  # "Which city in India do you live in?" to somebody in Lagos
     if topic == "country" and not value and (got := places.where(where)):
         value, source = places.spoken(got[0]).removeprefix("the "), where_source
     if topic == "current_title" and not value and a.p.history:
         value = str(a.p.history[0].get("title") or "")
     if topic == "city" and not value and "," in where:
         value, source = where.split(",")[0].strip(), where_source
+    if topic == "state" and not value and (own := _state(where)):
+        value, source = own.title(), where_source
     if topic == "preferred_name" and not value:
         value = contact_values(dict(a.p.cv)).get("first_name", "")
     if topic == "phone_country" and not value:
@@ -1032,7 +1198,11 @@ def _box(a: _Ask) -> Said:
             return f"+{places.DIAL[country]}", CV, 0.85
         i = ch.choose(a.q.options, country)
         if i is None:
-            fits = [j for j, o in enumerate(a.q.options) if re.search(rf"\+\s*{places.DIAL[country]}(?!\d)", o)]
+            fits = [
+                j
+                for j, o in enumerate(a.q.options)
+                if re.search(rf"\+\s*{places.DIAL[country]}(?!\d)", o)
+            ]
             i = fits[0] if len(fits) == 1 else None
         if i is None:
             raise _Gap("Which country is your phone number from?")
@@ -1085,7 +1255,12 @@ def _voluntary(a: _Ask) -> Said:
     raise _Gap()
 
 
-HEARD = (r"job (board|site)", r"\bother\b", r"internet|online|search|website")
+HEARD = (
+    r"^\W*(online |external |other |a )*job[- ]?(boards?|sites?|portal)\b",
+    r"^\W*other\b(?!.*(event|school|referr))",
+    r"\bjob[- ]?(boards?|sites?|portal)\b(?<!school job board)(?<!university job board)",
+    r"^\W*(the )?(internet|online|web)( search)?\W*$",
+)
 
 
 def heard(options: list[str] | tuple[str, ...]) -> int | None:
@@ -1116,7 +1291,18 @@ def _consent(a: _Ask) -> Said:
         return "Yes", source, 0.95
     if len(a.q.options) == 1 and not re.match(r"\W*no\b", fold(a.q.options[0])):
         return a.q.options[0], source, 0.9
-    for said in ("Yes", "I agree", "I accept", "I consent", "Agree", "Accept", "I acknowledge", "Acknowledge", "I confirm", "Confirm"):
+    for said in (
+        "Yes",
+        "I agree",
+        "I accept",
+        "I consent",
+        "Agree",
+        "Accept",
+        "I acknowledge",
+        "Acknowledge",
+        "I confirm",
+        "Confirm",
+    ):
         if (i := ch.choose(a.q.options, said, a.q.label)) is not None:
             return a.q.options[i], source, 0.9
     raise _Gap(_which(a))
@@ -1201,7 +1387,7 @@ _HANDLERS: dict[str, Callable[[_Ask], Said]] = {
     "consent": _consent, "marketing": _marketing, "has_skill": _skill,
     "criminal_record": _saved_flag("Have you ever been convicted of a crime?", "criminal_record"),
     "security_clearance": _saved_flag("Do you hold a security clearance?", "security_clearance"),
-    "signature": _never, "residency": _never, "references": _never,
+    "signature": _never, "undertaking": _never, "residency": _never, "references": _never,
 }  # fmt: skip
 
 
@@ -1222,9 +1408,22 @@ def shorten(text: str, limit: int | None) -> str:
     ends = [
         m.end()
         for m in re.finditer(r"[.!?](?=\s)", t[: limit + 1])
-        if m.end() <= limit and not re.search(r"\b(e\.g|i\.e|etc|mr|mrs|dr|inc|ltd|no|vs)\.$", t[: m.end()], re.I)
+        if m.end() <= limit
+        and not re.search(r"\b(e\.g|i\.e|etc|mr|mrs|dr|inc|ltd|no|vs)\.$", t[: m.end()], re.I)
     ]
     return t[: ends[-1]].strip() if ends else ""
+
+
+def may_write(q: Question, m: Meaning) -> bool:
+    """May a model answer this from the CV? Only questions about their work and themselves in their
+    own words, and only when nothing in it is the person's alone to say."""
+    if m.sensitive or m.voluntary or m.subject != "applicant" or q.kind == "file":
+        return False
+    if m.tag("follow_up") or m.tag("statement") or m.tag("unread") or q.kind == "declaration":
+        return False
+    if w.TWIST.search(fold(q.label)) and any(ch.yes_no(o) is not None for o in q.options):
+        return False  # asked the other way round: a yes meant as no is a wrong answer
+    return m.topic == "has_skill" or (not m.topic and bool(w.OPEN.search(fold(q.label))))
 
 
 def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer:
@@ -1246,6 +1445,10 @@ def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer
         return Answer(key=key, gap=label, why=why, skip=not q.required)
     if m.tag("follow_up") or (m.tag("several") and m.sensitive and m.topic not in ("consent",)):
         return Answer(key=key, gap=label, skip=not q.required)
+    if m.tag("unread") and m.topic != "consent":
+        return Answer(
+            key=key, gap=label, why="It is asked in a way only you can answer.", skip=not q.required
+        )
     handler = _HANDLERS.get(m.topic)
     if handler is None and m.voluntary:
         handler = _voluntary
@@ -1253,7 +1456,10 @@ def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer
         handler = _only_saved
     if handler is None:
         return Answer(
-            key=key, gap=label, skip=not q.required, model=not m.sensitive and m.topic != "cover_letter"
+            key=key,
+            gap=label,
+            skip=not q.required,
+            model=may_write(q, m),
         )
     try:
         value, source, sure = handler(a)
@@ -1263,7 +1469,7 @@ def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer
             gap=gap.ask or label,
             why=gap.why,
             skip=not q.required,
-            model=gap.model and not m.sensitive,
+            model=gap.model and may_write(q, m),
         )
     return _fits(a, Answer(value, source, _why(a), sure, fact_key(m) if m.topic else key))
 
@@ -1294,7 +1500,12 @@ def _fits(a: _Ask, said: Answer) -> Answer:
     short = shorten(said.value, limit)
     if short:
         return Answer(short, said.source, said.why, said.confidence, said.key)
-    return Answer(key=said.key, gap=_which(a), why="Your answer is too long for this box.", skip=not a.q.required)
+    return Answer(
+        key=said.key,
+        gap=_which(a),
+        why="Your answer is too long for this box.",
+        skip=not a.q.required,
+    )
 
 
 def _why(a: _Ask) -> str:

@@ -7,7 +7,7 @@ import re
 
 # Words that change nothing: "Please enter your email address" is "email address".
 FILLERS = frozenset(
-    "your my please enter provide fill in what whats s is are the a an primary personal required"
+    "your my please enter provide fill in what whats who whos s is are the a an primary personal required"
     " optional candidate applicant contact main current preferred best own"
     " votre vos ton ta quel quelle est ihre ihr ihren deine dein bitte ist wie lautet su tu cual es"
     " seu sua teu tua qual e uw je jouw wat il la le les el lo l suo tuo o".split()
@@ -15,14 +15,14 @@ FILLERS = frozenset(
 # Whole labels, once the fillers are gone. The desktop app holds the same table (rules.js) and a
 # test compares the two.
 CONTACT: dict[str, str] = {
-    phrase: topic
+    phrase.replace("e mail", "email"): topic
     for topic, phrases in {
-        "first_name": "first name,firstname,given name,given names,forename,first names,prenom,vorname,voornaam,first given name",
-        "last_name": "last name,lastname,family name,surname,nom de famille,nachname,familienname,apellido,apellidos,sobrenome,ultimo nome,apelido,achternaam,cognome,last family name,second name",
+        "first_name": "first name,firstname,given name,given names,forename,first names,legal first name,legal given name,prenom,vorname,voornaam,first given name",
+        "last_name": "last name,lastname,family name,surname,legal last name,legal family name,legal surname,nom de famille,nachname,familienname,apellido,apellidos,sobrenome,ultimo nome,apelido,achternaam,cognome,last family name,second name",
         "name": "name,full name,legal name,full legal name,complete name,legal full name,first and last name,name and surname,first name and surname,first name last name,nom,nom complet,nom et prenom,prenom et nom,prenom nom,nom prenom,vollstandiger name,voller name,vor und nachname,vorname und nachname,nombre,nombre completo,nombre y apellidos,nombre y apellido,nome,nome completo,nome cognome,nome sobrenome,naam,volledige naam,voor en achternaam",
         "email": "email,e mail,mail,email address,e mail address,emailaddress,email id,confirm email,confirm email address,confirm e mail address,re email,repeat email,verify email,verify email address,courriel,adresse e mail,adresse email,adresse mail,adresse courriel,adresse de courriel,adresse electronique,adresse de messagerie,e mail adresse,email adresse,mailadresse,emailadresse,correo,correo electronico,direccion de correo electronico,direccion de correo,direccion de email,endereco de email,endereco de mail,endereco email,correio eletronico,e mailadres,emailadres,mailadres,indirizzo email,indirizzo mail,indirizzo e mail,indirizzo di posta elettronica,posta elettronica",
-        "phone": "phone,phone number,phone no,mobile,mobile no,mobile number,mobile phone,mobile phone number,telephone,telephone number,tel,tel no,cell,cell number,cell phone,cell phone number,cellphone,cellphone number,number to reach you,number,telefon,telefonnummer,handynummer,handy,mobilnummer,mobiltelefon,mobil,rufnummer,numero de telephone,telephone portable,telephone mobile,portable,numero de portable,numero de mobile,telefono,numero de telefono,telefono movil,movil,numero de movil,celular,numero de celular,telefono celular,telemovel,numero de telemovel,telefone,numero de telefone,numero telefone,telefone celular,telefoon,telefoonnummer,mobiel,mobiel nummer,mobiele nummer,mobiele telefoon,cellulare,numero di telefono,numero di cellulare,numero cellulare,telefono cellulare",
-        "current_company": "company,employer,org,company name,employer name,name of employer,name of company,most recent company,most recent employer,or most recent company,or most recent employer,company or most recent company,most recent company name,or last employer,or last company,latest employer,company employer,entreprise actuelle,employeur actuel,aktueller arbeitgeber,derzeitiger arbeitgeber,aktuelles unternehmen,arbeitgeber,empresa actual,empresa atual,empregador atual,huidige werkgever,huidig bedrijf,azienda attuale,datore di lavoro attuale",
+        "phone": "phone,phone number,phone no,mobile,mobile no,mobile number,mobile phone,mobile phone number,telephone,telephone number,tel,tel no,cell,cell number,cell phone,cell phone number,cellphone,cellphone number,number to reach you,phone number to reach you,number to reach you on,number,telefon,telefonnummer,handynummer,handy,mobilnummer,mobiltelefon,mobil,rufnummer,numero de telephone,telephone portable,telephone mobile,portable,numero de portable,numero de mobile,telefono,numero de telefono,telefono movil,movil,numero de movil,celular,numero de celular,telefono celular,telemovel,numero de telemovel,telefone,numero de telefone,numero telefone,telefone celular,telefoon,telefoonnummer,mobiel,mobiel nummer,mobiele nummer,mobiele telefoon,cellulare,numero di telefono,numero di cellulare,numero cellulare,telefono cellulare",
+        "current_company": "company,employer,org,company name,employer name,name of employer,name of company,most recent company,most recent employer,or most recent company,or most recent employer,company or most recent company,most recent company name,or last employer,or last company,or previous employer,or previous company,previous employer,latest employer,company employer,entreprise actuelle,employeur actuel,aktueller arbeitgeber,derzeitiger arbeitgeber,aktuelles unternehmen,arbeitgeber,empresa actual,empresa atual,empregador atual,huidige werkgever,huidig bedrijf,azienda attuale,datore di lavoro attuale",
         "country": "country,country of residence,residence country,country residence,home country,country where you live,pays,pays de residence,land,wohnsitzland,land des wohnsitzes,pais,pais de residencia,paese,paese di residenza,land van verblijf,woonland",
         "location": "location,home location,city and country,city country,city state country,city state,city and state,city state province,where you based,where you located,where do you live,where you currently based,where you currently located,where do you currently live,where you currently live,where you based currently,where you living,where do you reside,place of residence,residence,address,home address,localisation,lieu de residence,ou habitez vous,standort,wo wohnen sie,ubicacion,lugar de residencia,donde vives,localizacao,onde mora,locatie,waar woon,localita,luogo di residenza,dove vivi",
     }.items()
@@ -40,17 +40,15 @@ MORE_BOXES: dict[str, str] = {
         "street_address": "street,street address,address line 1,address line 2,address 1,address 2,postal address,mailing address,full address,rue,adresse postale,adresse,strasse,anschrift,direccion,endereco,adres,indirizzo",
         "phone_country": "country code,phone country code,country phone code,dial code,dialing code,dialling code,international code,landesvorwahl,indicatif",
         "phone_type": "phone type,phone device type,type of phone,device type",
-        "current_title": "job title,title of current role,title,position title,role title,job title position,most recent job title,or most recent job title,most recent title,most recent position,most recent role,intitule du poste actuel,poste actuel,aktuelle position,puesto actual,cargo atual,huidige functie,posizione attuale",
+        "current_title": "job title,title of current role,title,position title,role title,job title position,most recent job title,or most recent job title,or more recent job title,or previous job title,or last job title,most recent title,most recent position,most recent role,intitule du poste actuel,poste actuel,aktuelle position,puesto actual,cargo atual,huidige functie,posizione attuale",
     }.items()
     for phrase in phrases.split(",")
 }
 LINK_WORDS = frozenset(
     "url urls link links profile page account address to web profil perfil de profiel profilo lien"
-    " enlace del por public if you have one any applicable a and or https www com http".split()
+    " enlace del por public if you have one any applicable a and or other account etc professional online https www com http".split()
 )
-SITE_WORDS = frozenset(
-    "website portfolio webseite webpage homepage site sito sitio blog".split()
-)
+SITE_WORDS = frozenset("website portfolio webseite webpage homepage site sito sitio blog".split())
 SYSTEM_FIELDS = {
     "_systemfield_name": "name",
     "_systemfield_email": "email",
@@ -97,7 +95,7 @@ OTHER = re.compile(
     rf"\b{_WHO}('s|s'|s)?\s+(full |first |last |work |business |contact |primary |direct )*{_PERSONAL}\b"
     rf"|\b{_PERSONAL}\b[^?.]{{0,30}}\b(of|for|du|de|del|der|des|van|di|della|do|da)\s+(your |the |an? |previous |former |current |last |direct |line |votre |la |le |el |tu |su |ihres |ihrer |il |uw )*{_WHO}\b"
     r"|\bwho (referred|recommended) you\b|\breferred by\b|\breferral('s)? (name|e-?mail)|\breferrer\b|\bname of (the )?referral\b"
-    r"|\bemergency contact\b|\bnext of kin\b|\bnotfallkontakt\b|\bcontact d'urgence\b|\bname of (the )?(person|employee|referrer)\b"
+    r"|\bemergency contact\b|\bnext of kin\b|\bnotfallkontakt(s|es)?\b|\breferences? \d\b|\bcontact d'urgence\b|\bname of (the )?(person|employee|referrer)\b"
 )
 NOT_OTHER = re.compile(
     r"\b(reference|requisition|referral) (number|code|id|no)\b|\bjob reference\b|\bcompany name\b|\bemployer name\b"
@@ -105,7 +103,7 @@ NOT_OTHER = re.compile(
     r"|\bnotice period\b|\bdate\b|\bcontact your\b"
 )
 SECTION_OTHER = re.compile(
-    r"\breferences?\b|referee|emergency|next of kin|\breferral|\bagency\b|recruiter|guardian|beneficiar"
+    r"\breferences?\b|referee|emergency|next of kin|\breferral|\bagency\b|recruiter|guardian|beneficiar|\b(company|employer) (details|information)"
     r"|dependants?|dependents?|referenz|notfall|urgence|emergencia|noodcontact|emergenza|spouse"
 )
 SECTION_WORK = re.compile(
@@ -148,7 +146,7 @@ POLICY = re.compile(
 )
 EXTRA = re.compile(  # agreed to nowhere by turning Auto-Apply on
     r"marketing|newsletter|promotion|\bsms\b|text messag|\btexts?\b|whatsapp|talent (pool|community|network|bank|database)|future (job|role|vacanc|opportunit|position|opening|employment|consider|recruit)"
-    r"|job alerts?|other (roles|vacanc|opportunit|positions)|\bevents?\b|updates|background (check|screen|investigation)|credit (check|report)|drug|polygraph|arbitrat|non-?compet|non-?solicit|contact (my|your) (current|former|previous|present|employer|referee|reference)"
+    r"|job alerts?|other (roles|vacanc|opportunit|positions)|\bevents?\b|updates|background (check|screen|investigation)|credit (check|report)|drug|polygraph|arbitrat|non-?compet|non-?solicit|share my|\balerts?\b|stay (in touch|up to date)|contact (my|your) (current|former|previous|present|employer|referee|reference)"
     r"|references?\b|at[- ]will|waive|salary|deduct|relocat|medical|photograph|video record|record(ed|ing)\b|third part(y|ies)|(keep|retain|retention|hold|store)\b.{0,60}\b(on file|for (up to )?\d+|\d+ (additional |more )?(months|years))|years? after"
     r"|vivier|talentpool|bewerberpool|kunftige|futures? (offres|opportunites)|bolsa de|banco de talentos|futuras? (oferta|vaga|oportunidad)|toekomstige|future opportunita|werbe|boletin|infolettre|nieuwsbrief"
 )
@@ -206,13 +204,22 @@ RESIDENCE = re.compile(
 EARLIER = re.compile(
     r"\b(previous|prior|above|earlier|last) (response|question|answer|selection)|(location|country|countries|place|option)\w*(\(s\))? (you )?(have )?(selected|chosen|indicated|listed)|\b(selected|chosen|indicated) (above|earlier|previously)"
 )
-CITIZEN = r"\bcitizen(s|ship)?\b|\bnationalit(y|ies)\b|\bnational of\b|permanent residen(t|ce|cy)|green card|\bus persons?\b|passport|settled status|indefinite leave|staatsangehorigkeit|staatsburger|nationalite|citoyen|ciudadan|nacionalidad|nacionalidade|cidada(o|nia)|nationaliteit|staatsburgerschap|cittadinan|nazionalita"
+CITIZEN = r"\bcitizen(s|ship)?\b|\bnationalit(y|ies)\b|\bnational of\b|permanent residen(t|ce|cy)|green card|\bus persons?\b|\bpassports? (country|holder)|\b(hold|have|which|what)\b.{0,30}\bpassport\b(?! number)|settled status|indefinite leave|staatsangehorigkeit|staatsburger|nationalite|citoyen|ciudadan|nacionalidad|nacionalidade|cidada(o|nia)|nationaliteit|staatsburgerschap|cittadinan|nazionalita"
 
 # ------------------------------------------------------------------------- everything else
 
 # A question about past work that only happens to use one of the words below
 EXPERIENCE = re.compile(
     r"\bexperiences? (with|in|of|working|managing|using|leading|as)|worked with|working with|\bdescribe|tell us|\bexplain|give (us )?an example|how (have|would|do) you\b(?!.{0,20}(hear|find|learn|identify))|programmes?\b|programs?\b|passionate|\bwhy\b"
+)
+EEO_NOT = re.compile(  # about work, though it uses one of these words
+    r"\bexperiences? (with|in|of|working|managing|using|leading|as)|work(ed|ing) with|tell us|\bexplain|give (us )?an example|programmes?\b|programs?\b|passionate|\bwhy\b|marathon|race condition|\bhow (have|do) you (ensure|promote|support|improve)"
+)
+MARKETING = re.compile(
+    r"marketing|newsletter|promotion|\bsms\b|text messag|\btexts\b|whatsapp|talent (pool|community|network|bank|database)|future (job|role|vacanc|opportunit|position|opening|employment|consider|recruit)|(job|\breceive).{0,12} alerts?|\bevents\b|updates|stay (in touch|up to date)|other (roles|vacanc|opportunit|positions)|share my|vivier|talentpool|bewerberpool|kunftige|banco de talentos|bolsa de|futuras? (oferta|vaga|oportunidad)|toekomstige|boletin|infolettre|nieuwsbrief"
+)
+MARKETING_ASK = re.compile(
+    r"\b(contact|e-?mail|keep|notify|send|text|inform) me\b|\breceive\b|\bopt[- ]in\b|would you like|\bsubscribe|\bjoin\b|interested in|\bshare my|\bstay |stimme zu|einverstanden|j'accepte|acepto|aceito|accetto"
 )
 RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (topic, re.compile(rx))
@@ -233,8 +240,7 @@ RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("health", r"\b(accommodations?|adjustments?)\b(?! (manager|booking))|medical (condition|history|exam)|health (condition|problem|issue|declaration)|physically (able|capable|perform)|lift (up to )?\d+|\ballerg|\bpregnan|vaccinat|covid"),
         ("relocation_help", r"relocation (assistance|support|package|bonus|costs?|expenses|help)|(relocat).{0,40}(own (expense|cost)|expense)"),
         ("relocate", r"\brelocat|\bmove to\b.{0,40}\b(for|if|role|job|city|country)|willing to move|open to moving|umzug|umziehen|umzuziehen|demenag|mobilite geographique|reubic|trasladar|mudar-se|disponibilidade para mudanca|verhuiz|trasferir"),
-        ("travel", r"(willing|able|open|happy|comfortable|available|ready|can you|prepared)\b.{0,30}\btravel\b|\btravel (up to|requirement|for work)|reisebereitschaft|deplacements"),
-        ("schedule", r"\b(weekends?|night ?shifts?|shift work|shifts?|overtime|on[- ]call|bank holidays|evenings)\b|(full|part)[- ]time or|hours (per|a) week (can|are|would)|(work|available).{0,30}(hours|time ?zone)|time ?zone"),
+        ("travel", r"(willing|able|open|happy|comfortable|available|ready|can you|prepared)\b.{0,30}\btravel(l?ing)?\b|\btravel (up to|requirement|for work)|reisebereitschaft|deplacements"),
         ("onsite", r"\b(commut\w*|on-?site|in[- ]office|in the office|from (the|our) .{0,30}(office|hub)|hybrid|days (a|per) week|days in the office|work remotely|work from home|remote work|fully remote|in[- ]person)\b"),
         ("current_salary", r"(current|present|existing|last|previous|most recent|aktuelles|actuel|actual|atual|huidig|attuale)\w*\b.{0,30}\b(salary|compensation|pay|ctc|wage|remuneration|package|gehalt|salaire|salario|salaris|retribuzione|ral)\b|\b(salary|compensation|ctc) (history|currently)|(salaire|salario|gehalt|ral|retribuzione) (actuel|actual|atual|attuale)|how much (do you|are you) (currently )?(earn|make|paid|paying)"),
         ("salary_ok", r"(accept|happy|comfortable|ok|okay|agree|work|aligned?|align|suit|acceptable|within|meet|fit)\b.{0,70}\b(salary|compensation|pay|budget|rate|range)\b.{0,60}\d|\b(salary|budget|compensation|pay|rate|range|role pays)\b.{0,60}\d.{0,80}\b(accept|happy|comfortable|ok|okay|work for you|aligned?|align|suit|meet|fit)"),
@@ -242,14 +248,15 @@ RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             r"|\b(expect(ed)?|desired?|target|minimum|preferred|required|ideal|hoped|requested|what)\b.{0,40}\b(salary|compensation|pay|remuneration|wage|ctc|package|day rate|hourly rate|daily rate|rate)\b|^\W*(annual |base |gross |yearly |monthly )*(salary|compensation|remuneration)\W*(\(.*)?$"
             r"|gehaltsvorstellung|gehaltswunsch|wunschgehalt|gehaltserwartung|pretentions? salariale|(salaire|remuneration) (souhaite|attendu)|(expectativa|pretension|aspiracion)(es|s)? salarial|pretensa?o(es)? salarial|expectativa salarial|salariswens|salarisindicatie|salarisverwachting|gewenst salaris|(aspettativ[ae]|richiesta) (retributiv|economic)|ral desiderata|retribuzione desiderata"),
         ("history_start", r"when did you (start|join|begin)"),
-        ("notice_period", r"\bnotice (period|do you|required|you|needed)|\b(how soon|how quickly|when|what date|from when|earliest)\b.{0,50}\b(start|join|available|begin|commence)\b|\bavailable (to start|to join|from|start)|^\W*(your |date of |date )?availab(ility|le)( date| to start)?\W*$|availability to (start|join)|\b(earliest|desired|preferred|possible|available|expected|target|anticipated|proposed|ideal|potential|latest)\b.{0,12}\b(start|joining)( date)?\b"
+        ("notice_period", r"\bearliest\b.{0,30}\bstart\b|\bnotice (period|do you|required|you|needed)|\b(how soon|how quickly|when|what date|from when|earliest)\b.{0,50}\b(start|join|available|begin|commence)\b|\bavailable (to start|to join|from|start)|^\W*(your |date of |date )?availab(ility|le)( date| to start)?\W*$|availability to (start|join)|\b(earliest|desired|preferred|possible|available|expected|target|anticipated|proposed|ideal|potential|latest)\b.{0,12}\b(start|joining)( date)?\b"
             r"|(able|available|can you|ready)\b.{0,15}\b(start|join|begin)\b.{0,30}\b(within|by|on|in|immediately|from)\b|kundigungsfrist|(fruhest\w*|moglich\w*).{0,20}(eintritt|start|beginn)|eintrittsdatum|eintrittstermin|startdatum|verfugbar (ab|sofort)|preavis|date (de debut|d'entree|de disponibilite)|disponibilite|fecha de (incorporacion|inicio)|preaviso|disponibilidad|plazo de preaviso|data (de|di) inicio|data di inizio|aviso previo|disponibilidade|opzegtermijn|beschikbaar|preavviso|disponibilita"),
-        ("worked_here", r"\b(ever|previously|currently|before|formerly|already|former|past)\b.{0,40}\b(work(ed|ing)?|employ(ed|ee|ment)?|intern(ed)?)\b.{0,30}\b(for|by|at|with|of)\b|\b(former|current|previous|past) employee\b|have you worked (for|at) (us|our|this|the) ?"),
-        ("relative_here", r"\b(relatives?|related to|family members?|spouse|friends? or family|know any(one|body)|personal relationship|conflicts? of interest)\b"),
+        ("referred", r"\b(referred|recommended you|refer you|referral)\b"),
+        ("worked_here", r"\b(ever|previously|currently|before|formerly|already|former|past)\b.{0,40}\b(work(ed|ing)?|employ(ed|ee|ment)?|intern(ed)?)\b.{0,30}\b(for|by|at|with|of)\b|\b(former|current|previous|past)\b( or (former|current|previous|past))? ([\w'-]+ ){0,4}?(employee|staff member)\b|\bbeen employed\b.{0,30}\b(by|at|with)\b|\bcurrently an? ([\w'-]+ ){1,3}employee\b|have you worked (for|at) (us|our|this|the) ?"),
+        ("schedule", r"\b(weekends?|night ?shifts?|shift work|shifts?|overtime|on[- ]call|bank holidays|evenings)\b|(full|part)[- ]time or|hours (per|a) week (can|are|would)|(work|available).{0,30}(hours|time ?zone)|time ?zone"),
+        ("relative_here", r"\b(relatives?|related to|family members?|spouse|friends? or family|know any(one|body)|know any\b.{0,40}\b(staff|employees?|who works?)|personal relationship|conflicts? of interest)\b"),
         ("applied_before", r"\b(applied|interviewed|application|applying)\b.{0,50}\b(before|previously|in the (past|last)|past)\b|\b(previously|ever|already)\b.{0,20}\b(applied|interviewed)\b"),
         ("how_heard", r"\b(how|where)\b.{0,20}\b(hear|heard|find|found|learn|learned|discover|come across|know)\b.{0,50}\b(us|this|job|role|position|opportunity|vacancy|opening|company|about|posting)\b|hear about|^\W*(source|application source|referral source)\W*$|did you (hear|find).{0,40}\b(on|through|via)\b|\bhow did you (hear|find|learn)"
             r"|wie (haben sie|hast du|bist du|sind sie).{0,40}(erfahren|aufmerksam|gefunden)|comment avez[- ]vous.{0,30}(connu|entendu|trouve|decouvert)|como (nos |te |se )?(conocio|conociste|entero|enteraste|supo|ficou sabendo|soube|conheceu)|hoe (heb je|heeft u|ben je).{0,40}(gehoord|gevonden|terecht)|come (hai|ha) (saputo|conosciuto|trovato)"),
-        ("referred", r"\b(referred|recommended|referral)\b"),
         ("salutation", r"^\W*(salutation|prefix|mr/? ?mrs|title \(?mr.*|anrede|civilite|tratamiento|aanhef|titolo)\W*$"),
         ("references", r"\b(provide|list|names? of|supply|have)\b.{0,30}\breferences?\b(?! number)|^\W*references\W*$"),
         ("job_reference", r"\b(job|requisition|vacancy|posting|reference|referral)\b ?(reference|id|number|code|no)\b"),
@@ -259,16 +266,17 @@ RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 EEO_RULES = tuple(
     (topic, re.compile(rx))
     for topic, rx in (
-        ("eeo_transgender", r"\btransgender|\btrans\b"),
-        ("eeo_orientation", r"sexual orientation|\blgbt|sexuality|sexuelle orientierung|orientation sexuelle|orientacion sexual"),
-        ("eeo_gender", r"\bgender\b|^\W*sex\W*$|\bpronouns?\b|geschlecht|^\W*(genre|sexe|genero|geslacht|sesso)\W*$"),
-        ("eeo_race", r"\brace\b(?! condition)|\braces\b|ethnic|hispanic|latin[oax]\b|\bracial|ethnie|etnia"),
+        ("eeo_transgender", r"\btransgender|\btrans\b|sex (as )?(registered|assigned)"),
+        ("eeo_pronouns", r"\bpronouns?\b|^\W*(he/him|she/her|they/them)\W*$"),
+        ("eeo_orientation", r"sexual orientation|lgbt|sexuality|sexuelle orientierung|orientation sexuelle|orientacion sexual"),
+        ("eeo_gender", r"\bgender\b|^\W*sex\W*$|\byour sex\b|geschlecht|^\W*(genre|sexe|genero|geslacht|sesso)\W*$"),
+        ("eeo_race", r"\brace\b(?! condition)|\braces\b|ethnic|person of colou?r|hispanic|latin[oax]\b|\bracial|ethnie|etnia"),
         ("eeo_veteran", r"\bveterans?\b|armed forces|military (service|status)|served in the"),
         ("eeo_disability", r"disabilit|\bdisabled\b|neurodiver|long[- ]term (health )?condition|behinderung|handicap|discapacidad|deficiencia|beperking|disabilita"),
         ("eeo_religion", r"\breligio|\bfaith\b|belief system"),
         ("eeo_marital", r"marital status|civil partnership|caring responsibilit|\bcarer\b|children do you have|familienstand|estado civil|situation familiale"),
-        ("eeo_age", r"\byour (current )?age\b|\bage (range|group|bracket|band)|how old are you|^\W*age\W*$"),
-        ("eeo_background", r"socio-?economic|first[- ]generation|parental occupation|occupation of (the )?(main|highest)|free school meals|type of school"),
+        ("eeo_age", r"\byour (current )?age\b|\bage (range|group|bracket|band)|how old are you|what age are you|^\W*age\W*$"),
+        ("eeo_background", r"socio-?economic|first[- ]generation|parental occupation|occupation of (the )?(main|highest)|free school meals|type of (secondary )?school|household earner"),
     )
 )  # fmt: skip
 
@@ -289,7 +297,7 @@ LANGUAGES = {
 }  # fmt: skip
 LANGUAGE = re.compile(r"\b(" + "|".join(sorted(LANGUAGES, key=len, reverse=True)) + r")\b")
 LANGUAGE_ASK = re.compile(
-    r"\bspeak|\bfluen|proficien|\blevel\b|\blanguages?\b|native|\bcefr\b|\bread and write|knowledge of|written and (spoken|verbal)|business level|conversational|\b[abc][12]\b"
+    r"\bspeak|\bfluen|bilingual|proficien|\blevel\b|\blanguages?\b|native|\bcefr\b|\bread and write|knowledge of|written and (spoken|verbal)|business level|conversational|\b[abc][12]\b"
     r"|kenntnisse|sprach|niveau|\bnivel\b|parlez|parla|habla|\bfala|spreek|livello|langue|idioma|\btaal"
 )
 
@@ -301,7 +309,7 @@ CERTIFICATE = re.compile(
     r"\b(certif(ied|ication|icate)s?|chartered|registered|licen[cs]ed?|accredit(ed|ation)|qualified|registration|membership)\b(?!.{0,20}\b(experience|to drive))"
 )
 YEARS = re.compile(
-    r"\bhow many years\b|\bnumber of years\b|\byears?'? (of )?((\w|[+#./&-])+ ){0,6}experience|\bexperience\b.{0,40}\byears?\b|\byears (working|using|in|with|as)\b|\d+\s*\+?\s*(or more )?(years?|yrs?)\b"
+    r"\bhow many years\b|\bhow long (have|had) you\b|\bhow much (\w+ )?experience\b|\bnumber of years\b|\byears?'? (of )?((\w|[+#./&-])+ ){0,6}experience|\bexperience\b.{0,40}\byears?\b|\byears (working|using|in|with|as)\b|\d+\s*\+?\s*(or more )?(years?|yrs?)\b"
     r"|berufsjahre|jahre.{0,20}(berufs)?erfahrung|annees d'experience|anos de experiencia|jaren? (werk)?ervaring|anni di esperienza"
 )
 SKILL = re.compile(
@@ -317,10 +325,20 @@ FILE_CV = re.compile(r"resume|\bcv\b|curriculum|lebenslauf|curriculo|hoja de vid
 
 # Words that make an unrecognised question the person's own all the same
 ONLY_YOU = re.compile(
-    r"\bvisa\b|immigra|legally|authori[sz]ed to|right to work|citizen|\bclearance\b|criminal|convict|felony|background check|non-?compete|work permit|\bsalary|compensation|\bcertif|licen[cs]e|\bdegree\b|\bgpa\b|relocat"
-    r"|disabilit|medical|health condition|\bpregnan|\breligio|ethnic|\bbankrupt|\blawsuit|social security|\bssn\b|national insurance|passport|bank account|tax (id|number)|\bnin\b|\bbvn\b|export control|sanction"
+    r"\bearn(ed|ing|ings)?\b(?! (trust|respect))|[$£€]\s?\d|\b\d+k\b|\bjoin us\b|\bmoving to\b|arrest|\bdriving (record|offen)|\bcontract that\b|\blaptop\b|internet connection|\bhow long have you\b|\blanguages (spoken|do you)|other languages|\bvisa\b|immigra|legally|authori[sz]ed to|right to work|citizen|\bclearance\b|criminal|convict|felony|background check|non-?compete|work permit|\bsalary|compensation|\bcertif|licen[cs]e|\bdegree\b|\bgpa\b|relocat"
+    r"|disabilit|medical|health condition|\bpregnan|\breligio|ethnic|\bbankrupt|\bavailab|\bin[- ]?person\b|\boffices?\b|days (a|per) |acknowledge and agree|practical training|h-?1b|\bgraduat|\bgrades?\b|\bscores?\b|high school|secondary school|\benrolled|do you (currently )?(hold|possess)|government (official|entity)|business entity|\brejected|\bformer\b|alumn|equal (employment )?opportunit|degrees|qualifications|\blanguage \d|pronounce|pronunciation|twitter|instagram|facebook|tiktok|tax resident|\bcontractor\b|\blawsuit|social security|\bssn\b|national insurance|passport|bank account|tax (id|number)|\bnin\b|\bbvn\b|export control|sanction"
 )
 
+# Asked the other way round: "no restrictions", "fewer than two years", "never worked with"
+TWIST = re.compile(
+    r"\b(restrict\w*|limits?|limitations?|limited|conditions? (on|attached)|fewer|less than|under \d|no more than|up to \d+ years?|never|lack\w*|denied|refused|revoked|withdrawn|lost|suspended|no longer|unless|without|expired)\b"
+)
+# What a model may write about from the CV. It may write about nothing else.
+OPEN = re.compile(
+    r"\bwhy\b|\bdescribe|tell us|\bexplain|\bhow (do|did|does|would|have|has|will|might|can) (?!you (hear|find|start|join))|\bwhat (do you (understand|think|know|enjoy|like|bring|consider|hope|look for)|does|interests?|motivates?|excites?|excited|makes|attract\w*|appeals?|are you (most )?(proud|passionate|looking|interested)|would you|has been|was the|were the|is the (most|best|hardest|biggest)|kind of|experience|skills?|tools?|technolog\w*|programming|draws|influenced)"
+    r"|\bwhich (of the following|programming|tools?|technolog\w*|skills?|frameworks?)|give (us )?an example|\bexample of|summar|cover letter|personal statement|about (you|yourself)\b|\bexperiences?\b|\bskills?\b|\bexpertise\b|\bprojects?\b|achievement|accomplish|proud|responsibilit|strength|motivation|anything else|additional (information|comments)|\bcomments\b|message to|\bmanaged? (a |people|teams?)|interest in"
+    r"|warum|beschreib|pourquoi|decrivez|por que\b|describ|descrev|waarom|beschrijf|perche|descriv|motiva"
+)
 HISTORY = (
     ("history_company", r"\b(company|employer|organi[sz]ation|business)\b|entreprise|unternehmen|firma|empresa|bedrijf|azienda|arbeitgeber|werkgever"),
     ("history_title", r"\b(title|position|role|job)\b|intitule|poste|stelle|puesto|cargo|functie|ruolo|posizione"),

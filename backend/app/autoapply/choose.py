@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - long patterns are read as rows
 """Which of a form's options says the same as an answer.
 
 By meaning, not by shared words: "5 years" is "5 years or more" and not "Less than 5 years", "Yes"
@@ -457,8 +458,10 @@ def _by_place(options: Sequence[str], value: str) -> int | None:
         return (exact or fits)[0]
     if fits:
         size = {
-            i: len(places.REGIONS.get(read[i][0], ())) for i in fits if read[i] and not read[i][1]
-        }  # type: ignore[index]
+            i: len(places.REGIONS.get(r[0], ()))
+            for i, r in enumerate(read)
+            if i in fits and r and not r[1]
+        }
         small = [i for i in size if size[i] == min(size.values())] if size else []
         return small[0] if len(small) == 1 else None
     other = [

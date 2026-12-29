@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - long patterns are read as rows
 """What a question on an application form is really asking.
 
 One place decides this for the server, the desktop app and reading ahead, so a question means the
@@ -76,9 +77,9 @@ SENSITIVE = VOLUNTARY | frozenset(
     " onsite schedule travel salary_expectation current_salary salary_ok notice_period"
     " years_experience language education_level education_start field_of_study grade graduation"
     " certification driving_licence vehicle health date_of_birth age_over worked_here"
-    " relative_here applied_before referred signature consent marketing compound residency"
+    " education_school relative_here applied_before referred signature consent marketing compound residency"
     " references preferred_location job_reference state postcode street_address middle_name"
-    " salutation birth_country contact_employer".split()
+    " salutation birth_country contact_employer undertaking eeo_pronouns".split()
 )
 WORK_TOPICS = ("work_authorization", "requires_sponsorship", "visa_status")
 
@@ -94,6 +95,7 @@ _SKIP = re.compile(r"\(?[^().?]*\b(skip|ignore|leave blank)\b[^().?]*\)?", re.I)
 def core(label: str) -> str:
     """A label without brackets, small print and filler words: "What's your e-mail? *" -> "e mail"."""
     t = re.split(r"\be\.g\b|\bex\.? ?:|\bexample\b", _NOTE.sub(" ", label or ""), flags=re.I)[0]
+    t = re.sub(r"\be[- ]mail", "email", t, flags=re.I)
     return " ".join(x for x in norm(t).split() if x not in w.FILLERS)
 
 
@@ -115,8 +117,15 @@ def _read(q: Question) -> _Text:
     t = re.sub(r"[“”]", '"', t.replace("’", "'"))
     if re.search(r"\b(skip|ignore|leave blank)\b", t, re.I) and re.sub(r"\W", "", _SKIP.sub("", t)):
         t = _SKIP.sub(" ", t)  # "(Skip this question if you are applying in Canada)"
-    parts = [p.strip() for p in re.split(r"(?<=[.!?)])\s+(?=[^a-z])|\n+|\s*¿", t) if p.strip(" .:!?-")]
-    asks = [p for p in parts if "?" in p[-3:]]
+    parts = [
+        p.strip() for p in re.split(r"(?<=[.!?)])\s+(?=[^a-z])|\n+|\s*¿", t) if p.strip(" .:!?-")
+    ]
+    parts = [
+        p
+        for p in parts
+        if not re.match(r"\W*(please )?(do not|don't) (disclose|include|provide|share)", fold(p))
+    ]
+    asks = [p for p in parts if "?" in p[-3:] and not p.startswith("(")]
     follow = [p for p in asks if w.FOLLOW.search(fold(p))]
     first = [p for p in asks if p not in follow]
     if first:
@@ -179,6 +188,7 @@ def _years_about(low: str) -> str | None:
         r"years?'?\s+(?:have you\s+)(?:been\s+)?((?:managed|led|managing|leading|sold|taught|run) .+)",
         r"years?'?\s+(?:of\s+)?(.+?)\s+experience",
         r"years?'?\s+(?:with|in|as|using|of)\s+(.+)",
+        r"how long have you (?:been )?(?:worked|working|used|using|coding|coded)\s*(?:with|in|as|on)?\s+(.+)",
         r"^(.+?)\s+experience\b.*years?",
     ):
         if m := re.search(rx, t):
@@ -271,17 +281,26 @@ def _work(text: _Text) -> tuple[str, bool, list[str]] | None:
     sponsor = bool(w.SPONSOR.search(low)) and not w.NOT_SPONSOR.search(low)
     auth = bool(w.AUTHORISED.search(low))
     tags = ["no_sponsor_offered"] if w.NO_SPONSOR.search(fold(text.context)) else []
+    if re.search(r"independent contractor|own business", fold(text.main)) and (auth or sponsor):
+        return "work_authorization", False, [*tags, "unread"]
     if re.search(r"\bauthori[sz]ed to travel|visa to travel", low):
         return "visa_status", False, [*tags, "unread"]
+    if re.search(r"passport country|country\b.{0,30}\bpassport", low):
+        return None  # a question about citizenship, whatever it is for
     if w.VISA_STATUS.search(low) and not re.search(
         r"\b(are|do|will|can) you\b.{0,60}(authori[sz]ed|eligib|legally|need|requir)", low
     ):
-        return "visa_status", False, tags
+        exact = re.search(
+            r"expir|\b(type|kind|category|class|number|which|when)\b|what visa|ablauf", low
+        )
+        return "visa_status", False, [*tags, "unread"] if exact else tags
     without = bool(w.WITHOUT.search(low))
     needs = re.search(
         r"\b(need|requir)\w*\b|benotig|besoin|necessit|necesit|precis|nodig|bisogno", low
     )
-    if sponsor or (without and "visa" in low):
+    if re.search(r"\bvisas?\b", low) and re.search(r"refus|denied|\breject|overstay|deport", low):
+        return "visa_status", False, [*tags, "unread"]
+    if sponsor or without:
         if without and re.search(r"\bwith or without\b", low):
             return ("work_authorization" if auth else "compound"), False, tags
         if without and (auth or re.search(r"\b(can|could|able)\b.{0,40}\bwork\b", low)):
@@ -343,7 +362,7 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
         return "cover_letter", False, "", [], 0.9
     if found := _agreement(q, low, declared):
         return found, False, "", [], 0.9
-    if not w.EXPERIENCE.search(low) or w.SECTION_EEO.search(section):
+    if not w.EEO_NOT.search(low) or w.SECTION_EEO.search(section):
         for topic, rx in w.EEO_RULES:
             if rx.search(low):
                 return topic, False, "", [], 0.9
@@ -353,6 +372,10 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
         return _with_others(work, hits, low)
     if found_years := _years(low, hits):
         return found_years
+    if re.search(r"passport country", low):
+        return "citizenship", False, "", [], 0.85
+    if lives := _living(low):
+        return lives, False, "", [], 0.9
     if "current_salary" in hits and re.search(r"expect|desired|target", low):
         return "compound", False, "", ["part:current_salary", "part:salary_expectation"], 0.7
     if "commut" not in low and "relocat" not in low and (here := _based(text)):
@@ -365,16 +388,64 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
 
 
 def _agreement(q: Question, low: str, declared: bool) -> str:
+    if re.search(r"note ?taker", low):
+        return "undertaking"
+    said = fold(q.options[0]) if q.kind == "choice" and 1 <= len(q.options) <= 2 else ""
+    ticks = bool(w.AGREE.search(said)) or re.fullmatch(
+        r"\W*(i )?(agree|accept|confirm|yes)\W*", said
+    )
     agrees = bool(w.AGREE.search(low))
-    asks_leave = bool(re.search(r"\b(contact|e-?mail|keep|notify|send|text) me\b|\breceive\b", low))
-    if (declared or agrees or asks_leave) and is_consent(q.label):
+    if (declared or agrees or w.AGREE.search(said)) and is_consent(q.label):
         return "consent"
-    if w.EXTRA.search(low) and not re.search(
-        r"background|drug|credit|medical|salary|relocat|travel|weekend|shift|sponsor|visa", low
+    if ticks and not w.YEARS.search(low) and is_consent(f"{q.label} {q.options[0]}"):
+        return "consent"  # "Candidate privacy notice" with the one choice "I have read it"
+    about_work = "experience" in low or w.SKILL.search(low) or w.EXPERIENCE.search(low)
+    if (
+        w.MARKETING.search(low)
+        and not about_work
+        and not re.search(
+            r"background check|\bsalary|relocat|\btravel|weekend|sponsor|\bvisa\b", low
+        )
     ):
-        joining = re.search(r"\b(talent|newsletter|job alert|marketing|future (job|role|opp))", low)
-        if declared or agrees or asks_leave or joining:
+        if declared or w.MARKETING_ASK.search(low) or re.search(r"\bconsent\b|\bagree\b", low):
             return "marketing"
+    if w.AGREE.search(low) and re.match(
+        r"\W*(i |by |please (confirm|acknowledge|review)|do you (agree|consent|acknowledge))", low
+    ):
+        # an undertaking that is not part of applying: arbitration, being recorded, an AI policy
+        if (
+            not any(rx.search(low) for t, rx in w.RULES if t in _FACTS)
+            and not _work(_read(q))
+            and not w.YEARS.search(low)
+        ):
+            return "undertaking"
+    if re.search(r"\brecord(ed|ing)\b|arbitrat|attestation", low) and not about_work:
+        return "undertaking"
+    return ""
+
+
+_FACTS = ("citizenship", "driving_licence", "criminal_record", "security_clearance", "age_over",
+          "background_check", "non_compete", "relocate", "travel", "onsite", "schedule",
+          "worked_here", "signature", "salary_ok", "vehicle", "health")  # fmt: skip
+
+
+def _living(low: str) -> str:
+    """The country, state, town or postcode somebody lives in, asked as a question."""
+    lives = r"you (currently |now |would )?(live|reside|are (currently )?(based|located|living|residing))"
+    if re.search(r"\bzip ?code\b|\bpostal code\b|\bpostcode\b", low):
+        return "postcode"
+    if re.match(r"\W*(do|are|did|have|can|will) you\b", low):
+        return ""
+    if not re.search(
+        r"\b(what|which|please (select|choose|note|provide|enter|indicate)|where)\b", low
+    ):
+        return ""
+    if not re.search(rf"{lives}|do {lives}|are you (currently )?(based|located)|of residence", low):
+        return ""
+    for topic, word in (("state", r"states?|province"), ("country", "country"), ("city", "city")):
+        if m := re.search(rf"\b({word})\b", low):
+            both = topic == "state" and re.search(r"\b(city|country)\b", low)
+            return "location" if both or "and" in low[m.end() : m.end() + 5] else topic
     return ""
 
 
@@ -396,6 +467,9 @@ def _with_others(work: tuple[str, bool, list[str]], hits: list[str], low: str) -
     return topic, negated, "", tags, 0.9
 
 
+_NUMBERS = "zero one two three four five six seven eight nine ten".split()
+
+
 def _years(low: str, hits: list[str]) -> _Topic | None:
     if not w.YEARS.search(low):
         return None
@@ -405,6 +479,8 @@ def _years(low: str, hits: list[str]) -> _Topic | None:
         return None
     if set(hits) & {"criminal_record", "dismissed", "non_compete", "applied_before"}:
         return None
+    for i, word in enumerate(_NUMBERS):
+        low = re.sub(rf"\b{word}\b(?=\+? (or more )?years)", str(i), low)
     about = _years_about(low)
     if about is None:
         return "years_experience", False, "", ["unread"], 0.4
@@ -421,6 +497,10 @@ def _based(text: _Text) -> _Topic | None:
     )
     if not m or re.search(r"\b(willing|able|open|happy|prepared) to\b", text.low):
         return None
+    if re.search(r"\btax resident|\b(what|which|where)\b.{0,40}$", text.low[: m.start()]):
+        return None
+    if re.search(r"\btax\b", text.low):
+        return None
     named = _places(text, "located_in")[0]
     where = places.cities(text.low) or places.states(text.low)
     if not named and not where:
@@ -430,6 +510,7 @@ def _based(text: _Text) -> _Topic | None:
 
 
 def _language(low: str) -> _Topic | None:
+    low = re.sub(r"(?<=[a-z])kenntnisse", " kenntnisse", low)
     if not w.LANGUAGE.search(low) or re.search(r"citizen|national|passport", low):
         return None
     bare = not w.LANGUAGE.sub("", low).strip(" ?:.-*")
@@ -447,10 +528,10 @@ def _schooling(low: str) -> _Topic | None:
     subject = ""
     if s := re.search(
         r"\b(?:degree|bachelor'?s?|master'?s?|phd|doctorate|diploma)\b(?: degree)?\s+"
-        r"(?:or higher |or above |or equivalent )?in\s+([^?,.(]+)",
+        r"(?:or higher |or above |or equivalent )?in\s+(?:an? )?([^?.(]+)",
         low,
     ):
-        subject = clean_about(s[1])
+        subject = clean_about(re.split(r"\bfield\b|\bfrom\b", s[1])[0])
     asked = re.search(r"\b(do|have|are) you\b|^i ", low)
     exact = asked and not re.search(r"\bwhat\b|\bwhich\b|highest", low)
     return "education_level", False, subject, (["yesno"] if exact else []), 0.9
@@ -458,7 +539,19 @@ def _schooling(low: str) -> _Topic | None:
 
 def _by_hits(text: _Text, hits: list[str]) -> _Topic:
     low, topic = text.low, hits[0]
-    if topic in _PAST_WORK and w.EXPERIENCE.search(low):
+    if topic == "notice_period" and re.search(
+        r"\bwas\b|\bhad to\b|last (job|role)|interview|\bcall\b|\bchat\b", low
+    ):
+        return "", False, "", [], 0.0
+    if topic == "how_heard" and re.search(
+        r"\b(last|previous|current) (job|role|employer)|values|culture", low
+    ):
+        return "", False, "", [], 0.0
+    if (
+        topic in _PAST_WORK
+        and w.EXPERIENCE.search(low)
+        and not (topic == "notice_period" and re.search(r"\bearliest|how soon|\bstart", low))
+    ):
         return _other(text)
     if topic == "security_clearance" and re.search(
         r"\b(obtain|able to|willing to|eligible|undergo|gain|get)\b", low
@@ -471,12 +564,17 @@ def _by_hits(text: _Text, hits: list[str]) -> _Topic:
             text.main,
             re.I,
         )
-        about = re.sub(r"\s+", " ", m[1]).strip(" .?*")[:80] if m else ""
+        about = re.sub(r"\s+", " ", m[1]).strip(" .?*") if m else ""
+        about = re.split(
+            r",? (?:in any capacity|for any length|as an? |before\b|previously|in the past)", about
+        )[0][:80]
         if re.search(r"subsidiar|affiliat|group compan|\bor\b|its |contractor", fold(about)):
             tags.append("unread")
     if topic == "age_over":
         n = re.search(r"\b(1[4-9]|2[015])\b", low)
         about = n[1] if n else "legal"
+        if topic == "age_over" and re.search(r"\band\b.{0,30}\b(legal|eligib|authori)", low):
+            tags.append("unread")
     if topic == "criminal_record" and re.search(
         r"pending|charge|arrest|accus|investigat|caution|dismiss|bankrupt|spent", low
     ):
@@ -498,9 +596,18 @@ def _by_hits(text: _Text, hits: list[str]) -> _Topic:
     if len(parts) > 1:
         join = "or" if re.search(r"\bor\b", low) else "and"
         return "compound", False, "", [f"join:{join}", *(f"part:{h}" for h in parts)], 0.6
+    if topic == "relocate" and re.search(
+        r"\b(located|based|liv(e|ing)|reside|resident)\b.{0,60}\bor\b", low
+    ):
+        tags.append("or_there")  # "based in, or willing to move to, New York"
+        return topic, False, "", tags, 0.85
     negated = (
         topic in ("criminal_record", "dismissed", "relocate", "travel", "citizenship")
-        and bool(re.search(r"\b(not|never|unwilling)\b|n't\b", low))
+        and bool(
+            re.search(
+                r"\b(not|never|unwilling|unable)\b|n't\b", re.sub(r"\bif (you are )?not\b", "", low)
+            )
+        )
         and not re.search(r"whether or not|\bor not\b", low)
     )
     return topic, negated, about, tags, 0.85
@@ -508,6 +615,10 @@ def _by_hits(text: _Text, hits: list[str]) -> _Topic:
 
 def _other(text: _Text) -> _Topic:
     low = text.low
+    if re.search(
+        r"\b(school|university|college)\b.{0,30}\b(you )?(last )?attend(ed)?\b", low
+    ) and re.search(r"\b(most recent|last)\b", low):
+        return "education_school", False, "", [], 0.8
     if re.search(r"\b(grade point|gpa|final grade|degree class(ification)?|abschlussnote)\b", low):
         return "grade", False, "", [], 0.8
     if w.CERTIFICATE.search(low) and not w.EXPERIENCE.search(low):
@@ -520,11 +631,11 @@ def _other(text: _Text) -> _Topic:
             if m := re.search(rx, low):
                 return "certification", False, clean_about(m[1]), [], 0.8
         return "certification", False, "", [], 0.6
-    if w.SKILL.search(low) and not text.several:
+    if w.SKILL.search(low) and not text.several and not w.ONLY_YOU.search(low):
         m = re.search(
             r"\b(?:experience|knowledge|familiar(?:ity)?|proficien(?:t|cy)|experienced|skilled"
-            r"|expertise|understanding|background|comfortable)\s+(?:with|in|of|using|working with"
-            r"|on|at)?\s*(.+)|\b(?:used?|worked with|know|working with)\s+(.+)",
+            r"|expertise|understanding|background|comfortable)\b(?:\s+(?:working with|with|in|of|using"
+            r"|on|at)\b)?\s*(.+)|\b(?:used?|worked with|know|working with)\s+(.+)",
             low,
         )
         about = clean_about((m[1] or m[2]) if m else "")
@@ -537,17 +648,41 @@ def _box(label: str) -> str:
     c = core(label)
     if not c:
         return ""
+    whole, label = label, _NOTE.sub(" ", label).split("|")[0]
     if re.search(r"\bpreferred\b.*\bname\b", fold(label)):
-        return "preferred_name"
+        if re.search(r"\b(last|family|sur ?name)\b", fold(label)):
+            return "last_name"
+        return "name" if re.search(r"\bfull\b", fold(label)) else "preferred_name"
     if re.fullmatch(r"\W*(title|titel|position|role|region|number|land|cap|o?rt)\W*", fold(label)):
         return ""  # one word that could mean several things
     if c in w.CONTACT:
         return w.CONTACT[c]
+    exact = re.split(
+        r"\b(as (it )?(appears?|shown|written|stated|on|in|per)|exactly as)\b", label, flags=re.I
+    )[0]
+    if exact != label and core(exact) in (
+        "name",
+        "full name",
+        "legal name",
+        "first name",
+        "last name",
+    ):
+        return w.CONTACT[core(exact)]  # "Full name as it appears on your passport"
+    halves = [w.CONTACT.get(core(x), "") for x in label.split("/")]
+    if len(halves) == 2 and halves[0] and halves[0] == halves[1]:
+        return halves[0]  # "Family name / Surname"
     if c in w.MORE_BOXES:
         return w.MORE_BOXES[c]
-    words = set(c.replace("linked in", "linkedin").split())
-    for topic, own in (("linkedin", {"linkedin"}), ("github", {"github"}), ("website", w.SITE_WORDS)):
-        if words & own and words <= own | w.LINK_WORDS:
+    said = set(norm(whole).replace("linked in", "linkedin").split()) - w.FILLERS
+    either = w.LINK_WORDS | w.SITE_WORDS | {"linkedin", "github"}
+    if "other" in said and "or" not in said:
+        return ""  # "Other website" is one more, not the same one again
+    for topic, own in (
+        ("linkedin", {"linkedin"}),
+        ("github", {"github"}),
+        ("website", w.SITE_WORDS),
+    ):
+        if said & own and said <= either:
             return topic
     return ""
 
@@ -599,13 +734,17 @@ def understand(q: Question) -> Meaning:
         topic, confidence = _by_key(q, low)
     if text.follow_up:
         found, confidence = [*found, "follow_up"], 0.4
+    if _twisted(topic, negated, low):
+        found = [*found, "unread"]
     if text.several:
         found = [*found, "several"]
     if q.kind == "declaration" and topic not in ("consent", "marketing"):
         found = [*found, "statement"]
-    place, how = "", ()
+    place, how = "", tuple[str, ...]()
     if topic in _PLACED or topic == "compound":
-        place, how = _places(text, _parts(found)[0] if topic == "compound" and _parts(found) else topic)
+        place, how = _places(
+            text, _parts(found)[0] if topic == "compound" and _parts(found) else topic
+        )
     sensitive = topic in SENSITIVE or topic.startswith("history_")
     return Meaning(
         topic=topic,
@@ -617,6 +756,17 @@ def understand(q: Question) -> Meaning:
         confidence=confidence,
         tags=(*found, *how),
     )
+
+
+def _twisted(topic: str, negated: bool, low: str) -> bool:
+    """Is it asked the other way round in a way that has not been read? "Do you have fewer than two
+    years of experience?" and "any restrictions on your right to work?" would get the opposite of
+    the truth."""
+    if not topic or negated or topic in (*BOXES, *VOLUNTARY, "consent", "marketing", "undertaking",
+                                         "salary_expectation", "requires_sponsorship", "notice_period",
+                                         "how_heard", "worked_here", "criminal_record", "dismissed"):  # fmt: skip
+        return False
+    return bool(w.TWIST.search(low) or re.search(r"n't\b|(?<!if )\bnot\b(?! limited)", low))
 
 
 _PLACED = frozenset(
@@ -677,7 +827,16 @@ def words_key(label: str) -> str:
     return "qa_" + hashlib.sha1(said.encode()).hexdigest()[:16]  # noqa: S324 - a name
 
 
-_OWN_WORDS = {"unread", "follow_up", "several", "statement", "wider", "outside", "permit", "twofold"}
+_OWN_WORDS = {
+    "unread",
+    "follow_up",
+    "several",
+    "statement",
+    "wider",
+    "outside",
+    "permit",
+    "twofold",
+}
 
 
 def question_key(q: Question) -> str:
@@ -689,7 +848,7 @@ def question_key(q: Question) -> str:
     if (
         not m.topic
         or _OWN_WORDS & set(m.tags)
-        or m.topic in ("compound", "consent", "signature", "marketing", "salary_ok")
+        or m.topic in ("compound", "consent", "undertaking", "signature", "marketing", "salary_ok")
         or (m.topic == "notice_period" and m.tag("yesno"))
     ):
         return words_key(q.label)
