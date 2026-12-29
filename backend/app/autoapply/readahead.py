@@ -43,7 +43,6 @@ log = logging.getLogger("app.autoapply.readahead")
 LOOKING = timedelta(minutes=20)  # a look nobody finished may be taken over after this
 WAITING = ("queued", "eligible", "needs_answer", "needs_input")
 MAX_TRIES = 6
-SLUG = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
 class UnknownShapeError(Exception):
@@ -66,11 +65,8 @@ def published(url: str, source: str = "", board: str = "") -> Published | None:
     parts = urlsplit(url or "")
     host, query = (parts.hostname or "").lower(), parse_qs(parts.query)
     if host.endswith("greenhouse.io"):
-        if m := re.match(r"^/([\w-]+)/jobs/(\d+)", parts.path):
-            return _greenhouse(m[1], m[2])
-        if parts.path.startswith("/embed/job_app"):
-            return _greenhouse(query.get("for", [""])[0], query.get("token", [""])[0])
-        return None
+        at = ats.greenhouse_job(url)
+        return _greenhouse(*at) if at else None
     if source == "greenhouse" and board and (job := query.get("gh_jid", [""])[0]):
         return _greenhouse(board, job)
     if host.endswith(".recruitee.com") and (m := re.match(r"^/o/([\w-]+)", parts.path)):
@@ -79,7 +75,7 @@ def published(url: str, source: str = "", board: str = "") -> Published | None:
 
 
 def _greenhouse(board: str, job: str) -> Published | None:
-    if not SLUG.match(board) or not job.isdigit():
+    if not ats.GREENHOUSE_BOARD.match(board) or not job.isdigit():
         return None
     return Published(
         f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{job}?questions=true",
@@ -292,7 +288,11 @@ async def _wanted(db: AsyncSession, now: datetime, limit: int) -> list[tuple[Job
         .outerjoin(PostingForm, PostingForm.posting_id == JobPosting.id)
         .where(
             JobPosting.application_url.is_not(None),
-            JobPosting.source.not_in(ats.BOARD_SOURCES),
+            # a job board's advert is no form, unless it names the employer's own
+            or_(
+                JobPosting.source.not_in(ats.BOARD_SOURCES),
+                JobPosting.evidence.has_key("apply_link"),
+            ),
             or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now),
             or_(PostingForm.posting_id.is_(None), PostingForm.next_read_at <= now),
         )

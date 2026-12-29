@@ -1,0 +1,36 @@
+{
+  "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/7654321",
+  "id": 7654321, "internal_job_id": 111, "title": "Senior Product Manager",
+  "location": {"name": "Remote, Nigeria"}, "requisition_id": "R-12", "company_name": "Acme",
+  "updated_at": "2026-10-30T10:00:00-04:00", "content": "&lt;p&gt;Lead payments&lt;/p&gt;",
+  "questions": [
+    {"required": true, "label": "First Name", "description": null, "fields": [{"name": "first_name", "type": "input_text", "values": []}]},
+    {"required": true, "label": "Last Name", "description": null, "fields": [{"name": "last_name", "type": "input_text", "values": []}]},
+    {"required": true, "label": "Email", "description": null, "fields": [{"name": "email", "type": "input_text", "values": []}]},
+    {"required": false, "label": "Phone", "description": null, "fields": [{"name": "phone", "type": "input_text", "values": []}]},
+    {"required": true, "label": "Resume/CV", "description": null, "fields": [{"name": "resume", "type": "input_file", "values": []}, {"name": "resume_text", "type": "textarea", "values": []}]},
+    {"required": false, "label": "Cover Letter", "description": null, "fields": [{"name": "cover_letter", "type": "input_file", "values": []}, {"name": "cover_letter_text", "type": "textarea", "values": []}]},
+    {"required": false, "label": "LinkedIn Profile", "description": null, "fields": [{"name": "question_100", "type": "input_text", "values": []}]},
+    {"required": true, "label": "Will you now or in the future require visa sponsorship?", "description": "<p>For this role</p>", "fields": [{"name": "question_101", "type": "multi_value_single_select", "values": [{"value": 1, "label": "Yes"}, {"value": 0, "label": "No"}]}]},
+    {"required": true, "label": "Which regions have you worked in?", "description": null, "fields": [{"name": "question_102[]", "type": "multi_value_multi_select", "values": [{"value": 21, "label": "Africa"}, {"value": 22, "label": "Europe"}]}]},
+    {"required": true, "label": "Describe a payments product you launched", "description": null, "fields": [{"name": "question_103", "type": "textarea", "values": []}]}
+  ],
+  "location_questions": [
+    {"required": true, "label": "Location (City)", "fields": [{"name": "location", "type": "input_text", "values": []}, {"name": "latitude", "type": "input_hidden", "values": []}, {"name": "longitude", "type": "input_hidden", "values": []}]}
+  ],
+  "compliance": [
+    {"type": "eeoc", "description": "<p>Voluntary</p>", "questions": [
+      {"required": false, "label": "Gender", "fields": [{"name": "gender", "type": "multi_value_single_select", "values": [{"value": "1", "label": "Male"}, {"value": "2", "label": "Female"}, {"value": "3", "label": "Decline To Self Identify"}]}]}
+    ]}
+  ],
+  "demographic_questions": {
+    "header": "Diversity", "description": "<p>Optional</p>",
+    "questions": [
+      {"id": 55, "label": "Which age range are you in?", "required": false, "type": "multi_value_single_select", "answer_options": [{"id": 1, "label": "18-34", "free_form": false}, {"id": 2, "label": "I don't wish to answer", "free_form": false, "decline_to_answer": true}]},
+      {"id": 56, "label": "What communities do you belong to?", "required": true, "type": "multi_value_multi_select", "answer_options": [{"id": 3, "label": "Veteran", "free_form": false}, {"id": 4, "label": "Prefer not to say", "free_form": false}]}
+    ]
+  },
+  "data_compliance": [
+    {"type": "gdpr", "requires_consent": false, "requires_processing_consent": true, "requires_retention_consent": false, "retention_period": null, "demographic_data_consent_applies": true}
+  ]
+}

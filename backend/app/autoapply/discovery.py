@@ -59,6 +59,7 @@ class GreenhouseDiscovery:
         html = unescape(job.get("content") or "")
         text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
         url = job.get("absolute_url") or ""
+        apply = ats.greenhouse_form_url(url, board, job.get("id"))
         location = (job.get("location") or {}).get("name") or ""
         updated = job.get("updated_at")
         return RawPosting(
@@ -72,8 +73,12 @@ class GreenhouseDiscovery:
             region=location or None,
             arrangement="remote" if "remote" in location.lower() else None,
             posted_at=datetime.fromisoformat(updated.replace("Z", "+00:00")) if updated else None,
-            application_url=url or None,
-            evidence={"title": "the job board", "region": "the job board's location field"},
+            application_url=apply or None,
+            evidence={
+                "title": "the job board",
+                "region": "the job board's location field",
+                **({"employer_page": url} if apply != url else {}),
+            },
         )
 
     async def search(self, criteria: dict[str, Any], now: datetime) -> list[RawPosting]:
@@ -87,11 +92,11 @@ class GreenhouseDiscovery:
         return found
 
     async def fetch(self, url: str) -> RawPosting | None:
-        m = re.search(r"greenhouse\.io/(?:embed/job_app\?for=)?([\w-]+)/jobs/(\d+)", url)
-        if not m:
+        at = ats.greenhouse_job(url)
+        if at is None:
             return None
-        data = await self._get(f"https://boards-api.greenhouse.io/v1/boards/{m[1]}/jobs/{m[2]}")
-        return self.parse(m[1], data) if data else None
+        data = await self._get(f"https://boards-api.greenhouse.io/v1/boards/{at[0]}/jobs/{at[1]}")
+        return self.parse(at[0], data) if data else None
 
 
 def _fixture_jobs(settings: Settings) -> list[RawPosting]:

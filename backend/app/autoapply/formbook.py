@@ -373,6 +373,8 @@ async def saw(
     if not live:
         return
     row = await db.get(PostingForm, posting.id)
+    if row is not None and row.source == "public" and row.template_id is not None:
+        return  # the employer's own list of questions is the truth: a page scan never replaces it
     template = await db.get(FormTemplate, row.template_id) if row and row.template_id else None
     stored = [*(template.fields if template else []), *(row.questions if row else [])]
     if template is not None and not drifted(stored, live):

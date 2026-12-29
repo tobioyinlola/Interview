@@ -92,6 +92,22 @@ def _count(name: str) -> sa.Column:
     return sa.Column(name, sa.Integer(), nullable=False, server_default="0")
 
 
+# Greenhouse jobs that list the employer's own page: the form is on Greenhouse's public address for
+# that board and job
+GREENHOUSE = r"""
+UPDATE aa_postings p
+SET application_url = 'https://boards.greenhouse.io/embed/job_app?for=' || s.board
+        || '&token=' || substring(p.application_url from '[?&]gh_jid=([0-9]+)'),
+    evidence = p.evidence || jsonb_build_object('employer_page', p.application_url)
+FROM aa_posting_aliases a JOIN aa_job_sources s ON s.id = a.job_source_id
+WHERE a.posting_id = p.id AND p.source = 'greenhouse' AND s.kind = 'greenhouse'
+  AND s.board ~ '^[A-Za-z0-9_-]{1,80}$'
+  AND p.application_url !~* '^https?://([^/]*[.])?greenhouse[.]io/'
+  AND p.application_url ~ '[?&]gh_jid=[0-9]+'
+  AND (p.expires_at IS NULL OR p.expires_at > now())
+"""
+
+
 def upgrade() -> None:
     empty = sa.text("'[]'::jsonb")
     op.create_table(
@@ -144,6 +160,7 @@ def upgrade() -> None:
     op.create_index("ix_aa_posting_forms_host_read", "aa_posting_forms", ["host", "read_at"])
     op.create_index("ix_aa_posting_forms_next_read", "aa_posting_forms", ["next_read_at"])
     op.get_bind().execute(sa.text(REPAIR), {"skipped": SKIPPED_FOR})
+    op.get_bind().execute(sa.text(GREENHOUSE))
 
 
 def downgrade() -> None:
