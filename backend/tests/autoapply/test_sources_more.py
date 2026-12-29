@@ -1,6 +1,7 @@
 """The second set of job sources, against sample responses in each feed's format. None has been run
 against its live service from here (no outbound network)."""
 
+import json
 from datetime import UTC, datetime
 
 import httpx
@@ -232,6 +233,8 @@ async def test_myjobmag_reads_naira_pay_and_where_to_send_the_cv(monkeypatch):
         asked.append(str(req.url))
         if req.url.path == "/jobsxml.xml":
             return httpx.Response(200, content=MJM_FEED)
+        if "/jobs-by-field/" in req.url.path:
+            return httpx.Response(404)
         two = '<div class="job-details">a</div><div class="job-details">b</div>'
         return httpx.Response(200, text=two if "many" in req.url.path else MJM_PAGE)
 
@@ -247,9 +250,8 @@ async def test_myjobmag_reads_naira_pay_and_where_to_send_the_cv(monkeypatch):
     assert j["apply_email"] == "jobs@winbert.ng" and "0912" not in j["description"]
     assert (j["arrangement"], j["contract"]) == ("onsite", "full_time")
     assert j["expires_at"].date().isoformat() == "2026-11-20"
-    before = len(asked)
     assert len(await source.search({}, NOW)) == 1
-    assert len(asked) == before + 1  # only the feed: a page is read once
+    assert len([u for u in asked if "at-winbert" in u]) == 1  # a page is read once
     assert not any("example.com" in u for u in asked)
 
 
@@ -275,3 +277,42 @@ def test_a_myjobmag_advert_that_gives_the_employers_own_link_is_applied_to_there
     ):
         got = parsed(how)
         assert got.application_url == advert and "apply_link" not in got.evidence
+
+
+async def test_the_tech_sections_of_myjobmag_are_looked_through(monkeypatch):
+    monkeypatch.setattr(more.MyJobMagSource, "_read", {})
+    monkeypatch.setattr(more.MyJobMagSource, "PAUSE", 0)
+    monkeypatch.setattr(more.MyJobMagSource, "FIELDS", (("information-technology", 3),))
+    asked = []
+    data = {
+        "@type": "JobPosting",
+        "title": "Backend &amp; Cloud Engineer",
+        "datePosted": "2026-10-20T09:00:00+00:00",
+        "hiringOrganization": {"name": "Naija Pay"},
+        "industry": "Fintech",
+    }
+    told = f'<script type="application/ld+json">{json.dumps(data)}</script>'
+
+    def handler(req):
+        path = req.url.path
+        asked.append(path)
+        if path == "/jobsxml.xml":
+            return httpx.Response(200, content=MJM_FEED)
+        if path.startswith("/jobs-by-field/"):
+            n = path.rsplit("/", 1)[-1]
+            n = n if n.isdigit() else "1"
+            return httpx.Response(200, text=f'<h2><a href="/job/engineer-{n}">Engineer</a></h2>')
+        return httpx.Response(200, text=told + MJM_PAGE)
+
+    source = more.MyJobMagSource(httpx.MockTransport(handler))
+    jobs = [normalise(p) for p in await source.search({}, NOW)]
+    assert [j["title"] for j in jobs].count("Backend & Cloud Engineer") == 3
+    tech = jobs[0]
+    assert tech["company"] == "Naija Pay" and tech["industry"] == "Fintech"
+    assert tech["posted_at"].date().isoformat() == "2026-10-20"
+    assert tech["apply_email"] == "jobs@winbert.ng"
+    asked.clear()
+    await source.search({}, NOW)
+    sections = [p for p in asked if "by-field" in p]
+    assert len(sections) == 1, "nothing new on the first page: the others were read before"
+    assert not [p for p in asked if p.startswith("/job/")]

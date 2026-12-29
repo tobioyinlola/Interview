@@ -114,15 +114,35 @@ def _aware(value: datetime | None) -> datetime | None:
 
 
 _EMAIL = re.compile(r"[a-z0-9._%+\-]{1,64}@[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,}", re.IGNORECASE)
-# the listing is telling people to apply by email: a word of that kind in the same sentence
-_APPLY_CUE = re.compile(
-    r"\b(?:apply|applications?|applying|send|sent|submit|forward|email|e-mail|mail|resume|resum[eé]|"
-    r"cv|cover letter|interested candidates|candidates|reach out)\b",
+# the sentence asks for applications to be sent there: "send your CV to", "apply at", "how to apply"
+_PAPERS = (
+    r"(?:cvs?|c\.v\.?|resum[eé]s?|résumés?|applications?|cover(?:ing)? letters?|portfolios?|"
+    r"credentials)"
+)
+_ASKS = re.compile(
+    rf"\b(?:send|sent|sending|submit|submitted|forward|forwarded|e-?mail|mail|share|drop)\b.{{0,120}}\b{_PAPERS}\b"
+    rf"|\b{_PAPERS}\b.{{0,120}}\b(?:to|at|via|by e-?mail|through)\b.{{0,60}}@"
+    r"|\bapply(?:ing)?\b.{0,30}(?:\b(?:by|via|at|to|through|with)\b|:).{0,60}@"
+    r"|@\S+.{0,30}\bto apply\b|\bhow to apply\b"
+    rf"|\b{_PAPERS}\b.{{0,4}}:.{{0,20}}@|\bapplications?: e-?mail\b",
+    re.IGNORECASE | re.S,
+)
+# ...and is not about help, accommodation, fraud or questions, whatever else it mentions
+_NOT_FOR_APPLYING = re.compile(
+    r"accommodat|adjustments|disabilit|special needs?\b|assistance|"
+    r"\bneed (?:any )?(?:help|support)|"
+    r"having (?:trouble|difficult)|technical (?:issue|problem|difficult)|\bscams?\b|fraudulent|"
+    r"phishing|suspicious|impersonat|claiming to be|unsolicited|recruit\w* agenc|staffing agenc|"
+    r"\b(?:do|does|please) not (?:send|submit|accept|apply|e-?mail)|\bdon.t (?:send|submit|accept)|"
+    r"\bany questions?|have (?:a )?questions?|enquir|inquir|learn more|more information|"
+    r"alternative process|privacy|personal data|your rights|only (?:originate|come)|"
+    r"please report|don.t think this role|connect with a recruiter|will be reaching out|"
+    r"\band,? also send\b",
     re.IGNORECASE,
 )
 # addresses that are never an application address, and sites that are not the employer's
 _NOT_APPLY_LOCAL = re.compile(
-    r"^(?:no-?reply|do-?not-?reply|donotreply|support|help|privacy|legal|abuse|security|press|media|"
+    r"^(?:.*accommodations?.*|.*(?:hotline|fraud|scam).*|no-?reply|do-?not-?reply|donotreply|support|help|privacy|legal|abuse|security|press|media|"
     r"billing|accounts?|sales|marketing|webmaster|postmaster|unsubscribe|bounce|mailer-daemon)$",
     re.IGNORECASE,
 )
@@ -137,13 +157,14 @@ MAX_APPLY_EMAILS = 3
 
 def extract_apply_emails(description: str) -> list[tuple[str, str]]:
     """Every (address, the sentence that says so) the listing's own text gives for applying by
-    email. Only an address in a sentence about applying counts, so a contact address for something
-    else is never taken for one, and the sentence is kept as the evidence. When the listing names
+    email. Only an address in a sentence that asks for applications counts: one for help with the
+    form, an accommodation, a question or a scam report never does, however much it speaks of
+    applying. The sentence is kept as the evidence. When the listing names
     several application addresses they are all returned (up to three): the application goes to
     each."""
     found: dict[str, str] = {}
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", description or ""):
-        if "@" not in sentence or not _APPLY_CUE.search(sentence):
+        if "@" not in sentence or not _ASKS.search(sentence) or _NOT_FOR_APPLYING.search(sentence):
             continue
         for m in _EMAIL.finditer(sentence):
             addr = m.group(0).lower().rstrip(".")
@@ -161,7 +182,9 @@ def extract_apply_email(description: str) -> tuple[str, str] | None:
 
 
 def apply_addresses(posting: JobPosting) -> list[str]:
-    """Where an application by email goes: the address the listing gave, and any others it gave."""
+    """Where an application by email goes: the address the listing gave, and any others it gave.
+    What was stored is read again here, just before it is used: an address that the listing only
+    mentions for something else is no place to apply."""
     if not posting.apply_email:
         return []
     more = [
@@ -169,7 +192,10 @@ def apply_addresses(posting: JobPosting) -> list[str]:
         for a in str((posting.evidence or {}).get("apply_email_also", "")).split(",")
         if a.strip()
     ]
-    return list(dict.fromkeys([posting.apply_email, *more]))[:MAX_APPLY_EMAILS]
+    text = posting.description or ""
+    asked = [a for a, _ in extract_apply_emails(text)]
+    kept = [a for a in (posting.apply_email, *more) if a in asked or a not in text.lower()]
+    return list(dict.fromkeys(kept or asked))[:MAX_APPLY_EMAILS]
 
 
 def apply_to(posting: JobPosting) -> str | None:
@@ -457,6 +483,41 @@ def _company(name: str) -> str:
 
 def is_expired(posting: JobPosting, now: datetime) -> bool:
     return posting.expires_at is not None and posting.expires_at <= now.astimezone(UTC)
+
+
+async def drop_wrong_emails(db: AsyncSession, limit: int = 5000) -> int:
+    """Stored addresses that the listing gives for something else than applying are taken off, so
+    that the job goes by its form. Returns how many."""
+    rows = (
+        (
+            await db.execute(
+                select(JobPosting)
+                .where(JobPosting.apply_email.is_not(None), JobPosting.description.contains("@"))
+                .order_by(JobPosting.last_seen_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    dropped = 0
+    for posting in rows:
+        if posting.apply_email in (right := apply_addresses(posting)):
+            continue
+        said = dict(extract_apply_emails(posting.description))
+        rest = {
+            k: v for k, v in (posting.evidence or {}).items() if not k.startswith("apply_email")
+        }
+        posting.apply_email = right[0] if right else None
+        if right:
+            rest["apply_email"] = said.get(right[0], "")
+            if right[1:]:
+                rest["apply_email_also"] = ", ".join(right[1:])
+        posting.evidence = rest
+        dropped += 1
+    if dropped:
+        await db.commit()
+    return dropped
 
 
 async def backfill_apply_emails(db: AsyncSession, limit: int = 500) -> int:

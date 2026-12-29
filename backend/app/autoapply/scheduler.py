@@ -114,6 +114,21 @@ async def _recheck_stale(db: AsyncSession, ctx: pipeline.Context) -> None:
     ).first()
     if stale is not None:
         await pipeline.reevaluate_open(db, ctx)
+        return
+    # prepared for an address that turned out not to be for applications: it goes another way
+    wrong = await db.execute(
+        select(JobPosting)
+        .join(Application, Application.posting_id == JobPosting.id)
+        .where(
+            Application.user_id == ctx.user_id,
+            Application.status == "queued",
+            Application.channel == "email",
+            JobPosting.apply_email.is_(None),
+        )
+    )
+    for posting in wrong.scalars().all():
+        await pipeline.process(db, ctx, posting)
+    await db.commit()
 
 
 async def prepare_user(
@@ -343,9 +358,10 @@ async def housekeeping(maker: async_sessionmaker[AsyncSession], settings: Settin
     except Exception:  # noqa: BLE001
         log.exception("page picture clean-up failed")
     try:  # listings stored before apply-by-email sentences were read: a batch each hour
-        from app.autoapply.postings import backfill_apply_emails
+        from app.autoapply.postings import backfill_apply_emails, drop_wrong_emails
 
         async with maker() as db:
+            await drop_wrong_emails(db)
             await backfill_apply_emails(db)
     except Exception:  # noqa: BLE001
         log.exception("apply-email backfill failed")

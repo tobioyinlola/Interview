@@ -9,6 +9,7 @@ two the first time each is switched on. MyJobMag was written from its live feed 
 
 import asyncio
 import contextlib
+import json
 import re
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -257,13 +258,23 @@ class MyJobMagSource(_XmlSource):
     """myjobmag.com: jobs in Nigeria, through the feed it publishes for other sites to use
     (myjobmag.com/feeds). The feed says what is new; each job's own page, which their robots.txt
     allows, says the pay in naira and how to apply, very often "send your CV to this address". A
-    page is read once, slowly, newest first. An advert that plainly gives the employer's own link
-    is applied to there. Their own redirect (/apply-now/) is not ours to follow (robots.txt), so
-    such a job keeps its MyJobMag address and the person applies with that link."""
+    page is read once, slowly, newest first. The feed holds only the last day or so of every kind of
+    work, so their pages of technology, product, design and data jobs (also open to robots) are
+    looked through first: that is where weeks of tech jobs are. An advert that plainly gives the
+    employer's own link is applied to there. Their own redirect (/apply-now/) is not ours to follow
+    (robots.txt), so such a job keeps its MyJobMag address and the person applies with that
+    link."""
 
     name = "myjobmag"
     FEED = "https://www.myjobmag.com/jobsxml.xml"
-    PAGES = 30  # new pages read in one go; the rest come with the next reading
+    FIELDS = (  # (their section, how many pages of it): what most people here look for
+        ("information-technology", 8),
+        ("product-management", 2),
+        ("ux-design-architecture", 2),
+        ("research-data-analysis", 2),
+        ("project-management", 1),
+    )
+    PAGES = 60  # new pages read in one go; the rest come with the next reading
     PAUSE = 0.5
     OPEN_DAYS = 30  # an advert that gives no closing date
     ALL_OVER = ("all", "other", "others", "nigeria", "nationwide")
@@ -277,6 +288,8 @@ class MyJobMagSource(_XmlSource):
     _DEADLINE = re.compile(
         r"(?:Deadline|Expires):?(?:\s|&nbsp;|<[^>]+>)*([A-Z][a-z]{2} \d{1,2}, \d{4})"
     )
+    _LISTED = re.compile(r'<h2>\s*<a href="(/jobs?/[^"/?]+)"')
+    _DATA = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
     _PHONE = re.compile(r"\bor Whatsapp\b.*?(?=using|$)", re.I | re.S)
     _LINK = re.compile(r"https?://[^\s\"'<>]+", re.I)
     _SOCIAL = re.compile(
@@ -295,9 +308,33 @@ class MyJobMagSource(_XmlSource):
         return next(iter(found.values())) if len(found) == 1 else None
 
     @classmethod
-    def parse(cls, item: Any, page: str) -> RawPosting | None:
-        title, _, company = (item.findtext("title") or "").strip().rpartition(" at ")
-        link = (item.findtext("link") or "").strip()
+    def _said(cls, page: str) -> dict[str, Any]:
+        """The job as the page describes it for search engines."""
+        for block in cls._DATA.findall(page):
+            with contextlib.suppress(ValueError):
+                data = json.loads(block, strict=False)
+                if isinstance(data, dict) and data.get("@type") == "JobPosting":
+                    return data
+        return {}
+
+    @classmethod
+    def parse(cls, item: Any, page: str, link: str = "") -> RawPosting | None:
+        """`item` is its entry in the feed; None when it was found in a section of the site."""
+        said = cls._said(page) if item is None else {}
+        if item is None:
+            employer = said.get("hiringOrganization")
+            title = unescape(str(said.get("title") or ""))
+            company = (
+                unescape(str(employer.get("name") or "")) if isinstance(employer, dict) else ""
+            )
+            industry, about = str(said.get("industry") or ""), ""
+            if not company:
+                return None
+        else:
+            title, _, company = (item.findtext("title") or "").strip().rpartition(" at ")
+            link = (item.findtext("link") or "").strip()
+            industry = item.findtext("industry") or ""
+            about = text_of(item.findtext("description")).strip()
         bodies = cls._BODY.findall(page)
         if not title or not link or len(bodies) != 1:
             return None  # a page about several vacancies at once, or one we cannot read
@@ -306,9 +343,10 @@ class MyJobMagSource(_XmlSource):
         theirs = cls._employer_link(how.group(1)) if how else None
         apply = text_of(how.group(1)).strip() if how else ""
         apply = cls._PHONE.sub("", apply)
-        posted = None
-        with contextlib.suppress(TypeError, ValueError):
-            posted = parsedate_to_datetime(item.findtext("pubDate") or "")
+        posted = when(said.get("datePosted"))
+        if item is not None:
+            with contextlib.suppress(TypeError, ValueError):
+                posted = parsedate_to_datetime(item.findtext("pubDate") or "")
         ends = None
         deadline = cls._DEADLINE.search(page)
         if deadline:
@@ -320,7 +358,6 @@ class MyJobMagSource(_XmlSource):
         states = [x.strip() for x in facts.get("location", "").split(",") if x.strip()]
         nationwide = not states or len(states) > 5 or states[0].lower() in cls.ALL_OVER
         place = ", ".join([*([facts["city"]] if facts.get("city") else []), *states])
-        about = text_of(item.findtext("description")).strip()
         lines = [
             text_of(bodies[0]).strip(),
             f"Experience: {facts['experience']}" if facts.get("experience") else "",
@@ -340,7 +377,7 @@ class MyJobMagSource(_XmlSource):
             region="Nigeria" if nationwide else f"{place}, Nigeria",
             arrangement=next((w for w in ("remote", "hybrid", "onsite") if w in kind), None),
             contract=next((w for w in ("full time", "part time", "contract") if w in kind), None),
-            industry=(item.findtext("industry") or "").strip() or None,
+            industry=industry.strip() or None,
             posted_at=posted,
             expires_at=ends or ((posted or datetime.now(UTC)) + timedelta(days=cls.OPEN_DAYS)),
             application_url=theirs or link,
@@ -351,17 +388,38 @@ class MyJobMagSource(_XmlSource):
             },
         )
 
+    async def _sections(self, c: httpx.AsyncClient) -> list[str]:
+        """The jobs listed in the sections we look through, newest first. A page where every job
+        was read already ends its section: the ones behind it were read before."""
+        links: list[str] = []
+        for field, pages in self.FIELDS:
+            for n in range(1, pages + 1):
+                url = f"https://www.myjobmag.com/jobs-by-field/{field}"
+                url += f"/{n}" if n > 1 else ""
+                try:
+                    r = await c.get(url, headers={"user-agent": UA})
+                except httpx.HTTPError:
+                    return links
+                if r.status_code == 429 or r.status_code >= 500:
+                    return links  # they are busy: the feed is enough for now
+                here = [f"https://www.myjobmag.com{p}" for p in self._LISTED.findall(r.text)]
+                links += here
+                await asyncio.sleep(self.PAUSE)
+                if r.status_code != 200 or all(x in self._read for x in here):
+                    break
+        return links
+
     async def search(self, criteria: dict[str, Any], now: datetime) -> list[RawPosting]:
         root = await self._xml(self.FEED)
-        if root is None:
-            return []
         out: list[RawPosting] = []
         new = 0
         async with httpx.AsyncClient(
             transport=self._transport, timeout=20, follow_redirects=False
         ) as c:
-            for item in root.iter("item"):
-                link = (item.findtext("link") or "").strip()
+            found: dict[str, Any] = dict.fromkeys(await self._sections(c))
+            for item in root.iter("item") if root is not None else ():
+                found[(item.findtext("link") or "").strip()] = item
+            for link, item in found.items():
                 if not link.startswith("https://www.myjobmag.com/job"):
                     continue
                 if link not in self._read:
@@ -375,12 +433,14 @@ class MyJobMagSource(_XmlSource):
                     if r.status_code == 429 or r.status_code >= 500:
                         new = self.PAGES  # they are busy: leave them alone until next time
                         continue
-                    self._read[link] = self.parse(item, r.text) if r.status_code == 200 else None
+                    self._read[link] = (
+                        self.parse(item, r.text, link) if r.status_code == 200 else None
+                    )
                     await asyncio.sleep(self.PAUSE)
                 got = self._read[link]
                 if got is not None:
                     out.append(got)
-        while len(self._read) > 1000:
+        while len(self._read) > 2000:
             self._read.pop(next(iter(self._read)))
         return _clean(out)
 
