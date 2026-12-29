@@ -372,7 +372,7 @@ async def test_the_desktop_gets_everything_it_needs_and_nothing_it_should_not_de
 
 
 async def test_a_desktop_application_is_checked_again_by_the_server_then_confirmed(
-    ada, discovery_source, live_forms
+    ada, discovery_source, live_forms, maker
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
@@ -395,10 +395,14 @@ async def test_a_desktop_application_is_checked_again_by_the_server_then_confirm
     assert "launch_missiles" not in await kinds(ada)
     ok = await ada.post(f"{API}/desktop/attempts/{aid}/dispatch", json={"executor_id": DESK})
     assert ok.json() == {"ok": True}
-    done = await ada.post(f"{API}/desktop/attempts/{aid}/result", json=result(j))
+    sent = [{"field": "email", "label": "Email", "value": "ada@example.com", "step": 1}]
+    done = await ada.post(f"{API}/desktop/attempts/{aid}/result", json=result(j, sent=sent))
     assert done.json() == {"state": "confirmed"}
     (a,) = await apps(ada, "submitted")
     assert a["status"] == "submitted"
+    async with maker() as db:  # what the page held when the button was pressed is kept
+        attempt = (await db.execute(select(SubmissionAttempt))).scalar_one()
+    assert attempt.receipt["sent"] == sent
     v = await view(ada)
     assert v["counters"]["verified"] == 1
     assert [e["executor"] for e in v["events"] if e["kind"] == "submission_verified"] == ["desktop"]

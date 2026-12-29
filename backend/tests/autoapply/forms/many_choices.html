@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Engineer</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><label>CV * <input type="file" name="cv" required></label>
+<fieldset><legend>Pick your top three areas (choose up to 3) *</legend><div id="ar"></div></fieldset><div><label id="tl" for="tools">Which tools do you use? *</label><div id="t"></div></div><div><label id="cl" for="city">Which city would you work from? *</label><div id="c"></div></div>
+<div><label id="dl">Department *</label><div id="d"></div></div><button type="submit">Submit</button></form>
+<script>["Data","Design","Mobile","Payments","Security"].forEach(x=>{const l=Kit.el("label"),i=Kit.el("input",{type:"checkbox",name:"areas",value:x});i.onchange=()=>{if(f.querySelectorAll("[name=areas]:checked").length>3)i.checked=false};l.append(i,x);ar.append(l)});
+Kit.select("t",{id:"tools",options:["Excel","Figma","Git","Jira","Python"],multi:true,required:true});Kit.select("c",{id:"city",remote:"/cities?q=",required:true});Kit.pickButton("d",{id:"dept",labelledby:"dl",placeholder:"Choose one",rows:12,options:[...Array(300)].map((_,i)=>"Department "+(i+1)).concat("Treasury")});
+f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);d.delete("tools");for(const x of Kit.values.tools)d.append("tools",x);d.append("city",Kit.values.city);d.append("dept",Kit.values.dept);Kit.post(d)}</script>
+</body></html>

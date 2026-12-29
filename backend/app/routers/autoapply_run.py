@@ -459,6 +459,8 @@ class ResultIn(BaseModel):
     before_url: str = Field(default="", max_length=500)
     steps: int = Field(default=1, ge=1, le=20)
     documents: list[dict[str, Any]] = Field(default_factory=list, max_length=5)
+    # what the page held just before the button was pressed: [{field, label, value, step}]
+    sent: list[dict[str, Any]] = Field(default_factory=list, max_length=300)
     need: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
     command: str = Field(default="", max_length=8)
     # may the employer have it? None: an older desktop app, which could not say for certain
@@ -542,6 +544,7 @@ class DraftQuestion(BaseModel):
     help: str = Field(default="", max_length=600)
     itype: str = Field(default="", max_length=30)
     maxlength: int | None = Field(default=None, ge=1)
+    autocomplete: str = Field(default="", max_length=100)
 
 
 class DraftIn(BaseModel):

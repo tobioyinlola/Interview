@@ -1,0 +1,24 @@
+{
+ "like": "the number's country chosen beside it, and not where the person lives",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "Phone number",
+  "Country of residence"
+ ],
+ "values": {
+  "country": "United Kingdom",
+  "location": "Leeds, United Kingdom"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "code": "+234",
+  "phone": "8012345678",
+  "res": "United Kingdom"
+ }
+}

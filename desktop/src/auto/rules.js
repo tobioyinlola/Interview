@@ -83,10 +83,11 @@ function controlsFrom(raw) {
   const whole = by.get("name");
   // "Name" beside "Last name" is the first name, and "Nom" beside "Prénom" the last
   if (whole && by.has("last_name") !== by.has("first_name")) whole.name = by.has("last_name") ? "first_name" : "last_name";
-  // "Attach your document", the only file asked for, is the CV
+  // "Attach your document", the only file asked for (or the only one that must be), is the CV
   const files = out.filter((c) => c.kind === "file");
   if (!files.some((c) => c.name === "resume")) {
-    const open = files.filter((c) => c.name !== "cover_letter" && !ANOTHER_FILE.test(norm(`${c.label} ${c.key} ${c.section}`)));
+    let open = files.filter((c) => c.name !== "cover_letter" && !ANOTHER_FILE.test(norm(`${c.label} ${c.key} ${c.section}`)));
+    if (open.length > 1) open = open.filter((c) => c.required);
     if (open.length === 1) open[0].name = "resume";
   }
   const seen = new Map();
@@ -110,7 +111,7 @@ function oneControl(c) {
     name: "", label: (ctl === "single" && c.one) || label, kind, required: !!c.required, selector: c.selector, ctl,
     options: kind === "choice" && c.options.length <= MAX_OPTIONS ? c.options.filter(Boolean) : [],
     multi: kind === "choice" && !!c.multi, one: "", itype: kind === "text" ? String(c.type || "") : "",
-    key, section: String(c.section || ""), help: String(c.help || ""), maxlength: c.maxlength > 0 ? c.maxlength : null,
+    key, section: String(c.section || ""), help: String(c.help || ""), maxlength: c.maxlength > 0 ? c.maxlength : null, autocomplete: String(c.autocomplete || ""),
   };
   if (kind === "file") {
     const hay = norm(`${label} ${c.key}`);
@@ -126,7 +127,8 @@ function oneControl(c) {
 /** A question as it is put to the server: the words, and all else the page says of it. */
 function question(c) {
   const q = { kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label, required: c.required, options: [...c.options] };
-  for (const k of ["key", "section", "help", "itype", "maxlength"]) if (c[k]) q[k] = c[k];
+  for (const k of ["key", "section", "help", "itype", "maxlength", "autocomplete"]) if (c[k]) q[k] = c[k];
+  if (c.kind !== "text") delete q.itype; // how a list is drawn says nothing of what it asks
   return q;
 }
 

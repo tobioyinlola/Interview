@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Barista</h1><form id="f" action="/submit/teamtailor" method="post" enctype="multipart/form-data">
+<div class="field"><label for="c_fn">First name</label><input id="c_fn" name="candidate[first_name]" required></div>
+<div class="field"><label for="c_ln">Last name</label><input id="c_ln" name="candidate[last_name]" required></div>
+<div class="field"><label for="c_em">Email</label><input id="c_em" type="email" name="candidate[email]" required></div>
+<div class="field"><label for="c_ph">Phone</label><input id="c_ph" type="tel" name="candidate[phone]"></div>
+<div class="field"><label for="c_cv">Upload CV <span>(required)</span></label><input id="c_cv" type="file" name="candidate[resume]" required accept=".pdf"></div>
+<div class="field"><p id="q1">How would you rate your coffee knowledge? (required)</p><input type="range" aria-labelledby="q1" min="0" max="10" step="1" value="5" name="answers[1]"><output>5</output></div>
+<div class="field"><p>Can you work early mornings?<span class="required"></span></p><input type="hidden" name="answers[2]" value=""><label class="yn"><input type="radio" name="answers[2]" value="true" style="position:absolute;opacity:0">Yes</label> <label class="yn"><input type="radio" name="answers[2]" value="false" style="position:absolute;opacity:0">No</label></div>
+<div class="field"><input type="hidden" name="consent" value="0"><label><input type="checkbox" name="consent" value="1" required> I accept that my personal data is processed as the privacy policy says.</label></div>
+<div class="field"><input type="hidden" name="consent_future" value="0"><label><input type="checkbox" name="consent_future" value="1"> Yes, you may contact me about future job opportunities.</label></div>
+<input type="submit" value="Submit application"></form>
+</body></html>

@@ -723,7 +723,7 @@ def understand(q: Question) -> Meaning:
     )
     if (w.OTHER.search(low) and not w.NOT_OTHER.search(low)) or (about_other and not work):
         return Meaning(topic=_box(q.label), subject="other", sensitive=True, confidence=0.9)
-    if (work or school) and len(low) <= 60 and "?" not in low:
+    if (work or school) and len(low) <= 60 and "?" not in low and not w.PAY_WANTED.search(low):
         topic = _in_section(low, w.HISTORY if work else w.SCHOOLING)
         tags = ("work" if work else "school", *_entry(q))
         if topic:

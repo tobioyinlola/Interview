@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Trainer</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><label>CV * <input type="file" name="cv" required></label>
+<div class="q"><p id="k1">How confident are you with spreadsheets? *</p><div role="radiogroup" aria-labelledby="k1">1 (not at all) <span class="st"></span> 5 (very)</div></div>
+<div class="q"><p id="k2">Rate your English *</p><div role="slider" tabindex="0" aria-labelledby="k2" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" style="width:200px;height:20px;background:#ddd"></div></div>
+<div class="q"><label>How likely are you to relocate? *</label><div class="nps"></div></div><button type="submit">Submit</button></form>
+<script>const v={};const st=document.querySelector(".st"),sl=document.querySelector("[role=slider]"),nps=document.querySelector(".nps");for(let i=1;i<6;i++){const l=Kit.el("label",{style:"margin:4px"}),r=Kit.el("input",{type:"radio",name:"stars",value:""+i});l.append(r,""+i);st.append(l)}
+sl.onkeydown=e=>{let n=+sl.getAttribute("aria-valuenow");if(e.key==="ArrowRight")n=Math.min(10,n+1);if(e.key==="ArrowLeft")n=Math.max(0,n-1);if(e.key==="Home")n=0;sl.setAttribute("aria-valuenow",n);v.english=n};
+["Not likely","Maybe","Very likely"].forEach(t=>{const b=Kit.el("button",{type:"button","aria-pressed":"false"},t);b.onclick=()=>{nps.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));v.move=t};nps.append(b)});
+f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);d.append("english",v.english);d.append("move",v.move||"");Kit.post(d)}</script>
+</body></html>

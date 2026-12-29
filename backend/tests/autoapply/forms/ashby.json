@@ -1,0 +1,3 @@
+{"like": "Ashby: no form tag, Yes and No as buttons, a slow upload", "fields": ["Name", "Email", "Location", "Resume", "require sponsorship", "have you built", "proud of"],
+ "answers": {"proud of": "A payments ledger."},
+ "expect": {"name": "Ada Okoye", "email": "ada@example.com", "place": "Lagos, Lagos, Nigeria", "spon": "No", "resume": {"file": "pdf"}, "long": "A payments ledger."}}

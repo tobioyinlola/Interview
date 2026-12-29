@@ -1,0 +1,24 @@
+{
+ "like": "a WordPress contact form used for applications",
+ "fields": [
+  "name",
+  "email",
+  "phone",
+  "about yourself",
+  "CV"
+ ],
+ "values": {
+  "your-message": "I bake bread."
+ },
+ "expect": {
+  "your-name": "Ada Okoye",
+  "your-email": "ada@example.com",
+  "tel-1": {
+   "digits": "2348012345678"
+  },
+  "your-message": "I bake bread.",
+  "file-1": {
+   "file": "pdf"
+  }
+ }
+}

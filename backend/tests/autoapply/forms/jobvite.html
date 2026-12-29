@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Nurse</h1><form id="f"><div class="jv-form-field"><label for="jv1">First Name <span>*</span></label><input id="jv1" name="fn" required></div><div class="jv-form-field"><label for="jv2">Last Name <span>*</span></label><input id="jv2" name="ln" required></div><div class="jv-form-field"><label for="jv3">Email <span>*</span></label><input id="jv3" name="em" type="email" required></div>
+<div class="jv-form-field"><label for="jv4">Which school did you attend? <span>*</span></label><select id="jv4" name="school" required><option value="">Select...</option></select></div>
+<div class="jv-form-field"><label for="jv5">Nationality <span>*</span></label><select id="jv5" name="nat" required><option value="">Select...</option></select></div>
+<fieldset class="jv-form-field"><legend>Date you qualified <span>*</span></legend><select name="mo" aria-label="Month"><option value="">Month</option></select><select name="dy" aria-label="Day"><option value="">Day</option></select><select name="yr" aria-label="Year"><option value="">Year</option></select></fieldset>
+<div class="jv-form-field"><label>Resume <span>*</span></label><input type="file" name="cv" required></div><button type="submit">Send Application</button></form>
+<script>const add=(s,l)=>l.forEach(x=>s.add(new Option(x,x)));add(jv4,[...Array(900)].map((_,i)=>"College number "+(i+1)).concat("University of Lagos","Other"));add(jv5,[...Array(120)].map((_,i)=>"Land "+String.fromCharCode(65+i%26)+(i+1)).concat("Nigeria","Norway"));
+add(f.mo,["January","February","March","April","May","June","July","August","September","October","November","December"]);add(f.dy,[...Array(31)].map((_,i)=>""+(i+1)));add(f.yr,[...Array(60)].map((_,i)=>""+(2027-i)));f.onsubmit=e=>{e.preventDefault();Kit.post(new FormData(f))}</script>
+</body></html>

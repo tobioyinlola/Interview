@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Runner</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" type="email" required></label><label>CV * <input type="file" name="cv" required></label><div id="late"></div><button type="submit">Submit</button></form>
+<script>setTimeout(()=>{late.innerHTML='<label>Do you own a bicycle? * <select name="bike" required><option value="">Select</option><option>Yes</option><option>No</option></select></label>'},600);f.onsubmit=e=>{e.preventDefault();Kit.post(new FormData(f))}</script>
+</body></html>

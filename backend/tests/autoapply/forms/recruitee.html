@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Planner</h1><form id="f" action="/submit/recruitee" method="post" enctype="multipart/form-data"><h2>My information</h2>
+<p>Fill out the information below</p>
+<div><label for="a1">Full name <span class="sc-required" aria-label="required">*</span></label><input id="a1" name="candidate.name" required></div>
+<div><label for="a2">Email address <span>*</span></label><input id="a2" type="email" name="candidate.email" required></div>
+<div><label for="a3">Phone number</label><input id="a3" type="tel" name="candidate.phone" placeholder="Your phone number"></div>
+<div><label for="a4">CV or resume <span>*</span></label><div><input id="a4" type="file" name="candidate.cv" required accept=".pdf,.doc,.docx"><small>Upload your CV or resume file. Max. file size: 50MB. We accept PDF, DOC and DOCX.</small></div></div>
+<h2>Questions</h2>
+<div><label for="a5">When can you start?</label><small>Tell us your notice period.</small><input id="a5" name="open.1"></div>
+<fieldset><legend>Which days can you work? <span>*</span></legend><label><input type="checkbox" name="d.0" value="Monday">Monday</label><label><input type="checkbox" name="d.1" value="Tuesday">Tuesday</label><label><input type="checkbox" name="d.2" value="Friday">Friday</label></fieldset>
+<h2>Legal agreements</h2><div><input type="checkbox" id="g1" name="agree" value="1" required><label for="g1">I agree to the privacy policy and the processing of my application data. *</label></div>
+<div><input type="checkbox" id="g2" name="future" value="1"><label for="g2">Keep my data for 12 months so you can contact me about future job openings.</label></div>
+<button>Send</button></form>
+</body></html>

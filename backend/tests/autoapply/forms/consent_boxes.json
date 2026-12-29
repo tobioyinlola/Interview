@@ -1,0 +1,28 @@
+{
+ "like": "boxes to tick that share a name with a hidden one, and a group where one is enough",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "Where did you work",
+  "privacy notice",
+  "future job"
+ ],
+ "answers": {
+  "where did you work": "Park"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "q71[]": "2",
+  "consent[store]": [
+   "0",
+   "1"
+  ],
+  "consent[marketing]": "0",
+  "bare": "1"
+ }
+}

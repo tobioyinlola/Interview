@@ -3836,6 +3836,12 @@
       },
       "DraftQuestion": {
         "properties": {
+          "autocomplete": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Autocomplete",
+            "type": "string"
+          },
           "field": {
             "maxLength": 120,
             "minLength": 1,
@@ -9338,6 +9344,15 @@
                 "type": "null"
               }
             ]
+          },
+          "sent": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 300,
+            "title": "Sent",
+            "type": "array"
           },
           "status": {
             "enum": [

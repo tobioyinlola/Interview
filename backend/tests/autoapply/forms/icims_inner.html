@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<form id="f"><h2>Application</h2><table><tr><td><label for="a">First Name<span aria-hidden="true">*</span></label></td><td><input id="a" name="firstname" aria-required="true"></td></tr><tr><td><label for="b">Last Name*</label></td><td><input id="b" name="lastname" aria-required="true"></td></tr><tr><td><label for="c">Email*</label></td><td><input id="c" name="email" aria-required="true"></td></tr>
+<tr><td><label for="d">Upload your resume*</label></td><td><input id="d" type="file" name="resume" aria-required="true"></td></tr><tr><td><label for="e">Are you legally authorized to work here?*</label></td><td><select id="e" name="auth"><option value="">— Make a Selection —</option><option>Yes</option><option>No</option></select></td></tr></table><button type="submit">Submit</button></form>
+<script>f.onsubmit=e=>{e.preventDefault();Kit.post(new FormData(f),{url:"/submit/icims_frame",thanks:"Thank you for applying"})}</script>
+</body></html>

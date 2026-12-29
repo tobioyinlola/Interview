@@ -1197,6 +1197,7 @@ async def settle(
                 "provider": result.provider,
                 "steps": result.steps,
                 "documents": result.documents,
+                "sent": result.sent,  # what the page held just before the press
                 "cv_version": cv_version(app.package or {}),
                 "executor": attempt.executor,
                 "verified_at": now.isoformat(),

@@ -1,0 +1,3 @@
+{"like": "Google Forms: everything drawn with roles, no real radio or select", "fields": ["Full name", "Email", "Which state", "Languages", "Highest qualification", "Why should we"],
+ "answers": {"which state": "Lagos", "qualification": "BSc", "why should": "I know the area."},
+ "expect": {"name": "Ada Okoye", "email": "ada@example.com", "state": "Lagos", "degree": "BSc", "why": "I know the area."}}

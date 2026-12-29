@@ -1,0 +1,32 @@
+{
+ "like": "an old WordPress page: a table, no labels at all",
+ "fields": [
+  "Full Name",
+  "E-mail",
+  "Mobile",
+  "driving licence",
+  "Which cities",
+  "CV"
+ ],
+ "answers": {
+  "licence": "Yes"
+ },
+ "values": {
+  "f5[]": "Lagos; Abuja"
+ },
+ "expect": {
+  "f1": "Ada Okoye",
+  "f2": "ada@example.com",
+  "f3": {
+   "digits": "2348012345678"
+  },
+  "f4": "1",
+  "f5[]": [
+   "lag",
+   "abj"
+  ],
+  "f6": {
+   "file": "pdf"
+  }
+ }
+}

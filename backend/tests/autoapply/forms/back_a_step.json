@@ -1,0 +1,17 @@
+{
+ "like": "a form that goes back to its first screen for one more answer",
+ "fields": [
+  "Full name",
+  "Email"
+ ],
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "phone": {
+   "digits": "2348012345678"
+  },
+  "cv": {
+   "file": "pdf"
+  }
+ }
+}

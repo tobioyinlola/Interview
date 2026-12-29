@@ -131,6 +131,14 @@ async def _documents(db: AsyncSession, user_id: uuid.UUID, pkg: dict[str, Any]) 
             "sha256": hashlib.sha256(cv).hexdigest(),
         }
     }
+    text = str((pkg.get("cv") or {}).get("submitted_text") or "")
+    if text.strip() and not name.lower().endswith(".pdf"):  # for a box that takes only a PDF
+        pdf = cvfile.render_pdf(text)
+        out["resume_pdf"] = {
+            "name": name.rsplit(".", 1)[0] + ".pdf",
+            "b64": base64.b64encode(pdf).decode(),
+            "sha256": hashlib.sha256(pdf).hexdigest(),
+        }
     cover = str(pkg.get("cover_text") or "")
     if cover.strip():
         letter = cvfile.render_letter(cover)
@@ -408,6 +416,16 @@ async def finish(
                         }
                         for d in (outcome.get("documents") or [])[:5]
                         if isinstance(d, dict)
+                    ],
+                    sent=[
+                        {
+                            "field": str(x.get("field") or "")[:120],
+                            "label": str(x.get("label") or "")[:300],
+                            "value": str(x.get("value") or "")[:4000],
+                            "step": x["step"] if isinstance(x.get("step"), int) else 1,
+                        }
+                        for x in (outcome.get("sent") or [])[:300]
+                        if isinstance(x, dict)
                     ],
                 )
         elif status == "ambiguous":

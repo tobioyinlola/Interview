@@ -26,6 +26,7 @@ class AdapterError(Exception):
         self.need = need or []
         # what the page showed when it ended, for an outcome that has to be looked into
         self.page: PagePicture | None = None
+        self.sent: list[dict[str, Any]] = []  # what the page held when the button was pressed
         self.refused = False  # the form said what is wrong and is still open: it can be corrected
 
 
@@ -93,6 +94,7 @@ class FormField:
     help: str = ""
     itype: str = ""
     maxlength: int | None = None
+    autocomplete: str = ""
 
 
 @dataclass
@@ -111,6 +113,8 @@ class FormReceipt:
     steps: int = 1  # screens the form was drawn over
     documents: list[dict[str, Any]] = field(default_factory=list)  # [{name, bytes, sha256}]
     page: PagePicture | None = None
+    # what the page held just before it was sent: [{field, label, value, step}]
+    sent: list[dict[str, Any]] = field(default_factory=list)
 
 
 # Called at checkpoints while a form is filled: ("field_completed", label=..., kind=...). It may

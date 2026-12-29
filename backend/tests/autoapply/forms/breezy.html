@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Operator</h1><form id="f"><h3>Personal Details</h3>
+<div class="section"><h3><span>Full Name</span> <span class="req">*</span></h3><input name="cName" placeholder="Full Name" required></div>
+<div class="section"><h3><span>Email Address</span> <span>*</span></h3><input name="cEmail" type="email" placeholder="Email Address" required></div>
+<div class="section"><h3>Phone Number</h3><input name="cPhoneNumber" placeholder="Phone Number"></div>
+<div class="section"><h3>Resume <span>*</span></h3><label for="up" class="button">Upload Resume</label><input id="up" type="file" name="cResume" style="position:absolute;left:-9999px"><span id="nm"></span></div>
+<h3>Work History</h3><div id="w"></div><a href="#" id="addw">+ Add Position</a>
+<div class="section"><h3>Desired Salary</h3><input type="number" name="salary" min="0"><select name="period"><option value="">Select period</option><option>Hourly</option><option>Yearly</option></select></div>
+<button type="submit">Submit Application</button></form>
+<script>const row=i=>{const d=document.createElement("div");d.innerHTML=`<label>Company Name <input name="w${i}company"></label><label>Title <input name="w${i}title"></label><label>Summary <textarea name="w${i}sum"></textarea></label>`;w.append(d)};let k=0;row(k++);row(k++);addw.onclick=e=>{e.preventDefault();row(k++)};
+up.onchange=()=>nm.textContent=up.files[0].name;f.onsubmit=e=>{e.preventDefault();Kit.post(new FormData(f),{thanks:"Thanks for applying!"})}</script>
+</body></html>

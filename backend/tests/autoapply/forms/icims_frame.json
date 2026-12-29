@@ -1,0 +1,19 @@
+{
+ "like": "iCIMS: the form in a frame with its own address",
+ "fields": [
+  "First Name",
+  "Last Name",
+  "Email",
+  "resume",
+  "authorized"
+ ],
+ "expect": {
+  "firstname": "Ada",
+  "lastname": "Okoye",
+  "email": "ada@example.com",
+  "resume": {
+   "file": "pdf"
+  },
+  "auth": "Yes"
+ }
+}

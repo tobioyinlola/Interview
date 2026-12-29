@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><title>Designer</title><style>.hide{display:none}ul{list-style:none}.invisible-resume-upload{opacity:0;position:absolute;width:120px}</style><script src="/kit.js"></script></head><body>
+<form id="application-form"><h4>Submit your application</h4><ul>
+<li class="application-question resume"><label><div class="application-label">Resume/CV <span class="required">✱</span></div><div class="application-field"><a href="#" class="postings-btn"><span class="filename"></span><span class="default-label">ATTACH RESUME/CV</span><input class="invisible-resume-upload" id="resume-upload-input" name="resume" tabindex="-1" type="file"></a>
+ <span class="hide" id="work">Analyzing resume...</span><span class="hide" id="ok">Success!</span></div></label></li>
+<li class="application-question"><label><div class="application-label">Full name<span class="required">✱</span></div><div class="application-field"><input name="name" required></div></label></li>
+<li class="application-question"><label><div class="application-label">Email<span class="required">✱</span></div><div class="application-field"><input name="email" type="email" required></div></label></li>
+<li class="application-question"><label><div class="application-label">Phone </div><div class="application-field"><input name="phone"></div></label></li>
+<li class="application-question"><label><div class="application-label">Current location <span class="required">✱</span></div><div class="application-field"><input class="location-input" id="location-input" maxlength="100" name="location" autocomplete="off" required><input id="selected-location" type="hidden" name="selectedLocation">
+ <div class="dropdown-container hide"><div class="dropdown-results"></div></div></div></label></li>
+<li class="application-question"><label><div class="application-label">Current company </div><div class="application-field"><input name="org"></div></label></li></ul>
+<h4>Links</h4><ul><li class="application-question"><label><div class="application-label">LinkedIn URL<span class="required">✱</span></div><div class="application-field"><input name="urls[LinkedIn]" required></div></label></li></ul>
+<h4>A few questions</h4><ul>
+<li class="application-question custom-question"><div><div class="application-label"><div class="text">Why do you want this job?<span class="required">✱</span></div></div><div class="application-field"><textarea name="cards[ab12][field0]" required></textarea></div></div></li>
+<li class="application-question custom-question"><div><div class="application-label multiple-choice"><div class="text">Will you now or in the future require sponsorship?<span class="required">✱</span></div></div><div class="application-field"><ul>
+ <li><label><input type="radio" name="cards[ab12][field1]" value="Yes" required><span>Yes</span></label></li><li><label><input type="radio" name="cards[ab12][field1]" value="No" required><span>No</span></label></li></ul></div></div></li></ul>
+<button id="btn-submit" type="button" class="postings-btn">Submit application</button></form>
+<script>
+const f=document.getElementById("application-form"),q=s=>document.querySelector(s),box=q(".location-input"),drop=q(".dropdown-container"),res=q(".dropdown-results");
+let t=0;box.addEventListener("input",()=>{q("#selected-location").value="";clearTimeout(t);t=setTimeout(async()=>{const r=await(await fetch("/cities?q="+encodeURIComponent(box.value))).json();
+ res.replaceChildren(...r.map(c=>{const d=document.createElement("div");d.className="dropdown-location";d.textContent=c;d.onmousedown=()=>{box.value=c;q("#selected-location").value=JSON.stringify({name:c});drop.classList.add("hide")};return d}));drop.classList.toggle("hide",!r.length)},100)});
+q("#resume-upload-input").onchange=()=>{q("#work").classList.remove("hide");setTimeout(()=>{q("#work").classList.add("hide");q("#ok").classList.remove("hide");q("[name=name]").value="ADA OKOYE CV";q("[name=org]").value="Parsed Ltd"},500)};
+q("#btn-submit").onclick=()=>{if(!f.reportValidity())return;if(!q("#selected-location").value){alert("no place");return}Kit.post(new FormData(f),{thanks:"Application submitted!"})};
+</script></body></html>

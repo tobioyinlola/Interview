@@ -90,7 +90,11 @@ def on_file(
 
     questions = [
         {
-            **{k: v for k, v in q.items() if k in ("section", "help", "key", "itype", "maxlength")},
+            **{
+                k: v
+                for k, v in q.items()
+                if k in ("section", "help", "key", "itype", "maxlength", "autocomplete")
+            },
             "field": str(q.get("field") or ""),
             "label": str(q.get("question") or q.get("label") or q.get("field") or ""),
             "kind": "declaration"

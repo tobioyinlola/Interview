@@ -1,0 +1,34 @@
+{
+ "like": "Zoho Recruit: no form tag, a real list hidden behind a drawn one",
+ "fields": [
+  "First Name",
+  "Last Name",
+  "Email",
+  "Mobile",
+  "Highest Qualification",
+  "Skills",
+  "Resume"
+ ],
+ "answers": {
+  "qualification": "Bachelor's degree"
+ },
+ "values": {
+  "z6": "Budgets and audits. Month-end close for four companies in three countries, and payroll."
+ },
+ "expect": {
+  "first": "Ada",
+  "last": "Okoye",
+  "email": "ada@example.com",
+  "mobile": {
+   "digits": "2348012345678"
+  },
+  "qual": "Bachelor's degree",
+  "skills": {
+   "starts": "Budgets and audits.",
+   "max": 60
+  },
+  "cv": {
+   "file": "pdf"
+  }
+ }
+}

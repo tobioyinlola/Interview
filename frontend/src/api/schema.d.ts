@@ -5735,6 +5735,11 @@ export interface components {
         };
         /** DraftQuestion */
         DraftQuestion: {
+            /**
+             * Autocomplete
+             * @default
+             */
+            autocomplete: string;
             /** Field */
             field: string;
             /**
@@ -7663,6 +7668,10 @@ export interface components {
              */
             provider: string;
             seen?: components["schemas"]["SeenIn"] | null;
+            /** Sent */
+            sent?: {
+                [key: string]: unknown;
+            }[];
             /**
              * Status
              * @enum {string}

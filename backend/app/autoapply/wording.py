@@ -106,6 +106,11 @@ SECTION_OTHER = re.compile(
     r"\breferences?\b|referee|emergency|next of kin|\breferral|\bagency\b|recruiter|guardian|beneficiar|\b(company|employer) (details|information)"
     r"|dependants?|dependents?|referenz|notfall|urgence|emergencia|noodcontact|emergenza|spouse"
 )
+# what is wanted next is no part of the history, though it often stands right below it
+PAY_WANTED = re.compile(
+    r"\b(desired|expected) (annual |yearly |base )?(salary|pay|compensation)"
+    r"|\b(salary|pay|compensation) (expectation|requirement)"
+)
 SECTION_WORK = re.compile(
     r"work (experience|history)|employment|professional experience|previous (job|role|employer|position)"
     r"|career history|^\W*(experience|jobs?|positions?)( \d+)?\W*$|berufserfahrung|experiences? professionnelles?"

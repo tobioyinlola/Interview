@@ -240,6 +240,7 @@ def ask_of(q: Mapping[str, Any]) -> Question:
         help=str(q.get("help") or ""),
         section=str(q.get("section") or ""),
         itype=str(q.get("itype") or ""),
+        autocomplete=str(q.get("autocomplete") or ""),
         maxlength=limit if isinstance(limit, int) and limit > 0 else None,
     )
 
@@ -354,7 +355,10 @@ def for_form(
 
 def about_field(f: Any) -> dict[str, Any]:
     """What else the page says of a question, for reading it right."""
-    more = {k: getattr(f, k, None) for k in ("key", "section", "help", "itype", "maxlength")}
+    more = {
+        k: getattr(f, k, None)
+        for k in ("key", "section", "help", "itype", "maxlength", "autocomplete")
+    }
     return {**{k: v for k, v in more.items() if v}, "required": bool(f.required)}
 
 
