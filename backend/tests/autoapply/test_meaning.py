@@ -6,9 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest
-
-from app.autoapply.meaning import Question, question_key, understand
+from app.autoapply.meaning import Question, understand
 from app.autoapply.planner import Answer, answer
 from tests.autoapply.people import PEOPLE
 

@@ -53,7 +53,16 @@ async def test_a_job_that_needs_a_new_answer_waits_and_the_others_still_go(
     await tick()
     assert len(today) == n  # and it is not asked again until the count starts over
     cv_llm.json_reply = json.dumps(
-        {"answers": [{"field": "q1", "value": "Mobile transfers", "confident": True}]}
+        {
+            "answers": [
+                {
+                    "field": "q1",
+                    "value": "Mobile transfers",
+                    "confident": True,
+                    "based_on": "Acme",  # it has to name what in the CV or the job it rests on
+                }
+            ]
+        }
     )
     clock.now += timedelta(days=1)
     await tick()

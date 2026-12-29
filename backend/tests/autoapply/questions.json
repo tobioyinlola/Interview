@@ -1055,7 +1055,7 @@
    "from": "real form"
   },
   {
-   "label": "Asana is seeking the below information for the exclusive and limited purpose of complying with U.S. export control laws given that the position for which you are applying may require access to technology subject to those laws. We will not use the information that you provide for any other purpose. Are you a citizen or legal permanent resident of Cuba, Iran, North Korea, Syria or Ukraine (Crimea region)?",
+   "label": "Acme is seeking the below information for the exclusive and limited purpose of complying with U.S. export control laws given that the position for which you are applying may require access to technology subject to those laws. We will not use the information that you provide for any other purpose. Are you a citizen or legal permanent resident of Cuba, Iran, North Korea, Syria or Ukraine (Crimea region)?",
    "options": [
     "Yes",
     "No"
@@ -1252,15 +1252,15 @@
     "I'm a citizen or have permanent residency",
     "I have a visa which gives me the permanent right to work",
     "I have a visa which gives me temporary right to work",
-    "I'd need Monzo to sponsor my visa to work in this location"
+    "I'd need Acme to sponsor my visa to work in this location"
    ],
    "expect": {
     "topic": "work_authorization"
    },
    "answers": {
-    "ada": "I'd need Monzo to sponsor my visa to work in this location",
+    "ada": "I'd need Acme to sponsor my visa to work in this location",
     "sam": "I'm a citizen or have permanent residency",
-    "eva": "I'd need Monzo to sponsor my visa to work in this location"
+    "eva": "I'd need Acme to sponsor my visa to work in this location"
    },
    "from": "real form"
   },

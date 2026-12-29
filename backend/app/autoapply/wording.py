@@ -336,7 +336,7 @@ TWIST = re.compile(
 # What a model may write about from the CV. It may write about nothing else.
 OPEN = re.compile(
     r"\bwhy\b|\bdescribe|tell us|\bexplain|\bhow (do|did|does|would|have|has|will|might|can) (?!you (hear|find|start|join))|\bwhat (do you (understand|think|know|enjoy|like|bring|consider|hope|look for)|does|interests?|motivates?|excites?|excited|makes|attract\w*|appeals?|are you (most )?(proud|passionate|looking|interested)|would you|has been|was the|were the|is the (most|best|hardest|biggest)|kind of|experience|skills?|tools?|technolog\w*|programming|draws|influenced)"
-    r"|\bwhich (of the following|programming|tools?|technolog\w*|skills?|frameworks?)|give (us )?an example|\bexample of|summar|cover letter|personal statement|about (you|yourself)\b|\bexperiences?\b|\bskills?\b|\bexpertise\b|\bprojects?\b|achievement|accomplish|proud|responsibilit|strength|motivation|anything else|additional (information|comments)|\bcomments\b|message to|\bmanaged? (a |people|teams?)|interest in"
+    r"|\bwhich (of the following|programming|tools?|technolog\w*|skills?|frameworks?)|give (us )?an example|\bexample of|\bfavou?rite|\b(biggest|greatest|proudest|best)\b|summar|cover letter|personal statement|about (you|yourself)\b|\bexperiences?\b|\bskills?\b|\bexpertise\b|\bprojects?\b|achievement|accomplish|proud|responsibilit|strength|motivation|anything else|additional (information|comments)|\bcomments\b|message to|\bmanaged? (a |people|teams?)|interest in"
     r"|warum|beschreib|pourquoi|decrivez|por que\b|describ|descrev|waarom|beschrijf|perche|descriv|motiva"
 )
 HISTORY = (

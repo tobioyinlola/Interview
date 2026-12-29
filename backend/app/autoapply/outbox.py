@@ -527,13 +527,8 @@ async def execute(
             # everything on file now, and answers written from the CV for the rest (never a legal
             # statement), so a question the live form adds does not stop the application
             known, facts = await answers_mod.on_file(db, app.user_id, now)
-            extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
-            # the right to work and sponsorship, for the country this form asks about
-            extra.update(
-                answers_mod.apply_work_right(
-                    [(f.name, f.label) for f in schema.fields], posting.region, known
-                )
-            )
+            # each is worked out for the words, the country and the options of its question
+            pkg, extra = answers_mod.for_form(schema.fields, pkg, known, facts, posting, now)
             problem = form_problem(schema, pkg, extra)
             # every field that can honestly be filled is, the optional ones too (nothing is
             # invented: what the CV and answers cannot support is left empty)
@@ -552,11 +547,8 @@ async def execute(
                         cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
                         saved=known,
                         autonomous=bool(settings.autoapply_autonomous),
-                        job={
-                            "title": posting.title,
-                            "company": posting.company,
-                            "description": posting.description,
-                        },
+                        job=answers_mod.job_facts(posting),
+                        now=now,
                         allow=answers_mod.allowance(maker, app.user_id, now, settings),
                     )
                 except answers_mod.AnswersPausedError:
@@ -663,36 +655,20 @@ def _asker(
     async def ask(questions: list[dict[str, Any]]) -> dict[str, str]:
         async with maker() as db:
             known, facts = await answers_mod.on_file(db, user_id, now)
-        right = answers_mod.apply_work_right(
-            [(str(q["field"]), str(q["question"])) for q in questions], posting.region, known
-        )
-        out: dict[str, str] = {}
-        rest: list[dict[str, Any]] = []
-        for q in questions:
-            field, options = str(q["field"]), [str(o) for o in q.get("options") or []]
-            have = str((right.get(field) or known.get(field) or {}).get("value") or "")
-            refused = "refused" in str(q.get("reason") or "")
-            if have and not refused and (not options or pick(options, have) is not None):
-                out[field] = have
-            else:
-                rest.append(q)
-        if rest and llm is not None:
-            with contextlib.suppress(answers_mod.AnswersPausedError):
-                out |= await answers_mod.draft(
-                    llm,
-                    rest,
-                    facts=facts,
-                    cv_text=cv_text,
-                    saved={**known, **right},
-                    autonomous=bool(settings.autoapply_autonomous),
-                    job={
-                        "title": posting.title,
-                        "company": posting.company,
-                        "description": posting.description,
-                    },
-                    allow=answers_mod.allowance(maker, user_id, now, settings),
-                )
-        return out
+        try:
+            return await answers_mod.draft(
+                llm,
+                questions,
+                facts=facts,
+                cv_text=cv_text,
+                saved=known,
+                autonomous=bool(settings.autoapply_autonomous),
+                job=answers_mod.job_facts(posting),
+                now=now,
+                allow=answers_mod.allowance(maker, user_id, now, settings),
+            )
+        except answers_mod.AnswersPausedError as exc:
+            return exc.done
 
     return ask
 
@@ -730,6 +706,7 @@ def form_problem(
                 "field": f.name,
                 "question": f.label,
                 "reason": "The form now asks this and you have not answered it.",
+                **answers_mod.about_field(f),
             }
             if f.options:
                 need["options"] = list(f.options)
@@ -753,6 +730,7 @@ def optional_open(
         if have and (not f.options or pick(list(f.options), str(have["value"])) is not None):
             continue
         item: dict[str, Any] = {"kind": "answer", "field": f.name, "question": f.label}
+        item |= answers_mod.about_field(f)
         if f.options:
             item["options"] = list(f.options)
         out.append(item)

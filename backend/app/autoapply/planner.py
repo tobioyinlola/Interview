@@ -9,6 +9,7 @@ only the person can know ever is."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -116,6 +117,8 @@ class _Ask:
             return True in said and False in said
         if re.match(rf"\W*({_ASKS})\b", self.low):
             return True
+        if re.fullmatch(r"\W*(?!what|which|when|where|how|who|why)[^?]{3,40}\?\W*", self.low):
+            return True  # "Visa sponsorship?"
         m = re.search(rf"\b({_ASKS}) (you|your|there)\b|\b(haben|sind|besitzen|durfen|benotigen|konnen) sie\b|\b(avez|etes|disposez|pouvez)[- ]vous\b|\b(heeft|bent) u\b|\bheb je\b|\b(tiene|necesita|tienes|necesitas|puede|possui|precisa|tem|hai|puoi) ", self.low)  # fmt: skip
         return m is not None and not re.search(
             r"\b(what|which|when|where|how|who|why)\b", self.low[: m.start()].split(". ")[-1]
@@ -406,10 +409,11 @@ def _work(a: _Ask) -> Said:
             gap.ask, gap.key = _which(a), question_key(a.q)
             raise
     if m.topic == "visa_status" or not a.yes_no:
+        there = f" in {where}" if r.where or m.place else ""
         if r.may and r.needs is False:
-            return f"I can work in {where} without sponsorship", r.source, 0.9
+            return f"I can work{there} without sponsorship", r.source, 0.9
         if r.may is False and r.needs:
-            return f"I would need sponsorship to work in {where}", r.source, 0.9
+            return f"I would need sponsorship{there and ' to work' + there}", r.source, 0.9
         raise ask
     if truth is None:
         raise ask if not m.tag("permit") else _Gap(a.q.label, key=question_key(a.q))
@@ -1432,11 +1436,12 @@ def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer
     label = _which(a)
     if q.kind == "file":
         return Answer(key=m.topic, gap=label, skip=not q.required)
-    direct, source = p.own(*_asked_before(q, m, key))
-    if direct:
-        put = _direct(a, direct)
-        if put:
-            return _fits(a, Answer(put, source, "You answered this question before.", 0.95, key))
+    for name in _asked_before(a, key):
+        said, source = p.own(name)
+        if said and (put := _direct(a, said)):
+            source = "your earlier answer" if name.startswith("qa_") else source
+            why = "You answered this question before."
+            return _fits(a, Answer(put, source, why, 0.95, key))
     if m.subject == "other":
         why = "This is about somebody else, so your own details do not go here."
         return Answer(key=key, gap=label, why=why, skip=not q.required)
@@ -1474,11 +1479,41 @@ def answer(q: Question, m: Meaning, p: Person, job: Mapping[str, Any]) -> Answer
     return _fits(a, Answer(value, source, _why(a), sure, fact_key(m) if m.topic else key))
 
 
-def _asked_before(q: Question, m: Meaning, key: str) -> tuple[str, ...]:
+# "Do you have the right to work here?" is another question for a job in another country.
+HERE = frozenset((*WORK_TOPICS, "citizenship", "compound", "residency", "located_in", "onsite"))
+
+
+def job_place(q: Question, m: Meaning, region: str) -> str:
+    """The place a question means without naming it, when its answer hangs on it: the job's."""
+    if m.topic not in HERE or m.place or m.subject != "applicant" or places.where(q.label):
+        return ""
+    return ", ".join(sorted(job_places({"region": region}))) or norm(region) or "unknown"
+
+
+def asked_key(q: Question, m: Meaning, region: str) -> str:
+    """The name the person's answer to this question is kept under for later forms: the question's
+    key, with the place when only the job says it. An answer to tick a box is apart from a plain
+    yes or no, since ticking it is a statement."""
+    key, place = question_key(q), job_place(q, m, region)
+    if place:
+        key += f"@{place}"
+    if q.kind == "declaration" and m.topic != "consent":
+        key += "#tick"
+    if len(key) > 60:
+        key = f"{key[:43]}_{hashlib.sha256(key.encode()).hexdigest()[:16]}"
+    return key
+
+
+def _asked_before(a: _Ask, key: str) -> tuple[str, ...]:
     """The names an answer to this very question is kept under, old ones too. A fact ("notice
     period") is not one: it is worked out for the question by its handler."""
     from app.autoapply.answers import bank_key
 
+    q, m = a.q, a.m
+    region = str(a.job.get("region") or "")
+    kept = asked_key(q, m, region)
+    if kept != key:
+        return (kept,)
     names = [words_key(q.label), bank_key(q.label)]
     if key != fact_key(m) or not m.topic:
         names.insert(0, key)

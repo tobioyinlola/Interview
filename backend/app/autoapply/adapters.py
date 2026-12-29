@@ -88,6 +88,11 @@ class FormField:
     required: bool = True
     kind: str = "text"  # text | choice | file | declaration | captcha
     options: list[str] = field(default_factory=list)
+    key: str = ""  # the page's own name for it; with the rest, what it takes to read it right
+    section: str = ""
+    help: str = ""
+    itype: str = ""
+    maxlength: int | None = None
 
 
 @dataclass

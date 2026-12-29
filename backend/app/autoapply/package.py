@@ -8,7 +8,6 @@ from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
 from app.autoapply import tailor
-from app.autoapply.browserform import pick
 from app.autoapply.postings import apply_to
 from app.hunt import template
 from app.models import Application, CandidateAnswer, CandidateFacts, JobPosting
@@ -79,116 +78,64 @@ def resolve_answers(
     saved: dict[str, CandidateAnswer],
     extra: dict[str, dict[str, str]] | None = None,
     region: str | None = None,
+    *,
+    job: dict[str, str] | None = None,
+    cv_text: str = "",
+    now: datetime | None = None,
 ) -> tuple[dict[str, dict[str, str]], list[dict[str, Any]]]:
     """Fill in the form's questions from what is known, and list exactly what is still missing.
 
-    Order: an answer given for this application; then a saved answer the candidate approved for
-    reuse; then a verified CV fact. A declaration is only ever the candidate's own, given for this
-    application, and an answer is never invented."""
-    answers: dict[str, dict[str, str]] = {}
+    Order: an answer given for this application; then the candidate's own answers and verified CV
+    facts, worked out for what the question asks (`planner`). A statement about themselves is only
+    ever the candidate's own, and an answer is never invented."""
+    known = {
+        k: {"value": a.value, "source": "saved answer"}
+        for k, a in saved.items()
+        if a.reusable and (a.value or "").strip()
+    }
+    person = answers_mod.person_of({**known, **(extra or {})}, facts, cv_text, now)
+    about = {"region": region or "", **(job or {})}
     missing: list[dict[str, Any]] = []
+    asked = []
     for q in questions:
-        field = str(q.get("field", ""))
-        label = str(q.get("label") or field)
-        required = bool(q.get("required", True))
         kind = str(q.get("kind", "text"))
-        if kind not in SUPPORTED_KINDS:
-            missing.append(
-                {
-                    "kind": "unsupported",
-                    "field": field,
-                    "question": label,
-                    "reason": f"This form has a {kind} step that cannot be done automatically.",
-                }
-            )
+        if kind in SUPPORTED_KINDS:
+            asked.append(q)
             continue
-        if field in per_application:
-            answers[field] = {"value": str(per_application[field]), "source": "this application"}
-            continue
-        opts = [str(o) for o in q.get("options") or []]
-        right = answers_mod.apply_work_right([(field, label)], region, extra or {})
-        if right and (not opts or pick(opts, right[field]["value"]) is not None):
-            answers[field] = right[field]
-            metrics.autoapply_answers.labels("profile").inc()
-            continue
-        if extra and field in extra and (not opts or pick(opts, extra[field]["value"]) is not None):
-            # a saved answer (under any of its names), a search preference or a CV fact
-            answers[field] = dict(extra[field])
-            metrics.autoapply_answers.labels("profile").inc()
-            continue
-        # the same question in other words ("When can you start?" is the notice period), and the
-        # voluntary diversity questions, answered by decline: no model needed for either
-        alias = answers_mod.field_for_label(label)
-        if extra and alias and alias in extra and kind != "declaration":
-            if not opts or pick(opts, extra[alias]["value"]) is not None:
-                answers[field] = {**extra[alias], "source": extra[alias]["source"]}
-                metrics.autoapply_answers.labels("wording").inc()
-                continue
-        bank = (extra or {}).get(answers_mod.bank_key(label))
-        if bank and kind != "declaration" and (not opts or pick(opts, bank["value"]) is not None):
-            answers[field] = {"value": bank["value"], "source": "your earlier answer"}
-            metrics.autoapply_answers.labels("remembered").inc()
-            continue
-        if opts and answers_mod.is_eeo(label) and answers_mod.decline_option(opts):
-            answers[field] = {
-                "value": answers_mod.decline_option(opts),
-                "source": "left undisclosed, as is your default",
+        missing.append(
+            {
+                "kind": "unsupported",
+                "field": str(q.get("field", "")),
+                "question": str(q.get("label") or q.get("field", "")),
+                "reason": f"This form has a {kind} step that cannot be done automatically.",
             }
-            metrics.autoapply_answers.labels("decline").inc()
+        )
+    answers, left = answers_mod.settle(asked, person, about, per_application)
+    for a in answers.values():
+        metrics.autoapply_answers.labels(_LAYER.get(a["source"], "profile")).inc()
+    for q, gap in left:
+        if not q.get("required", True):
             continue
-        if kind == "declaration" and answers_mod.consent(label):
-            answers[field] = {"value": "Yes", "source": "you turned on Auto-Apply"}
-            continue
-        if extra and field in extra and kind != "declaration":
-            # on file, but not in the form's own words: put into them below (never guessed)
-            missing.append(
-                {
-                    "kind": "answer",
-                    "field": field,
-                    "question": label,
-                    "reason": "Your saved answer does not match the form's choices.",
-                }
-            )
-            continue
-        if kind == "declaration" and answers_mod.is_legal(field, label):
-            if required:
-                missing.append(
-                    {
-                        "kind": "declaration",
-                        "field": field,
-                        "question": label,
-                        "reason": "Only you can make this declaration.",
-                    }
-                )
-            continue
-        if kind == "declaration":
-            if required:
-                missing.append(
-                    {
-                        "kind": "declaration",
-                        "field": field,
-                        "question": label,
-                        "reason": "The form needs this and it could not be answered from your CV.",
-                    }
-                )
-            continue
-        if field in saved and saved[field].reusable:
-            answers[field] = {"value": saved[field].value, "source": "saved answer"}
-            continue
-        known = contact_values(facts)
-        if field in known:
-            answers[field] = {"value": known[field], "source": "your verified CV"}
-            continue
-        if required:
-            missing.append(
-                {
-                    "kind": "answer",
-                    "field": field,
-                    "question": label,
-                    "reason": "The form needs this and you have not answered it yet.",
-                }
-            )
+        said = q.get("kind") == "declaration"
+        missing.append(
+            {
+                **q,
+                "kind": "declaration" if said else "answer",
+                "field": str(q.get("field", "")),
+                "question": str(q.get("label") or q.get("field", "")),
+                "reason": "Only you can make this declaration."
+                if said
+                else gap.why or "The form needs this and you have not answered it yet.",
+                "ask": gap.gap,
+            }
+        )
     return answers, missing
+
+
+_LAYER = {
+    "your earlier answer": "remembered",
+    "left undisclosed, as is your default": "decline",
+}
 
 
 def has_email_template(own: dict[str, Any] | None) -> bool:
@@ -271,40 +218,42 @@ async def build(
     facts = facts_row.data
     extra = answers_mod.known(saved, criteria, facts, now)
     answers, missing = resolve_answers(
-        posting.questions or [], facts, app.answers or {}, saved, extra, posting.region
+        posting.questions or [],
+        facts,
+        app.answers or {},
+        saved,
+        extra,
+        posting.region,
+        job=answers_mod.job_facts(posting),
+        cv_text=cv_text,
+        now=now,
     )
     if missing:
         # what nothing on file answers is written from the CV and the job (never a legal statement)
-        options = {str(q.get("field")): q.get("options") or [] for q in posting.questions or []}
         drafted = await answers_mod.draft(
             llm,
-            [
-                {**m, "options": options.get(m["field"], [])}
-                for m in missing
-                if m["kind"] != "unsupported"
-            ],
+            [m for m in missing if m["kind"] != "unsupported"],
             facts=facts,
             cv_text=cv_text,
             saved=extra,
             autonomous=autonomous,
             allow=allow,
-            job={
-                "title": posting.title,
-                "company": posting.company,
-                "description": posting.description,
-            },
+            now=now,
+            job=answers_mod.job_facts(posting),
         )
         for field, value in drafted.items():
-            answers[field] = {"value": value, "source": "written from your CV"}
+            answers[field] = {"value": value, "source": answers_mod.WRITTEN}
             metrics.autoapply_answers.labels("model").inc()
         missing = [m for m in missing if m["field"] not in drafted]
         for _ in missing:
             metrics.autoapply_answers.labels("skipped").inc()
     if missing:
         return None, missing
-    # everything else already known travels too, for questions only the live form asks
+    # the contact details on file travel too, for questions only the live form asks. Any other
+    # answer is worked out for the question it goes to when the form is read (answers.for_form)
     for field, a in extra.items():
-        answers.setdefault(field, dict(a))
+        if answers_mod.general(field):
+            answers.setdefault(field, dict(a))
     # The contact details every form asks for always travel with the package, taken from the
     # facts the candidate verified, so a form that asks for them later can be filled honestly.
     for field, value in contact_values(facts).items():
