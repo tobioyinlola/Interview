@@ -105,7 +105,7 @@ export function GapSheet({
         close();
       }}
       onMouseDown={(e) => e.target === e.currentTarget && close()}
-      className="mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-lg overflow-auto rounded-t-[2rem] bg-surface p-0 text-ink shadow-lift backdrop:bg-ink/45 sm:my-auto sm:rounded-[2rem]"
+      className="mx-auto !mb-0 !mt-auto max-h-[88dvh] w-full max-w-lg overflow-auto rounded-t-[2rem] bg-surface p-0 text-ink shadow-lift backdrop:bg-ink/45 sm:!my-auto sm:rounded-[2rem]"
     >
       {save.isSuccess ? (
         <div className="space-y-5 p-6 text-center" role="status">
