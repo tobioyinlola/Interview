@@ -78,7 +78,7 @@ async def observe(ctx: WorkerContext, t: BgTask) -> None:
     await aa.observe(ctx.maker, utcnow())
 
 
-@task("autoapply.remind", priority=LOW, timeout_seconds=600, max_attempts=2)
+@task("autoapply.remind", resource="email", priority=LOW, timeout_seconds=600, max_attempts=2)
 async def remind(ctx: WorkerContext, t: BgTask) -> None:
     """The one email a day about applications that wait for their person."""
     s = ctx.settings

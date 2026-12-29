@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 import app.workers.handlers  # noqa: F401
 from app.models import BgTask, Campaign, SearchProfile, User
-from app.workers import queue, registry, schedule
+from app.workers import handlers, queue, registry, schedule
 from app.workers.context import WorkerContext
 from app.workers.dispatcher import BREAKER_FAILURES, Dispatcher
 from app.workers.queue import CRITICAL, LOW, NORMAL, NewTask
@@ -264,6 +264,7 @@ async def test_a_schedule_fires_once_however_many_workers_ask(maker, settings):
     fired = [n for names in first for n in names]
     assert sorted(fired) == [
         "autoapply",
+        "autoapply.waiting",
         "maintenance",
         "marketing.emails",
         "marketing.tags",
@@ -271,6 +272,23 @@ async def test_a_schedule_fires_once_however_many_workers_ask(maker, settings):
     assert await schedule.due(c, T0 + timedelta(seconds=30)) == []  # not due again yet
     again = await schedule.due(c, T0 + timedelta(seconds=61))
     assert sorted(again) == ["autoapply", "marketing.emails"]
+
+
+async def test_the_email_about_what_waits_goes_out_from_the_worker(maker, settings):
+    settings.autoapply_enabled = True
+    c = WorkerContext(maker=maker, settings=settings)
+    assert await schedule.fire(c, "autoapply.waiting", T0) == 1
+    assert await schedule.fire(c, "autoapply.waiting", T0) == 0  # one at a time
+    asked = []
+
+    class Told:
+        async def needs_you(self, *a):
+            asked.append(a)
+            return True
+
+    c.extra["notifier"] = Told()
+    await handlers.autoapply.remind(c, BgTask(kind="autoapply.remind"))
+    assert asked == []  # nobody has anything waiting
 
 
 async def test_firing_queues_each_person_once_and_never_twice_while_waiting(maker, settings):
