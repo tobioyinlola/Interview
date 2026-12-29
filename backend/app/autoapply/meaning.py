@@ -351,6 +351,9 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
     """What a question about the applicant is about."""
     low = text.low
     declared = q.kind == "declaration"
+    whole = fold(tidy(q.label or ""))
+    if w.SOLEMN.search(whole) or (w.STORY.search(whole) and len(whole) > 60):
+        return _NONE
     if not (w.SECTION_SCHOOL.search(section) or w.SECTION_WORK.search(section)):
         if box := _box(q.label):
             return box, False, "", [], 0.95
@@ -376,6 +379,10 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
         return "citizenship", False, "", [], 0.85
     if lives := _living(low):
         return lives, False, "", [], 0.9
+    if re.search(r"\b(what|which) (type|kind) of (visa )?sponsorship\b", low):
+        return _NONE
+    if re.search(r"\bexpected comp\b|\bcomp expectations?\b", low):
+        return "salary_expectation", False, "", [], 0.85
     if "current_salary" in hits and re.search(r"expect|desired|target", low):
         return "compound", False, "", ["part:current_salary", "part:salary_expectation"], 0.7
     if "commut" not in low and "relocat" not in low and (here := _based(text)):
@@ -390,6 +397,8 @@ def _topic(q: Question, text: _Text, section: str) -> _Topic:
 def _agreement(q: Question, low: str, declared: bool) -> str:
     if re.search(r"note ?taker", low):
         return "undertaking"
+    if w.KEEPS_DATA.search(low) and re.search(r"\bagree\b|\bconsent\b|\ballow\b", low):
+        return "marketing"  # being kept on file or written to, for months or years
     said = fold(q.options[0]) if q.kind == "choice" and 1 <= len(q.options) <= 2 else ""
     ticks = bool(w.AGREE.search(said)) or re.fullmatch(
         r"\W*(i )?(agree|accept|confirm|yes)\W*", said
@@ -432,6 +441,8 @@ _FACTS = ("citizenship", "driving_licence", "criminal_record", "security_clearan
 def _living(low: str) -> str:
     """The country, state, town or postcode somebody lives in, asked as a question."""
     lives = r"you (currently |now |would )?(live|reside|are (currently )?(based|located|living|residing))"
+    if re.search(r"\bin (which|what) city and state\b", low) and re.search(r"\breside|\blive", low):
+        return "location"
     if re.search(r"\bzip ?code\b|\bpostal code\b|\bpostcode\b", low):
         return "postcode"
     if re.match(r"\W*(do|are|did|have|can|will) you\b", low):
@@ -501,6 +512,8 @@ def _based(text: _Text) -> _Topic | None:
         return None
     if re.search(r"\btax\b", text.low):
         return None
+    if len(re.findall(r"\b[A-Z]{2}\b(?=\s*(?:,|or\b|and\b))", text.main)) >= 3:
+        return "located_in", False, "", ["unread"], 0.4  # one of a list of states
     named = _places(text, "located_in")[0]
     where = places.cities(text.low) or places.states(text.low)
     if not named and not where:
@@ -540,7 +553,7 @@ def _schooling(low: str) -> _Topic | None:
 def _by_hits(text: _Text, hits: list[str]) -> _Topic:
     low, topic = text.low, hits[0]
     if topic == "notice_period" and re.search(
-        r"\bwas\b|\bhad to\b|last (job|role)|interview|\bcall\b|\bchat\b", low
+        r"\bwas\b|\bhad to\b|last (job|role|working day)|interview|\bcall\b|\bchat\b", low
     ):
         return "", False, "", [], 0.0
     if topic == "how_heard" and re.search(
@@ -657,6 +670,14 @@ def _box(label: str) -> str:
         return ""  # one word that could mean several things
     if c in w.CONTACT:
         return w.CONTACT[c]
+    if re.fullmatch(r"(share )?(a )?(link to )?(your )?linkedin (profile|url|link)( (or )?n a)?|(share )?link to linkedin( profile)?", c):  # fmt: skip
+        return "linkedin"
+    if re.fullmatch(r"github gitlab( profile| url| link)*", c):
+        return "github"
+    if re.fullmatch(r"(full )?legal name", c):
+        return "name"
+    if c in ("current designation", "designation"):
+        return "current_title"
     exact = re.split(
         r"\b(as (it )?(appears?|shown|written|stated|on|in|per)|exactly as)\b", label, flags=re.I
     )[0]
@@ -732,6 +753,15 @@ def understand(q: Question) -> Meaning:
     topic, negated, about, found, confidence = _topic(q, text, section)
     if not topic:
         topic, confidence = _by_key(q, low)
+    asked = fold(q.label)
+    if (
+        topic == "located_in"
+        and re.search(r"\bif not\b.{0,40}\b(open|willing|able|would you)\b", asked)
+    ) or (
+        topic in WORK_TOPICS
+        and re.match(r"\W*if you('re| are) (currently |already )?(based|living|located)\b", low)
+    ):
+        found = [*found, "unread"]  # "based in Delhi? If not, would you move?": a plain No misleads
     if text.follow_up:
         found, confidence = [*found, "follow_up"], 0.4
     if _twisted(topic, negated, low):
@@ -751,7 +781,8 @@ def understand(q: Question) -> Meaning:
         negated=negated,
         place=place,
         about=about,
-        sensitive=sensitive or (not topic and bool(w.ONLY_YOU.search(low))),
+        sensitive=sensitive
+        or (not topic and bool(w.ONLY_YOU.search(low) or w.SOLEMN.search(fold(q.label)))),
         voluntary=topic in VOLUNTARY,
         confidence=confidence,
         tags=(*found, *how),

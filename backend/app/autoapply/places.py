@@ -152,6 +152,52 @@ uruguay||uruguayan|598|UYU
 uzbekistan||uzbek|998|UZS
 venezuela||venezuelan|58|VES
 vietnam|viet nam|vietnamese|84|VND
+andorra||andorran|376|EUR
+antigua and barbuda|antigua|antiguan|1268|XCD
+bahamas|the bahamas|bahamian|1242|BSD
+barbados||barbadian|1246|BBD
+belize||belizean|501|BZD
+bhutan||bhutanese|975|BTN
+brunei|brunei darussalam|bruneian|673|BND
+central african republic||central african|236|XAF
+comoros||comorian|269|KMF
+djibouti||djiboutian|253|DJF
+equatorial guinea||equatorial guinean,equatoguinean|240|XAF
+eritrea||eritrean|291|ERN
+grenada||grenadian|1473|XCD
+guinea-bissau|guinea bissau|bissau-guinean|245|XOF
+guyana||guyanese|592|GYD
+haiti||haitian|509|HTG
+kiribati||i-kiribati|686|AUD
+kyrgyzstan||kyrgyz|996|KGS
+laos||laotian|856|LAK
+lesotho||basotho,mosotho|266|LSL
+maldives|the maldives|maldivian|960|MVR
+marshall islands||marshallese|692|USD
+mauritania||mauritanian|222|MRU
+monaco||monegasque|377|EUR
+nauru||nauruan|674|AUD
+north korea|democratic people's republic of korea,dprk|north korean|850|KPW
+palau||palauan|680|USD
+palestine|palestinian territories,state of palestine|palestinian|970|ILS
+papua new guinea||papua new guinean|675|PGK
+puerto rico||puerto rican|1787|USD
+republic of the congo|congo-brazzaville||242|XAF
+saint lucia|st lucia|saint lucian|1758|XCD
+san marino||sammarinese|378|EUR
+sao tome and principe||sao tomean|239|STN
+seychelles||seychellois|248|SCR
+solomon islands||solomon islander|677|SBD
+south sudan||south sudanese|211|SSP
+suriname||surinamese|597|SRD
+syria|syrian arab republic|syrian|963|SYP
+tajikistan||tajik|992|TJS
+timor-leste|east timor,timor leste|timorese|670|USD
+tonga||tongan|676|
+turkmenistan||turkmen|993|TMT
+tuvalu||tuvaluan|688|AUD
+vanuatu||ni-vanuatu|678|VUV
+yemen||yemeni|967|YER
 zambia||zambian|260|ZMW
 zimbabwe||zimbabwean|263|ZWL
 """
@@ -166,7 +212,9 @@ for _row in _TABLE.strip().splitlines():
         NAMES[_n.replace("-", " ")] = _name
     for _n in filter(None, _people.split(",")):
         PEOPLE[_n] = _name
-    DIAL[_name], CURRENCY[_name] = _dial, _cur
+    DIAL[_name] = _dial
+    if _cur:
+        CURRENCY[_name] = _cur
 
 EU = frozenset(
     "austria belgium bulgaria croatia cyprus czechia denmark estonia finland france germany greece"

@@ -268,6 +268,21 @@ RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("preferred_location", r"\b(prefer|preferred|desired|which|what)\w*\b.{0,30}\b(locations?|offices?|city|cities|work location|hub)\b|location(s)? (are you|you are) (interested|applying)|office location"),
     )
 )  # fmt: skip
+# Only the person can say, and an answer kept for a question that sounds alike would be a wrong one:
+# "discharged dishonourably" is not "are you a veteran", "renounced citizenship" is not "citizen of"
+SOLEMN = re.compile(
+    r"dishono(u)?rabl|\brenounc|fugitive|\balien\b|unlawful user|addicted|controlled substance|narcotic"
+    r"|mental (defective|institution|incompeten)|adjudicated|restraining|court order|prohibited possessor"
+    r"|deemed export|export licen[cs]e"
+)
+# "Tell us about a savings product you owned...": a story to write, whatever words it uses
+STORY = re.compile(
+    r"^\W*(please )?(tell us (more )?about|describe|walk us through|share|give (us )?an example of|explain)\W+(briefly )?"
+    r"(a|an|one|two|the last|the most|your most)\b(?!.{0,25}\b(salary|compensation|pay|visa|sponsor\w*|notice))"
+)
+KEEPS_DATA = re.compile(
+    r"\b(data (collection|processing|retention)|consent period|contact (you|me) (for|about) (job|future|other))\b"
+)
 EEO_RULES = tuple(
     (topic, re.compile(rx))
     for topic, rx in (

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.autoapply import places
 from app.autoapply.meaning import Question, understand
 from app.autoapply.planner import Answer, answer
 from tests.autoapply.people import PEOPLE
@@ -77,3 +78,13 @@ def test_no_question_is_answered_wrongly():
 def test_questions_are_read_for_what_they_are():
     bad = [x for case in CASES for x in misread(case)]
     assert not bad, "\n".join(bad)
+
+
+def test_every_country_goes_by_its_own_name():
+    """One that is missing would be taken for its neighbour, or for no country at all."""
+    asked = "Are you a citizen of Cuba, Iran, North Korea, South Sudan, Sudan or Syria?"
+    assert understand(Question(asked)).place == "cuba/iran/north korea/south sudan/sudan/syria"
+    assert places.named("Korea") == places.named("Republic of Korea") == ["south korea"]
+    for name in ("Yemen", "Eritrea", "Haiti", "Djibouti", "Lesotho", "Mauritania", "Palestine"):
+        assert places.named(name) == [name.lower()]
+    assert "" not in places.CURRENCY.values()

@@ -8259,6 +8259,244 @@
     "eva": null
    },
    "from": "held out"
+  },
+  {
+   "label": "Have you ever been discharged from the Armed Forces under dishonorable conditions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "",
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Have you ever renounced your United States citizenship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "",
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you a fugitive from justice?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "",
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you an alien illegally or unlawfully in the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "",
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Based on the below information, would you meet the requirements for a deemed export license in order to access EAR - controlled technology?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "",
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "OFAC: Please indicate whether you are either a citizen or lawful permanent resident of any of the following countries: Cuba, Crimea, Iran, North Korea, Russia, Sudan, or Syria",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Tell us about a savings or investment product you owned in a regulated market. What made it profitable or not (rate spread, AUM, churn), what decision did you make, and what happened?",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "If you are currently serving your notice period, when would be your last working day?",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "If you are based in the United States, would you require support to transfer an active H-1B Visa to work at Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you currently based in Delhi NCR? If not, are you open to relocating to Delhi?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you live in AZ, CA, CO, FL, GA, IL, MA, NC, NJ, NY, NV, OR, TN, TX, UT, VA, or Ontario? If not, are you open to relocating?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Data Collection Statement Do you agree to allow Acme to contact you for job opportunities for up to 2 years?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "required": false,
+   "expect": {
+    "topic": "marketing"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "In which city and state do you permanently reside?",
+   "expect": {
+    "topic": "location"
+   },
+   "answers": {
+    "ada": "Lagos, Nigeria",
+    "sam": "Austin, TX, United States",
+    "eva": "Berlin, Germany"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "LinkedIn Profile (N/A if not applicable)",
+   "expect": {
+    "topic": "linkedin"
+   },
+   "answers": {
+    "ada": "https://www.linkedin.com/in/ada-obi-demo",
+    "sam": "https://www.linkedin.com/in/sam-rivers-demo",
+    "eva": "https://www.linkedin.com/in/ewa-nowak-demo"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Please share a link to your LinkedIn profile.",
+   "expect": {
+    "topic": "linkedin"
+   },
+   "answers": {
+    "ada": "https://www.linkedin.com/in/ada-obi-demo",
+    "sam": "https://www.linkedin.com/in/sam-rivers-demo",
+    "eva": "https://www.linkedin.com/in/ewa-nowak-demo"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Expected Comp (Please mention fixed comp below which you are not willing to consider an offer)",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "60,000 USD per year",
+    "sam": "150,000 USD per year",
+    "eva": "65,000 EUR per year"
+   },
+   "from": "real form"
   }
  ]
 }
