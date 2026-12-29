@@ -551,13 +551,13 @@ class TopUpOut(BaseModel):
 
 
 class TopUpStatus(BaseModel):
-    status: str  # pending | paid | failed
+    status: str  # pending | paid | failed | refunded
     billing: BillingOut
 
 
 class WalletLine(BaseModel):
     at: str
-    kind: str  # topup | referral | moved | used (a whole day's, together)
+    kind: str  # topup | referral | moved | refund | used (a whole day's, together)
     amount: int
     currency: str
     credits: int

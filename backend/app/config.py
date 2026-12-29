@@ -153,11 +153,14 @@ class Settings(BaseSettings):
     max_daily_applications: int = 20
     credit_packs_kobo: str = "50:500000,110:1000000,250:2100000"
     credit_packs_usd_cents: str = "50:500,110:1000,250:2100"
-    # What people can pay in. Dollars need international payments switched on in Paystack.
+    # What people can pay in: naira in Nigeria, dollars elsewhere (Bachs shows a dollar price in the
+    # person's own currency when Adaptive Pricing is on in its dashboard).
     pay_currencies: str = "NGN,USD"
-    # Empty: nobody can top up yet, and the app says so. A test key (sk_test_...) takes no money.
-    paystack_secret_key: SecretStr = SecretStr("")
-    paystack_url: str = "https://api.paystack.co"
+    # Empty: nobody can top up yet, and the app says so. A sandbox key (sk_sandbox_...) takes no
+    # money and is refused in production, where it would give credits away.
+    bachs_secret_key: SecretStr = SecretStr("")
+    # The signing secret of the webhook endpoint /api/billing/bachs/webhook.
+    bachs_webhook_secret: SecretStr = SecretStr("")
     # How long the admin event log is kept. Older events are deleted when the server starts.
     event_retention_days: int = 180
     # How long usage statistics from the app (screens, time spent, clicks) are kept.

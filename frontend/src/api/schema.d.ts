@@ -2987,6 +2987,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/bachs/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bachs Webhook
+         * @description Bachs saying a payment changed. Only a nudge: the payment is then looked up with them.
+         */
+        post: operations["bachs_webhook_api_billing_bachs_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/history": {
         parameters: {
             query?: never;
@@ -3002,26 +3022,6 @@ export interface paths {
         get: operations["wallet_history_api_billing_history_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/billing/paystack/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Paystack Webhook
-         * @description Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.
-         */
-        post: operations["paystack_webhook_api_billing_paystack_webhook_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3079,7 +3079,8 @@ export interface paths {
         put?: never;
         /**
          * Check Topup
-         * @description Back from the payment page: ask the payment company whether it went through.
+         * @description Back from the payment page: ask the payment company whether it went through. The page brings
+         *     people back with its own number for the payment, so that is taken too.
          */
         post: operations["check_topup_api_billing_topup__reference__check_post"];
         delete?: never;
@@ -14568,6 +14569,26 @@ export interface operations {
             };
         };
     };
+    bachs_webhook_api_billing_bachs_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+        };
+    };
     wallet_history_api_billing_history_get: {
         parameters: {
             query?: never;
@@ -14584,26 +14605,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletLine"][];
-                };
-            };
-        };
-    };
-    paystack_webhook_api_billing_paystack_webhook_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
                 };
             };
         };

@@ -61,23 +61,29 @@ on the person's page. The picture is `frontend/public/share.png`; the words are 
 
 Migration 0056 turned days of Pro into credits at the same price (7 days = 50 credits, rounded up).
 
-## Payments (Paystack)
+## Payments (Bachs)
 
-1. Set `PAYSTACK_SECRET_KEY` on the API **and** the worker. Until then the app says "Payments open soon".
-   Start with a test key (`sk_test_...`).
-2. In Paystack, set the webhook URL to `https://<api>/api/billing/paystack/webhook`.
-3. For dollars, ask Paystack to switch on international payments and USD for the business (a Nigerian
-   business needs a dollar account at a bank they accept). Until they do, set `PAY_CURRENCIES=NGN`:
-   otherwise the dollar button only says the payment page could not be opened.
+1. In the Bachs dashboard (live, not sandbox): **Developer Portal > API keys**, create a key with only
+   `payments:read` and `payments:write`. Set it as `BACHS_SECRET_KEY` on the API **and** the worker.
+2. **Developer Portal > Webhooks > Add destination**: `https://<api>/api/billing/bachs/webhook`, with the
+   events `checkout.completed`, `checkout.expired`, `collection.succeeded`, `refund.paid` and
+   `dispute.lost`. Set its signing secret as `BACHS_WEBHOOK_SECRET` on the API.
+3. **Settings > Checkouts**: switch on the ways to pay (Nigerian card, bank transfer, OPay, international
+   cards) and Adaptive Pricing, which shows the dollar price in the person's own currency. Set who pays
+   the processing fee: when the customer does, they are asked for a little more than the app says.
+   Bachs cannot refund a bank transfer or OPay payment.
 
-Money is added only after we ask Paystack's verify API and it reports success for the exact
-amount and currency we asked for. The webhook and the page the person returns to only trigger that question. If neither happens,
-the worker asks again for 48 hours. `wallet_entries.reference` is unique, so nothing is added twice.
+The key's prefix decides which Bachs is asked: `sk_live_` the real one, anything else the sandbox. A
+sandbox key takes pretend cards, so with `ENVIRONMENT=production` payments stay closed with one. Until
+Bachs has approved dollar cards, set `PAY_CURRENCIES=NGN`.
 
-Not verified yet: this was built and tested against a stand-in, because paystack.com cannot be reached
-from the build environment. Make one test-key payment before going live. Paystack has also announced a
-newer signature header; if webhooks start answering 401, that is why (payments still arrive through the
-other two routes).
+Prices are ours: `CREDIT_PACKS_KOBO` and `CREDIT_PACKS_USD_CENTS`, sent as a plain amount, so there are no
+products to keep in Bachs. Credits are added only after we ask Bachs about that checkout and it says it was
+paid at exactly our price. The webhook and the page people return to only trigger that question. If neither
+happens, the worker asks again for 48 hours. `wallet_entries.reference` is unique, so nothing is added twice.
+
+A payment refunded in full, or a lost dispute, takes back the credits it bought, as far as they are still
+there. A partial refund changes nothing: adjust it by hand if it should.
 
 The iPhone app shows the wallet but no way to pay: Apple does not allow it outside the US without
 its own payment system. Google Play has a similar policy to check before publishing there.

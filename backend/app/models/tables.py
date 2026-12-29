@@ -468,7 +468,7 @@ class WalletEntry(Base):
     __tablename__ = "wallet_entries"
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
-    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | used | back | moved
+    kind: Mapped[str] = mapped_column(String(10))  # topup | referral | used | back | moved | refund
     # what was paid, in the smallest unit of the currency (kobo or cents)
     amount: Mapped[int] = mapped_column("amount_kobo", BigInteger, default=0)
     currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
@@ -489,7 +489,10 @@ class Payment(Base):
     credits: Mapped[int] = mapped_column(Integer)
     amount: Mapped[int] = mapped_column("amount_kobo", BigInteger)  # in kobo or cents
     currency: Mapped[str] = mapped_column(String(3), default="NGN", server_default="NGN")
-    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # paid | failed
+    # pending | paid | failed | refunded
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    # the payment company's own number for it; none when its page never opened
+    checkout_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     paid_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
 

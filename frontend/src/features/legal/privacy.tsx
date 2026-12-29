@@ -134,7 +134,7 @@ export const PRIVACY: Group[] = [
             confirmation that an application arrived, and their replies.
           </li>
           <li>
-            <strong>Paystack:</strong> whether a payment went through.
+            <strong>Bachs:</strong> whether a payment went through.
           </li>
           <li>
             <strong>Public sources:</strong> job listings, company websites and
@@ -310,7 +310,7 @@ export const PRIVACY: Group[] = [
               ],
               ["Your own email provider", "If you connect another mailbox."],
               ["Resend", "Delivers our emails."],
-              ["Paystack", "Takes payments, if you buy credits."],
+              ["Bachs", "Takes payments, if you buy credits."],
               ["Railway", "Where RoleQuiver runs and its data is stored."],
               [
                 "Sentry",
@@ -416,9 +416,8 @@ export const PRIVACY: Group[] = [
             ]}
           />
           <p>
-            Paystack keeps its own payment records, as the law requires of it.
-            We may keep something longer if the law or a legal claim requires
-            it.
+            Bachs keeps its own payment records, as the law requires of it. We
+            may keep something longer if the law or a legal claim requires it.
           </p>
         </>,
       ],

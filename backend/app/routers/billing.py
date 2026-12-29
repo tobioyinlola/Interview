@@ -4,7 +4,7 @@ import json
 import logging
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.autoapply.clock import utcnow
@@ -35,11 +35,7 @@ OPEN_TOPUPS = 10  # unfinished top-ups one person may start in an hour
 
 
 def get_gateway(settings: Settings = Depends(get_settings)) -> payments.Gateway:  # noqa: B008
-    return payments.Paystack(settings)
-
-
-def payments_on(settings: Settings) -> bool:
-    return settings.plans_enabled and bool(settings.paystack_secret_key.get_secret_value())
+    return payments.Bachs(settings)
 
 
 def price_list(settings: Settings) -> list[PlanPrice]:
@@ -61,7 +57,7 @@ async def public_plans(
     """What the home page says the plans are, for anyone. Nothing about a person."""
     return PlansOut(
         plans_enabled=settings.plans_enabled,
-        payments_enabled=payments_on(settings),
+        payments_enabled=payments.payments_on(settings),
         free_daily_applications=settings.free_daily_applications,
         free_application_days=settings.free_application_days,
         sessions_free=not settings.enforce_session_credits,
@@ -70,6 +66,12 @@ async def public_plans(
         referral_reward_credits=settings.referral_reward_credits,
         prices=price_list(settings),
     )
+
+
+def home_currency(country: str | None) -> str | None:
+    """Naira for people who said they live in Nigeria, dollars for everybody else who said. The app
+    guesses for the rest."""
+    return None if not country else "NGN" if country == "Nigeria" else "USD"
 
 
 async def billing_out(db: AsyncSession, user: User, settings: Settings) -> BillingOut:
@@ -94,7 +96,7 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         referral_credits_available=s.referral_available,
         paid_credits_available=s.paid_available,
         gifted_credits_available=s.granted_available,
-        payments_enabled=payments_on(settings),
+        payments_enabled=payments.payments_on(settings),
         sessions_free=not settings.enforce_session_credits,
         referral_code=user.referral_code or "",
         referrals_qualified=i.counted,
@@ -116,7 +118,7 @@ async def billing_out(db: AsyncSession, user: User, settings: Settings) -> Billi
         credits=await plans.balance(db, user.id),
         share_locked=waits,
         prices=price_list(settings),
-        currency=last_paid.scalar(),
+        currency=last_paid.scalar() or home_currency(user.country),
     )
 
 
@@ -139,7 +141,11 @@ async def wallet_history(
     e = WalletEntry
     added = await db.execute(
         select(e)
-        .where(e.user_id == user.id, e.kind.in_(("topup", "referral", "moved")), e.credits != 0)
+        .where(
+            e.user_id == user.id,
+            e.kind.in_(("topup", "referral", "moved", "refund")),
+            e.credits != 0,
+        )
         .order_by(e.created_at.desc())
         .limit(100)
     )
@@ -202,7 +208,7 @@ async def start_topup(
     gateway: payments.Gateway = Depends(get_gateway),  # noqa: B008
 ) -> TopUpOut:
     """Start paying for a pack of credits. Returns the payment company's page to open."""
-    if not payments_on(settings):
+    if not payments.payments_on(settings):
         raise ApiError(503, "payments_off", "Payments are not open yet.")
     if body.currency not in plans.currencies(settings):
         raise ApiError(422, "currency_not_available", "You can't pay in that currency yet.")
@@ -220,7 +226,7 @@ async def start_topup(
     )
     if int(recent.scalar_one()) >= OPEN_TOPUPS:
         raise ApiError(429, "rate_limited", "Too many payments started. Try again in an hour.")
-    ref = payments.new_reference()
+    ref = payments.new_reference(body.credits)
     db.add(
         Payment(
             user_id=user.id,
@@ -233,7 +239,7 @@ async def start_topup(
     email = user.email
     await db.commit()  # recorded first: money can never arrive for a payment we do not know
     try:
-        url = await gateway.start(
+        page = await gateway.start(
             email=email,
             amount=amount,
             currency=body.currency,
@@ -245,7 +251,11 @@ async def start_topup(
         raise ApiError(
             502, "payment_unavailable", "The payment page could not be opened. Try again."
         ) from None
-    return TopUpOut(reference=ref, pay_url=url)
+    await db.execute(
+        update(Payment).where(Payment.reference == ref).values(checkout_id=page.checkout_id)
+    )
+    await db.commit()
+    return TopUpOut(reference=ref, pay_url=page.url)
 
 
 @router.post("/billing/topup/{reference}/check")
@@ -256,15 +266,20 @@ async def check_topup(
     settings: Settings = Depends(get_settings),  # noqa: B008
     gateway: payments.Gateway = Depends(get_gateway),  # noqa: B008
 ) -> TopUpStatus:
-    """Back from the payment page: ask the payment company whether it went through."""
+    """Back from the payment page: ask the payment company whether it went through. The page brings
+    people back with its own number for the payment, so that is taken too."""
     mine = await db.execute(
-        select(Payment.id).where(Payment.reference == reference, Payment.user_id == user.id)
+        select(Payment.reference).where(
+            or_(Payment.reference == reference, Payment.checkout_id == reference),
+            Payment.user_id == user.id,
+        )
     )
-    if mine.first() is None:
+    ours = mine.scalar()
+    if ours is None:
         raise ApiError(404, "not_found", "Not found.")
     user_id = user.id
     try:
-        status = await payments.settle(db, gateway, reference, utcnow(), settings)
+        status = await payments.settle(db, gateway, ours, utcnow(), settings)
     except payments.PaymentError:
         status = "pending"  # not answered yet; asked again by the page and by the worker
     fresh = await db.get(User, user_id, populate_existing=True)
@@ -272,24 +287,32 @@ async def check_topup(
     return TopUpStatus(status=status, billing=await billing_out(db, fresh, settings))
 
 
-@router.post("/billing/paystack/webhook")
-async def paystack_webhook(
+@router.post("/billing/bachs/webhook")
+async def bachs_webhook(
     request: Request,
     db: AsyncSession = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
     gateway: payments.Gateway = Depends(get_gateway),  # noqa: B008
 ) -> StatusOut:
-    """Paystack saying a payment changed. Only a nudge: the payment is then looked up with them."""
+    """Bachs saying a payment changed. Only a nudge: the payment is then looked up with them."""
     raw = await request.body()
-    signature = request.headers.get("x-paystack-signature", "")
-    if not payments.signed_by_paystack(raw, signature, settings):
+    if not payments.signed_by_bachs(raw, request.headers.get("x-bachs-signature-v2", ""), settings):
         raise ApiError(401, "bad_signature", "Not signed.")
     try:
-        reference = str(json.loads(raw)["data"]["reference"])
+        event = json.loads(raw)
+        kind, data = str(event["type"]), dict(event["data"])
     except (ValueError, KeyError, TypeError):
         return StatusOut(status="ignored")
+    now = utcnow()
     try:
-        return StatusOut(status=await payments.settle(db, gateway, reference, utcnow(), settings))
+        if kind in ("refund.paid", "dispute.lost") and data.get("charge_id"):
+            lost = kind == "dispute.lost" and not data.get("inquiry")
+            out = await payments.take_back(db, gateway, str(data["charge_id"]), now, lost=lost)
+        elif kind.startswith(("checkout.", "collection.")) and data.get("reference"):
+            out = await payments.settle(db, gateway, str(data["reference"]), now, settings)
+        else:
+            out = "ignored"
     except payments.PaymentError:
-        # not a success answer, so Paystack sends it again
+        # not a success answer, so Bachs sends it again
         raise ApiError(503, "try_again", "Could not check the payment.") from None
+    return StatusOut(status=out)

@@ -5207,7 +5207,7 @@
             "items": {
               "$ref": "#/components/schemas/GapAnswerIn"
             },
-            "maxItems": 20,
+            "maxItems": 500,
             "minItems": 1,
             "title": "Answers",
             "type": "array"
@@ -21419,6 +21419,28 @@
         ]
       }
     },
+    "/api/billing/bachs/webhook": {
+      "post": {
+        "description": "Bachs saying a payment changed. Only a nudge: the payment is then looked up with them.",
+        "operationId": "bachs_webhook_api_billing_bachs_webhook_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bachs Webhook",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/billing/history": {
       "get": {
         "description": "What went in and what was used, newest first. A day's applications are one line, without the\ncredits that came back because nothing was sent.",
@@ -21440,28 +21462,6 @@
           }
         },
         "summary": "Wallet History",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/api/billing/paystack/webhook": {
-      "post": {
-        "description": "Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.",
-        "operationId": "paystack_webhook_api_billing_paystack_webhook_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Paystack Webhook",
         "tags": [
           "billing"
         ]
@@ -21533,7 +21533,7 @@
     },
     "/api/billing/topup/{reference}/check": {
       "post": {
-        "description": "Back from the payment page: ask the payment company whether it went through.",
+        "description": "Back from the payment page: ask the payment company whether it went through. The page brings\npeople back with its own number for the payment, so that is taken too.",
         "operationId": "check_topup_api_billing_topup__reference__check_post",
         "parameters": [
           {

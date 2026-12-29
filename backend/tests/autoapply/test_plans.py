@@ -8,7 +8,9 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from app.autoapply import outbox, pipeline
@@ -32,7 +34,8 @@ from app.workers.handlers import billing as handler
 from .conftest import CV, job, start
 
 S = Settings(environment="local")  # type: ignore[call-arg]
-KEY = "sk_test_x"
+KEY = "sk_sandbox_x"
+HOOK_KEY = "whsec_x"
 
 
 class FakeGateway:
@@ -43,16 +46,21 @@ class FakeGateway:
         self.answers: dict[str, dict] = {}
         self.down = False
 
-    async def start(self, **kw) -> str:
+    async def start(self, **kw) -> payments.Page:
         if self.down:
             raise payments.PaymentError("down")
         self.started.append(kw)
-        return "https://checkout.example.com/x"
+        return payments.Page("https://checkout.example.com/x", f"chk_{kw['reference']}")
 
-    async def check(self, reference: str) -> dict:
+    async def check(self, checkout_id: str) -> dict:
         if self.down:
             raise payments.PaymentError("down")
-        return self.answers.get(reference, {"status": "abandoned"})
+        return self.answers.get(checkout_id.removeprefix("chk_"), {"status": "open"})
+
+    async def charge(self, charge_id: str) -> dict:
+        ref = charge_id.removeprefix("ch_")
+        back = self.answers.get(ref, {}).get("status") == "refunded"
+        return {"checkout_id": f"chk_{ref}", "refunded": back}
 
     def pay(self, reference: str, paid: int, **over) -> None:
         self.answers[reference] = {
@@ -63,7 +71,8 @@ class FakeGateway:
 @pytest.fixture(autouse=True)
 def plans_on(settings, monkeypatch):
     settings.plans_enabled = True
-    settings.paystack_secret_key = type(settings.paystack_secret_key)(KEY)
+    settings.bachs_secret_key = SecretStr(KEY)
+    settings.bachs_webhook_secret = SecretStr(HOOK_KEY)
     monkeypatch.setattr(pipeline, "fit_settings", lambda: settings)
 
 
@@ -360,26 +369,164 @@ async def test_only_the_packs_on_sale_can_be_bought(ada, gateway) -> None:
     assert gateway.started == []
 
 
+async def notice(client, kind: str, data: dict, key: str = HOOK_KEY, extra: str = ""):  # type: ignore[no-untyped-def]
+    """What Bachs sends: signed over the time and the exact body, and no header of ours."""
+    client.headers.pop("x-requested-with", None)
+    raw = json.dumps({"id": "evt_1", "type": kind, "data": data}).encode()
+    sig = hmac.new(key.encode(), b"1700000000." + raw, hashlib.sha256).hexdigest()
+    head = {"x-bachs-signature-v2": f"t=1700000000,{extra}v1={sig}"}
+    return await client.post("/api/billing/bachs/webhook", content=raw, headers=head)
+
+
+async def test_only_a_notice_signed_with_our_secret_is_read(ada, settings, new_client) -> None:
+    async with new_client() as c:
+        assert (await notice(c, "x", {}, key="another")).status_code == 401
+        assert (await c.post("/api/billing/bachs/webhook", content=b"{}")).status_code == 401
+        # two signatures while the secret is being changed: ours may be the second
+        assert (await notice(c, "x", {}, extra=f"v1={'0' * 64},")).json()["status"] == "ignored"
+        assert (await notice(c, "checkout.completed", {"reference": "im-nope"})).json() == {
+            "status": "unknown"
+        }
+        settings.bachs_webhook_secret = SecretStr("")
+        assert (await notice(c, "x", {}, key="")).status_code == 401
+
+
+@pytest.mark.parametrize("kind", ["refund.paid", "dispute.lost"])
+async def test_money_that_went_back_takes_its_credits_along_once(
+    ada, maker, gateway, new_client, kind
+) -> None:
+    await start(ada)
+    await topup(ada, gateway, 110)
+    ref = gateway.started[0]["reference"]
+    uid = await me(maker)
+    async with maker() as db:  # ten were used already
+        await db.execute(update(Wallet).values(credits=100))
+        db.add(WalletEntry(user_id=uid, kind="used", credits=-10, reference="t"))
+        await db.commit()
+    data = {"charge_id": f"ch_{ref}", "reference": None}
+    async with new_client() as bachs:
+        if kind == "refund.paid":  # only part of it went back: nothing is taken
+            assert (await notice(bachs, kind, data)).json()["status"] == "ignored"
+            assert (await held(maker, uid))[0] == 100
+            gateway.pay(ref, 1_000_000, status="refunded")
+        else:  # the bank only asking a question is not a loss
+            r = await notice(bachs, kind, {**data, "inquiry": True})
+            assert r.json()["status"] == "ignored"
+        for _ in range(2):
+            assert (await notice(bachs, kind, data)).json()["status"] == "refunded"
+        # and a late notice of the first payment does not put them back
+        gateway.pay(ref, 1_000_000)
+        r = await notice(bachs, "checkout.completed", {"reference": ref})
+        assert r.json()["status"] == "refunded"
+    assert await held(maker, uid) == (0, 0)
+    lines = (await ada.get("/api/billing/history")).json()
+    assert ("refund", -100) in [(x["kind"], x["credits"]) for x in lines]
+
+
+async def test_the_payment_pages_own_number_finds_the_payment(ada, gateway) -> None:
+    ref = (await ada.post("/api/billing/topup", json={"credits": 50})).json()["reference"]
+    gateway.pay(ref, 500_000)
+    assert (await ada.post(f"/api/billing/topup/chk_{ref}/check")).json()["status"] == "paid"
+
+
+async def test_naira_first_in_nigeria_and_dollars_elsewhere(ada, maker, gateway) -> None:
+    async def first(country):  # type: ignore[no-untyped-def]
+        async with maker() as db:
+            await db.execute(update(User).values(country=country))
+            await db.commit()
+        return (await ada.get("/api/billing")).json()["currency"]
+
+    assert [await first(c) for c in ("Nigeria", "Germany", None)] == ["NGN", "USD", None]
+    await topup(ada, gateway, 50, "USD")
+    assert await first("Nigeria") == "USD"  # what they paid in before
+
+
+def bachs(answers: dict, seen: list, key: str = KEY) -> payments.Bachs:
+    def handle(r: httpx.Request) -> httpx.Response:
+        seen.append(r)
+        code, body = answers[r.url.path]
+        return httpx.Response(code, json=body)
+
+    s = Settings(environment="local", bachs_secret_key=key)  # type: ignore[call-arg,arg-type]
+    return payments.Bachs(s, httpx.MockTransport(handle))
+
+
+async def test_what_bachs_is_asked_for() -> None:
+    seen: list[httpx.Request] = []
+    page = {"checkout_id": "chk_1", "checkout_url": "https://checkout.bachs.io/c/x"}
+    path = "/v1/checkout-sessions"
+    buy = {"email": "a@b.co", "reference": "im-1", "back_to": "https://x.co/plans"}
+    g = bachs({path: (201, page)}, seen)
+    got = await g.start(amount=2150, currency="USD", **buy)
+    assert got == payments.Page("https://checkout.bachs.io/c/x", "chk_1")
+    body = json.loads(seen[0].content)
+    assert body["pricing"] == {"currency": "USD", "amount": "21.50", "price_type": "fixed"}
+    assert (body["reference"], body["customer"]) == ("im-1", {"email": "a@b.co"})
+    assert body["billing_currency"] == "USD"  # wherever they are, it opens in what they picked
+    assert seen[0].headers["idempotency-key"] == "im-1"
+    assert seen[0].url.host == "sandbox-api.bachs.io"
+    await bachs({path: (201, page)}, seen, "sk_live_x").start(amount=1, currency="NGN", **buy)
+    assert seen[1].url.host == "api.bachs.io"
+    for bad in ((422, {"error_code": "ACCOUNT_NOT_ACTIVATED"}), (201, {}), (500, [])):
+        with pytest.raises(payments.PaymentError):
+            await bachs({path: bad}, seen).start(amount=1, currency="NGN", **buy)
+
+
+@pytest.mark.parametrize(
+    ("said", "status"),
+    [
+        ({"status": "open", "payment_status": "processing"}, "open"),
+        ({"status": "completed", "payment_status": "succeeded"}, "success"),
+        ({"status": "completed", "payment_status": "processing"}, "open"),
+        ({"status": "expired"}, "failed"),
+        ({"status": "cancelled"}, "failed"),
+        (
+            {
+                "status": "completed", "payment_status": "succeeded",
+                "charge": {"status": "auto_refunded"},
+            },
+            "refunded",
+        ),
+    ],
+)  # fmt: skip
+async def test_how_bachs_answers_are_read(said, status) -> None:
+    # paid in pounds: the price is still ours, in our currency
+    out = {"amount": "10.00", "currency": "USD", "charge": {"status": "succeeded"}, **said}
+    g = bachs({"/v1/checkout-sessions/chk_1": (200, out)}, [])
+    assert await g.check("chk_1") == {"status": status, "amount": 1000, "currency": "USD"}
+    with pytest.raises(payments.PaymentError):
+        await g.check("../accounts")
+
+
+def test_amounts_are_read_exactly() -> None:
+    assert [payments.minor(x) for x in ("5000.00", "21.5", "0.07")] == [500_000, 2150, 7]
+    assert [payments.minor(x) for x in ("1.005", None, "NaN", "x", "Infinity")] == [-1] * 5
+
+
+def test_a_sandbox_key_never_sells_on_the_real_platform() -> None:
+    def on(environment: str, key: str) -> bool:
+        s = Settings(environment=environment, plans_enabled=True, bachs_secret_key=key)  # type: ignore
+        return payments.payments_on(s)
+
+    assert on("local", KEY) and on("production", "sk_live_x")
+    assert not on("production", KEY) and not on("production", "")
+
+
 async def test_a_payment_is_added_once_however_often_it_is_reported(
     ada, maker, gateway, new_client
 ) -> None:
     ref = (await ada.post("/api/billing/topup", json={"credits": 110})).json()["reference"]
     assert gateway.started[0]["amount"] == 1_000_000
+    assert ref.startswith("RoleQuiver-110-credits-")  # what the payment page says is bought
     r = await ada.post(f"/api/billing/topup/{ref}/check")
     assert r.json()["status"] == "pending" and r.json()["billing"]["credits"] == 0
     gateway.pay(ref, 1_000_000)
-    raw = json.dumps({"event": "charge.success", "data": {"reference": ref}}).encode()
-    sig = hmac.new(KEY.encode(), raw, hashlib.sha512).hexdigest()
-    async with new_client() as paystack:
-        paystack.headers.pop("x-requested-with", None)
-
-        def hook(s):  # type: ignore[no-untyped-def]
-            return paystack.post(
-                "/api/billing/paystack/webhook", content=raw, headers={"x-paystack-signature": s}
-            )
-
-        assert (await hook("0" * 128)).status_code == 401
-        rs = await asyncio.gather(hook(sig), hook(sig), ada.post(f"/api/billing/topup/{ref}/check"))
+    kinds = ("checkout.completed", "collection.succeeded")
+    async with new_client() as bachs:
+        rs = await asyncio.gather(
+            *(notice(bachs, k, {"reference": ref}) for k in kinds),
+            ada.post(f"/api/billing/topup/{ref}/check"),
+        )
     assert [r.status_code for r in rs] == [200, 200, 200]
     assert (await ada.get("/api/billing")).json()["credits"] == 110
     assert await entries(maker) == [("topup", 1_000_000, 110)]
@@ -415,7 +562,7 @@ async def test_a_payment_whose_page_was_closed_is_found_by_the_worker(
 
 
 async def test_without_a_key_nobody_can_pay_and_the_app_says_so(ada, settings) -> None:
-    settings.paystack_secret_key = type(settings.paystack_secret_key)("")
+    settings.bachs_secret_key = SecretStr("")
     assert (await ada.get("/api/billing")).json()["payments_enabled"] is False
     assert (await ada.post("/api/billing/topup", json={"credits": 50})).status_code == 503
 

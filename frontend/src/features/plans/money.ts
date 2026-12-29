@@ -83,6 +83,7 @@ export function lineTitle(l: { kind: string; credits: number }) {
   if (l.kind === "used")
     return `${-l.credits} ${l.credits === -1 ? "application" : "applications"}`;
   if (l.kind === "referral") return "Invite reward";
+  if (l.kind === "refund") return "Refunded";
   return l.kind === "moved" ? "Your days, as credits" : "Bought";
 }
 

@@ -53,7 +53,7 @@ class CsrfMiddleware(BaseHTTPMiddleware):
             and request.url.path.startswith("/api/")
             and request.headers.get(CSRF_HEADER) != CSRF_VALUE
             # sent by the payment company, not a browser: it proves itself with a signature
-            and request.url.path != "/api/billing/paystack/webhook"
+            and request.url.path != "/api/billing/bachs/webhook"
             # "unsubscribe" in an email: pressed in a mail app, and carries its own secret address
             and not _UNSUBSCRIBE.fullmatch(request.url.path)
             # a bearer token is never sent by the browser on its own, so a forged cross-site request
