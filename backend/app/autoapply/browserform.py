@@ -116,6 +116,7 @@ CHECKS = re.compile(
     r"|youtube|doubleclick|googletagmanager",
     re.I,
 )
+CHECK_S = 3.0  # how long a human check may take to draw itself
 # Which button sends the application (the same script the desktop app uses).
 SUBMIT = (Path(__file__).with_name("submit_button.js")).read_text()
 SUBMIT_AT = "[data-im-submit]"
@@ -544,7 +545,7 @@ class BrowserForm:
         if system.key == "generic" and not _looks_like_application(scan):
             await close()  # a newsletter, a search box: nothing to apply with
             raise AdapterError("rejected", "No application form was found on that page.")
-        return page, scan, close, system
+        return page, await _checked(page, scan), close, system
 
     async def _into_frame(self, page: Any, scan: dict[str, Any]) -> tuple[Any, dict[str, Any], str]:
         """(page, scan, address) with the form that the page shows in a frame. Its own address is
@@ -1122,6 +1123,15 @@ async def _settle(page: Any) -> dict[str, Any]:
     """Read the page once it has drawn its form."""
     await ff.ready(page)
     return dict(await page.evaluate(SCAN))
+
+
+async def _checked(page: Any, scan: dict[str, Any]) -> dict[str, Any]:
+    """The page's human check may still be drawing itself: look again until it has, or shortly."""
+    until = asyncio.get_running_loop().time() + CHECK_S
+    while scan.get("checking") and asyncio.get_running_loop().time() < until:
+        await asyncio.sleep(0.25)
+        scan = dict(await page.evaluate(SCAN))
+    return scan
 
 
 async def _embedded_form(page: Any, scan: dict[str, Any]) -> Any:

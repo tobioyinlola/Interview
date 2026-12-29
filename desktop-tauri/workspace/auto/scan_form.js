@@ -640,10 +640,10 @@
     .filter(f => CHECK.test(f.getAttribute('src') || '') || CHECK.test(f.getAttribute('title') || ''));
   const widgets = [...document.querySelectorAll('.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]')]
     .filter(w => !silent(w) && !w.querySelector('iframe'));
-  const captcha = frames.some(f => !silent(f) && onScreen(f)) || widgets.some(w => {
-    const s = getComputedStyle(w);
-    return s.display !== 'none' && s.visibility !== 'hidden';
-  });
+  // An empty place for one takes no room: it has not drawn yet, or never will (Lever's asks nobody
+  // anything unless it doubts them). `checking` says to look again shortly.
+  const captcha = frames.some(f => !silent(f) && onScreen(f)) || widgets.some(onScreen);
+  const checking = !captcha && widgets.some(w => getComputedStyle(w).display !== 'none');
   // The page's own "Apply" button, for when the form is behind it (a link to the form, or a button
   // that opens it). Marked so it can be pressed; nothing is pressed here.
   const APPLY = /^\s*(apply|apply now|apply here|apply for (this|the) (job|role|position)|apply to this job|apply online|i'?m interested|start (your )?application|easy apply|(jetzt |hier |online )?bewerben|postuler( maintenant)?|je postule|candidater|aplicar( ahora)?|solicitar( empleo)?|inscribirme|postularme|candidatar-se|candidati( ora)?|solliciteer( nu| direct)?)\s*[→>]?\s*$/i;
@@ -658,5 +658,5 @@
   let said = (document.body.innerText || '').slice(0, 4000);
   if (shadowed) for (const h of all(document, '*')) if (h.shadowRoot && said.length < 4000) for (const c of h.shadowRoot.children) said += '\n' + (c.innerText || '');
   return { url: location.href, title: document.title, lang: (html.lang || '').toLowerCase(), text: said.slice(0, 5000),
-           controls, adders, captcha, upload: controls.some(c => c.ctl === 'file'), formScore, apply };
+           controls, adders, captcha, checking, upload: controls.some(c => c.ctl === 'file'), formScore, apply };
 }

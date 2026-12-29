@@ -149,6 +149,10 @@ async def ashby_apply(request: Request):
 
 
 # Invisible reCAPTCHA as Ashby and many others load it: a corner badge and a hidden challenge frame.
+EMPTY_CHECK = '<div id="hc" class="h-captcha" data-sitekey="x"></div>'
+DRAWN_LATE = """<script>setTimeout(() => {
+  document.getElementById("hc").style = "width:304px;height:78px";
+}, 1200)</script>"""
 INVISIBLE_RECAPTCHA = (
     '<div class="grecaptcha-badge" data-style="bottomright" '
     'style="width:256px;height:60px;position:fixed;bottom:14px;right:-186px">'
@@ -202,8 +206,19 @@ ROUTES = [
     Route(
         "/jobs/captcha",
         lambda r: HTMLResponse(
-            FORM.format(action="/apply", extra='<div class="g-recaptcha" data-sitekey="x"></div>')
+            FORM.format(
+                action="/apply",
+                extra='<div class="g-recaptcha" data-sitekey="x" style="width:304px;height:78px"></div>',
+            )
         ),
+    ),
+    Route(  # a place for a check that never draws anything a person could see
+        "/jobs/captcha-empty",
+        lambda r: HTMLResponse(FORM.format(action="/apply", extra=EMPTY_CHECK)),
+    ),
+    Route(
+        "/jobs/captcha-late",
+        lambda r: HTMLResponse(FORM.format(action="/apply", extra=EMPTY_CHECK + DRAWN_LATE)),
     ),
     Route(
         "/jobs/invisible-recaptcha",
@@ -419,6 +434,13 @@ def test_invisible_recaptcha_is_not_a_human_check(form, site):
     schema = asyncio.run(form.read_form(f"{site}/jobs/invisible-recaptcha"))
     assert not any(f.kind == "captcha" for f in schema.fields)
     assert any(f.name == "email" for f in schema.fields)
+
+
+def test_only_a_check_a_person_can_see_counts_as_one(form, site):
+    empty = asyncio.run(form.read_form(f"{site}/jobs/captcha-empty"))
+    assert not any(f.kind == "captcha" for f in empty.fields)
+    late = asyncio.run(form.read_form(f"{site}/jobs/captcha-late"))
+    assert any(f.kind == "captcha" for f in late.fields), "one that draws itself late is waited for"
 
 
 def test_a_closed_job_says_so(form, site):
