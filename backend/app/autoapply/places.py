@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - the tables are read as rows
 """Countries, regions, cities, currencies and dialling codes, as forms and people write them.
 
 Every country goes by one name here ("united kingdom"), whatever the page calls it: "UK", "Great
@@ -237,6 +238,23 @@ _REGION_NAMES = {
 # short names that are only a place when written in capitals ("join us" is not a country)
 _CAPS = {"US": "united states", "UK": "united kingdom", "GB": "united kingdom",
          "EU": "european union", "NZ": "new zealand"}  # fmt: skip
+
+# two-letter codes, read only where a whole option is one ("CA" in a list of countries is Canada)
+ISO = {
+    code: name
+    for code, name in (
+        x.split(":")
+        for x in (
+            "AE:united arab emirates,AR:argentina,AT:austria,AU:australia,BE:belgium,BR:brazil,"
+            "CA:canada,CH:switzerland,CL:chile,CN:china,CO:colombia,CZ:czechia,DE:germany,"
+            "DK:denmark,EG:egypt,ES:spain,FI:finland,FR:france,GB:united kingdom,GH:ghana,"
+            "GR:greece,HU:hungary,IE:ireland,IL:israel,IN:india,IT:italy,JP:japan,KE:kenya,"
+            "MX:mexico,NG:nigeria,NL:netherlands,NO:norway,NZ:new zealand,PH:philippines,"
+            "PK:pakistan,PL:poland,PT:portugal,RO:romania,RW:rwanda,SE:sweden,SG:singapore,"
+            "UK:united kingdom,US:united states,ZA:south africa"
+        ).split(",")
+    )
+}
 
 US_STATES = {
     "alabama": "al", "alaska": "ak", "arizona": "az", "arkansas": "ar", "california": "ca",
