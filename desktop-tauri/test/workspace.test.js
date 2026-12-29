@@ -63,6 +63,10 @@ test("the panel page runs the shared engine end to end", { skip: SKIP, timeout: 
       if (p === "/desktop/claim") return res.end(JSON.stringify({ job: served < jobs.length ? jobs[served++] : null }));
       if (p.endsWith("/events")) return res.end(JSON.stringify({ command: null }));
       if (p.endsWith("/dispatch")) return res.end(JSON.stringify({ ok: true }));
+      if (p.endsWith("/answers")) { // only the server says what a question means
+        const said = (q) => (/legally authorized to work in the US/i.test(q.question) || /privacy policy/i.test(q.question) ? "Yes" : undefined);
+        return res.end(JSON.stringify({ answers: Object.fromEntries(body.questions.map((q) => [q.field, said(q)]).filter(([, v]) => v)) }));
+      }
       if (p.endsWith("/result")) return res.end(JSON.stringify({ state: "sent" }));
       res.statusCode = 404; res.end("{}");
     });
