@@ -85,7 +85,14 @@ async def load_context(
             await db.execute(
                 select(func.count())
                 .select_from(Application)
-                .where(Application.user_id == user_id, Application.status == "queued")
+                .where(
+                    Application.user_id == user_id,
+                    Application.status == "queued",
+                    # one waiting for the person's own computer is not ready to send from here:
+                    # it must not keep the others from being prepared
+                    func.coalesce(Application.match["needs_desktop"].as_string(), "false")
+                    != "true",
+                )
             )
         ).scalar_one()
         today = clock.local_day(now, campaign.timezone)

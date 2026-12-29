@@ -7,9 +7,11 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.autoapply import outbox, waiting
+from app.adapters.fakes import FakeLlmProvider
+from app.autoapply import campaign, outbox, pipeline, waiting
 from app.autoapply.adapters import AdapterError
-from app.models import Application, ApplicationEvent, SubmissionAttempt
+from app.autoapply.fixtures import FixtureForm
+from app.models import Application, ApplicationEvent, Campaign, SubmissionAttempt
 from app.services.notify import Notifier
 from tests.autoapply.conftest import apps, job, run, start, user_id
 from tests.autoapply.test_run import API, DESK, claim, live_forms, register, set_settings, view
@@ -181,6 +183,28 @@ async def test_many_waiting_for_the_computer_do_not_hold_up_the_rest(
     uid = await user_id(maker)
     got = await outbox.claim_next(maker, uid, outbox_adapters, clock.now)
     assert got is not None and str(got.application_id) == last
+
+
+async def test_the_ones_waiting_for_the_computer_do_not_keep_others_from_being_prepared(
+    ada, discovery_source, maker, clock
+):
+    """Two days' worth is prepared ahead; ones that cannot go from here take none of that room."""
+    discovery_source.postings = [job(n, company=f"Firm {n}") for n in range(1, 11)]
+    await start(ada, daily_application_cap=2)
+    await run(ada)
+    assert (len(await apps(ada, "queued")), len(await apps(ada, "eligible"))) == (4, 6)
+    await mark(maker, needs_desktop=True, needs_desktop_at=clock.now.isoformat())
+    parked = {a["id"] for a in await apps(ada, "queued")}
+    async with maker() as db:
+        camp = (await db.execute(select(Campaign))).scalar_one()
+        prof = await campaign.get_profile(db, camp.user_id)
+        ctx = await pipeline.load_context(
+            db, camp.user_id, camp, prof, llm=FakeLlmProvider(), form=FixtureForm(), now=clock.now
+        )
+        assert ctx.prepare_room == 4
+        assert await pipeline.prepare_waiting(db, ctx) == 4
+    now_queued = {a["id"] for a in await apps(ada, "queued")}
+    assert parked < now_queued and len(now_queued) == 8
 
 
 async def test_a_long_wait_ends_with_the_person_even_when_others_are_in_front(
