@@ -339,6 +339,9 @@
       autocomplete: (el.getAttribute('autocomplete') || '').toLowerCase() }, c, extra));
   };
   const text = b => clean(b.innerText || b.value || '') || clean(b.getAttribute('aria-label') || b.title || '');
+  // "Yes, I consent." says nothing by itself: what is consented to stands above it
+  const BARE = /^\W*(yes\W+)?(i )?(acknowledge|confirm|consent|agree|accept|understand|ich stimme zu|einverstanden|j.accepte|acepto|yes|oui|ja|s[ií])(\W+(and |or |& ?)?(acknowledge|confirm|consent|agree|accept|understand|understood))*\W*$/i;
+  const withWhat = (el, words) => { const what = BARE.test(words) ? helpOf(el, words) : ''; return what ? `${what.replace(/[.:\s]+$/, '')}: ${words}` : words; };
   const textAfter = el => {
     let t = '';
     for (let s = el.nextSibling; s && t.length < 120; s = s.nextSibling) {
@@ -427,7 +430,7 @@
       const box = several ? near(el, 'fieldset, [role=group], [role=radiogroup]') : null;
       push(el, { ctl: several ? 'group' : 'single', type, key: key || uniqueKey('q_' + slug(label)), selector: several && el.name ? same : sel(el, 'input'),
         label: clean(label || texts[0]), required: group.some(g => g.required) || needed(el, several ? label : `${label} ${mark(own(el)) ? '*' : ''}`, lab, box),
-        options: texts, multi: type === 'checkbox', one: clean(own(el)) || texts[0],
+        options: texts, multi: type === 'checkbox', one: several ? clean(own(el)) || texts[0] : withWhat(el, clean(own(el)) || texts[0]),
         ...(type === 'checkbox' && several ? howMany(`${label} ${helpOf(box || up(el), label)}`, box) : {}) });
       continue;
     }
