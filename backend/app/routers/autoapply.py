@@ -34,6 +34,7 @@ from app.autoapply import (
 )
 from app.autoapply import mailbox as mbx
 from app.autoapply import smtpmail as smtp
+from app.autoapply import waiting as waits
 from app.autoapply.adapters import AdapterError, DiscoveryAdapter, FormAdapter, MailboxAdapter
 from app.autoapply.discovery import source_labels
 from app.autoapply.gmail import APP_STATE, STATE_COOKIE, GmailOAuth
@@ -640,6 +641,7 @@ def _app_out(a: Application, p: JobPosting) -> ApplicationOut:
         needs_input=a.needs_input or [],
         skip_reason=a.skip_reason,
         recruiting_stage=a.recruiting_stage,
+        waits_for_check=a.status == "queued" and outbox.waiting_for_desktop(a),
         created_at=a.created_at,
         updated_at=a.updated_at,
     )
@@ -1243,7 +1245,9 @@ async def applied_by_you(
     """The candidate submitted a prepared application themselves, on the employer's own site. It is
     kept apart from what Auto-Apply sent: the numbers say which was which."""
     a, p = await _owned(db, user.id, application_id)
-    if a.status != "apply_yourself":
+    await db.refresh(a, with_for_update=True)  # their computer may be picking it up right now
+    checking = a.status == "queued" and outbox.waiting_for_desktop(a)
+    if a.status != "apply_yourself" and not checking:
         raise ApiError(409, "not_waiting", "That is not waiting for you to apply.")
     a.status = "applied_by_you"
     await pipeline.log(db, a, "applied_by_you", url=p.application_url)
@@ -1804,7 +1808,7 @@ async def confirm_time(
 async def _sent_by_day(
     db: AsyncSession, user_id: uuid.UUID, today: date, days: int = 14
 ) -> list[DaySentOut]:
-    """Applications that went out on each of the last days, the quiet days included."""
+    """Applications that arrived on each of the last days, the quiet days included."""
     a = SubmissionAttempt
     first = today - timedelta(days=days - 1)
     rows = await db.execute(
@@ -1813,7 +1817,7 @@ async def _sent_by_day(
             a.user_id == user_id,
             a.local_day >= first,
             a.channel.in_(("form", "email")),
-            a.state.in_(("confirmed", "ambiguous")),
+            a.state == "confirmed",
         )
         .group_by(a.local_day)
     )
@@ -1981,6 +1985,7 @@ async def read_dashboard(
         next_interview=_interview_out(*upcoming, now) if upcoming else None,
         open_invites=[_interview_out(link, p, now) for link, p in invites],
         needs_input=[_app_out(a, p) for a, p in waiting],
+        checks=[_app_out(a, p) for a, p in await waits.checks(db, user.id, now)],
         recent=[_app_out(a, p) for a, p in recent],
         replied=replied,
         daily=daily,

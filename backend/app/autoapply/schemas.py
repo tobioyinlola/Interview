@@ -118,6 +118,8 @@ class ApplicationOut(BaseModel):
     needs_input: list[dict[str, Any]]
     skip_reason: str | None
     recruiting_stage: str | None
+    # everything is ready, and it waits for them to pass a human check at their own computer
+    waits_for_check: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -381,6 +383,7 @@ class DashboardOut(BaseModel):
     next_interview: InterviewOut | None
     open_invites: list[InterviewOut]
     needs_input: list[ApplicationOut]
+    checks: list[ApplicationOut] = []  # prepared: a human check is all that is left to do
     recent: list[ApplicationOut]
     replies: list[ApplicationOut] = []  # the ones an employer has answered, latest first
     replied: int = 0  # how many employers have answered

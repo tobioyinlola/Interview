@@ -345,6 +345,18 @@ async def _billing(maker: async_sessionmaker[AsyncSession], settings: Settings) 
         log.exception("billing pass failed")
 
 
+async def _remind(maker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
+    """The worker's email about what waits for the person, for servers that run without one."""
+    from app.models import BgTask
+    from app.workers.context import WorkerContext
+    from app.workers.handlers.autoapply import remind
+
+    try:
+        await remind(WorkerContext(maker, settings), BgTask(kind="autoapply.remind"))
+    except Exception:  # noqa: BLE001
+        log.exception("reminder pass failed")
+
+
 async def loop(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -382,6 +394,7 @@ async def loop(
                         )
                         if settings.plans_enabled:
                             await _billing(maker, settings)
+                        await _remind(maker, settings)
                         if now.timestamp() - last_housekeeping >= 3600:
                             last_housekeeping = now.timestamp()
                             await housekeeping(maker, settings)

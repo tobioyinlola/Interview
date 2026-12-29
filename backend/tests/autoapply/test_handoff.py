@@ -7,9 +7,10 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.autoapply import outbox
+from app.autoapply import outbox, waiting
 from app.autoapply.adapters import AdapterError
-from app.models import Application, SubmissionAttempt
+from app.models import Application, ApplicationEvent, SubmissionAttempt
+from app.services.notify import Notifier
 from tests.autoapply.conftest import apps, job, run, start, user_id
 from tests.autoapply.test_run import API, DESK, claim, live_forms, register, set_settings, view
 
@@ -291,3 +292,77 @@ async def test_a_question_from_the_live_form_is_not_asked_over_and_over(
     clock.now += timedelta(minutes=31)
     await tick()
     assert len(given) == 3 and len(await apps(ada, "submitted")) == 1
+
+
+# -------------------------------------------------------------------------- telling the person
+
+
+class Mail:
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, message):
+        self.sent.append(message)
+
+
+async def test_the_person_is_told_at_once_and_can_finish_it_themselves(
+    ada, discovery_source, tick, form
+):
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    form.mode = "captcha"
+    await tick()
+    d = (await ada.get(f"{API}/dashboard")).json()
+    (a,) = d["checks"]
+    assert a["waits_for_check"] is True and a["status"] == "queued"
+    assert (await view(ada))["current"]["stage"] == "Waiting for you"
+    r = await ada.post(f"{API}/applications/{a['id']}/applied")
+    assert r.json()["status"] == "applied_by_you"
+    assert (await ada.get(f"{API}/dashboard")).json()["checks"] == []
+    await tick()
+    assert form.calls == 0
+
+
+async def test_one_email_a_day_at_most_and_only_for_something_new(
+    ada, discovery_source, tick, form, maker, settings, clock
+):
+    mail = Mail()
+    notifier = Notifier(maker, settings, mail)
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    form.mode = "captcha"
+    await tick()
+
+    async def began(when):
+        async with maker() as db:
+            await db.execute(update(ApplicationEvent).values(created_at=when))
+            await db.commit()
+
+    t = clock.now
+    await began(t)
+    assert await waiting.remind(maker, notifier, t + timedelta(minutes=10)) == 0  # they may be here
+    assert await waiting.remind(maker, notifier, t + timedelta(hours=2)) == 1
+    (m,) = mail.sent
+    assert m.kind == "needs_you" and m.to == "ada@example.com"
+    assert "Acme" not in m.subject + m.text
+    assert await waiting.remind(maker, notifier, t + timedelta(hours=3)) == 0
+    assert await waiting.remind(maker, notifier, t + timedelta(hours=30)) == 0  # nothing new
+    await began(t + timedelta(hours=4))
+    assert await waiting.remind(maker, notifier, t + timedelta(hours=20)) == 0  # not a day yet
+    assert await waiting.remind(maker, notifier, t + timedelta(hours=30)) == 1
+
+
+async def test_what_is_not_known_to_have_arrived_is_never_counted_as_sent(
+    ada, discovery_source, tick, form
+):
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    form.mode = "timeout_after"
+    await tick()
+    assert len(await apps(ada, "confirmation_pending")) == 1
+    d = (await ada.get(f"{API}/dashboard")).json()
+    assert sum(x["sent"] for x in d["daily"]) == 0
+    digest = (await ada.get(f"{API}/digest?hours=8760")).json()
+    assert digest["sent"] == 0 and digest["checking"] == 1
+    v = await view(ada)
+    assert v["counters"]["verified"] == 0 and v["current"]["stage"] == "Checking it arrived"

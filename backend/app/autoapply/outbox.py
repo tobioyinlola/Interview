@@ -278,7 +278,7 @@ async def _tired_of_waiting(db: AsyncSession, user_id: uuid.UUID, now: datetime)
     ).scalars()
     old = [a for a in rows if now - _desktop_wait_since(a) > DESKTOP_WAIT]
     for app in old:
-        await _give_up_waiting(db, app)
+        await _give_up_waiting(db, app, now)
     return bool(old)
 
 
@@ -814,6 +814,12 @@ def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
 
+def _your_turn(app: Application, now: datetime) -> None:
+    """Only something on the employer's page stopped it, and only the person can do it: say so now
+    (waiting.py), not when they next look through the list."""
+    app.match = {**(app.match or {}), "your_turn": now.isoformat()}
+
+
 async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
     """The applications that wait for the person to pass a human check at their own computer, the
     longest wait first. Everything else in them is done."""
@@ -851,6 +857,7 @@ async def _to_desktop(
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
     if mode == "cloud":
+        _your_turn(app, now)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
@@ -873,7 +880,8 @@ async def _to_desktop(
     return "cancelled"
 
 
-async def _give_up_waiting(db: AsyncSession, app: Application) -> None:
+async def _give_up_waiting(db: AsyncSession, app: Application, now: datetime) -> None:
+    _your_turn(app, now)
     app.match = {**(app.match or {}), "needs_desktop": False}
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(
@@ -1090,6 +1098,7 @@ async def settle(
         mode = (await runlog.state_for(db, app.user_id)).execution_mode
         return await _to_desktop(db, attempt, app, mode, now)
     if error.code == "flagged":  # the site does not want this filled in by an app: theirs to send
+        _your_turn(app, now)
         return await _hand_over(db, attempt, app, error.message, now)
     if error.code == "ambiguous":
         attempt.state = "ambiguous"

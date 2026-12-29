@@ -21,7 +21,7 @@ from app.models import (
 )
 from app.schemas.admin_autoapply import AutoApplyAdminOut, ExecutorRow, SwitchOut, UnresolvedRow
 
-SENT = ("submitted", "sent_email", "confirmation_pending")
+SENT = ("submitted", "sent_email")  # known to have arrived; the unclear ones are not
 
 
 async def overview(
