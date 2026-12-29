@@ -844,6 +844,50 @@ describe("one application", () => {
     );
   });
 
+  it("says when a person has to pass a check, and lets them finish it here", async () => {
+    const calls = base({
+      "GET /api/autoapply/applications/a1": () => ({
+        json: detail({
+          status: "queued",
+          waits_for_check: true,
+          needs_input: [],
+          posting: {
+            ...app().posting,
+            application_url: "https://careers.example.com/apply/1",
+          },
+          package: {
+            cv: {
+              submitted_text: "Ada Okoye",
+              tailoring: { mode: "deterministic", reverted: [] },
+            },
+            cover_text: "Dear hiring team",
+            answers: {},
+            destination: {
+              channel: "form",
+              url: "https://careers.example.com/apply/1",
+            },
+          },
+        }),
+      }),
+      "POST /api/autoapply/applications/a1/applied": () => ({ json: app() }),
+    });
+    renderApp(<App />, "/auto-apply/applications/a1");
+    expect(
+      await screen.findByText("Needs you for a moment"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Open the app on your computer/),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /I.ve applied/ }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.key === "POST /api/autoapply/applications/a1/applied",
+        ),
+      ).toBe(true),
+    );
+  });
+
   it("asks whether an unconfirmed application went through", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({

@@ -108,7 +108,7 @@ export function RunPage() {
       "Skipped",
       "Cancelled",
       "Waiting for you",
-      "Sent? Check it",
+      "Checking it arrived",
       "Trying again soon",
     ].includes(cur.stage ?? ""),
   );

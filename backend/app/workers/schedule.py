@@ -32,6 +32,7 @@ def schedules(ctx: WorkerContext) -> dict[str, int]:
     out = {"maintenance": 3600, "marketing.tags": 900, "marketing.emails": 60}
     if s.autoapply_enabled:
         out["autoapply"] = tick
+        out["autoapply.waiting"] = 900
         if s.autoapply_readahead and getattr(ctx.form, "real", False):
             out["autoapply.forms"] = 60
         if s.plans_enabled:
@@ -157,6 +158,8 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
             added += await _add(db, _new(ctx, "maintenance.housekeeping", key="maintenance"), now)
         elif name == "billing":
             added += await _add(db, _new(ctx, "billing.wallets", key="billing.wallets"), now)
+        elif name == "autoapply.waiting":
+            added += await _add(db, _new(ctx, "autoapply.remind", key="autoapply.remind"), now)
         elif name == "marketing.tags":
             added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "marketing.emails":

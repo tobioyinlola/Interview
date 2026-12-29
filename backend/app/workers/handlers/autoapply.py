@@ -1,10 +1,12 @@
 """Auto-Apply in the worker. Each handler is a thin call into the existing Auto-Apply code: the
 worker decides when and how many at once; the business rules stay where they were."""
 
-from app.autoapply import campaign, formbook, mailsync, outbox, readahead
+from app.autoapply import campaign, formbook, mailsync, outbox, readahead, waiting
 from app.autoapply import scheduler as aa
 from app.autoapply.clock import utcnow
+from app.deps import build_email_sender
 from app.models import BgTask
+from app.services.notify import Notifier
 from app.workers.context import WorkerContext
 from app.workers.queue import CRITICAL, HIGH, LOW, NORMAL
 from app.workers.registry import Permanent, task
@@ -93,3 +95,11 @@ async def read_mailbox(ctx: WorkerContext, t: BgTask) -> None:
 @task("autoapply.observe", priority=LOW, timeout_seconds=60, max_attempts=1)
 async def observe(ctx: WorkerContext, t: BgTask) -> None:
     await aa.observe(ctx.maker, utcnow())
+
+
+@task("autoapply.remind", resource="email", priority=LOW, timeout_seconds=600, max_attempts=2)
+async def remind(ctx: WorkerContext, t: BgTask) -> None:
+    """The one email a day about applications that wait for their person."""
+    s = ctx.settings
+    notifier: Notifier = ctx.extra.get("notifier") or Notifier(ctx.maker, s, build_email_sender(s))
+    await waiting.remind(ctx.maker, notifier, utcnow())

@@ -25,6 +25,7 @@ def all_messages(brand: t.Brand = BRAND, name: str | None = "Jordan Reyes") -> l
         t.friend_joined(brand, "a@b.com", name, "Sam", 2, 5, 50),
         t.reward_earned(brand, "a@b.com", name, 5, 50),
         t.wallet_low(brand, "a@b.com", name, 10, 3),
+        t.needs_you(brand, "a@b.com", name, 2, 1),
         t.free_days_over(brand, "a@b.com", name, 7, 0, 5, 50),
         t.trial_used(brand, "a@b.com", name),
         t.credit_granted(brand, "a@b.com", name, 2, "Thanks for the feedback."),
@@ -45,6 +46,7 @@ KINDS = [
     "friend_joined",
     "reward_earned",
     "wallet_low",
+    "needs_you",
     "free_days_over",
     "trial_used",
     "credit_granted",
@@ -100,6 +102,7 @@ def test_subjects_are_short_plain_and_on_brand(m: EmailMessage) -> None:
         "friend_joined",
         "reward_earned",
         "wallet_low",
+        "needs_you",
         "free_days_over",
         "trial_used",
         "credit_granted",
@@ -116,7 +119,7 @@ def test_the_action_emails_carry_their_link_in_the_button_the_fallback_and_the_t
 
 
 def test_the_other_emails_have_no_one_time_link_so_it_can_never_be_logged() -> None:
-    assert [m.link for m in all_messages()[3:]] == [None] * 13
+    assert [m.link for m in all_messages()[3:]] == [None] * 14
 
 
 def test_expiry_is_stated_and_the_ignore_advice_is_there() -> None:

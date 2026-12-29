@@ -22,19 +22,6 @@
     // in the order they appear on the page, as Playwright gives them on the server
     return [...new Set(out)].sort((a, b) => (a === b ? 0 : a.compareDocumentPosition(b) & 4 ? -1 : 1));
   };
-  // a human check someone has to do (the same rule as scan_form.js; invisible reCAPTCHA is not one)
-  const CHECK = /recaptcha|hcaptcha|turnstile|challenges\.cloudflare\.com|arkoselabs|funcaptcha/i;
-  const challenge = () => [...document.querySelectorAll('iframe')].some((f) => {
-    const src = f.getAttribute('src') || '';
-    if (!CHECK.test(src) && !CHECK.test(f.getAttribute('title') || '')) return false;
-    if (/[?&#]size=invisible\b/i.test(src) || f.closest('[data-size=invisible], [data-badge], .grecaptcha-badge')) return false;
-    for (let e = f; e && e !== document.documentElement; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
-    }
-    const r = f.getBoundingClientRect();
-    return r.width >= 30 && r.height >= 30 && r.bottom > -50 && r.top > -2000 && r.left > -2000;
-  });
   globalThis.__im = {
     count: (sel) => find(sel).length,
     visible: (sel) => { const a = find(sel); return a.length > 0 && shown(a[a.length - 1]); },
@@ -84,15 +71,6 @@
       const o = [...el.options].find((x) => x.text.trim() === label); if (!o) return false;
       el.value = o.value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; },
     checked: (sel, i) => { const a = find(sel); const el = a[i || 0]; return el ? !!el.checked : null; },
-    state: () => {
-      // messages the page shows about a field or the form being wrong (a validation error), as text
-      const errors = [...document.querySelectorAll('[role=alert], [class*=error i], [class*=invalid i], [class*=Error]')]
-        .filter((e) => shown(e) && (e.innerText || '').trim() && (e.innerText || '').trim().length < 220)
-        .map((e) => (e.innerText || '').trim().replace(/\s+/g, ' '));
-      return { url: location.href, text: (document.body.innerText || '').slice(0, 60000),
-        bad: document.querySelectorAll('[aria-invalid=true]').length, errors: [...new Set(errors)].slice(0, 4),
-        len: (document.body.innerText || '').length, challenge: challenge() };
-    },
     optionTexts: (sel) => find(sel).map((e) => (e.innerText || '').trim()).filter(Boolean),
     html: () => document.documentElement.outerHTML.slice(0, 200000),
   };

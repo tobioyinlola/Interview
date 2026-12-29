@@ -243,6 +243,49 @@ async def reevaluate_waiting(
     return done
 
 
+def _still_asked(
+    ctx: Context, app: Application, posting: JobPosting, built: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The questions the live form stopped at that still have no answer. The ones answered since
+    are put into the package. An answer the form has already been given does not count."""
+    shown = {str(q.get("field")) for q in posting.questions or []}
+    live = [
+        n
+        for n in app.needs_input or []
+        if isinstance(n, dict)
+        and n.get("kind") in ("answer", "declaration")
+        and str(n.get("field")) not in shown
+    ]
+    if app.status != "needs_input" or not live:
+        return []
+    facts = (ctx.facts.data if ctx.facts is not None else None) or {}
+    known = answers_mod.known(ctx.saved, ctx.profile.criteria or {}, facts, ctx.now)
+    have, _ = package.resolve_answers(
+        [
+            {
+                "field": n.get("field"),
+                "label": n.get("question"),
+                "kind": "declaration" if n["kind"] == "declaration" else "text",
+                "options": n.get("options") or [],
+            }
+            for n in live
+        ],
+        facts,
+        app.answers or {},
+        ctx.saved,
+        known,
+        posting.region,
+    )
+    left = []
+    for n in live:
+        got = have.get(str(n.get("field")))
+        if got and got["value"].strip() and got["value"] != n.get("tried"):
+            built["answers"][str(n["field"])] = got
+        else:
+            left.append(n)
+    return left
+
+
 async def process(
     db: AsyncSession,
     ctx: Context,
@@ -441,6 +484,12 @@ async def process(
     if built is None:
         app.status, app.needs_input = "needs_input", missing
         await log(db, app, "needs_input", missing=[m["field"] or m["kind"] for m in missing])
+        return app, "needs_input"
+    still_asked = _still_asked(ctx, app, posting, built)
+    if still_asked:
+        # a question the employer's page asked, which the listing does not show: until it has an
+        # answer, sending it again would only end in the same place
+        app.status, app.needs_input = "needs_input", still_asked
         return app, "needs_input"
     labels = {str(q.get("field")): q for q in posting.questions or []}
     await answers_mod.remember(

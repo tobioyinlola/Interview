@@ -7,6 +7,7 @@
 // without the confirmation text or address of the employer (the server checks that again).
 const crypto = require("node:crypto");
 const rules = require("./rules");
+const { judge, writes, compact } = require("./judge");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -20,10 +21,9 @@ const SUBMIT_AT = "[data-im-submit]";
 const CLOSED = /no longer (accepting|available|open)|position (has been |is )?(filled|closed)|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)|page (you are looking for )?(was )?not found|404/i;
 const BLOCK_TITLE = /just a moment|access denied|attention required|are you a robot/i;
 const LOGIN = /\b(sign in|log in|create an account) to (apply|continue)\b/i;
-const SPAM = /flagged|possible spam|suspicious|unusual activity|automated (request|submission)|are you a (human|robot)/i;
 const OPTIONS = "[role=option], [class*=select__option], [id*='-option-']";
 const SUBMIT_MS = 40_000;
-const ERROR_TEXT = /(is|are) required|required field|missing entry|please (enter|select|choose|fill|provide|complete|answer)|must (be|select|choose)|invalid|cannot be (blank|empty)|can'?t be (blank|empty)|this field/i;
+const QUIET_MS = 15_000; // no request for this long after the press: the form is not sending anything
 
 class Stop extends Error {
   constructor(outcome) { super(outcome.message || outcome.status); this.outcome = outcome; }
@@ -33,11 +33,14 @@ const out = (status, message, extra = {}) => new Stop({ status, message, ...extr
 async function runJob({ page, job, say, command, authorize, intervene, draft = null, now = Date.now, limits = {} }) {
   const system = rules.BY_KEY[job.ats] || rules.GENERIC;
   const submitMs = limits.submitMs || SUBMIT_MS;
+  const stateMs = limits.stateMs || 10_000; // how long the page has to say how it looks
   const values = job.values || {};
   const documents = [];
   const filled = new Set(); // what was actually put on the form, by name
   let steps = 1;
   let provider = system.key;
+  let pressed = false; // may the employer have it? From then on nothing is ever a plain failure
+  let judged = null; // what the judge went by, for the server to judge again
 
   // after each checkpoint the candidate's skip or stop is looked for; never after the submit press
   const checkpoint = async (kind, data = {}) => {
@@ -52,7 +55,10 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     if (await dismissBanner(page, say)) scan = await page.fnValue(SCAN);
     // a "verify you are human" page: the person passes it, and the real form loads in its place
     if (BLOCK_TITLE.test(scan.title || "")) {
-      await person("The employer's site asked for a human check.");
+      await person("The employer's site asked for a human check.", async () => {
+        const at = await page.fnValue(SCAN);
+        return !BLOCK_TITLE.test(at.title || "") && at.controls.length > 0;
+      });
       scan = await afterCheck(page);
     }
     const system0 = rules.detect(job.url);
@@ -174,68 +180,101 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     const go = await authorize();
     if (!go.ok) throw out("interrupted", go.reason || "Not allowed now", { command: go.reason === "stop" ? "stop" : "skip", released: true });
     await dismissBanner(page, say); // one may have come up while the form was being filled
-    const beforeState = await page.state().catch(() => ({ url: "", text: "" }));
-    const before = beforeState.url || (await page.url());
+    for (let retried = false; ; retried = true) {
+      const { got, st } = await pressAndWait(sys);
+      if (got.outcome === "confirmed") {
+        return { status: "confirmed", provider, evidence: around(st.text, got.evidence), url: st.url, before_url: judged.before.url,
+          steps, documents, message: got.evidence, pressed, seen: judged };
+      }
+      // refused, and it is certain that nothing arrived: it can be put right and pressed again
+      let left = await missingNow(page, filled);
+      if (left.length && !retried) {
+        // the page names questions it did not mark as required: answer them once and press again
+        left = await written(left);
+        if (!left.length) {
+          const scanNow = await page.fnValue(SCAN);
+          for (const c of rules.controlsFrom(scanNow)) {
+            if (filled.has(c.name) || c.kind === "file" || !values[c.name]) continue;
+            if (await fill(page, c, job, values)) filled.add(c.name);
+          }
+          continue;
+        }
+      }
+      if (left.length) {
+        throw out("needs_input", "The form still asks for something that has not been answered.", { need: left });
+      }
+      throw out("failed", got.evidence ? `The form did not accept it: ${got.evidence.slice(0, 160)}` : "The form refused the application as filled in.");
+    }
+  } catch (e) {
+    const rest = { provider, steps, documents, pressed, ...(judged ? { seen: judged } : {}) };
+    if (e instanceof Stop) return { ...rest, ...e.outcome };
+    if (pressed) return { ...rest, status: "ambiguous", message: "The page stopped answering after the button was pressed." };
+    return { ...rest, status: "failed", message: "The form could not be carried out here." };
+  }
+
+  /** A frozen page never answers: do not wait for it for ever. */
+  function soon(answer) {
+    let timer;
+    const limit = new Promise((_r, no) => { timer = setTimeout(() => no(new Error("no answer")), stateMs); });
+    return Promise.race([answer, limit]).finally(() => clearTimeout(timer));
+  }
+
+  /** Press the application's own button, once, and find out what became of it (judge.js). Comes back
+   *  with "confirmed" or "refused"; anything else ends the application here. */
+  async function pressAndWait(sys) {
+    let first = null;
+    for (let i = 0; i < 5 && !first; i++) {
+      try { first = await soon(page.state()); } catch { await page.sleep(500); }
+    }
+    if (!first) throw out("failed", "The form could not be carried out here."); // nothing to compare with
+    if (page.watch) await page.watch();
     // the application's own button, in its form: never a cookie notice's or a newsletter's
     try {
       if (!(await findSubmit(page, sys))) throw new Error("no button");
       await page.click(SUBMIT_AT, "first");
-    } catch {
-      throw out("failed", "The form's submit button could not be pressed.", { provider, sent: false });
+      pressed = true;
+    } catch (e) {
+      // when in doubt the press happened
+      pressed = Boolean(e && e.pressed) || writes((page.sent && (await page.sent())) || []).length > 0;
+      if (!pressed) throw out("failed", "The form's submit button could not be pressed.");
     }
-    // from here the employer may have it: an unclear end is "ambiguous", never a plain failure
+    let before = first;
+    let last = null;
     let t0 = now();
-    let checked = false;
-    let retried = false;
     for (;;) {
       await page.sleep(500);
-      if (now() - t0 >= submitMs) {
-        throw out("ambiguous", "The form did not show a confirmation in time.", { provider, steps, documents });
-      }
-      let st;
-      try { st = await page.state(); } catch { continue; }
-      const proof = rules.confirmation(sys, st.url, st.text, before, beforeState.text || "");
-      if (!proof && st.challenge && !checked) {
-        // a picture puzzle came up only on the press (invisible reCAPTCHA unsure of the score):
-        // the form is not sent until it is passed. The person does it, then it is waited for again.
-        checked = true;
-        await person("The form asks for a human check (CAPTCHA) before it sends.");
-        t0 = now();
-        continue;
-      }
-      if (proof) return { status: "confirmed", provider, evidence: around(st.text, proof), url: st.url, before_url: before, steps, documents, message: proof };
-      if (rules.fresh(SPAM, st.text, beforeState.text)) throw out("failed", "The employer's site flagged the submission as automated.", { provider, sent_unknown: true });
-      // the page says something is missing or wrong and has not moved on: nothing was sent
-      const complaint = st.errors.find((e) => ERROR_TEXT.test(e)) || rules.fresh(rules.NOT_SENT, st.text, beforeState.text)
-        || (st.bad ? "A field is marked as wrong." : "");
-      if (complaint && st.url === before && now() - t0 >= 1500) {
-        let left = await missingNow(page, filled);
-        if (left.length && !retried) {
-          // the page names questions it did not mark as required: answer them once and press again
-          retried = true;
-          left = await written(left);
-          if (!left.length) {
-            const scanNow = await page.fnValue(SCAN);
-            for (const c of rules.controlsFrom(scanNow)) {
-              if (filled.has(c.name) || c.kind === "file" || !values[c.name]) continue;
-              if (await fill(page, c, job, values)) filled.add(c.name);
-            }
-            await findSubmit(page, sys);
-            await page.click(SUBMIT_AT, "first").catch(() => {});
-            t0 = now();
-            continue;
+      const late = now() - t0 >= submitMs;
+      let st = null;
+      try { st = await soon(page.state()); } catch { /* the page is moving: look again */ }
+      if (st) {
+        const sent = page.sent ? await page.sent() : null;
+        judged = { ...compact(first, st), requests: sent && writes(sent).slice(-40) };
+        const quiet = Boolean(sent) && !writes(sent).length && now() - t0 >= QUIET_MS;
+        const got = judge(before, st, sent, { final: late || quiet });
+        if (got.outcome === "confirmed") return { got, st };
+        // a page still changing can look like a refusal for a moment: it has to say it twice
+        const sure = late || (last && last.outcome === got.outcome && now() - t0 >= 1500);
+        last = got;
+        if (sure && got.outcome === "refused") { pressed = false; return { got, st }; }
+        if (sure && got.outcome === "human_check") {
+          pressed = !got.clear;
+          if (got.why === "flagged") {
+            throw out(pressed ? "ambiguous" : "handed_over", "The employer's site took this for an automated application.");
           }
+          await person(got.why === "code" ? "The employer's site asks for a code it sent you." : "The form asks for a human check (CAPTCHA) before it sends.",
+            async () => judge(before, await page.state(), page.sent ? await page.sent() : null).outcome === "confirmed");
+          pressed = true; // the person passed it, or pressed the button themselves
+          before = { ...before, text: `${before.text}\n${got.evidence}`, challenge: true };
+          last = null;
+          t0 = now();
+          continue;
         }
-        if (left.length) {
-          throw out("needs_input", "The form still asks for something that has not been answered.", { need: left, provider, steps });
-        }
-        throw out("failed", `The form did not accept it: ${complaint.slice(0, 160)}`, { provider, steps, documents });
       }
-      if (st.bad && now() - t0 >= 2000) throw out("failed", "The form refused the application as filled in.", { provider, sent_unknown: true });
+      if (late) {
+        throw out("ambiguous", last && last.why === "already" ? `The employer's page says: ${last.evidence.slice(0, 160)}`
+          : "The form did not show a confirmation in time.");
+      }
     }
-  } catch (e) {
-    if (e instanceof Stop) return { provider, steps, documents, ...e.outcome };
-    return { status: "failed", provider, steps, documents, message: "The form could not be carried out here." };
   }
 
   /** Ask the server to write answers for these questions (from the CV and the job; never a legal
@@ -254,10 +293,24 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     return left;
   }
 
-  async function person(reason) {
-    // a check only a person can pass: they are looking at the window, so ask them to do it
-    const answer = await intervene(reason);
-    if (answer !== "continue") throw out(answer === "stop" ? "interrupted" : "handed_over", reason, { command: answer === "stop" ? "stop" : undefined, provider });
+  /** A check only a person can pass: they are looking at the window, so ask them to do it. `passed`
+   *  says when the page shows it is done, so they need not say so themselves. */
+  async function person(reason, passed) {
+    let over = false;
+    const until = passed && new Promise((resolve) => {
+      (async () => {
+        while (!over) {
+          await page.sleep(1000);
+          if (!over && (await passed().catch(() => false))) return resolve();
+        }
+      })();
+    });
+    let answer;
+    try { answer = await intervene(reason, until); } finally { over = true; }
+    if (answer === "continue") return;
+    // the page may have it already: then only the employer can say
+    if (pressed) throw out("ambiguous", reason);
+    throw out(answer === "stop" ? "interrupted" : "handed_over", reason, answer === "stop" ? { command: "stop" } : answer === "away" ? { away: true } : {});
   }
 }
 
@@ -439,4 +492,4 @@ async function chooseInCombo(page, c, value, bad) {
   throw bad();
 }
 
-module.exports = { runJob, CLOSED, LOGIN, SPAM };
+module.exports = { runJob, CLOSED, LOGIN };

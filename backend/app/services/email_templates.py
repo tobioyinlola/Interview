@@ -648,6 +648,40 @@ def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) ->
     )
 
 
+def needs_you(brand: Brand, to: str, name: str | None, checks: int, questions: int) -> EmailMessage:
+    n = checks + questions
+    subject = "An application needs you" if n == 1 else f"{n} applications need you"
+    lines: list[Block] = []
+    if checks:
+        what = "One is" if checks == 1 else f"{checks} are"
+        lines.append(
+            (
+                "p",
+                f"{what} filled in and ready. The employer's site wants a person to pass a quick "
+                "check. Open the app on your computer and we do the rest, or finish it on the "
+                "employer's site.",
+            )
+        )
+    if questions:
+        what = "One has" if questions == 1 else f"{questions} have"
+        lines.append(("p", f"{what} a question only you can answer. We carry on once you do."))
+    return _message(
+        "needs_you",
+        brand,
+        to,
+        subject=subject,
+        preheader="It only takes a moment. Everything else is done.",
+        heading=subject,
+        blocks=[
+            ("p", _greeting(name)),
+            *lines,
+            ("button", "See what is waiting", f"{_origin(brand)}/notifications"),
+            ("note", "We send this at most once a day, and only when something new is waiting."),
+        ],
+        why="You got this email because an application of yours is waiting for you.",
+    )
+
+
 def free_days_over(
     brand: Brand, to: str, name: str | None, days: int, credits: int, friends: int, reward: int
 ) -> EmailMessage:
@@ -888,6 +922,12 @@ CATALOG: list[tuple[str, str, str, str]] = [
         "The free applications end (once).",
         "The person",
     ),
+    (
+        "needs_you",
+        "Applications need you",
+        "A human check or a question waits for someone (at most once a day).",
+        "The person",
+    ),
     ("credit_granted", "Free interview added", "An admin adds free interviews.", "The person"),
     (
         "interviews_approved",
@@ -935,6 +975,7 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 50),
         "reward_earned": lambda: reward_earned(brand, to, name, 5, 50),
         "wallet_low": lambda: wallet_low(brand, to, name, 10, 3),
+        "needs_you": lambda: needs_you(brand, to, name, 2, 1),
         "free_days_over": lambda: free_days_over(brand, to, name, 7, 0, 5, 50),
         "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),

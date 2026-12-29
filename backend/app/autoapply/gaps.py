@@ -181,8 +181,14 @@ def still_open(
 ) -> list[dict[str, Any]]:
     """The questions this job waits for that nothing on file answers yet."""
     asked = [n for n in app.needs_input or [] if isinstance(n, dict) and n.get("kind") in KINDS]
-    _, missing = on_file(asked, facts=facts, known=known, region=region, given=app.answers or {})
+    got, missing = on_file(asked, facts=facts, known=known, region=region, given=app.answers or {})
     names = {(m["field"], m["kind"]) for m in missing}
+    # an answer the form was given and did not take is not an answer to it any more
+    names |= {
+        (n["field"], n["kind"])
+        for n in asked
+        if n.get("tried") and str(got.get(n["field"], {}).get("value")) == n["tried"]
+    }
     fields = {f for f, _ in names}
     no = {f for f, k in names if k == "declined"}
     return [

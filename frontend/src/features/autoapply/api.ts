@@ -115,6 +115,7 @@ export interface AADigest {
   hours: number;
   sent: number;
   proven: number;
+  checking?: number; // gone through the button, not yet known to have arrived
   skipped: number;
   failed: number;
   waiting: number;

@@ -62,3 +62,4 @@ export { default as ArrowUp } from "lucide-react-native/icons/arrow-up";
 export { default as CalendarCheck } from "lucide-react-native/icons/calendar-check";
 export { default as MailOpen } from "lucide-react-native/icons/mail-open";
 export { default as Question } from "lucide-react-native/icons/message-circle-question-mark";
+export { default as UserCheck } from "lucide-react-native/icons/user-check";

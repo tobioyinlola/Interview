@@ -63,11 +63,14 @@ worked round. Email now outranks the browser (it is cheaper and needs no site co
 ## Verified success only
 
 A browser application counts as sent only with the employer's confirmation: its own words on the
-page ("Thank you for applying", "application received"…) or a new address that says so
-(`/confirmation`, `/thanks`…). The desktop sends the page text and address; **the server checks the
-proof again** (`ats.confirmation`) and refuses success without it. Pressing the button is never
-proof. Anything unclear after the press is `ambiguous`; the candidate is asked, and the application
-is not sent again. Each success stores a receipt: system, number of steps, and the name, size and
+page ("Thank you for applying", "application received"…) that were not there before the press, or a
+new address with a part that says exactly so (`/confirmation`, `/thanks`…). One judge decides
+(`backend/app/autoapply/judge.py`, `judge.js` on the desktop, one list of words and one list of
+cases for both). The desktop sends the page before and after and what the page sent; **the server
+judges it again** and refuses success without proof. Pressing the button is never proof. It counts
+as refused only when nothing can have arrived: the form kept it back, or the site said no. Anything
+else after the press is `ambiguous`, shown as "Checking it arrived", never counted as sent; the
+candidate is asked, and the application is not sent again. Each success stores a receipt: system, number of steps, and the name, size and
 SHA-256 of every document uploaded (the exact CV, `cv_version`).
 
 ## Intervention, never a workaround
@@ -77,7 +80,7 @@ SHA-256 of every document uploaded (the exact CV, `cv_version`).
 many others load on every form (the small badge in the corner and a hidden challenge frame), asks
 nothing of anyone and is ignored, so those forms are filled and sent with nobody there. If a puzzle
 appears only when Submit is pressed, nothing has been sent: on the desktop the person is asked to do
-it and the confirmation is then waited for; on the server the application stops as not sent.
+it and the confirmation is then waited for; on the server it goes to the desktop like any other check.
 
 CAPTCHA, a sign-in wall, a closed job, a question that has no stored answer, a required declaration
 (work authorisation, clearance, sponsorship…): the application stops. On the desktop the person is
@@ -86,7 +89,8 @@ queue marked for the desktop (`match.needs_desktop`), the server skips it, and t
 up, fills the form and waits for the person to pass the check. A system that nearly always has one
 (Lever) goes straight to the desktop when it is open. If the desktop is not opened within 24 hours, or
 the person chose "our servers only", it is handed to them as before. A CAPTCHA is never solved or
-worked round by the app. Other stops (sign-in wall, closed job) go to the candidate. An unanswered required question is found **before anything is typed**.
+worked round by the app. What waits for the person shows at once under the bell, on the web and the
+phone (`waiting.py`, `checks` on the dashboard), and one email a day at most sums it up. Other stops (sign-in wall, closed job) go to the candidate. An unanswered required question is found **before anything is typed**.
 Answers come only from the candidate's saved facts and the frozen package; nothing is invented.
 
 ## Finding the right form

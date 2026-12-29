@@ -84,11 +84,14 @@ test("the panel page runs the shared engine end to end", { skip: SKIP, timeout: 
       if (emp) await emp.ctx.close();
       const ctx = await browser.newContext(); // a fresh, empty profile each time
       const page = await ctx.newPage();
-      emp = { ctx, page, cdp: await ctx.newCDPSession(page) };
+      emp = { ctx, page, cdp: await ctx.newCDPSession(page), net: [] };
+      for (const method of ["Network.requestWillBeSent", "Network.responseReceived", "Network.loadingFailed"])
+        emp.cdp.on(method, (params) => emp.net.push({ method, params }));
       log.push("employer-open");
     },
     aa_employer_close: async () => { if (emp) { await emp.ctx.close(); emp = null; log.push("employer-close"); } },
     aa_cdp: async ({ method, params }) => JSON.stringify(await emp.cdp.send(method, JSON.parse(params))),
+    aa_net_events: async () => { log.push("net-events"); return JSON.stringify(emp.net.splice(0)); },
     aa_temp_file: async ({ name, data }) => {
       docsDir = docsDir || fs.mkdtempSync(path.join(os.tmpdir(), "im-docs-"));
       const f = path.join(docsDir, path.basename(name));
@@ -143,6 +146,7 @@ test("the panel page runs the shared engine end to end", { skip: SKIP, timeout: 
     assert.equal(log.filter((x) => x === "employer-open").length, 2);
     assert.ok(log.includes("employer-close") && log.includes("docs-cleared"));
     assert.ok(log.includes("file:CV.pdf"));
+    assert.ok(log.filter((x) => x === "net-events").length >= 2, "the press was watched");
   });
   await t.test("every application reported its progress", () => assert.ok(calls.some((c) => c.p.endsWith("/events") && c.body.events.length)));
   await t.test("the panel shows what the server says", async () => {

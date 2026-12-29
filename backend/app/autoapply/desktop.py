@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, cvfile, gaps, outbox, runlog, switches
+from app.autoapply import ats, campaign, cvfile, gaps, judge, outbox, runlog, switches
 from app.autoapply.adapters import AdapterError, FormReceipt, FormSchema
 from app.config import Settings
 from app.models import Application, Executor, JobPosting, SubmissionAttempt
@@ -43,6 +43,8 @@ ALLOWED_EVENTS = {
     "application_validated",
 }
 MAX_EVENTS = 60  # in one report
+AWAY = timedelta(minutes=30)  # nobody was at the computer: how long before it is tried again there
+NOT_PRESSED = "The form's submit button could not be pressed."
 OUTCOMES = ("confirmed", "failed", "needs_input", "handed_over", "interrupted", "ambiguous")
 
 
@@ -315,6 +317,28 @@ async def dispatch(
         return {"ok": True}
 
 
+def _judged(seen: Any) -> judge.Verdict | None:
+    """The judge's own view of what the desktop saw, or None when it did not say."""
+    if not isinstance(seen, dict):
+        return None
+    return judge.judge(
+        judge.page_from(seen.get("before") or {}),
+        judge.page_from(seen.get("after") or {}),
+        judge.requests_from(seen.get("requests")),
+        final=True,
+    )
+
+
+def _nothing_arrived(outcome: dict[str, Any], verdict: judge.Verdict | None) -> bool:
+    """After the go-ahead to press: is it certain that the employer did not get it?"""
+    if outcome.get("pressed"):
+        return False
+    if verdict is not None:
+        return verdict.clear and verdict.outcome in (judge.REFUSED, judge.HUMAN_CHECK)
+    # never pressed at all. An older desktop app says so in words, and nothing else it says is sure
+    return outcome.get("pressed") is False or str(outcome.get("message") or "") == NOT_PRESSED
+
+
 async def finish(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -324,15 +348,19 @@ async def finish(
     now: datetime,
 ) -> str | None:
     """How it ended, as the desktop saw it. A success without the employer's own words as proof is
-    not a success: it is unconfirmed, and settled like any unknown outcome (never sent again)."""
+    not a success: it is unconfirmed, and settled like any unknown outcome (never sent again).
+    Anything else, once the button may have been pressed, needs the same certainty that nothing
+    arrived. A confirmation that comes after we stopped waiting is still taken."""
     status = str(outcome.get("status") or "")
     if status not in OUTCOMES:
         return None
     async with maker() as db:
-        held = await _mine(db, user_id, attempt_id, executor_id, ("claimed", "dispatched"))
+        states = ("claimed", "dispatched") + (("ambiguous",) if status == "confirmed" else ())
+        held = await _mine(db, user_id, attempt_id, executor_id, states)
         if held is None:
             return None
         attempt, app = held
+        late = attempt.state == "ambiguous"
         posting = await db.get(JobPosting, app.posting_id)
         assert posting is not None
         system = ats.BY_KEY.get(str(outcome.get("provider") or ""), None) or ats.detect(
@@ -341,14 +369,25 @@ async def finish(
         message = str(outcome.get("message") or "")[:300]
         result: Any = None
         error: AdapterError | None = None
+        verdict = _judged(outcome.get("seen"))
+        if status not in ("confirmed", "ambiguous") and attempt.state == "dispatched":
+            status = status if _nothing_arrived(outcome, verdict) else "ambiguous"
         if status == "confirmed":
-            proof = ats.confirmation(
-                system,
-                str(outcome.get("url") or ""),
-                str(outcome.get("evidence") or ""),
-                str(outcome.get("before_url") or ""),
-            )
-            if attempt.state != "dispatched" or not proof:
+            if verdict is not None:
+                proof = verdict.evidence if verdict.outcome == judge.CONFIRMED else ""
+            else:
+                proof = (
+                    ats.confirmation(
+                        system,
+                        str(outcome.get("url") or ""),
+                        str(outcome.get("evidence") or ""),
+                        str(outcome.get("before_url") or ""),
+                    )
+                    or ""
+                )
+            if late and not proof:
+                return None  # already being looked into: this says nothing new
+            if attempt.state == "claimed" or not proof:
                 error = AdapterError(
                     "ambiguous", "The page did not show the employer's confirmation."
                 )
@@ -378,12 +417,20 @@ async def finish(
         elif status == "needs_input":
             need = [n for n in (outcome.get("need") or []) if isinstance(n, dict)][:20]
             error = AdapterError("needs_input", message or "Needs your answer.", need=need)
+        elif status == "handed_over" and outcome.get("away"):
+            # nobody was there: it keeps its place, and waits for them at their computer
+            state = await runlog.state_for(db, user_id)
+            return await outbox._to_desktop(
+                db, attempt, app, state.execution_mode, now, not_before=now + AWAY
+            )
         elif status == "handed_over":
+            if verdict is not None and verdict.outcome == judge.HUMAN_CHECK:
+                outbox._your_turn(app, now)
             return await outbox._hand_over(db, attempt, app, message or "Needs you.", now)
         else:  # failed
             error = AdapterError("rejected", message or "The form did not accept it.")
-            if attempt.state == "dispatched" and outcome.get("sent_unknown"):
-                error = AdapterError("ambiguous", message or "The outcome is not known.")
+        if late:
+            app.needs_input = []  # no need to ask them what happened any more
         return await outbox.settle(db, attempt, app, "form", result, error, now)
 
 

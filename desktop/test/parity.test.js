@@ -29,7 +29,6 @@ const QLABELS = ["Will you now or in the future require visa sponsorship?", "Are
   "When could you start?", "What base salary are you looking for Yearly?", "What is your current age?", "Do you manage people?"];
 const PLACES = [[["Paris, Texas, United States", "Paris, France"], "Paris, France"], [["Lagos, Lagos, Nigeria"], "Lagos, Nigeria"], [["Lagos, Algarve, Portugal"], "Lagos, Nigeria"], [["Berlin"], "Berlin"]];
 const SOON = ["Two weeks", "1 month", "Immediately", "It depends", "5 March 2027", "a week"];
-const REFUSED = ["Your form needs corrections", "Missing entry for required field: Location", "We couldn't submit your application", "Thank you", "Please fix the errors below"];
 const OPTION_SETS = [["Male", "Female", "Decline to self-identify"], ["Yes", "No", "I do not want to answer"], ["LinkedIn", "Indeed", "Other"],
   ["LinkedIn", "Employee Referral"], ["Job board", "Other"], ["Company website", "Friend"], ["Yes", "No"], ["Prefer not to say", "A"],
   ["I identify as a protected veteran", "I am not a protected veteran", "I decline to self-identify for protected veteran status"]];
@@ -57,7 +56,6 @@ print(json.dumps({
   "pick": [b.pick(o, w) for o, w in d["picks"]],
   "places": [b.pick_place(o, w) for o, w in d["places"]],
   "soon": [b.a_date(x, __import__("datetime").date(2026, 12, 28)) for x in d["soon"]],
-  "refused": [b.fresh(b.NOT_SENT, x, "") for x in d["refused"]],
   "names": [c.name for c in b.controls_from(d["raw"])],
   "date": [b._iso_date(x) for x in d["dates"]],
   "detect": [ats.detect(u).key for u in d["urls"]],
@@ -70,14 +68,13 @@ print(json.dumps({
   "next": {k: b._next_selector(ats.BY_KEY[k]) for k in ats.BY_KEY},
   "support": {k: [p.support, p.default_on, p.needs_account] for k, p in ats.BY_KEY.items()},
 }))`;
-  const r = spawnSync("python3", ["-c", py], { input: JSON.stringify({ places: PLACES, soon: SOON, refused: REFUSED, raw: RAW, qlabels: QLABELS, options: OPTION_SETS, labels: LABELS, picks: PICKS, dates: DATES, urls: URLS, conf: CONF }), encoding: "utf8", cwd: backend });
+  const r = spawnSync("python3", ["-c", py], { input: JSON.stringify({ places: PLACES, soon: SOON, raw: RAW, qlabels: QLABELS, options: OPTION_SETS, labels: LABELS, picks: PICKS, dates: DATES, urls: URLS, conf: CONF }), encoding: "utf8", cwd: backend });
   assert.equal(r.status, 0, r.stderr);
   const want = JSON.parse(r.stdout);
   assert.deepEqual(LABELS.map(([l, k]) => rules.canonical(l, k)), want.canonical);
   assert.deepEqual(PICKS.map(([o, w]) => rules.pick(o, w)), want.pick);
   assert.deepEqual(PLACES.map(([o, w]) => rules.pickPlace(o, w)), want.places);
   assert.deepEqual(SOON.map((x) => rules.aDate(x, "2026-12-28")), want.soon);
-  assert.deepEqual(REFUSED.map((x) => rules.fresh(rules.NOT_SENT, x, "")), want.refused);
   assert.deepEqual(rules.controlsFrom(RAW).map((c) => c.name), want.names);
   assert.deepEqual(DATES.map((x) => rules.isoDate(x)), want.date);
   assert.deepEqual(QLABELS.map((l) => rules.semantic(l)), want.semantic);
@@ -97,7 +94,7 @@ print(json.dumps({
 });
 
 test("the scan and validation scripts are the server's own, byte for byte", { skip: !have && "backend not present" }, () => {
-  for (const f of ["scan_form.js", "validate_form.js", "submit_button.js", "banner.js"]) {
+  for (const f of ["scan_form.js", "validate_form.js", "submit_button.js", "banner.js", "judge.js", "judge_words.json", "page_state.js"]) {
     assert.equal(
       fs.readFileSync(path.join(__dirname, "..", "src", "auto", f), "utf8"),
       fs.readFileSync(path.join(backend, "app", "autoapply", f), "utf8"),

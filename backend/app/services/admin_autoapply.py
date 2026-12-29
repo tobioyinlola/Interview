@@ -32,7 +32,7 @@ from app.schemas.admin_autoapply import (
     UnresolvedRow,
 )
 
-SENT = ("submitted", "sent_email", "confirmation_pending")
+SENT = ("submitted", "sent_email")  # known to have arrived; the unclear ones are not
 
 
 async def overview(

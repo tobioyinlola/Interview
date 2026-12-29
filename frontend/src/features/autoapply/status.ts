@@ -6,7 +6,8 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
   sending: { label: "Sending", tone: "info" },
   submitted: { label: "Submitted", tone: "good" },
   sent_email: { label: "Sent by email", tone: "good" },
-  confirmation_pending: { label: "Confirming", tone: "warn" },
+  confirmation_pending: { label: "Checking it arrived", tone: "warn" },
+  check: { label: "Needs you for a moment", tone: "warn" },
   needs_input: { label: "Needs your input", tone: "warn" },
   needs_answer: { label: "Needs an answer", tone: "muted" },
   apply_yourself: { label: "Ready for you to apply", tone: "info" },
@@ -15,6 +16,10 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
   expired: { label: "Expired", tone: "muted" },
   failed: { label: "Failed", tone: "bad" },
 };
+
+/** The state to show: one waiting for its person at a human check is not simply "ready to send". */
+export const statusOf = (a: { status: string; waits_for_check?: boolean }) =>
+  a.waits_for_check ? "check" : a.status;
 
 export const STAGE: Record<string, string> = {
   acknowledged: "They received it",

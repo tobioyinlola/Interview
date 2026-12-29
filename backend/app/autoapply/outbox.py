@@ -17,6 +17,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -241,6 +242,51 @@ async def _site_busy(db: AsyncSession, host: str, now: datetime, per_minute: int
     return int(n) >= per_minute
 
 
+NEEDS_DESKTOP = Application.match["needs_desktop"].as_string()
+LOOK_AT = 200  # how far down the queue one claim looks for something that may go now
+
+
+async def _in_order(db: AsyncSession, may_go: list[Any]) -> AsyncIterator[Any]:
+    """(application, posting), best first, a few at a time: ones that cannot go now (a busy site, a
+    computer that is not open) never stand in the way of the ones behind them."""
+    seen: list[uuid.UUID] = []
+    while len(seen) < LOOK_AT:
+        rows = (
+            await db.execute(
+                select(Application, JobPosting)
+                .join(JobPosting, JobPosting.id == Application.posting_id)
+                .where(*may_go, Application.id.not_in(seen))
+                .order_by(Application.score.desc(), Application.created_at)
+                .with_for_update(of=Application, skip_locked=True)
+                .limit(20)
+            )
+        ).all()
+        if not rows:
+            return
+        seen += [app.id for app, _ in rows]
+        for row in rows:
+            yield row
+
+
+async def _tired_of_waiting(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> bool:
+    """Applications whose person did not open their computer in time are theirs to send."""
+    rows = (
+        await db.execute(
+            select(Application)
+            .where(
+                Application.user_id == user_id,
+                Application.status == "queued",
+                NEEDS_DESKTOP == "true",
+            )
+            .with_for_update(skip_locked=True)
+        )
+    ).scalars()
+    old = [a for a in rows if now - _desktop_wait_since(a) > DESKTOP_WAIT]
+    for app in old:
+        await _give_up_waiting(db, app, now)
+    return bool(old)
+
+
 async def claim_next(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -318,35 +364,28 @@ async def claim_next(
             and last_email is not None
             and now - last_email < timedelta(seconds=adapters.settings.autoapply_email_gap_seconds)
         )
-        rows = (
-            await db.execute(
-                select(Application, JobPosting)
-                .join(JobPosting, JobPosting.id == Application.posting_id)
-                .where(
-                    Application.user_id == user_id,
-                    Application.status == "queued",
-                    (Application.not_before.is_(None)) | (Application.not_before <= now),
-                    # a form that is stopped for everyone waits, without holding up the others
-                    or_(
-                        Application.channel != "form",
-                        Application.posting_id.not_in(formbook.held_clause()),
-                    ),
-                )
-                .order_by(Application.score.desc(), Application.created_at)
-                .with_for_update(of=Application, skip_locked=True)
-                .limit(10)
-            )
-        ).all()
-        moved = False
-        for app, posting in rows:
+        moved = await _tired_of_waiting(db, user_id, now)
+        may_go = [
+            Application.user_id == user_id,
+            Application.status == "queued",
+            (Application.not_before.is_(None)) | (Application.not_before <= now),
+            # a form that is stopped for everyone waits, without holding up the others
+            or_(
+                Application.channel != "form",
+                Application.posting_id.not_in(formbook.held_clause()),
+            ),
+        ]
+        if executor == "desktop" or email_too_soon:
+            may_go.append(func.coalesce(Application.channel, "form") == "form")
+        if too_soon:
+            may_go.append(func.coalesce(Application.channel, "form") != "form")
+        if executor != "desktop" and state.execution_mode != "cloud":
+            # those waiting for the person's computer do not stand in front of the others
+            may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
+        async for app, posting in _in_order(db, may_go):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer
-            if is_form and waiting_for_desktop(app):
-                if now - _desktop_wait_since(app) > DESKTOP_WAIT:
-                    await _give_up_waiting(db, app)  # their computer was not open in time
-                    moved = True
-                    continue
             wants = runner
             if is_form and state.execution_mode != "cloud":
                 # a human check was met (or this system nearly always has one): only a person at
@@ -949,6 +988,27 @@ def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
 
+def _your_turn(app: Application, now: datetime) -> None:
+    """Only something on the employer's page stopped it, and only the person can do it: say so now
+    (waiting.py), not when they next look through the list."""
+    app.match = {**(app.match or {}), "your_turn": now.isoformat()}
+
+
+async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
+    """The applications that wait for the person to pass a human check at their own computer, the
+    longest wait first. Everything else in them is done."""
+    rows = await db.execute(
+        select(Application.id)
+        .where(
+            Application.user_id == user_id,
+            Application.status == "queued",
+            NEEDS_DESKTOP == "true",
+        )
+        .order_by(Application.match["needs_desktop_at"].as_string())
+    )
+    return list(rows.scalars())
+
+
 def _desktop_wait_since(app: Application) -> datetime:
     raw = (app.match or {}).get("needs_desktop_at")
     try:
@@ -958,27 +1018,44 @@ def _desktop_wait_since(app: Application) -> datetime:
 
 
 async def _to_desktop(
-    db: AsyncSession, attempt: SubmissionAttempt, app: Application, mode: str, now: datetime
+    db: AsyncSession,
+    attempt: SubmissionAttempt,
+    app: Application,
+    mode: str,
+    now: datetime,
+    *,
+    not_before: datetime | None = None,
 ) -> str:
     """The form asks for a human check. The server never passes one, but the candidate can at their
     own computer: the application goes back in the queue marked for the desktop, which fills the
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
     if mode == "cloud":
+        _your_turn(app, now)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "needs_desktop", "human check"
     app.status = "queued"
-    app.match = {**(app.match or {}), "needs_desktop": True, "needs_desktop_at": now.isoformat()}
+    app.not_before = not_before
+    since = str((app.match or {}).get("needs_desktop_at") or "") if waiting_for_desktop(app) else ""
+    app.match = {
+        **(app.match or {}),
+        "needs_desktop": True,
+        "needs_desktop_at": since or now.isoformat(),  # the wait is counted from the first time
+    }
     await pipeline.log(
         db, app, "waiting_for_desktop", reason="The form asks for a human check: waiting for you."
+    )
+    await _event(
+        db, attempt, app, "review_required", now, reason="a quick human check, at your computer"
     )
     await db.commit()
     return "cancelled"
 
 
-async def _give_up_waiting(db: AsyncSession, app: Application) -> None:
+async def _give_up_waiting(db: AsyncSession, app: Application, now: datetime) -> None:
+    _your_turn(app, now)
     app.match = {**(app.match or {}), "needs_desktop": False}
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(
@@ -1183,12 +1260,18 @@ async def settle(
             posting = await db.get(JobPosting, app.posting_id)
             assert posting is not None
             await formbook.asked_later(db, posting, error.need, now)
-        if pipeline.fit_settings().autoapply_autonomous and gaps.answerable(error.need):
-            gaps.wait(app, error.need, live=True)
-            await pipeline.log(db, app, gaps.WAITING, questions=len(error.need))
+        # what the form was given and did not take is not an answer to it any more
+        given = (app.package or {}).get("answers") or {}
+        asked = [
+            {**n, "tried": str(given[n["field"]].get("value"))} if n.get("field") in given else n
+            for n in error.need
+        ]
+        if pipeline.fit_settings().autoapply_autonomous and gaps.answerable(asked):
+            gaps.wait(app, asked, live=True)
+            await pipeline.log(db, app, gaps.WAITING, questions=len(asked))
         else:
             app.status = "needs_input"
-            app.needs_input = [{**n, "live": True} for n in error.need]
+            app.needs_input = [{**n, "live": True} for n in asked]
             await pipeline.log(db, app, "needs_input", reason="the form asked something new")
         await _event(
             db,
@@ -1201,12 +1284,22 @@ async def settle(
         )
         await db.commit()
         return "cancelled"
+    if channel == "form" and (
+        error.code == "human_check"
+        or (error.code == "rejected" and "human check" in error.message.lower())
+    ):
+        # a check met on a later step, or on the press: nothing was sent, and the person passes it
+        mode = (await runlog.state_for(db, app.user_id)).execution_mode
+        return await _to_desktop(db, attempt, app, mode, now)
+    if error.code == "flagged":  # the site does not want this filled in by an app: theirs to send
+        _your_turn(app, now)
+        return await _hand_over(db, attempt, app, error.message, now)
     if error.code == "ambiguous":
         attempt.state = "ambiguous"
         attempt.failure_class, attempt.failure_message = "ambiguous", error.message
         app.status = "confirmation_pending"
         await pipeline.log(db, app, "confirmation_pending", reason=error.message)
-        await _event(db, attempt, app, "application_paused", now, reason="waiting to confirm it")
+        await _event(db, attempt, app, "application_paused", now, reason=runlog.CONFIRMING)
         await db.commit()
         metrics.autoapply_dispatch.labels(channel, "ambiguous").inc()
         return "ambiguous"
