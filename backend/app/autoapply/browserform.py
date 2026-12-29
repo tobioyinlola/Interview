@@ -354,6 +354,9 @@ def schema_from(controls: list[Control], captcha: bool) -> FormSchema:
             c.itype if c.kind == "text" else "",
             c.maxlength,
             c.autocomplete,
+            c.multi and c.kind == "choice",
+            c.pick_min,
+            c.pick_max,
         )  # fmt: skip
         for c in controls
     ]
@@ -1318,6 +1321,8 @@ def _question(c: Control, options: list[str], reason: str) -> dict[str, Any]:
         "reason": reason,
         **_about(c),
     }
+    if c.multi and c.kind == "choice":
+        q |= {"many": True, "pick_min": c.pick_min, "pick_max": c.pick_max}
     if options:
         q["options"] = list(options)
     return q

@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import type { AAGap } from "../../api/types";
-import { CountrySelect } from "../../ui/Pickers";
+import { AnswerBox, Beside } from "./AnswerBox";
+import { answered, asksLine, jobLine, oneTap } from "./ask";
+import { salary } from "./jobs";
 import { useAnswerGaps, useGaps } from "./api";
 import { Fail } from "./ui";
 
@@ -16,7 +18,6 @@ export function GapsCard() {
   const [asked, setAsked] = useState<AAGap[]>([]);
   const n = d?.questions.length ?? 0;
   if (!d || (n === 0 && !open)) return null;
-  const jobs = d.unlocks || d.waiting;
   return (
     <>
       {n > 0 && (
@@ -26,7 +27,7 @@ export function GapsCard() {
         >
           <div className="min-w-0 flex-1 basis-60">
             <h2 className="text-lg font-semibold tracking-tight">
-              Answer {many(n, "question")}, unlock {many(jobs, "job")}
+              {asksLine(d)}
             </h2>
             <p className="mt-0.5 text-sm text-muted">
               Answer once. We use it on every form.
@@ -89,12 +90,12 @@ export function GapSheet({
     save.isSuccess || save.isError ? onClose() : finish(given, onClose);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (value.trim()) next(value);
+    if (answered(q, value)) next(value);
   };
   const free = save.data?.queued ?? 0;
-  const pick = q.control === "yesno" ? ["Yes", "No"] : q.options;
-  const buttons =
-    q.control === "yesno" || (q.control === "choice" && pick.length <= 8);
+  const tap = oneTap(q);
+  const [first] = q.asked_by ?? [];
+  const pay = first && salary(first.posting);
 
   return (
     <dialog
@@ -132,60 +133,61 @@ export function GapSheet({
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-5 p-6">
-          <div
-            role="progressbar"
-            aria-label="Questions"
-            aria-valuemin={1}
-            aria-valuenow={at + 1}
-            aria-valuemax={questions.length}
-            className="flex gap-1.5"
-          >
-            {questions.map((x, i) => (
-              <span
-                key={x.key}
-                className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-accent" : "bg-line"}`}
+          <div className="flex items-center gap-3">
+            <div
+              role="progressbar"
+              aria-label="Questions"
+              aria-valuemin={1}
+              aria-valuenow={at + 1}
+              aria-valuemax={questions.length}
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
+            >
+              <div
+                className="h-full rounded-full bg-accent"
+                style={{ width: `${((at + 1) / questions.length) * 100}%` }}
               />
-            ))}
+            </div>
+            <span className="text-sm text-muted">
+              {at + 1} of {questions.length}
+            </span>
           </div>
-          <div>
+          <div className="space-y-3">
+            <p className="text-sm text-muted">
+              {jobLine(q)}
+              {pay && ` · ${pay[0]}${pay[1] ? ` a ${pay[1]}` : ""}`}
+            </p>
             <h2
               id="gap-h"
               ref={head}
               tabIndex={-1}
-              className="text-xl font-semibold tracking-tight outline-none"
+              className="break-words text-xl font-semibold tracking-tight outline-none"
             >
               {q.question}
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              {q.help || `Asked by ${many(q.jobs, "job")}.`}
-            </p>
+            {q.help && <p className="text-sm text-muted">{q.help}</p>}
+            <Beside q={q} />
           </div>
 
-          {buttons ? (
-            <div className="grid gap-2">
-              {pick.map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  aria-pressed={value === o}
-                  disabled={save.isPending}
-                  onClick={() => next(o)}
-                  className={`min-h-[52px] rounded-2xl px-4 py-3 text-left font-medium transition-colors ${
-                    value === o
-                      ? "bg-ink text-surface"
-                      : "bg-canvas hover:bg-line"
-                  }`}
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Box
-              q={q}
-              value={value}
-              onChange={(v) => setGiven({ ...given, [q.key]: v })}
-            />
+          <AnswerBox
+            key={q.key}
+            q={q}
+            id="gap-in"
+            labelledBy="gap-h"
+            value={value}
+            disabled={save.isPending}
+            onChange={(v) => setGiven({ ...given, [q.key]: v })}
+            onPick={next}
+          />
+
+          {q.about && (
+            <details className="rounded-2xl bg-canvas px-4 py-3">
+              <summary className="cursor-pointer font-medium">
+                About this job
+              </summary>
+              <p className="mt-2 max-h-64 overflow-auto whitespace-pre-line break-words text-sm">
+                {q.about}
+              </p>
+            </details>
           )}
 
           <Fail error={save.error} />
@@ -198,11 +200,21 @@ export function GapSheet({
             >
               Skip
             </button>
-            {!buttons && (
+            {at > 0 && (
+              <button
+                type="button"
+                className="btn-secondary btn-lg"
+                disabled={save.isPending}
+                onClick={() => setAt(at - 1)}
+              >
+                Back
+              </button>
+            )}
+            {!tap && (
               <button
                 type="submit"
                 className="btn-primary btn-lg flex-1"
-                disabled={!value.trim() || save.isPending}
+                disabled={!answered(q, value) || save.isPending}
               >
                 {save.isPending ? "Saving" : last ? "Save" : "Next"}
               </button>
@@ -211,57 +223,5 @@ export function GapSheet({
         </form>
       )}
     </dialog>
-  );
-}
-
-function Box({
-  q,
-  value,
-  onChange,
-}: {
-  q: AAGap;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  if (q.control === "country")
-    return (
-      <CountrySelect
-        id="gap-in"
-        label="Country"
-        value={value}
-        onChange={onChange}
-      />
-    );
-  const same = {
-    id: "gap-in",
-    "aria-labelledby": "gap-h",
-    value,
-    className: "input w-full",
-  };
-  if (q.control === "choice")
-    return (
-      <select {...same} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Choose one</option>
-        {q.options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-    );
-  if (q.control === "long")
-    return (
-      <textarea
-        {...same}
-        rows={4}
-        maxLength={1500}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  return (
-    <input
-      {...same}
-      inputMode={q.control === "number" ? "decimal" : undefined}
-      maxLength={1500}
-      onChange={(e) => onChange(e.target.value)}
-    />
   );
 }

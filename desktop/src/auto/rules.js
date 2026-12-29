@@ -110,6 +110,7 @@ function oneControl(c) {
   const out = {
     name: "", label: (ctl === "single" && c.one) || label, kind, required: !!c.required, selector: c.selector, ctl,
     options: kind === "choice" && c.options.length <= MAX_OPTIONS ? c.options.filter(Boolean) : [],
+    pickMin: c.pickMin || null, pickMax: c.pickMax || null,
     multi: kind === "choice" && !!c.multi, one: "", itype: kind === "text" ? String(c.type || "") : "",
     key, section: String(c.section || ""), help: String(c.help || ""), maxlength: c.maxlength > 0 ? c.maxlength : null, autocomplete: String(c.autocomplete || ""),
   };
@@ -128,6 +129,7 @@ function oneControl(c) {
 function question(c) {
   const q = { kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label, required: c.required, options: [...c.options] };
   for (const k of ["key", "section", "help", "itype", "maxlength", "autocomplete"]) if (c[k]) q[k] = c[k];
+  if (c.multi) Object.assign(q, { many: true }, c.pickMin > 0 && { pick_min: c.pickMin }, c.pickMax > 0 && { pick_max: c.pickMax });
   if (c.kind !== "text") delete q.itype; // how a list is drawn says nothing of what it asks
   return q;
 }

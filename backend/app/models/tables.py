@@ -720,7 +720,7 @@ class JobPosting(Base):
 # it), so an answer, a name or a file has nowhere to go.
 FORM_FIELD_KEYS = (
     "key", "name", "label", "kind", "options", "required", "step", "section", "limits",
-    "conditional",
+    "conditional", "help", "many", "pick_min", "pick_max",
 )  # fmt: skip
 
 

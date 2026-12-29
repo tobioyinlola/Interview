@@ -5803,6 +5803,13 @@ export interface components {
              */
             section: string;
         };
+        /** EarlierOut */
+        EarlierOut: {
+            /** Answer */
+            answer: string;
+            /** Question */
+            question: string;
+        };
         /** EditIn */
         EditIn: {
             /** Body */
@@ -6244,6 +6251,12 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /** GapJobOut */
+        GapJobOut: {
+            /** Application Id */
+            application_id: string;
+            posting: components["schemas"]["PostingOut"];
+        };
         /** GapOut */
         GapOut: {
             /** Hint */
@@ -6260,6 +6273,21 @@ export interface components {
          * @description A question that stops some of their applications, asked once for all of them.
          */
         GapQuestionOut: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * After
+             * @default []
+             */
+            after: components["schemas"]["EarlierOut"][];
+            /**
+             * Asked By
+             * @default []
+             */
+            asked_by: components["schemas"]["GapJobOut"][];
             /** Companies */
             companies: string[];
             /**
@@ -6267,16 +6295,47 @@ export interface components {
              * @enum {string}
              */
             control: "yesno" | "choice" | "number" | "country" | "text" | "long";
+            /**
+             * Details
+             * @default false
+             */
+            details: boolean;
             /** Help */
             help: string;
             /** Jobs */
             jobs: number;
             /** Key */
             key: string;
+            /** Limit */
+            limit?: number | null;
+            /**
+             * May Not Apply
+             * @default false
+             */
+            may_not_apply: boolean;
+            /**
+             * Multi
+             * @default false
+             */
+            multi: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
             /** Options */
             options: string[];
+            /** Pick Max */
+            pick_max?: number | null;
+            /** Pick Min */
+            pick_min?: number | null;
             /** Question */
             question: string;
+            /**
+             * Typed
+             * @default false
+             */
+            typed: boolean;
             /** Unlocks */
             unlocks: number;
         };

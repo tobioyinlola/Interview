@@ -745,7 +745,7 @@ describe("one application", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers the form's own choices as a list when the form gives them", async () => {
+  it("offers the form's own choices, all in sight, when the form gives them", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({
         json: detail({
@@ -763,11 +763,14 @@ describe("one application", () => {
       "POST /api/autoapply/applications/a1/answer": () => ({ json: app() }),
     });
     renderApp(<App />, "/auto-apply/applications/a1");
-    const pick = await screen.findByLabelText(
-      "Are you legally authorized to work in the US?",
-    );
-    expect(pick.tagName).toBe("SELECT");
-    await userEvent.selectOptions(pick, "Yes");
+    const pick = await screen.findByRole("group", {
+      name: "Are you legally authorized to work in the US?",
+    });
+    expect(within(pick).getAllByRole("button")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Save and continue" }),
+    ).toBeDisabled();
+    await userEvent.click(within(pick).getByRole("button", { name: "Yes" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Save and continue" }),
     );

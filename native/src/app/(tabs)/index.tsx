@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
+import { asksLine } from "@web/features/autoapply/ask";
+
 import {
   type Filters,
   NO_FILTERS,
@@ -19,7 +21,7 @@ import {
   useNotes,
   useSearchProfile,
 } from "@/lib/data";
-import { count, words } from "@/lib/format";
+import { words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
 import { Bell } from "@/ui/Bell";
@@ -170,7 +172,7 @@ function useNext() {
   if (gaps?.questions.length)
     return {
       to: "/questions",
-      title: `Answer ${count(gaps.questions.length, "question")}, unlock ${count(gaps.unlocks || gaps.waiting, "job")}`,
+      title: asksLine(gaps),
       line: "Answer once. We use it on every form.",
     };
   if (camp?.state === "none")

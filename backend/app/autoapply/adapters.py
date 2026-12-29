@@ -95,6 +95,9 @@ class FormField:
     itype: str = ""
     maxlength: int | None = None
     autocomplete: str = ""
+    many: bool = False  # more than one of the choices may be picked
+    pick_min: int | None = None
+    pick_max: int | None = None
 
 
 @dataclass

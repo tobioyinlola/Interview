@@ -542,6 +542,57 @@ it("shows one card for the questions that stop jobs, and answers them in one go"
   ]);
 });
 
+it("shows a question whole: the job, the note, every choice, and picks several", async () => {
+  const more = {
+    key: "m",
+    question: "What matters most to you?",
+    help: "",
+    control: "choice",
+    options: ["Growth", "Pay", "Remote"],
+    note: "Select your top 2.",
+    multi: true,
+    pick_min: 2,
+    pick_max: 2,
+    jobs: 1,
+    unlocks: 1,
+    companies: ["Motive"],
+    asked_by: [
+      { application_id: "x", posting: { title: "Designer", company: "Motive", region: "Lagos" } },
+    ],
+    about: "You will look after our maps.",
+  };
+  const sql = {
+    ...GAPS.questions[0],
+    question: "Do you write SQL yourself? Please elaborate.",
+    details: true,
+  };
+  const calls = server({
+    "GET /api/autoapply/gaps": () => ({ json: { ...GAPS, questions: [more, sql] } }),
+    "POST /api/autoapply/gaps": () => ({ json: { saved: 2, queued: 1, gaps: GAPS } }),
+  });
+  await show(<Questions />);
+  expect(await screen.findByText("1 of 2 · Designer at Motive · Lagos")).toBeTruthy();
+  expect(screen.getByText("Select your top 2.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "About this job" }));
+  expect(screen.getByText("You will look after our maps.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Pay" }));
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Remote" }));
+  expect(screen.getByRole("checkbox", { name: "Growth" })).toBeDisabled();
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Yes" }));
+  await fireEvent.changeText(screen.getByLabelText("Say a little more"), "Every day");
+  await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.key === "POST /api/autoapply/gaps")?.body).toEqual({
+      answers: [
+        { key: "m", value: "Pay;Remote" },
+        { key: "a", value: "Yes. Every day" },
+      ],
+    }),
+  );
+});
+
 it("keeps the answers of someone who leaves half way", async () => {
   const calls = server({
     "GET /api/autoapply/gaps": () => ({ json: GAPS }),

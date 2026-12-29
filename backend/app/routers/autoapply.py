@@ -67,6 +67,7 @@ from app.autoapply.schemas import (
     FinishConnectIn,
     GapAnswersIn,
     GapAnswersOut,
+    GapJobOut,
     GapsOut,
     InterviewOut,
     JobUrlIn,
@@ -482,7 +483,83 @@ async def delete_answer(
     return Ok(status="ok")
 
 
+def _posting_out(p: JobPosting) -> PostingOut:
+    return PostingOut(
+        id=str(p.id),
+        company=p.company,
+        title=p.title,
+        region=p.region,
+        arrangement=p.arrangement,
+        application_url=p.application_url,
+        source=p.source,
+        summary=textwrap.shorten(p.description or "", 200, placeholder="…"),
+        contract=p.contract,
+        seniority=p.seniority,
+        salary_min=p.salary_min,
+        salary_max=p.salary_max,
+        salary_currency=p.salary_currency,
+        salary_period=p.salary_period,
+    )
+
+
+# what counts as a reason to apply: "still open" and "has a form" are not
+GOOD_SIGNS = {
+    "role", "location", "arrangement", "seniority", "contract", "industry", "salary", "sponsorship",
+}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Sight:
+    """What decides how one person's applications are shown to them now."""
+
+    locked: str | None  # why nothing more goes out today (plans.used_up)
+    picks: bool  # they choose the jobs themselves
+
+
+async def sight(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> Sight:
+    prof = await camp.get_profile(db, user.id)
+    return Sight(await plans.used_up(db, user.id, now, settings), bool(prof and prof.pick_first))
+
+
+# already with the employer: there is nothing left to keep back
+GONE = ("submitted", "sent_email", "confirmation_pending", "applied_by_you")
+_WAY = re.compile(
+    r"(?:https?://|www\.)[^\s<>\"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|\b(?:[a-z0-9-]+\.)+(?:com|org|ng|africa|jobs|careers)"
+    r"(?:/[^\s<>\"')\]]*)?(?![\w.])",
+    re.I,
+)
+
+
+def _keep_back(v: Any) -> Any:
+    """The same words without any web or email address in them: the way round Auto-Apply."""
+    if isinstance(v, str):
+        return _WAY.sub("[locked]", v)
+    if isinstance(v, dict):
+        return {k: _keep_back(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_keep_back(x) for x in v]
+    return v
+
+
 # ------------------------------------------------------ the questions that stop applications
+
+
+def _gaps_out(found: dict[str, Any], see: Sight) -> GapsOut:
+    """The questions, with the way to the employer kept back while it is locked."""
+    for q in found["questions"]:
+        jobs = [(i, _posting_out(p)) for i, p in q["asked_by"]]
+        if see.locked:
+            for _, p in jobs:
+                p.application_url, p.summary = None, _keep_back(p.summary)
+            q["about"], q["note"] = _keep_back(q["about"]), _keep_back(q["note"])
+        q["asked_by"] = [GapJobOut(application_id=str(i), posting=p) for i, p in jobs]
+    return GapsOut(**found)
 
 
 @router.get("/gaps")
@@ -490,12 +567,13 @@ async def read_gaps(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> GapsOut:
     """The few answers that free the most waiting jobs, best first. Empty when nothing waits."""
     c = await camp.current(db, user.id)
     if c is None or c.status != "active" or c.ends_at <= now:
         return GapsOut()
-    return GapsOut(**await gaps.listing(db, user.id, now))
+    return _gaps_out(await gaps.listing(db, user.id, now), see)
 
 
 @router.post("/gaps")
@@ -506,6 +584,7 @@ async def answer_gaps(
     now: datetime = Depends(get_now),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     form: FormAdapter = Depends(get_form),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> GapAnswersOut:
     """Answer some of them. Each answer is kept for every form, and the jobs that needed nothing
     else go back in the queue now."""
@@ -522,7 +601,7 @@ async def answer_gaps(
     done = await gaps.release(db, ctx)
     # the same answers may settle what a job asked about on its own
     await pipeline.reevaluate_waiting(db, ctx)
-    left = GapsOut(**await gaps.listing(db, user.id, now))
+    left = _gaps_out(await gaps.listing(db, user.id, now), see)
     return GapAnswersOut(saved=saved, queued=done["queued"], gaps=left)
 
 
@@ -645,70 +724,6 @@ async def resume(
 # ------------------------------------------------------------------ discovery and applications
 
 
-def _posting_out(p: JobPosting) -> PostingOut:
-    return PostingOut(
-        id=str(p.id),
-        company=p.company,
-        title=p.title,
-        region=p.region,
-        arrangement=p.arrangement,
-        application_url=p.application_url,
-        source=p.source,
-        summary=textwrap.shorten(p.description or "", 200, placeholder="…"),
-        contract=p.contract,
-        seniority=p.seniority,
-        salary_min=p.salary_min,
-        salary_max=p.salary_max,
-        salary_currency=p.salary_currency,
-        salary_period=p.salary_period,
-    )
-
-
-# what counts as a reason to apply: "still open" and "has a form" are not
-GOOD_SIGNS = {
-    "role", "location", "arrangement", "seniority", "contract", "industry", "salary", "sponsorship",
-}  # fmt: skip
-
-
-@dataclass(frozen=True)
-class Sight:
-    """What decides how one person's applications are shown to them now."""
-
-    locked: str | None  # why nothing more goes out today (plans.used_up)
-    picks: bool  # they choose the jobs themselves
-
-
-async def sight(
-    user: User = Depends(current_user),  # noqa: B008
-    db: AsyncSession = Depends(get_db),  # noqa: B008
-    now: datetime = Depends(get_now),  # noqa: B008
-    settings: Settings = Depends(get_settings),  # noqa: B008
-) -> Sight:
-    prof = await camp.get_profile(db, user.id)
-    return Sight(await plans.used_up(db, user.id, now, settings), bool(prof and prof.pick_first))
-
-
-# already with the employer: there is nothing left to keep back
-GONE = ("submitted", "sent_email", "confirmation_pending", "applied_by_you")
-_WAY = re.compile(
-    r"(?:https?://|www\.)[^\s<>\"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
-    r"|\b(?:[a-z0-9-]+\.)+(?:com|org|ng|africa|jobs|careers)"
-    r"(?:/[^\s<>\"')\]]*)?(?![\w.])",
-    re.I,
-)
-
-
-def _keep_back(v: Any) -> Any:
-    """The same words without any web or email address in them: the way round Auto-Apply."""
-    if isinstance(v, str):
-        return _WAY.sub("[locked]", v)
-    if isinstance(v, dict):
-        return {k: _keep_back(x) for k, x in v.items()}
-    if isinstance(v, list):
-        return [_keep_back(x) for x in v]
-    return v
-
-
 def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
     match = a.match or {}
     fit = match.get("fit")
@@ -717,6 +732,7 @@ def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
     if locked:
         posting.application_url, posting.summary = None, _keep_back(posting.summary)
     checking = a.status == "queued" and outbox.waiting_for_desktop(a)
+    asked = gaps.shown(a.needs_input, p.questions)
     return ApplicationOut(
         id=str(a.id),
         status=a.status,
@@ -731,7 +747,7 @@ def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
         channel=a.channel,
         posting=posting,
         score=a.score,
-        needs_input=a.needs_input or [],
+        needs_input=_keep_back(asked) if locked else asked,
         skip_reason=a.skip_reason,
         recruiting_stage=a.recruiting_stage,
         waits_for_check=checking,

@@ -357,8 +357,11 @@ def about_field(f: Any) -> dict[str, Any]:
     """What else the page says of a question, for reading it right."""
     more = {
         k: getattr(f, k, None)
-        for k in ("key", "section", "help", "itype", "maxlength", "autocomplete")
-    }
+        for k in (
+            "key", "section", "help", "itype", "maxlength", "autocomplete", "many", "pick_min",
+            "pick_max",
+        )
+    }  # fmt: skip
     return {**{k: v for k, v in more.items() if v}, "required": bool(f.required)}
 
 

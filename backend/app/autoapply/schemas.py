@@ -401,6 +401,16 @@ class DashboardOut(BaseModel):
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out
 
 
+class EarlierOut(BaseModel):
+    question: str
+    answer: str  # "" when nothing on file answers it
+
+
+class GapJobOut(BaseModel):
+    application_id: str
+    posting: PostingOut
+
+
 class GapQuestionOut(BaseModel):
     """A question that stops some of their applications, asked once for all of them."""
 
@@ -412,6 +422,17 @@ class GapQuestionOut(BaseModel):
     jobs: int  # waiting jobs that ask it
     unlocks: int  # jobs that can go once this and the questions before it are answered
     companies: list[str]
+    note: str = ""  # what the employer says beside it
+    multi: bool = False  # several of the options may be picked: sent with ";" between them
+    pick_min: int | None = None
+    pick_max: int | None = None
+    details: bool = False  # yes or no, and then a few words: "Yes. I built..."
+    typed: bool = False  # the form has a list that could not be read: it has to be written
+    may_not_apply: bool = False  # "If yes...": "N/A" is an answer
+    limit: int | None = None  # letters the box takes
+    after: list[EarlierOut] = []  # the questions it leans on, with their answers
+    asked_by: list[GapJobOut] = []  # the first is the one the note and the options are from
+    about: str = ""  # that job's advert
 
 
 class GapsOut(BaseModel):

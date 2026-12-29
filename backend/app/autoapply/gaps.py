@@ -13,6 +13,7 @@ import hashlib
 import re
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -23,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.autoapply import answers as answers_mod
 from app.autoapply import planner
 from app.autoapply.browserform import pick
+from app.autoapply.formbook import EXTRAS
 from app.autoapply.meaning import Question, fact_key, understand
 from app.models import Application, CandidateAnswer, JobPosting
 
@@ -31,7 +33,9 @@ if TYPE_CHECKING:
 
 WAITING = "needs_answer"
 KINDS = ("answer", "declaration")  # what a person can answer; anything else is another matter
-AT_ONCE = 5  # questions put to a person at one time
+AT_ONCE = 5  # questions spoken of at one time
+ALL = 40  # questions a person can go through in one sitting
+ABOUT = 5000  # letters of the job advert shown beside a question
 MOST_JOBS = 5000  # waiting jobs looked at, the best matches first
 PREPARED_NOW = 50  # jobs prepared inside the request that answered; the rest follow in the queue
 YES_NO = {"yes", "no"}
@@ -170,6 +174,8 @@ class Gap:
     labels: Counter[str] = field(default_factory=Counter)
     options: Counter[tuple[str, ...]] = field(default_factory=Counter)
     jobs: set[uuid.UUID] = field(default_factory=set)
+    # the question as one form asks it, by the choices offered, and the job it was asked for
+    asked: dict[tuple[str, ...], tuple[dict[str, Any], uuid.UUID]] = field(default_factory=dict)
     companies: list[str] = field(default_factory=list)
     fact: str = ""  # the fact it asks for, when the answer is one ("notice_period")
     names: set[str] = field(default_factory=set)  # other names the answer is needed under
@@ -183,6 +189,11 @@ class Gap:
     def choices(self) -> list[str]:
         return list(self.options.most_common(1)[0][0])
 
+    @property
+    def page(self) -> dict[str, Any]:
+        """What the form says of it: its note, how many may be picked, its limit."""
+        return self.asked[tuple(self.choices)][0] if self.asked else {}
+
 
 NUMBER = re.compile(r"\bhow many\b|\byears of\b|\bnumber of\b", re.I)
 COUNTRY = re.compile(r"^(which |what |your )?country\b|country (of|where you)", re.I)
@@ -191,19 +202,108 @@ STARTS_YES_NO = re.compile(
 )
 
 
-def control(gap: Gap) -> str:
+# "This role is in person. Are you able to...?", "If you live in Paris, are you willing to...?"
+LATER_YES_NO = re.compile(
+    r"[.?!,:)]\s+(are|do|did|have|will|would|can|could) you\b"
+    r"(?!.*\b(what|which|why|how|when|where)\b)",
+    re.I | re.S,
+)
+# asks for more than yes or no
+MORE = re.compile(
+    r"\b(elaborate|explain|describe|details?|specify|example|provide|list|share|tell us)\b"
+    r"|\bif (yes|so|you are|you have|you do)\b|\b(what|which|how|when|where)\b[^?]*\?\s*$",
+    re.I,
+)
+ONLY_IF = re.compile(r"^\W*if\b|\b(previous|preceding|above) (question|answer)s?\b", re.I)
+SEVERAL_BEFORE = re.compile(r"\b(previous|preceding|above) (questions|answers)\b", re.I)
+
+
+def _control(label: str, kind: str, options: Sequence[str]) -> str:
     """Which control asks it: yesno, choice, number, country, long or text."""
-    if gap.kind == "declaration":
+    if kind == "declaration":
         return "yesno"
-    if gap.choices:
-        return "yesno" if {_norm(o) for o in gap.choices} == YES_NO else "choice"
-    if NUMBER.search(gap.label):
+    if options:
+        return "yesno" if {_norm(o) for o in options} == YES_NO else "choice"
+    if STARTS_YES_NO.search(label) or LATER_YES_NO.search(label):
+        return "yesno"
+    if NUMBER.search(label):
         return "number"
-    if COUNTRY.search(gap.label):
+    if COUNTRY.search(label):
         return "country"
-    if STARTS_YES_NO.search(gap.label):
-        return "yesno"
-    return "long" if len(gap.label) > 120 or "why" in _norm(gap.label).split() else "text"
+    words = {"why", "describe", "list", "explain", "tell"} & set(_norm(label).split())
+    return "long" if len(label) > 120 or words else "text"
+
+
+def control(gap: Gap) -> str:
+    return _control(gap.label, gap.kind, gap.choices)
+
+
+def _details(label: str, kind: str, options: Sequence[str]) -> bool:
+    """A box to write in that starts with yes or no, and wants to know more: "Do you write SQL
+    yourself? Please elaborate"."""
+    if options or kind == "declaration" or _control(label, kind, options) != "yesno":
+        return False
+    return bool(MORE.search(label)) or not understand(Question(label)).topic
+
+
+def view(n: Mapping[str, Any], label: str = "") -> dict[str, Any]:
+    """How to put a question to the person: the control, all its choices, how many may be picked,
+    and what the employer says beside it."""
+    label = label or _plain(n)
+    options = [str(o) for o in n.get("options") or []]
+    kind = str(n.get("kind") or "answer")
+    several = bool(n.get("many")) and len(options) > 1
+    most = n.get("pick_max") if several else None
+    least = n.get("pick_min") if several else None
+    limit = n.get("maxlength")
+    return {
+        "control": "choice" if several else _control(label, kind, options),
+        "options": options,
+        "note": str(n.get("help") or "")[:400],
+        "multi": several,
+        "pick_min": min(least, len(options)) if isinstance(least, int) else None,
+        "pick_max": min(most, len(options)) if isinstance(most, int) else None,
+        "details": _details(label, kind, options),
+        "typed": bool(n.get("typed")) and not options,
+        "may_not_apply": not options and kind != "declaration" and bool(ONLY_IF.search(label)),
+        "limit": limit if isinstance(limit, int) and limit > 0 and not options else None,
+    }
+
+
+def _plain(n: Mapping[str, Any]) -> str:
+    """The question in the employer's words, without what we added after it."""
+    label = str(n.get("question") or n.get("label") or n.get("field") or "")
+    return label.removesuffix(f" ({n.get('reason')})")
+
+
+def as_on_form(n: dict[str, Any], questions: Sequence[Any] | None) -> dict[str, Any]:
+    """A question a job waits for, with what its form says of it now: a job may have started to
+    wait before the form's notes were kept."""
+    f = next(
+        (
+            q
+            for q in questions or []
+            if isinstance(q, dict) and q.get("field") == n.get("field") and q.get("field")
+        ),
+        None,
+    )
+    if f is None:
+        return n
+    more = {k: f[k] for k in (*EXTRAS, "options", "maxlength") if f.get(k) and not n.get(k)}
+    if f.get("kind") == "choice" and not (n.get("options") or more.get("options")):
+        more["typed"] = True
+    return {**n, **more}
+
+
+def shown(needs: Sequence[Any] | None, questions: Sequence[Any] | None) -> list[dict[str, Any]]:
+    """What one application waits for, ready to be put to the person."""
+    out = []
+    for n in needs or []:
+        if isinstance(n, dict) and n.get("kind") in KINDS:
+            n = as_on_form(n, questions)
+            n = {**n, "question": _plain(n), **view(n)}
+        out.append(n)
+    return out
 
 
 def help_for(gap: Gap) -> str:
@@ -240,6 +340,7 @@ async def find(
                 Application.answers,
                 JobPosting.region,
                 JobPosting.company,
+                JobPosting.questions,
             )
             .join(JobPosting, JobPosting.id == Application.posting_id)
             .where(
@@ -255,12 +356,12 @@ async def find(
     gaps: dict[str, Gap] = {}
     waits: dict[uuid.UUID, set[str]] = defaultdict(set)
     settled: dict[tuple[Any, ...], bool] = {}
-    for app_id, needs, given, region, company in rows:
-        asked = [n for n in needs or [] if isinstance(n, dict)]
+    for app_id, needs, given, region, company, form in rows:
+        asked = [as_on_form(n, form) for n in needs or [] if isinstance(n, dict)]
         if not answerable(asked):
             continue  # it waits for something else too
         for n in asked:
-            label = str(n.get("question") or n.get("field"))
+            label = _plain(n)
             options = tuple(str(o) for o in n.get("options") or [])
             kind = "declaration" if n["kind"] == "declaration" else "answer"
             mine = str(n.get("field")) in (given or {})
@@ -277,6 +378,7 @@ async def find(
                 gap.fact = key
             gap.labels[label] += 1
             gap.options[options] += 1
+            gap.asked.setdefault(options, (n, app_id))
             gap.jobs.add(app_id)
             if n.get("save_as"):
                 gap.names.add(str(n["save_as"]))
@@ -298,7 +400,15 @@ def handful(gaps: list[Gap], waits: dict[uuid.UUID, set[str]], most: int = AT_ON
             rest = open_ - done
             if len(rest) == 1:
                 freed[next(iter(rest))] += 1
-        best = max(left.values(), key=lambda g: (freed[g.key], len(g.jobs), g.key))
+        if freed:
+            best = max(left.values(), key=lambda g: (freed[g.key], len(g.jobs), g.key))
+        else:  # nothing frees a job by itself: finish the one that needs the fewest answers
+            near = min(
+                (rest for open_ in waits.values() if (rest := open_ - done)),
+                key=lambda rest: (len(rest), sorted(rest)),
+                default=set(left),
+            )
+            best = max((left[k] for k in near), key=lambda g: (len(g.jobs), g.key))
         best.unlocks = freed[best.key]
         chosen.append(best)
         done.add(best.key)
@@ -311,23 +421,69 @@ def ident(gap: Gap) -> str:
     return hashlib.sha256(gap.key.encode()).hexdigest()[:20]
 
 
-async def listing(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> dict[str, Any]:
+async def _before(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, gap: Gap, posting: JobPosting
+) -> list[dict[str, str]]:
+    """The questions a question leans on ("If yes to the previous question..."), with what the
+    person answers to them."""
+    if not ONLY_IF.search(gap.label):
+        return []
+    form = [q for q in posting.questions or [] if isinstance(q, dict)]
+    at = next((i for i, q in enumerate(form) if q.get("field") == gap.page.get("field")), 0)
+    earlier = [q for q in form[:at] if q.get("options")]
+    if re.search(r"\byes\b", gap.label, re.I):  # that is an answer to a yes-or-no question
+        earlier = [q for q in earlier if "yes" in {_norm(str(o)) for o in q["options"]}]
+    if not SEVERAL_BEFORE.search(gap.label) and not (at and form[at - 1].get("options")):
+        return []  # it stands alone: "If you are serving your notice, when is your last day?"
+    earlier = earlier[-2:] if SEVERAL_BEFORE.search(gap.label) else earlier[-1:]
+    known, facts = await _known(db, user_id, now)
+    got, _ = on_file(earlier, facts=facts, known=known, region=posting.region)
+    return [
+        {
+            "question": str(q.get("label") or "")[:400],
+            "answer": str(got.get(str(q.get("field")), {}).get("value") or ""),
+        }
+        for q in earlier
+    ]
+
+
+async def listing(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, most: int = ALL
+) -> dict[str, Any]:
+    """Every open question, in the order that frees jobs soonest, with all it takes to answer it:
+    the choices, the employer's note, and the job it is asked for."""
     gaps, waits = await find(db, user_id, now)
-    chosen = handful(gaps, waits)
-    return {
-        "questions": [
+    chosen = handful(gaps, waits, most)
+    ids = {i for g in chosen for i in sorted(g.jobs, key=str)[:3]} | {
+        i for g in chosen for _, i in g.asked.values()
+    }
+    rows = await db.execute(
+        select(Application.id, JobPosting)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(Application.user_id == user_id, Application.id.in_(ids))
+    )
+    jobs = {i: p for i, p in rows.all()}
+    questions = []
+    for g in chosen:
+        first = g.asked[tuple(g.choices)][1]
+        others = [i for i in sorted(g.jobs, key=str) if i != first and i in jobs]
+        posting = jobs[first]
+        questions.append(
             {
                 "key": ident(g),
-                "question": g.label[:300],
+                "question": g.label[:1000],
                 "help": help_for(g),
-                "control": control(g),
-                "options": g.choices,
                 "jobs": len(g.jobs),
                 "unlocks": g.unlocks,
                 "companies": g.companies,
+                **view({**g.page, "kind": g.kind}, g.label),
+                "after": await _before(db, user_id, now, g, posting),
+                "asked_by": [(i, jobs[i]) for i in (first, *others[:2])],
+                "about": (posting.description or "")[:ABOUT],
             }
-            for g in chosen
-        ],
+        )
+    return {
+        "questions": questions,
         "unlocks": sum(g.unlocks for g in chosen),
         "waiting": len(waits),
         "more": len(gaps) - len(chosen),
@@ -343,19 +499,41 @@ def checked(gap: Gap, value: str) -> str:
     text = " ".join(value.split()) if control(gap) != "long" else value.strip()
     if not text:
         raise BadAnswerError("Write an answer first.")
-    how = control(gap)
+    how, asked = control(gap), view({**gap.page, "kind": gap.kind}, gap.label)
     if gap.choices:
-        i = next((i for i, o in enumerate(gap.choices) if _norm(o) == _norm(text)), None)
-        if i is None:
-            raise BadAnswerError("Choose one of the answers.")
-        return gap.choices[i]
+        return _picked(gap.choices, text, asked)
+    if asked["may_not_apply"] and _norm(text) in ("n a", "na"):
+        return "N/A"
     if how == "yesno":
-        if _norm(text) not in YES_NO:
+        plain = re.match(r"(yes|no)\b[.,:]?\s*", text, re.I)
+        if plain is None or (plain.end() < len(text) and not asked["details"]):
             raise BadAnswerError("Choose yes or no.")
-        return text.capitalize()
+        said, more = plain[1].capitalize(), text[plain.end() :].strip()
+        return f"{said}. {more}"[:1500] if more else said
     if how == "number" and not re.fullmatch(r"\d{1,9}([.,]\d{1,2})?\+?", text):
         raise BadAnswerError("Write a number.")
     return text[:1500]
+
+
+def _picked(choices: list[str], text: str, asked: Mapping[str, Any]) -> str:
+    """The choice, or the choices with ";" between them, in the form's own words."""
+    by = {_norm(o): o for o in choices}
+    if _norm(text) in by:
+        said = [by[_norm(text)]]
+    elif asked["multi"]:
+        said = [by[_norm(t)] for t in text.split(";") if _norm(t) in by]
+        if len(said) != len([t for t in text.split(";") if t.strip()]):
+            said = []
+    else:
+        said = []
+    if not said:
+        raise BadAnswerError("Choose one of the answers.")
+    said = list(dict.fromkeys(said))
+    least, most = asked["pick_min"] or 1, asked["pick_max"] or len(choices)
+    if asked["multi"] and not least <= len(said) <= most:
+        n = str(least) if least == most else f"at least {least}" if len(said) < least else ""
+        raise BadAnswerError(f"Choose {n or f'up to {most}'}.")
+    return ";".join(said)
 
 
 def _says(gap: Gap, value: str) -> bool:

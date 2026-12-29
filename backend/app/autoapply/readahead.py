@@ -100,9 +100,29 @@ def _control(key: str, label: str, ctl: str, required: Any, **more: Any) -> dict
     }
 
 
+COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+_N = rf"(\d{{1,2}}|{'|'.join(COUNTS)})\b"
+JUST = re.compile(rf"\b(?:choose|select|pick|tick)(?: exactly| your top)? {_N}(?! or more)", re.I)
+MOST = re.compile(rf"\b(?:up to|at most|max(?:imum)?(?: of)?|no more than) {_N}", re.I)
+LEAST = re.compile(rf"\b(?:at least|min(?:imum)?(?: of)?) {_N}", re.I)
+
+
+def how_many(text: str) -> tuple[int | None, int | None]:
+    """(least, most) of the choices to pick, when the employer says so ("Select your top 3")."""
+
+    def number(found: re.Match[str] | None) -> int | None:
+        return (COUNTS.get(found[1].lower()) or int(found[1])) if found else None
+
+    least, most, just = (number(p.search(text)) for p in (LEAST, MOST, JUST))
+    if least is None and most is None:
+        return just, just
+    return least, most
+
+
 def _greenhouse_fields(q: dict[str, Any]) -> list[dict[str, Any]]:
     """The boxes of one question. A question with a file and a text box ("Resume") is one file."""
     label, required = str(q.get("label") or ""), q.get("required")
+    note = text_of(q.get("description"))[:400]
     fields = [f for f in q.get("fields") or [] if f.get("type") != "input_hidden"]
     files = [f for f in fields if f.get("type") == "input_file"]
     out = []
@@ -115,11 +135,17 @@ def _greenhouse_fields(q: dict[str, Any]) -> list[dict[str, Any]]:
             said = f"{label} ({name.replace('_', ' ')})" if name in FILES else label
             out.append(_control(name, said, "file", required))
         elif kind in ("input_text", "textarea"):
-            out.append(_control(name, label, "text", required))
+            out.append(_control(name, label, "text", required, help=note))
         elif kind == "multi_value_single_select":
-            out.append(_control(name, label, "select", required, options=options))
+            out.append(_control(name, label, "select", required, options=options, help=note))
         elif kind == "multi_value_multi_select":
-            out.append(_control(name, label, "group", required, options=options, multi=True))
+            least, most = how_many(f"{label} {note}")
+            out.append(
+                _control(
+                    name, label, "group", required, options=options, multi=True, help=note,
+                    pickMin=least, pickMax=most,
+                )
+            )  # fmt: skip
         else:
             raise UnknownShapeError(f"greenhouse field type {kind!r}")
     return out
@@ -233,7 +259,19 @@ def recruitee_form(offer: dict[str, Any]) -> FormSchema:
 def _schema(controls: list[dict[str, Any]], sections: list[str]) -> FormSchema:
     read = [{**c, "section": s} for c, s in zip(controls, sections, strict=True)]
     fields = [
-        FormField(c.name, c.label, c.required, c.kind, c.options, key=c.key, section=c.section)
+        FormField(
+            c.name,
+            c.label,
+            c.required,
+            c.kind,
+            c.options,
+            key=c.key,
+            section=c.section,
+            help=c.help,
+            many=c.multi and c.kind == "choice",
+            pick_min=c.pick_min,
+            pick_max=c.pick_max,
+        )  # fmt: skip
         for c in controls_from({"controls": read})
     ]
     return FormSchema(fields, "public")

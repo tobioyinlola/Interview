@@ -131,6 +131,8 @@ def resolve_answers(
                 if said
                 else gap.why or "The form needs this and you have not answered it yet.",
                 "ask": gap.gap,
+                # a list that could not be read: what they write has to be one of its choices
+                **({"typed": True} if q.get("kind") == "choice" and not q.get("options") else {}),
             }
         )
     return answers, missing
