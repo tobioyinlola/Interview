@@ -845,7 +845,7 @@ def agrees(c: bf.Control, want: dict[str, Any], got: dict[str, Any]) -> bool | N
                 and ("d" not in shown or int(day or 0) == int(d))
             )
         got_date = read_date(str(value), want["order"])
-        return got_date[:7] == want["iso"][:7] if want["monthly"] else got_date == want["iso"]
+        return bool(got_date[:7] == want["iso"][:7] if want["monthly"] else got_date == want["iso"])
     text = str(value)
     if kind == "digits":
         a, b = re.sub(r"\D", "", want["text"]).lstrip("0"), re.sub(r"\D", "", text).lstrip("0")

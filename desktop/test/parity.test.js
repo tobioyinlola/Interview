@@ -93,6 +93,30 @@ print(json.dumps({
   }
 });
 
+test("answers are written and read back as the server does it", { skip: (!have && "backend not present") || (!py3 && "backend not importable here") }, () => {
+  const hands = require("../src/auto/hands");
+  const long = "One sentence here. Another one follows it. And a third that is cut in the middle of";
+  const d = {
+    cut: [[long, 60, null], [long, null, 9], [long, 25, null], ["short", 60, 9], ["Unbroken".repeat(9), 20, null]],
+    month: ["March 2021", "03/2021", "2021-03", "mars 2021", "Soon", "13/2021", "Sept. 2019"],
+    read: [["04/03/2027", "dmy"], ["04/03/2027", "mdy"], ["2027-03-04", ""], ["4 March 2027", ""], ["Mar 4, 2027", ""], ["04.03.2027", "dmy"], ["06/2022", "my"], ["", "dmy"]],
+    dial: [[["Ghana +233", "Nigeria +234"], "+234 801 234 5678", "Ghana"], [["United Kingdom", "Nigeria"], "+2348012345678", ""],
+      [["Canada +1", "United States +1"], "+1 555 010 0100", "United States"], [["Ghana"], "0801", "Ghana"], [["Ghana"], "0801", ""]],
+    short: [[[...Array(120)].map((_, i) => `Land ${i}`).concat("Nigeria", "Niger"), "Nigerian"]],
+  };
+  const py = `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(backend)})
+from app.autoapply import browserform, formfill as f
+d = json.load(sys.stdin)
+print(json.dumps({"cut": [f.cut(*x) for x in d["cut"]], "month": [f.month_year(x) for x in d["month"]], "read": [f.read_date(*x) for x in d["read"]],
+  "dial": [f.dial_choice(*x) for x in d["dial"]], "short": [f.shortlist(*x) for x in d["short"]]}))`;
+  const r = spawnSync("python3", ["-c", py], { input: JSON.stringify(d), encoding: "utf8", cwd: backend });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual({ cut: d.cut.map((x) => hands.cut(...x)), month: d.month.map(hands.monthYear), read: d.read.map((x) => hands.readDate(...x)),
+    dial: d.dial.map((x) => hands.dialChoice(...x)), short: d.short.map((x) => hands.shortlist(...x)) }, JSON.parse(r.stdout));
+});
+
 test("the scan and validation scripts are the server's own, byte for byte", { skip: !have && "backend not present" }, () => {
   for (const f of ["scan_form.js", "validate_form.js", "verify_form.js", "choices.js", "settle_form.js", "next_button.js", "submit_button.js", "banner.js", "judge.js", "judge_words.json", "page_state.js"]) {
     assert.equal(
