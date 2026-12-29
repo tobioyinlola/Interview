@@ -362,6 +362,9 @@ async def upsert(
                 if new:
                     posting.evidence = {**kept, **new}
                 continue
+            if name == "application_url" and value and _better_address(posting, value):
+                posting.application_url = value  # the form itself, instead of a page about it
+                continue
             if value not in (None, "", [], {}) and getattr(posting, name) in (None, "", [], {}):
                 setattr(posting, name, value)
     seen = (
@@ -396,6 +399,17 @@ async def upsert(
                 break
     await db.flush()
     return posting, created, dup
+
+
+def _better_address(posting: JobPosting, url: str) -> bool:
+    """Is this the form of a job we only had a page about: Greenhouse's own address instead of the
+    employer's page, or the employer's instead of a job board's advert?"""
+    old = posting.application_url or ""
+    if not old:
+        return False  # filled in like anything else that was missing
+    if posting.source == "greenhouse":
+        return ats.greenhouse_job(old) is None and ats.greenhouse_job(url) is not None
+    return ats.is_board(old) and not ats.is_board(url)
 
 
 async def on_employer_site(

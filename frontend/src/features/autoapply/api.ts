@@ -22,6 +22,8 @@ import type {
   AADeck,
   AADisclosure,
   AAFacts,
+  AAGaps,
+  AAGapsAnswered,
   AAInterview,
   AAMailbox,
   AAMailboxCheck,
@@ -54,6 +56,25 @@ export const useDashboard = (enabled = true) =>
     refetchInterval: 60_000,
     enabled,
   });
+
+/** The few answers that free the most waiting jobs. */
+export const useGaps = (enabled = true) =>
+  useQuery<AAGaps>({
+    queryKey: ["aa", "gaps"],
+    queryFn: () => apiFetch(`${P}/gaps`),
+    refetchInterval: 300_000,
+    enabled,
+    retry: false,
+  });
+
+export function useAnswerGaps() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (answers: { key: string; value: string }[]) =>
+      post<AAGapsAnswered>("/gaps", { answers }),
+    onSuccess: refresh,
+  });
+}
 
 export interface AATestimonialState {
   ask: boolean;
@@ -94,6 +115,7 @@ export interface AADigest {
   hours: number;
   sent: number;
   proven: number;
+  checking?: number; // gone through the button, not yet known to have arrived
   skipped: number;
   failed: number;
   waiting: number;

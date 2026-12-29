@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiBlob } from "../../api/client";
 import { Loading } from "../../ui/Loading";
 import { useApplication, useApplicationActions, useAAProfile } from "./api";
+import { statusOf } from "./status";
 import { Fail, Pill, STAGE, Section, when } from "./ui";
 
 type Need = {
@@ -305,9 +306,8 @@ export function ApplicationView({
     answers: Record<string, { value: string; source: string }>;
     destination: { channel: string; url?: string; to?: string };
   } | null;
-  const sent = ["submitted", "sent_email", "confirmation_pending"].includes(
-    a.status,
-  );
+  const sent = ["submitted", "sent_email"].includes(a.status);
+  const unsure = a.status === "confirmation_pending";
   return (
     <div className="space-y-5">
       <header className="space-y-1">
@@ -321,7 +321,7 @@ export function ApplicationView({
           {a.posting.region ? ` · ${a.posting.region}` : ""}
         </p>
         <p className="flex flex-wrap items-center gap-2">
-          <Pill status={a.status} />
+          <Pill status={statusOf(a)} />
           {a.recruiting_stage && (
             <span className="text-sm text-muted">
               {STAGE[a.recruiting_stage] ?? a.recruiting_stage}
@@ -341,48 +341,66 @@ export function ApplicationView({
         {a.skip_reason && <p className="text-sm">{a.skip_reason}</p>}
       </header>
 
-      {a.status === "apply_yourself" && a.posting.application_url && pkg && (
-        <Section
-          id="own-h"
-          title="Apply on the employer's site"
-          hint="Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
-        >
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            <li>Open the application (it opens in a new tab).</li>
-            <li>Paste your CV and the note where the form asks for them.</li>
-            <li>Come back here and press &ldquo;I&apos;ve applied&rdquo;.</li>
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={a.posting.application_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary"
-            >
-              Open the application
-            </a>
-            <DownloadCv id={a.id} />
-            <CopyButton label="Copy my CV" text={pkg.cv.submitted_text} />
-            <CopyButton label="Copy the note" text={pkg.cover_text} />
+      {a.waits_for_check && (
+        <p role="status" className="notice-info">
+          Your application is ready. The employer&apos;s site wants a person to
+          pass a quick check. Open the app on your computer: it fills in the
+          form, you pass the check, and it is done.
+        </p>
+      )}
+
+      {(a.status === "apply_yourself" || a.waits_for_check) &&
+        a.posting.application_url &&
+        pkg && (
+          <Section
+            id="own-h"
+            title={
+              a.waits_for_check
+                ? "Or finish it on the employer's site"
+                : "Apply on the employer's site"
+            }
+            hint={
+              a.waits_for_check
+                ? "Everything is ready for you to paste. Nothing has been sent."
+                : "Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
+            }
+          >
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              <li>Open the application (it opens in a new tab).</li>
+              <li>Paste your CV and the note where the form asks for them.</li>
+              <li>Come back here and press &ldquo;I&apos;ve applied&rdquo;.</li>
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={a.posting.application_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                Open the application
+              </a>
+              <DownloadCv id={a.id} />
+              <CopyButton label="Copy my CV" text={pkg.cv.submitted_text} />
+              <CopyButton label="Copy the note" text={pkg.cover_text} />
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={act.applied.isPending}
+                onClick={() => act.applied.mutate()}
+              >
+                I&apos;ve applied
+              </button>
+            </div>
+            <Fail error={act.applied.error} />
             <button
               type="button"
-              className="btn-secondary"
-              disabled={act.applied.isPending}
-              onClick={() => act.applied.mutate()}
+              className="text-sm text-muted underline"
+              onClick={() => act.skip.mutate()}
             >
-              I&apos;ve applied
+              Skip this role
             </button>
-          </div>
-          <Fail error={act.applied.error} />
-          <button
-            type="button"
-            className="text-sm text-muted underline"
-            onClick={() => act.skip.mutate()}
-          >
-            Skip this role
-          </button>
-        </Section>
-      )}
+          </Section>
+        )}
 
       {picks && a.status === "eligible" && !a.picked && (
         <Section
@@ -418,7 +436,7 @@ export function ApplicationView({
               <NeedForm key={`${n.kind}-${n.field}`} need={n} id={id} />
             ))}
           </ul>
-          {a.status === "needs_input" && (
+          {(a.status === "needs_input" || a.status === "needs_answer") && (
             <button
               type="button"
               className="text-sm text-muted underline"
@@ -491,9 +509,11 @@ export function ApplicationView({
           title={
             sent
               ? "What was sent"
-              : pkg.destination.channel === "manual"
-                ? "What is ready for you"
-                : "What will be sent"
+              : unsure
+                ? "What we filled in"
+                : pkg.destination.channel === "manual"
+                  ? "What is ready for you"
+                  : "What will be sent"
           }
           hint="Your CV is sent exactly as you uploaded it: the same file."
         >
@@ -509,7 +529,7 @@ export function ApplicationView({
           </div>
           <details>
             <summary className="cursor-pointer text-sm font-medium">
-              The CV that {sent ? "went" : "will go"} out
+              The CV that {sent || unsure ? "went" : "will go"} out
             </summary>
             <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-canvas p-3 text-xs">
               {pkg.cv.submitted_text}
@@ -562,7 +582,7 @@ export function ApplicationView({
         </Section>
       )}
 
-      {sent && (
+      {(sent || unsure) && (
         <Section
           id="out-h"
           title="Hiring contact"

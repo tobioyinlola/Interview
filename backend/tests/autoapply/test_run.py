@@ -212,7 +212,7 @@ async def test_a_question_found_while_filling_in_goes_to_the_candidate_not_to_fa
     form.submit = asks
     await run(ada)
     await tick()
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["field"] == "visa"
     assert "review_required" in await kinds(ada)
     assert await apps(ada, "failed") == []
@@ -487,7 +487,7 @@ async def test_a_question_the_desktop_found_goes_to_the_candidate(
         json={"executor_id": DESK, "status": "needs_input", "need": need},
     )
     assert done.json() == {"state": "cancelled"}
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["question"] == "Do you need a visa?"
 
 
@@ -626,5 +626,5 @@ async def test_a_quiet_run_says_why_and_an_unclear_one_does_not_stay_on_screen(a
         await rl.add(db, uid, "application_paused", reason="waiting to confirm it")
         await db.commit()
     v = await view(ada)
-    assert v["current"]["stage"] == "Sent? Check it"
+    assert v["current"]["stage"] == "Checking it arrived"
     assert v["waiting"] and v["daily_limit"] == 1

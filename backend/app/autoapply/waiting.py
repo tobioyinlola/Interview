@@ -1,0 +1,102 @@
+"""What waits for the person: a human check only they can pass, or a question only they can answer.
+The app's notices read `checks`; one email a day at most sums it all up (`remind`)."""
+
+import logging
+import uuid
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.autoapply.outbox import NEEDS_DESKTOP
+from app.models import Application, ApplicationEvent, Campaign, Event, JobPosting
+from app.services.notify import Notifier
+
+log = logging.getLogger("app.autoapply.waiting")
+
+RECENT = timedelta(days=3)  # an application handed to them stops asking for attention after this
+SETTLE = timedelta(hours=1)  # waits this long before it is worth an email: they may be right here
+EVERY = timedelta(hours=24)
+BATCH = 200
+REMINDED = "autoapply.reminded"
+# the lines in an application's history that say it began to wait for the person
+BEGAN = ("waiting_for_desktop", "handed_over", "needs_input")
+
+
+def _check(now: datetime) -> Any:
+    """Prepared, and stopped only by something a person has to do on the employer's page."""
+    turn = Application.match["your_turn"].as_string()
+    return or_(
+        and_(Application.status == "queued", NEEDS_DESKTOP == "true"),
+        and_(Application.status == "apply_yourself", turn >= (now - RECENT).isoformat()),
+    )
+
+
+async def checks(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, limit: int = 5
+) -> list[tuple[Application, JobPosting]]:
+    """The applications that need the person for a moment, the best first."""
+    rows = await db.execute(
+        select(Application, JobPosting)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(Application.user_id == user_id, _check(now))
+        .order_by(Application.score.desc(), Application.created_at)
+        .limit(limit)
+    )
+    return [(a, p) for a, p in rows.all()]
+
+
+async def _to_tell(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
+    """People with a running search and something that began to wait since they were last told,
+    who have not been written to in the last day."""
+    told = (
+        select(func.max(Event.created_at))
+        .where(Event.user_id == Application.user_id, Event.kind == REMINDED)
+        .correlate(Application)
+        .scalar_subquery()
+    )
+    began = exists().where(
+        ApplicationEvent.application_id == Application.id,
+        ApplicationEvent.kind.in_(BEGAN),
+        ApplicationEvent.created_at <= now - SETTLE,
+        ApplicationEvent.created_at >= now - RECENT,
+        or_(told.is_(None), ApplicationEvent.created_at > told),
+    )
+    rows = await db.execute(
+        select(Application.user_id)
+        .join(Campaign, Campaign.user_id == Application.user_id)
+        .where(
+            Campaign.status == "active",
+            or_(Application.status == "needs_input", _check(now)),
+            began,
+            or_(told.is_(None), told <= now - EVERY),
+        )
+        .distinct()
+        .limit(BATCH)
+    )
+    return list(rows.scalars())
+
+
+async def remind(maker: async_sessionmaker[AsyncSession], notifier: Notifier, now: datetime) -> int:
+    """One email to each person with something new waiting, at most once a day. It is noted before
+    it is sent, so a mail server in trouble can never turn it into many."""
+    async with maker() as db:
+        people = await _to_tell(db, now)
+    sent = 0
+    for uid in people:
+        async with maker() as db:
+            n = await db.scalar(
+                select(func.count())
+                .select_from(Application)
+                .where(Application.user_id == uid, _check(now))
+            )
+            asked = await db.scalar(
+                select(func.count())
+                .select_from(Application)
+                .where(Application.user_id == uid, Application.status == "needs_input")
+            )
+            db.add(Event(kind=REMINDED, user_id=uid, created_at=now, data={}))
+            await db.commit()
+        sent += await notifier.needs_you(uid, int(n or 0), int(asked or 0))
+    return sent

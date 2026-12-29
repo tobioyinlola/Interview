@@ -13,8 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.autoapply import campaign, delivery, pipeline
 from app.models import Application, JobPosting, SubmissionAttempt
 
-SENT = ("submitted", "sent_email", "confirmation_pending", "apply_yourself")
-
 
 def _short(reason: str | None) -> str:
     text = (reason or "").strip()
@@ -51,12 +49,14 @@ async def build(
     failed: list[dict[str, str]] = []
     for app, posting in rows:
         item = {"company": posting.company, "title": posting.title}
-        if app.status in ("submitted", "sent_email", "confirmation_pending"):
+        if app.status in ("submitted", "sent_email"):
             counts["sent"] += 1
             p = delivery.proof(app, by_app.get(app.id, []))
             if p is not None:
                 counts["proven"] += 1
             sent.append({**item, "proof": p["level"] if p else ""})
+        elif app.status == "confirmation_pending":
+            counts["checking"] += 1  # not known to have arrived, so not said to be sent
         elif app.status == "skipped":
             counts["skipped"] += 1
             skipped.append({**item, "reason": _short(app.skip_reason)})
@@ -65,7 +65,7 @@ async def build(
             failed.append({**item, "reason": _short(app.skip_reason)})
         elif app.status == "eligible" and prof is not None and pipeline.unpicked(app, prof):
             counts["for_you"] += 1  # a match waiting for their yes or no
-        elif app.status in ("queued", "sending", "eligible"):
+        elif app.status in ("queued", "sending", "eligible", "needs_answer"):
             counts["waiting"] += 1
         elif app.status in ("apply_yourself", "needs_input"):
             counts["for_you"] += 1
@@ -74,6 +74,7 @@ async def build(
         "hours": hours,
         "sent": counts["sent"],
         "proven": counts["proven"],
+        "checking": counts["checking"],
         "skipped": counts["skipped"],
         "failed": counts["failed"],
         "waiting": counts["waiting"],

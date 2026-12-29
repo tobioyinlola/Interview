@@ -1,0 +1,84 @@
+{
+ "about": "What a form can do when its button is pressed, tried in a real browser by test_press.py (the server) and desktop/test/engine.test.js.",
+ "page": "<!doctype html><html><head><title>Apply</title></head><body><h1>Designer</h1><p>* is required</p><form id=\"f\">\n<label for=\"name\">Full name *</label><input id=\"name\" name=\"name\" required>\n<label for=\"email\">Email *</label><input id=\"email\" name=\"email\" type=\"email\" required><span class=\"error\" id=\"wrong\"></span>\n<label for=\"cv\">Resume *</label><input id=\"cv\" name=\"cv\" type=\"file\">\n<div id=\"note\"></div><button type=\"submit\">Submit application</button></form><script>\nconst send = (status) => fetch(\"/press-post?s=\" + status, { method: \"POST\", body: \"x\" });\nconst done = (words) => { document.body.innerHTML = \"<p>\" + words + \"</p>\"; };\nconst note = (html) => { document.getElementById(\"note\").innerHTML = html; };\nconst wrong = (words) => { document.getElementById(\"wrong\").textContent = words; };\ndocument.getElementById(\"f\").onsubmit = async (e) => { e.preventDefault(); SCRIPT };\n</script></body></html>",
+ "cases": [
+  {
+   "name": "accepted",
+   "script": "await send(200); done('Application submitted')",
+   "want": "confirmed",
+   "posts": 1
+  },
+  {
+   "name": "silent",
+   "script": "await send(200)",
+   "want": "ambiguous",
+   "posts": 1
+  },
+  {
+   "name": "broke",
+   "script": "await send(500); note('Something went wrong. Please try again.')",
+   "want": "ambiguous",
+   "posts": 1
+  },
+  {
+   "name": "invalid",
+   "script": "await send(422); wrong('Email is invalid')",
+   "want": "refused",
+   "posts": 1
+  },
+  {
+   "name": "held",
+   "script": "wrong('Email is invalid')",
+   "want": "refused",
+   "posts": 0
+  },
+  {
+   "name": "told-no",
+   "script": "await send(200); note('Your application was not submitted')",
+   "want": "refused",
+   "posts": 1
+  },
+  {
+   "name": "will",
+   "script": "await send(200); done('Once your application is submitted, we will email you')",
+   "want": "ambiguous",
+   "posts": 1
+  },
+  {
+   "name": "complains-after-taking-it",
+   "script": "await send(200); wrong('Email is invalid')",
+   "want": "ambiguous",
+   "posts": 1
+  },
+  {
+   "name": "puzzle",
+   "script": "note('<iframe title=\"recaptcha challenge\" width=\"300\" height=\"300\" src=\"/puzzle?x=recaptcha\"></iframe>')",
+   "want": "human_check",
+   "posts": 0
+  },
+  {
+   "name": "puzzle-after-taking-it",
+   "script": "await send(200); note('<iframe title=\"recaptcha challenge\" width=\"300\" height=\"300\" src=\"/puzzle?x=recaptcha\"></iframe>')",
+   "want": "ambiguous",
+   "posts": 1
+  },
+  {
+   "name": "code",
+   "script": "await send(428); note('Enter the verification code we sent to your email')",
+   "want": "human_check",
+   "posts": 1
+  },
+  {
+   "name": "robot",
+   "script": "await send(403); note('Your submission was flagged as possible spam')",
+   "want": "flagged",
+   "posts": 1
+  },
+  {
+   "name": "frozen",
+   "script": "await send(200); setTimeout(() => { for (;;); }, 50)",
+   "want": "ambiguous",
+   "posts": 1
+  }
+ ]
+}

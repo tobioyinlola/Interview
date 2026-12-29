@@ -6,6 +6,7 @@ import {
   MailOpen,
   MessageCircleQuestion,
   Rocket,
+  UserCheck,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -18,6 +19,7 @@ import { FEW, type Notice, noticesOf } from "./notices";
 const ICON: Record<Notice["kind"], LucideIcon> = {
   invite: CalendarCheck,
   interview: CalendarCheck,
+  check: UserCheck,
   question: MessageCircleQuestion,
   mail: MailOpen,
   pitches: Rocket,
@@ -26,6 +28,7 @@ const ICON: Record<Notice["kind"], LucideIcon> = {
 const TO: Record<Notice["kind"], string> = {
   invite: "/auto-apply",
   interview: "/notifications",
+  check: "/auto-apply/applications/",
   question: "/auto-apply/applications/",
   mail: "/auto-apply",
   pitches: "/startups?tab=review",

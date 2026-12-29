@@ -59,7 +59,13 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Operations",
     items: [
       { to: "/admin/quality", label: "Quality", icon: <GaugeIcon /> },
-      { to: "/admin/auto-apply", label: "Auto-Apply", icon: <SendIcon /> },
+      {
+        to: "/admin/auto-apply",
+        label: "Auto-Apply",
+        icon: <SendIcon />,
+        end: true,
+      },
+      { to: "/admin/auto-apply/forms", label: "Forms", icon: <GaugeIcon /> },
       { to: "/admin/startups", label: "Startups", icon: <BuildingIcon /> },
       { to: "/admin/usage", label: "Cost", icon: <CoinIcon /> },
     ],

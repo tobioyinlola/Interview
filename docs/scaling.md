@@ -31,6 +31,11 @@ send passes only for the people who have something ready.
 
 ## Polite to employers and to the people we write to
 
+* **Forms are read ahead**, before anyone's turn: published definitions up to
+  `AUTOAPPLY_READAHEAD_PUBLIC_PER_RUN` (30) a round, pages up to
+  `AUTOAPPLY_READAHEAD_BROWSER_PER_RUN` (3) a round and `AUTOAPPLY_READAHEAD_BROWSER_DAILY` (1500) a
+  day, never more than `AUTOAPPLY_READAHEAD_HOST_PER_MINUTE` (10) a minute from one site. Each job is
+  read once for everyone. `AUTOAPPLY_READAHEAD=false` turns it off.
 * **One employer site** takes at most `AUTOAPPLY_HOST_PER_MINUTE` (20) applications a minute from
   the whole platform (`aa_attempts.host`); the rest wait their turn.
 * **A person's own pace**: browser forms are spaced by their speed (slow 3 min, normal 75 s, fast

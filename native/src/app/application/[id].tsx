@@ -199,7 +199,8 @@ export default function Application() {
   const proof = a.proof as Proof | null;
   const url = a.posting.application_url;
   const pay = salary(a.posting);
-  const sent = ["submitted", "sent_email", "confirmation_pending"].includes(a.status);
+  const sent = ["submitted", "sent_email"].includes(a.status);
+  const unsure = a.status === "confirmation_pending";
   const skip = () => ask("Skip this role?", "We will not apply to it.", "Skip", () => act("skip"));
   const decide = (choice: "apply" | "pass") =>
     choose.mutate({ a, choice }, { onSuccess: () => router.back() });
@@ -287,17 +288,21 @@ export default function Application() {
           {(a.needs_input as Need[]).map((n) => (
             <Question key={`${n.kind}-${n.field}`} need={n} act={act} busy={change.isPending} />
           ))}
-          {a.status === "needs_input" ? (
+          {a.status === "needs_input" || a.status === "needs_answer" ? (
             <Button kind="plain" label="Skip this role" onPress={skip} />
           ) : null}
         </Card>
       ) : null}
 
-      {a.status === "apply_yourself" && pack && url ? (
-        <Card outline title="Apply on the employer's site">
+      {(a.status === "apply_yourself" || a.waits_for_check) && pack && url ? (
+        <Card
+          outline
+          title={a.waits_for_check ? "Needs you for a moment" : "Apply on the employer's site"}
+        >
           <T kind="small">
-            We cannot fill in this site&apos;s form, so nothing has been sent. Everything is ready
-            for you to paste.
+            {a.waits_for_check
+              ? "The employer's site wants a person to pass a quick check. Open the app on your computer and it fills in the form for you, or finish it here. Nothing has been sent."
+              : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
           </T>
           <Button label="Open the application" onPress={() => void openPage(url)} />
           <Button
@@ -352,7 +357,7 @@ export default function Application() {
       ) : null}
 
       {pack ? (
-        <Fold title={sent ? "What was sent" : "What is ready"}>
+        <Fold title={sent ? "What was sent" : unsure ? "What we filled in" : "What is ready"}>
           <T kind="small">
             {pack.destination.channel === "form"
               ? "By the employer's form"

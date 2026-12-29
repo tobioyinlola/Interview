@@ -15,7 +15,9 @@ import contextlib
 import hashlib
 import logging
 import re
+import time
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -32,9 +34,12 @@ from app.autoapply import (
     campaign,
     clock,
     cvfile,
+    formbook,
+    gaps,
     live,
     mailbox,
     pipeline,
+    readahead,
     repair,
     runlog,
     switches,
@@ -55,7 +60,6 @@ from app.models import (
     JobPosting,
     SearchProfile,
     SubmissionAttempt,
-    User,
 )
 from app.services import plans
 from app.services.events import record_from
@@ -195,6 +199,8 @@ async def _precheck(
     if channel == "form":
         if ats.is_board(posting.application_url or ""):
             return "manual", BOARD_PAGE
+        if await formbook.held(db, posting.id):
+            return "wait", formbook.HELD
         if dest.get("url") != posting.application_url:
             return "recheck", "the application address changed"
         if not dispatch_allowed(settings, "form", adapters.form.real, None):
@@ -234,6 +240,51 @@ async def _site_busy(db: AsyncSession, host: str, now: datetime, per_minute: int
         )
     ).scalar_one()
     return int(n) >= per_minute
+
+
+NEEDS_DESKTOP = Application.match["needs_desktop"].as_string()
+LOOK_AT = 200  # how far down the queue one claim looks for something that may go now
+
+
+async def _in_order(db: AsyncSession, may_go: list[Any]) -> AsyncIterator[Any]:
+    """(application, posting), best first, a few at a time: ones that cannot go now (a busy site, a
+    computer that is not open) never stand in the way of the ones behind them."""
+    seen: list[uuid.UUID] = []
+    while len(seen) < LOOK_AT:
+        rows = (
+            await db.execute(
+                select(Application, JobPosting)
+                .join(JobPosting, JobPosting.id == Application.posting_id)
+                .where(*may_go, Application.id.not_in(seen))
+                .order_by(Application.score.desc(), Application.created_at)
+                .with_for_update(of=Application, skip_locked=True)
+                .limit(20)
+            )
+        ).all()
+        if not rows:
+            return
+        seen += [app.id for app, _ in rows]
+        for row in rows:
+            yield row
+
+
+async def _tired_of_waiting(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> bool:
+    """Applications whose person did not open their computer in time are theirs to send."""
+    rows = (
+        await db.execute(
+            select(Application)
+            .where(
+                Application.user_id == user_id,
+                Application.status == "queued",
+                NEEDS_DESKTOP == "true",
+            )
+            .with_for_update(skip_locked=True)
+        )
+    ).scalars()
+    old = [a for a in rows if now - _desktop_wait_since(a) > DESKTOP_WAIT]
+    for app in old:
+        await _give_up_waiting(db, app, now)
+    return bool(old)
 
 
 async def claim_next(
@@ -313,30 +364,28 @@ async def claim_next(
             and last_email is not None
             and now - last_email < timedelta(seconds=adapters.settings.autoapply_email_gap_seconds)
         )
-        rows = (
-            await db.execute(
-                select(Application, JobPosting)
-                .join(JobPosting, JobPosting.id == Application.posting_id)
-                .where(
-                    Application.user_id == user_id,
-                    Application.status == "queued",
-                    (Application.not_before.is_(None)) | (Application.not_before <= now),
-                )
-                .order_by(Application.score.desc(), Application.created_at)
-                .with_for_update(of=Application, skip_locked=True)
-                .limit(10)
-            )
-        ).all()
-        moved = False
-        for app, posting in rows:
+        moved = await _tired_of_waiting(db, user_id, now)
+        may_go = [
+            Application.user_id == user_id,
+            Application.status == "queued",
+            (Application.not_before.is_(None)) | (Application.not_before <= now),
+            # a form that is stopped for everyone waits, without holding up the others
+            or_(
+                Application.channel != "form",
+                Application.posting_id.not_in(formbook.held_clause()),
+            ),
+        ]
+        if executor == "desktop" or email_too_soon:
+            may_go.append(func.coalesce(Application.channel, "form") == "form")
+        if too_soon:
+            may_go.append(func.coalesce(Application.channel, "form") != "form")
+        if executor != "desktop" and state.execution_mode != "cloud":
+            # those waiting for the person's computer do not stand in front of the others
+            may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
+        async for app, posting in _in_order(db, may_go):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer
-            if is_form and waiting_for_desktop(app):
-                if now - _desktop_wait_since(app) > DESKTOP_WAIT:
-                    await _give_up_waiting(db, app)  # their computer was not open in time
-                    moved = True
-                    continue
             wants = runner
             if is_form and state.execution_mode != "cloud":
                 # a human check was met (or this system nearly always has one): only a person at
@@ -477,143 +526,245 @@ async def hold_for_tomorrow(
     return "cancelled"
 
 
+def _planned(
+    schema: Any,
+    pkg: dict[str, Any],
+    posting: JobPosting,
+    known: dict[str, dict[str, str]],
+    facts: dict[str, Any],
+) -> tuple[dict[str, Any], list[dict[str, Any]] | None]:
+    """(what is on file for this form beyond the package, what is still missing). No model."""
+    extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
+    # the right to work and sponsorship, for the country this form asks about
+    extra.update(
+        answers_mod.apply_work_right(
+            [(f.name, f.label) for f in schema.fields], posting.region, known
+        )
+    )
+    problem = form_problem(schema, pkg, extra)
+    asked = [p for p in problem or [] if p["kind"] != "unsupported"]
+    if asked:  # the same question in other words, or answered since this was prepared
+        got, _ = gaps.on_file(asked, facts=facts, known=known, region=posting.region)
+        extra.update(got)
+        problem = form_problem(schema, pkg, extra)
+    return extra, problem
+
+
+async def _held(
+    db: AsyncSession, claim: Claim
+) -> tuple[SubmissionAttempt, Application, JobPosting] | None:
+    """The claimed attempt and its application, locked, or None when it is no longer ours: the lease
+    ran out while a page was loading and the work was given back."""
+    attempt = await db.get(
+        SubmissionAttempt, claim.attempt_id, with_for_update=True, populate_existing=True
+    )
+    app = await db.get(
+        Application, claim.application_id, with_for_update=True, populate_existing=True
+    )
+    if attempt is None or app is None or attempt.state != "claimed":
+        return None
+    posting = await db.get(JobPosting, app.posting_id)
+    assert posting is not None
+    return attempt, app, posting
+
+
+async def _clear_to_send(
+    db: AsyncSession,
+    adapters: Adapters,
+    attempt: SubmissionAttempt,
+    app: Application,
+    posting: JobPosting,
+    now: datetime,
+) -> bool:
+    """Every check again. When something stands in the way the attempt is given back (commits)."""
+    camp = (
+        await db.execute(
+            select(Campaign).where(Campaign.user_id == app.user_id, Campaign.status == "active")
+        )
+    ).scalar_one_or_none()
+    prof = await campaign.get_profile(db, app.user_id)
+    off = await switches.active(db)  # read again: an operator may have flipped one since the claim
+    blocked = await _precheck(db, adapters.settings, app, posting, camp, prof, adapters, now, off)
+    if blocked is None:
+        return True
+    action, reason = blocked
+    await _release(db, attempt, app, action=action, reason=reason, now=now)
+    await db.commit()
+    return False
+
+
+async def _obstructed(
+    maker: async_sessionmaker[AsyncSession], claim: Claim, exc: AdapterError, now: datetime
+) -> str:
+    """The form could not be read, or what is stored about it says it cannot be filled in here."""
+    async with maker() as db:
+        held = await _held(db, claim)
+        if held is None:
+            return "cancelled"
+        attempt, app, posting = held
+        why = None if exc.transient else formbook.obstacle(exc.message)
+        if why is not None:
+            stored = await formbook.fresh(db, posting.id, now)
+            # everyone after this one is spared the look
+            if stored is None or stored.blocked != why:
+                await formbook.cannot(db, posting, why, now)
+        if why == "closed":
+            attempt.state, attempt.finished_at = "cancelled", now
+            await plans.give_back(db, attempt, now)
+            attempt.failure_class, attempt.failure_message = "closed", exc.message
+            app.status, app.skip_reason, app.needs_input = "expired", formbook.CLOSED, []
+            await pipeline.log(db, app, "expired", reason="the job is closed")
+            await _event(db, attempt, app, "application_skipped", now, reason="the job is closed")
+            await db.commit()
+            return "cancelled"
+        if exc.code == "rejected" and not exc.transient:
+            if why == "human_check":
+                await formbook.learn(db, posting.id, "human_check", now=now)
+                mode = (await runlog.state_for(db, app.user_id)).execution_mode
+                return await _to_desktop(db, attempt, app, mode, now)
+            # no form, a sign-in wall: not a failure, and nothing was sent. The application is
+            # already prepared, so it goes to the person.
+            await formbook.learn(db, posting.id, "handed_over", now=now)
+            return await _hand_over(db, attempt, app, exc.message, now)
+        return await _transient(db, attempt, app, exc, now)
+
+
+# what the stored form says stands in the way, in the words a reader of the page would use
+OBSTACLES = {
+    "login": "The employer asks you to sign in to apply.",
+    "human_check": "The employer's site asked for a human check we cannot do.",
+    "none": "No application form was found on that page.",
+    "closed": "This job is no longer open.",
+}
+
+
 async def execute(
     maker: async_sessionmaker[AsyncSession], claim: Claim, adapters: Adapters, now: datetime
 ) -> str:
-    """Carry out a claimed attempt: check again, mark it dispatched, send, record what happened.
-    Returns the attempt's resulting state."""
+    """Carry out a claimed attempt: check again, plan every answer, mark it dispatched, send, record
+    what happened. Returns the attempt's resulting state.
+
+    The plan is made from the stored form when there is a fresh one, so the page is opened once, to
+    apply; there it is checked against the plan before anything is typed on each screen. No
+    database transaction is open while a page loads or a model writes."""
     settings = adapters.settings
-    # --- final check, then the point of no return
+    is_form = claim.channel == "form"
     async with maker() as db:
-        attempt = await db.get(SubmissionAttempt, claim.attempt_id, with_for_update=True)
-        app = await db.get(Application, claim.application_id, with_for_update=True)
-        assert attempt is not None and app is not None
-        posting = await db.get(JobPosting, app.posting_id)
-        assert posting is not None
-        camp = (
-            await db.execute(
-                select(Campaign).where(Campaign.user_id == app.user_id, Campaign.status == "active")
-            )
-        ).scalar_one_or_none()
-        prof = await campaign.get_profile(db, app.user_id)
-        off = await switches.active(
-            db
-        )  # read again: an operator may have flipped one since the claim
-        blocked = await _precheck(db, settings, app, posting, camp, prof, adapters, now, off)
-        if blocked is not None:
-            action, reason = blocked
-            await _release(db, attempt, app, action=action, reason=reason, now=now)
-            await db.commit()
+        held = await _held(db, claim)
+        if held is None:
             return "cancelled"
-        pkg = app.package or {}
-        state_mode = (await runlog.state_for(db, app.user_id)).execution_mode
-        user = await db.get(User, app.user_id)
-        assert user is not None
-        sender_conn = await mailbox.get(db, app.user_id) if claim.channel == "email" else None
-        token = mailbox.token(settings, sender_conn) if sender_conn else ""
-        sender_addr = sender_conn.address if sender_conn else ""
-        extra: dict[str, Any] = {}
-        if claim.channel == "form":
+        attempt, app, posting = held
+        if not await _clear_to_send(db, adapters, attempt, app, posting, now):
+            return "cancelled"
+        pkg, user_id = app.package or {}, app.user_id
+        stored = await formbook.fresh(db, posting.id, now) if is_form else None
+        known, facts = await answers_mod.on_file(db, user_id, now) if is_form else ({}, {})
+        await db.commit()
+    extra: dict[str, Any] = {}
+    if is_form:
+        if stored is not None and stored.blocked in OBSTACLES:
+            why = AdapterError("rejected", OBSTACLES[stored.blocked])
+            return await _obstructed(maker, claim, why, now)
+        if stored is not None:
+            schema = stored.schema
+        else:
             try:
                 schema = await adapters.form.read_form(posting.application_url or "")
             except AdapterError as exc:
-                if exc.code == "rejected" and not exc.transient:
-                    if "human check" in exc.message.lower():
-                        return await _to_desktop(db, attempt, app, state_mode, now)
-                    # no form, a sign-in wall: not a failure, and nothing was sent. The
-                    # application is already prepared, so it goes to the person.
-                    return await _hand_over(db, attempt, app, exc.message, now)
-                return await _transient(db, attempt, app, exc, now)
-            # everything on file now, and answers written from the CV for the rest (never a legal
-            # statement), so a question the live form adds does not stop the application
-            known, facts = await answers_mod.on_file(db, app.user_id, now)
-            extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
-            # the right to work and sponsorship, for the country this form asks about
-            extra.update(
-                answers_mod.apply_work_right(
-                    [(f.name, f.label) for f in schema.fields], posting.region, known
-                )
-            )
-            problem = form_problem(schema, pkg, extra)
-            # every field that can honestly be filled is, the optional ones too (nothing is
-            # invented: what the CV and answers cannot support is left empty)
-            optional = optional_open(schema, pkg, extra)
-            # the model is only worth asking for something the form requires; the optional ones
-            # are answered along with it
-            needed = [p for p in (problem or []) if p["kind"] != "unsupported"]
-            if (
-                needed or (optional and settings.autoapply_ai_optional)
-            ) and adapters.llm is not None:
-                try:
-                    drafted = await answers_mod.draft(
-                        adapters.llm,
-                        needed + optional,
-                        facts=facts,
-                        cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
-                        saved=known,
-                        autonomous=bool(settings.autoapply_autonomous),
-                        job={
-                            "title": posting.title,
-                            "company": posting.company,
-                            "description": posting.description,
-                        },
-                        allow=answers_mod.allowance(maker, app.user_id, now, settings),
-                    )
-                except answers_mod.AnswersPausedError:
-                    return await hold_for_tomorrow(db, attempt, app, now)
-                for field, value in drafted.items():
-                    extra[field] = {"value": value, "source": "written from your CV"}
-                    metrics.autoapply_answers.labels("model").inc()
-                problem = form_problem(schema, pkg, extra)
-            if any(f.kind == "captcha" for f in schema.fields):
-                return await _to_desktop(db, attempt, app, state_mode, now)
-            if problem is not None and all(p["kind"] == "unsupported" for p in problem):
-                why = problem[0][
-                    "reason"
-                ]  # nothing the person can answer here: a step only they can do
-                return await _hand_over(db, attempt, app, why, now)
-            if problem is not None:
-                metrics.autoapply_form_changed.inc()
-                await _release(
-                    db, attempt, app, action="recheck", reason="the form changed", now=now
-                )
-                if settings.autoapply_autonomous and adapters.llm is not None:
-                    # no per-job approval: what the live form asks and nothing could answer with
-                    # confidence is skipped, and the daily digest names the question
-                    asked = "; ".join(str(p.get("question") or p.get("field")) for p in problem)
-                    app.status, app.needs_input = "skipped", []
-                    app.skip_reason = (
-                        f"The form asks something your profile cannot answer: {asked}"[:300]
-                    )
-                    await pipeline.log(db, app, "skipped", reason=app.skip_reason)
-                else:
-                    app.status, app.needs_input = "needs_input", problem
-                    await pipeline.log(db, app, "needs_input", reason="the form changed")
+                return await _obstructed(maker, claim, exc, now)
+            async with maker() as db:  # read once, kept for everyone
+                mine = await db.get(JobPosting, posting.id)
+                assert mine is not None
+                await readahead.keep(db, mine, schema, now)
                 await db.commit()
-                return "cancelled"
+        if any(f.kind == "captcha" for f in schema.fields):
+            why = AdapterError("rejected", OBSTACLES["human_check"])
+            return await _obstructed(maker, claim, why, now)
+        # everything on file now, and answers written from the CV for the rest (never a legal
+        # statement), so a question the live form adds does not stop the application
+        extra, problem = _planned(schema, pkg, posting, known, facts)
+        # every field that can honestly be filled is, the optional ones too (nothing is
+        # invented: what the CV and answers cannot support is left empty)
+        optional = optional_open(schema, pkg, extra)
+        # the model is only worth asking for something the form requires; the optional ones
+        # are answered along with it
+        needed = [p for p in (problem or []) if p["kind"] != "unsupported"]
+        asking = gaps.for_model(needed + optional, known)
+        if (needed or (optional and settings.autoapply_ai_optional)) and asking and adapters.llm:
+            try:
+                drafted = await answers_mod.draft(
+                    adapters.llm,
+                    asking,
+                    facts=facts,
+                    cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
+                    saved=known,
+                    autonomous=bool(settings.autoapply_autonomous),
+                    job={
+                        "title": posting.title,
+                        "company": posting.company,
+                        "description": posting.description,
+                    },
+                    allow=answers_mod.allowance(maker, user_id, now, settings),
+                )
+            except answers_mod.AnswersPausedError:
+                async with maker() as db:
+                    held = await _held(db, claim)
+                    if held is None:
+                        return "cancelled"
+                    return await hold_for_tomorrow(db, held[0], held[1], now)
+            for field, value in drafted.items():
+                extra[field] = {"value": value, "source": "written from your CV"}
+                metrics.autoapply_answers.labels("model").inc()
+            problem = form_problem(schema, pkg, extra)
+        if problem is not None:
+            return await _stopped_by_question(maker, claim, problem, settings, now)
+    # --- the final check, then the point of no return
+    async with maker() as db:
+        held = await _held(db, claim)
+        if held is None:
+            return "cancelled"
+        attempt, app, posting = held
+        if not await _clear_to_send(db, adapters, attempt, app, posting, now):
+            return "cancelled"
+        pkg = app.package or {}
+        sender_conn = await mailbox.get(db, user_id) if claim.channel == "email" else None
+        token = mailbox.token(settings, sender_conn) if sender_conn else ""
+        sender_addr = sender_conn.address if sender_conn else ""
         attempt.state, attempt.dispatched_at = "dispatched", now
         attempt.lease_until = now + DISPATCH_GRACE  # progress reports renew it while it is alive
         key = attempt.idempotency_key
-        claim_user = app.user_id
         cv_text = pkg["cv"]["submitted_text"]
         # the CV the candidate uploaded, exactly as it is, under its own name
-        cv_data, cv_name, cv_mime = await cvfile.sent_cv(db, app.user_id, cv_text)
+        cv_data, cv_name, cv_mime = await cvfile.sent_cv(db, user_id, cv_text)
         await db.commit()
     # --- the outside call (no database transaction is open)
     result: Any = None
     error: AdapterError | None = None
+    screens: list[tuple[int, Any]] = []  # what the page itself asked, screen by screen
+    began = time.monotonic()
     try:
-        if claim.channel == "form":
+        if is_form:
             values = {k: v["value"] for k, v in pkg.get("answers", {}).items()}
             for k, v in extra.items():
                 values[k] = v["value"]  # on file now, or put into the form's own words
             values.setdefault("cover_letter", pkg.get("cover_text", ""))
             progress = runlog.progress_for(
-                maker, claim_user, claim.application_id, claim.attempt_id, "cloud"
+                maker, user_id, claim.application_id, claim.attempt_id, "cloud"
             )
+
+            async def saw(step: int, schema: Any) -> None:
+                screens.append((step, schema))
+
+            progress.saw = saw  # type: ignore[attr-defined]
             for name, a in (pkg.get("answers") or {}).items():
                 await progress("answer_resolved", field=name, label=name, source=a.get("source"))
-            watcher = live.DbWatcher(maker, claim_user)
+            plan: dict[str, str] = {}
+            every = {**(pkg.get("answers") or {}), **extra}
+            for f in schema.fields:
+                said = str(every.get(f.name, {}).get("value", ""))
+                # two boxes with the same words and different answers: the words decide nothing
+                plan[f.label] = said if plan.get(f.label, said) == said else ""
+            watcher = live.DbWatcher(maker, user_id)
             try:
                 result = await adapters.form.submit(
                     posting.application_url or "",
@@ -623,7 +774,7 @@ async def execute(
                     cv_filename=cv_name,
                     cv_file=cv_data,
                     progress=progress,
-                    ask=_asker(maker, settings, adapters.llm, claim_user, posting, cv_text, now),
+                    ask=_asker(maker, settings, adapters.llm, user_id, posting, cv_text, now, plan),
                     watcher=watcher,
                 )
             finally:
@@ -644,7 +795,59 @@ async def execute(
     except Exception as exc:  # noqa: BLE001 - an unexpected failure after dispatch is "unknown"
         log.warning("dispatch crashed", extra={"fields": {"error": type(exc).__name__}})
         error = AdapterError("ambiguous", "The send did not finish cleanly.")
-    return await _record(maker, claim, result, error, now)
+    if screens:
+        await _learned(maker, posting.id, screens, now)
+    return await _record(maker, claim, result, error, now, time.monotonic() - began)
+
+
+async def _learned(
+    maker: async_sessionmaker[AsyncSession],
+    posting_id: uuid.UUID,
+    screens: list[tuple[int, Any]],
+    now: datetime,
+) -> None:
+    """Keep what the page asked. Learning never decides how an application ended."""
+    try:
+        async with maker() as db:
+            posting = await db.get(JobPosting, posting_id)
+            if posting is not None:
+                await formbook.saw(db, posting, screens, now)
+                await db.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("form not remembered")
+
+
+async def _stopped_by_question(
+    maker: async_sessionmaker[AsyncSession],
+    claim: Claim,
+    problem: list[dict[str, Any]],
+    settings: Settings,
+    now: datetime,
+) -> str:
+    """The form needs something nothing answers. Nothing was sent, so it costs nothing."""
+    async with maker() as db:
+        held = await _held(db, claim)
+        if held is None:
+            return "cancelled"
+        attempt, app, posting = held
+        if all(p["kind"] == "unsupported" for p in problem):
+            # nothing the person can answer here: a step only they can do
+            await formbook.learn(db, posting.id, "handed_over", now=now)
+            return await _hand_over(db, attempt, app, problem[0]["reason"], now)
+        metrics.autoapply_form_changed.inc()
+        await _release(db, attempt, app, action="recheck", reason="the form changed", now=now)
+        asked = [p for p in problem if p["kind"] != "unsupported"]
+        if settings.autoapply_autonomous:
+            # no per-job approval: it waits quietly, and the question is asked once for every job
+            # that needs it (gaps.py)
+            gaps.wait(app, asked, live=True)
+            await pipeline.log(db, app, gaps.WAITING, questions=len(asked))
+        else:
+            app.status = "needs_input"
+            app.needs_input = [{**p, "live": True} for p in problem]
+            await pipeline.log(db, app, "needs_input", reason="the form changed")
+        await db.commit()
+        return "cancelled"
 
 
 def _asker(
@@ -655,10 +858,14 @@ def _asker(
     posting: JobPosting,
     cv_text: str,
     now: datetime,
+    plan: dict[str, str] | None = None,
 ) -> Any:
     """Answers questions that only come up while the form is being filled in (a later step, "if yes,
     ...", an answer the form refused), by the same rules as the ones known beforehand: from what is
-    on file, else written from the CV, never an invented or a legal statement."""
+    on file, else written from the CV, never an invented or a legal statement. `plan` is what was
+    already decided, by the question's words: a page that names its boxes another way than the
+    stored form did costs nothing."""
+    decided = {" ".join(k.lower().split()): v for k, v in (plan or {}).items() if v}
 
     async def ask(questions: list[dict[str, Any]]) -> dict[str, str]:
         async with maker() as db:
@@ -672,10 +879,16 @@ def _asker(
             field, options = str(q["field"]), [str(o) for o in q.get("options") or []]
             have = str((right.get(field) or known.get(field) or {}).get("value") or "")
             refused = "refused" in str(q.get("reason") or "")
+            have = decided.get(" ".join(str(q["question"]).lower().split()), "") or have
             if have and not refused and (not options or pick(options, have) is not None):
                 out[field] = have
             else:
                 rest.append(q)
+        new = [q for q in rest if "refused" not in str(q.get("reason") or "")]
+        if new:
+            got, _ = gaps.on_file(new, facts=facts, known=known, region=posting.region)
+            out |= {k: v["value"] for k, v in got.items()}
+            rest = gaps.for_model([q for q in rest if str(q["field"]) not in out], known)
         if rest and llm is not None:
             with contextlib.suppress(answers_mod.AnswersPausedError):
                 out |= await answers_mod.draft(
@@ -775,6 +988,27 @@ def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
 
+def _your_turn(app: Application, now: datetime) -> None:
+    """Only something on the employer's page stopped it, and only the person can do it: say so now
+    (waiting.py), not when they next look through the list."""
+    app.match = {**(app.match or {}), "your_turn": now.isoformat()}
+
+
+async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
+    """The applications that wait for the person to pass a human check at their own computer, the
+    longest wait first. Everything else in them is done."""
+    rows = await db.execute(
+        select(Application.id)
+        .where(
+            Application.user_id == user_id,
+            Application.status == "queued",
+            NEEDS_DESKTOP == "true",
+        )
+        .order_by(Application.match["needs_desktop_at"].as_string())
+    )
+    return list(rows.scalars())
+
+
 def _desktop_wait_since(app: Application) -> datetime:
     raw = (app.match or {}).get("needs_desktop_at")
     try:
@@ -784,27 +1018,44 @@ def _desktop_wait_since(app: Application) -> datetime:
 
 
 async def _to_desktop(
-    db: AsyncSession, attempt: SubmissionAttempt, app: Application, mode: str, now: datetime
+    db: AsyncSession,
+    attempt: SubmissionAttempt,
+    app: Application,
+    mode: str,
+    now: datetime,
+    *,
+    not_before: datetime | None = None,
 ) -> str:
     """The form asks for a human check. The server never passes one, but the candidate can at their
     own computer: the application goes back in the queue marked for the desktop, which fills the
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
     if mode == "cloud":
+        _your_turn(app, now)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "needs_desktop", "human check"
     app.status = "queued"
-    app.match = {**(app.match or {}), "needs_desktop": True, "needs_desktop_at": now.isoformat()}
+    app.not_before = not_before
+    since = str((app.match or {}).get("needs_desktop_at") or "") if waiting_for_desktop(app) else ""
+    app.match = {
+        **(app.match or {}),
+        "needs_desktop": True,
+        "needs_desktop_at": since or now.isoformat(),  # the wait is counted from the first time
+    }
     await pipeline.log(
         db, app, "waiting_for_desktop", reason="The form asks for a human check: waiting for you."
+    )
+    await _event(
+        db, attempt, app, "review_required", now, reason="a quick human check, at your computer"
     )
     await db.commit()
     return "cancelled"
 
 
-async def _give_up_waiting(db: AsyncSession, app: Application) -> None:
+async def _give_up_waiting(db: AsyncSession, app: Application, now: datetime) -> None:
+    _your_turn(app, now)
     app.match = {**(app.match or {}), "needs_desktop": False}
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(
@@ -888,12 +1139,13 @@ async def _record(
     result: Any,
     error: AdapterError | None,
     now: datetime,
+    seconds: float | None = None,
 ) -> str:
     async with maker() as db:
         attempt = await db.get(SubmissionAttempt, claim.attempt_id, with_for_update=True)
         app = await db.get(Application, claim.application_id, with_for_update=True)
         assert attempt is not None and app is not None
-        return await settle(db, attempt, app, claim.channel, result, error, now)
+        return await settle(db, attempt, app, claim.channel, result, error, now, seconds)
 
 
 async def _event(
@@ -924,6 +1176,7 @@ async def settle(
     result: Any,
     error: AdapterError | None,
     now: datetime,
+    seconds: float | None = None,
 ) -> str:
     """Record how a carried-out attempt ended, whoever carried it out (this server or the desktop).
     Commits."""
@@ -942,6 +1195,15 @@ async def settle(
             .on_conflict_do_nothing()
         )
     if channel == "form":
+        ours = attempt.executor == "cloud"
+        ended = (
+            "confirmed"
+            if error is None
+            else formbook.outcome_of(error.code, error.message, error.transient)
+        )
+        if ended:  # what it says about this version of the form, for everyone
+            took = seconds if ours else attempt.duration_ms / 1000
+            await formbook.learn(db, app.posting_id, ended, now=now, ours=ours, seconds=took)
         metrics.autoapply_browser_seconds.labels(attempt.executor).inc(attempt.duration_ms / 1000)
     if error is None:
         attempt.state, attempt.finished_at = "confirmed", now
@@ -994,8 +1256,23 @@ async def settle(
         attempt.state, attempt.finished_at = "cancelled", now
         await plans.give_back(db, attempt, now)
         attempt.failure_class, attempt.failure_message = "needs_input", error.message
-        app.status, app.needs_input = "needs_input", error.need
-        await pipeline.log(db, app, "needs_input", reason="the form asked something new")
+        if attempt.executor == "cloud":  # what we saw ourselves is kept with the job's form
+            posting = await db.get(JobPosting, app.posting_id)
+            assert posting is not None
+            await formbook.asked_later(db, posting, error.need, now)
+        # what the form was given and did not take is not an answer to it any more
+        given = (app.package or {}).get("answers") or {}
+        asked = [
+            {**n, "tried": str(given[n["field"]].get("value"))} if n.get("field") in given else n
+            for n in error.need
+        ]
+        if pipeline.fit_settings().autoapply_autonomous and gaps.answerable(asked):
+            gaps.wait(app, asked, live=True)
+            await pipeline.log(db, app, gaps.WAITING, questions=len(asked))
+        else:
+            app.status = "needs_input"
+            app.needs_input = [{**n, "live": True} for n in asked]
+            await pipeline.log(db, app, "needs_input", reason="the form asked something new")
         await _event(
             db,
             attempt,
@@ -1007,12 +1284,22 @@ async def settle(
         )
         await db.commit()
         return "cancelled"
+    if channel == "form" and (
+        error.code == "human_check"
+        or (error.code == "rejected" and "human check" in error.message.lower())
+    ):
+        # a check met on a later step, or on the press: nothing was sent, and the person passes it
+        mode = (await runlog.state_for(db, app.user_id)).execution_mode
+        return await _to_desktop(db, attempt, app, mode, now)
+    if error.code == "flagged":  # the site does not want this filled in by an app: theirs to send
+        _your_turn(app, now)
+        return await _hand_over(db, attempt, app, error.message, now)
     if error.code == "ambiguous":
         attempt.state = "ambiguous"
         attempt.failure_class, attempt.failure_message = "ambiguous", error.message
         app.status = "confirmation_pending"
         await pipeline.log(db, app, "confirmation_pending", reason=error.message)
-        await _event(db, attempt, app, "application_paused", now, reason="waiting to confirm it")
+        await _event(db, attempt, app, "application_paused", now, reason=runlog.CONFIRMING)
         await db.commit()
         metrics.autoapply_dispatch.labels(channel, "ambiguous").inc()
         return "ambiguous"
@@ -1112,6 +1399,7 @@ async def reconcile(
                     a.provider_ref, a.thread_ref = found["ref"], found.get("thread")
                     await outreach_settled(db, a, "sent")
                 elif a.channel == "form":
+                    await formbook.learn(db, posting.id, "confirmed", now=now, was_unknown=True)
                     a.provider_ref, a.receipt = (
                         found["ref"],
                         {"reference": found["ref"], "found_later": True},
@@ -1195,6 +1483,8 @@ async def confirmed_by_employer(
         "found_later": True,
         "verified_at": now.isoformat(),
     }
+    if attempt.channel == "form":
+        await formbook.learn(db, app.posting_id, "confirmed", now=now, was_unknown=True)
     app.status = "sent_email" if attempt.channel == "email" else "submitted"
     app.needs_input = []
     await pipeline.log(db, app, "confirmed_later", channel=attempt.channel, by="employer's email")
@@ -1245,7 +1535,7 @@ async def expire_unsent(maker: async_sessionmaker[AsyncSession], now: datetime) 
                     .join(Campaign, Campaign.id == Application.campaign_id)
                     .where(
                         Campaign.status == "ended",
-                        Application.status.in_(("queued", "needs_input", "discovered", "eligible")),
+                        Application.status.in_(pipeline.OPEN_STATES),
                     )
                 )
             )

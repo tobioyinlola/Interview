@@ -60,3 +60,39 @@ test("when the server says the attempt is no longer ours, no result is sent", as
   await ex.one();
   assert.equal(api.calls.filter((c) => c.path.endsWith("/result")).length, 0);
 });
+
+/** The executor with the filling-in replaced, so only what it tells the server is looked at. */
+function withRun(runJob) {
+  const engine = require.resolve("../src/auto/engine");
+  const executor = require.resolve("../src/auto/executor");
+  const [e, x] = [require.cache[engine], require.cache[executor]];
+  require.cache[engine] = { ...e, exports: { ...e.exports, runJob } };
+  delete require.cache[executor];
+  const made = require(executor).create;
+  require.cache[engine] = e;
+  require.cache[executor] = x;
+  return made;
+}
+const EMPTY = { open: async () => {}, finish: async () => {}, askPerson: async () => "skip", driver: async () => ({}) };
+
+test("while the person passes a check, the server keeps hearing that this computer has the job", async () => {
+  const api = fakeApi(JOB);
+  const make = withRun(async () => { await new Promise((r) => setTimeout(r, 120)); return { status: "needs_input", away: true, pressed: false }; });
+  await make({ api, workspace: EMPTY, version: "1", platform: "linux", name: "t", beatMs: 20 }).one();
+  const beats = api.calls.filter((c) => c.path.endsWith("/events") && c.body.events.length === 0).length;
+  assert.ok(beats >= 3, `only ${beats}`);
+  assert.equal(api.calls.find((c) => c.path.endsWith("/result")).body.away, true);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(api.calls.filter((c) => c.path.endsWith("/events")).length, beats, "and it stops with the job");
+});
+
+test("a confirmation is told to the server even when it had stopped waiting", async () => {
+  for (const [status, times] of [["confirmed", 1], ["failed", 0]]) {
+    const api = fakeApi(JOB);
+    const orig = api.post.bind(api);
+    api.post = async (p, b) => { if (p.endsWith("/events")) { const e = new Error("gone"); e.status = 409; throw e; } return orig(p, b); };
+    const make = withRun(async ({ say }) => { await say("application_validated", {}); return { status, evidence: "Thank you for applying", pressed: true }; });
+    await make({ api, workspace: EMPTY, version: "1", platform: "linux", name: "t" }).one();
+    assert.equal(api.calls.filter((c) => c.path.endsWith("/result")).length, times, status);
+  }
+});

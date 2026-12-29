@@ -1,6 +1,7 @@
 "use strict";
 // Drives one page through the browser's own protocol (CDP). `send(method, params)` is all it needs,
-// so the same code runs on an Electron view's debugger in the app and on a test browser.
+// so the same code runs on an Electron view's debugger in the app and on a test browser. With
+// `opts.events()` (the protocol events since it was last called) it can also say what the page sent.
 //
 // Everything that reads the page runs in an isolated JavaScript world; typing, clicks and uploads
 // are real input events from outside the page, as a person's would be.
@@ -9,6 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const lib = fs.readFileSync(path.join(__dirname, "page_lib.js"), "utf8");
+const STATE = fs.readFileSync(path.join(__dirname, "page_state.js"), "utf8"); // the server's own
 
 const WORLD = "interviewmeet-automation";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -69,8 +71,36 @@ function makeDriver(send, opts = {}) {
 
   async function clickAt(x, y) {
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-    await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    try {
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    } catch (e) { throw maybePressed(e); }
+  }
+  /** The click may have happened although no answer came back (the page went away with it). */
+  const maybePressed = (e) => { const err = e instanceof Error ? e : new Error(String(e)); err.pressed = true; return err; };
+
+  // --- what the page sends, for the judge
+  let net = null; // requestId -> { method, url, status, kind }, in order; null when nobody is watching
+  let mainFrame = null;
+  async function pull() {
+    for (const { method, params: p } of (await opts.events()) || []) {
+      if (method === "Network.requestWillBeSent") {
+        const was = net.get(p.requestId);
+        if (was) { // sent on to another address: the first one has been answered
+          if (p.redirectResponse) was.status = p.redirectResponse.status;
+          net.delete(p.requestId);
+          net.set(`${p.requestId} ${net.size}`, was);
+        }
+        const main = p.type === "Document" && (!mainFrame || p.frameId === mainFrame);
+        net.set(p.requestId, { method: p.request.method, url: String(p.request.url).slice(0, 500), status: null,
+          kind: main ? "document" : ["Ping", "CSPViolationReport", "Preflight"].includes(p.type) ? "ping" : "fetch" });
+      } else if (method === "Network.responseReceived" && net.has(p.requestId)) {
+        net.get(p.requestId).status = p.response.status;
+      } else if (method === "Network.loadingFailed" && net.has(p.requestId)) {
+        const r = net.get(p.requestId);
+        if (!r.status) r.status = 0;
+      }
+    }
   }
 
   /** Scroll the control into view (smoothly, when a person is watching) and say where it is now. */
@@ -98,8 +128,25 @@ function makeDriver(send, opts = {}) {
     ev, call, fnValue,
     sleep,
     invalidate() { contextId = null; libReady = false; },
-    url: async () => (await call("state")).url,
-    state: () => call("state"),
+    url: async () => (await fnValue(STATE)).url,
+    state: () => fnValue(STATE),
+    /** start listening to what the page sends, from now on */
+    async watch() {
+      net = null;
+      if (!opts.events) return;
+      try {
+        await send("Network.enable", { maxPostDataSize: 1 });
+        mainFrame = (await send("Page.getFrameTree", {})).frameTree.frame.id;
+        await opts.events(); // what came before does not count
+        net = new Map();
+      } catch { net = null; }
+    },
+    /** what it has sent since, or null when that cannot be known */
+    async sent() {
+      if (!net) return null;
+      try { await pull(); } catch { net = null; return null; }
+      return [...net.values()];
+    },
     count: (sel) => call("count", sel),
     visible: async (sel) => { try { return !!(await call("visible", sel)); } catch { return false; } },
     /** a real click on a control, found by selector (and exact text, for rows of buttons) */
@@ -111,7 +158,11 @@ function makeDriver(send, opts = {}) {
       await clickAt(at.x, at.y);
     },
     async clickScript(sel, which) {
-      if (!(await call("jsClick", sel, which || 0))) throw new Error("not found");
+      await ev("1"); // the reading code is in place: the press itself is made once, never repeated
+      let did;
+      try { did = await raw(`__im.jsClick(${JSON.stringify(sel)},${JSON.stringify(which || 0)})`); }
+      catch (e) { throw maybePressed(e); }
+      if (!did) throw new Error("not found");
     },
     /** type into a text box: focus it, empty it, insert the text as typed input */
     async type(sel, text) {

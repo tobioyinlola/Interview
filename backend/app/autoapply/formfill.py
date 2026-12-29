@@ -145,7 +145,7 @@ class Surface:
     """A form that lives in a frame which cannot be opened by itself: read and filled where it is,
     with the page's own keyboard and picture."""
 
-    OUTER = ("keyboard", "mouse", "screenshot", "frames", "expect_file_chooser", "on")
+    OUTER = ("keyboard", "mouse", "screenshot", "frames", "main_frame", "expect_file_chooser", "on")
 
     def __init__(self, page: Any, frame: Any) -> None:
         self.outer, self.frame = page, frame

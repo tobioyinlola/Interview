@@ -5,23 +5,34 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.autoapply import formbook
 from app.config import Settings
 from app.models import (
     Application,
     Campaign,
     DiscoveryRun,
+    FormTemplate,
     InterviewLink,
     JobPosting,
     KillSwitch,
     MailboxConnection,
+    PostingForm,
     RecruitingEvent,
     SearchProfile,
     SubmissionAttempt,
     User,
 )
-from app.schemas.admin_autoapply import AutoApplyAdminOut, ExecutorRow, SwitchOut, UnresolvedRow
+from app.schemas.admin_autoapply import (
+    AutoApplyAdminOut,
+    ExecutorRow,
+    FormsOut,
+    FormSystemRow,
+    FormVersionRow,
+    SwitchOut,
+    UnresolvedRow,
+)
 
-SENT = ("submitted", "sent_email", "confirmation_pending")
+SENT = ("submitted", "sent_email")  # known to have arrived; the unclear ones are not
 
 
 async def overview(
@@ -216,4 +227,79 @@ async def overview(
         switches=[
             SwitchOut(name=s.name, on=s.on, reason=s.reason, set_at=s.set_at) for s in switches
         ],
+    )
+
+
+COUNTS = ("seen", "confirmed", "refused", "unknown", "human_check", "handed_over")
+
+
+def form_row(t: FormTemplate, waiting: int = 0) -> FormVersionRow:
+    return FormVersionRow(
+        id=t.id,
+        system=t.system,
+        host=t.host,
+        version=t.version,
+        status=t.status,
+        off=t.off,
+        reason=t.reason,
+        questions=len(t.fields),
+        median_seconds=formbook.median_seconds(t),
+        waiting=waiting,
+        updated_at=t.updated_at,
+        **{c: getattr(t, c) for c in COUNTS},
+    )
+
+
+async def forms(db: AsyncSession, now: datetime, system: str = "", limit: int = 100) -> FormsOut:
+    """How each hiring system and each version of a form is doing."""
+    stopped = FormTemplate.off | (FormTemplate.status == "suspended")
+    totals = await db.execute(
+        select(
+            FormTemplate.system,
+            func.count(),
+            func.count().filter(stopped),
+            *[func.sum(getattr(FormTemplate, c)) for c in COUNTS],
+        )
+        .group_by(FormTemplate.system)
+        .order_by(func.sum(FormTemplate.seen).desc())
+    )
+    systems = [
+        FormSystemRow(
+            system=name,
+            versions=versions,
+            stopped=off,
+            **{c: int(n) for c, n in zip(COUNTS, sums, strict=True)},
+        )
+        for name, versions, off, *sums in totals.all()
+    ]
+    used = FormTemplate.confirmed + FormTemplate.refused + FormTemplate.unknown
+    query = select(FormTemplate).order_by(stopped.desc(), used.desc(), FormTemplate.seen.desc())
+    if system:
+        query = query.where(FormTemplate.system == system)
+    rows = (await db.execute(query.limit(limit))).scalars().all()
+    held = await db.execute(
+        select(PostingForm.template_id, func.count())
+        .join(Application, Application.posting_id == PostingForm.posting_id)
+        .where(
+            PostingForm.template_id.in_([t.id for t in rows if t.off or t.status == "suspended"]),
+            Application.status == "queued",
+            Application.channel == "form",
+        )
+        .group_by(PostingForm.template_id)
+    )
+    waiting = {i: int(n) for i, n in held.all()}
+    known, today = (
+        await db.execute(
+            select(
+                func.count().filter(PostingForm.template_id.is_not(None)),
+                func.count().filter(PostingForm.read_at > now - timedelta(days=1)),
+            ).select_from(PostingForm)
+        )
+    ).one()
+    return FormsOut(
+        systems=systems,
+        forms=[form_row(t, waiting.get(t.id, 0)) for t in rows],
+        total=sum(s.versions for s in systems if not system or s.system == system),
+        read_ahead=known,
+        read_today=today,
     )

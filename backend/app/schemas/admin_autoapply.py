@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -65,3 +66,47 @@ class AutoApplyAdminOut(BaseModel):
     discovery_runs: dict[str, int]
     events_needing_review: int
     switches: list[SwitchOut]
+
+
+class FormCounts(BaseModel):
+    """What happened to applications sent through a form. Counts of the forms, never of people."""
+
+    seen: int
+    confirmed: int
+    refused: int
+    unknown: int
+    human_check: int
+    handed_over: int
+
+
+class FormVersionRow(FormCounts):
+    id: uuid.UUID
+    system: str
+    host: str
+    version: int
+    status: str  # trial | trusted | suspended
+    off: bool
+    reason: str
+    questions: int
+    median_seconds: int | None
+    waiting: int  # ready applications this version holds back while it is stopped
+    updated_at: datetime
+
+
+class FormSystemRow(FormCounts):
+    system: str
+    versions: int
+    stopped: int
+
+
+class FormsOut(BaseModel):
+    systems: list[FormSystemRow]
+    forms: list[FormVersionRow]  # stopped ones first, then the busiest
+    total: int
+    read_ahead: int  # open jobs whose form is already known
+    read_today: int
+
+
+class FormSwitchIn(BaseModel):
+    off: bool
+    reason: str = Field(default="", max_length=300)

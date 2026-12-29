@@ -29,12 +29,15 @@ test.before(async () => {
 });
 test.after(async () => { if (SKIP) return; await browser.close(); await server.close(); });
 
-async function open(path) {
+async function open(path, over = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(server.origin + path);
   const cdp = await ctx.newCDPSession(page);
-  const driver = makeDriver((m, p) => cdp.send(m, p), { pace: 20 });
+  let heard = [];
+  for (const m of ["Network.requestWillBeSent", "Network.responseReceived", "Network.loadingFailed"]) cdp.on(m, (params) => heard.push({ method: m, params }));
+  const events = over.unwatched ? undefined : () => { const got = heard; heard = []; return got; };
+  const driver = makeDriver((m, p) => cdp.send(m, p), { pace: 20, events });
   return { page, driver, close: () => ctx.close() };
 }
 function run(driver, path, over = {}) {
@@ -47,7 +50,7 @@ function run(driver, path, over = {}) {
     authorize: async () => { ctl.authorized += 1; return over.deny ? { ok: false, reason: over.deny } : { ok: true }; },
     intervene: async (r) => { ctl.asked.push(r); return over.answer || "skip"; },
     draft: over.draft,
-    limits: { submitMs: 3000 },
+    limits: { submitMs: 3000, stateMs: 1000 },
   });
   return { done, events, ctl };
 }
@@ -420,5 +423,30 @@ test("an optional field nothing can answer is left empty, not invented", { skip:
   const got = server.received.at(-1);
   assert.equal(got.linkedin || "", "");
   assert.equal(got.phone || "", "");
+  await close();
+});
+
+// the same forms the server's own browser is tried on (backend/tests/autoapply/test_press.py)
+for (const c of site.PRESS.cases) {
+  test(`pressing the button: ${c.name}`, { skip: SKIP }, async () => {
+    server.received.length = 0;
+    const { driver, close } = await open(`/press/${c.name}`);
+    const r = run(driver, `/press/${c.name}`, { job: { ats: "generic", values: { name: "Ada Obi", email: "ada@example.com" } }, answer: "away" });
+    const out = await r.done;
+    const want = { refused: "failed", human_check: "handed_over", flagged: "handed_over" }[c.want] || c.want;
+    assert.equal(out.status, want, out.message);
+    assert.equal(out.pressed, ["confirmed", "ambiguous"].includes(c.want), "whether it may have arrived");
+    assert.equal(server.received.length, c.posts, "the button was pressed again");
+    assert.equal(r.ctl.asked.length > 0, c.name.startsWith("puzzle") || c.name === "code");
+    if (c.want === "human_check") assert.equal(out.away, true);
+    await close();
+  });
+}
+
+test("with nobody watching the network, a complaint after the press is not called a refusal", { skip: SKIP }, async () => {
+  const { driver, close } = await open("/press/held", { unwatched: true });
+  const out = await run(driver, "/press/held", { job: { ats: "generic", values: { name: "Ada Obi", email: "ada@example.com" } } }).done;
+  assert.equal(out.status, "ambiguous");
+  assert.equal(out.seen.requests, null);
   await close();
 });
