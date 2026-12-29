@@ -40,8 +40,15 @@ export function Numbers({ d }: { d: AADashboard }) {
       <Number
         to="/auto-apply/applications?show=sent"
         label="Sent"
-        value={n("submitted", "sent_email", "confirmation_pending")}
+        value={n("submitted", "sent_email")}
       />
+      {n("confirmation_pending") > 0 && (
+        <Number
+          to="/auto-apply/applications?show=checking"
+          label="Checking it arrived"
+          value={n("confirmation_pending")}
+        />
+      )}
       <Number
         to="/auto-apply/applications?show=replied"
         label="Replies"

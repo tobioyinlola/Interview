@@ -4805,6 +4805,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waits For Check
+             * @default false
+             */
+            waits_for_check: boolean;
         };
         /** ApplicationEmailIn */
         ApplicationEmailIn: {
@@ -4925,6 +4930,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waits For Check
+             * @default false
+             */
+            waits_for_check: boolean;
         };
         /** ApplicationPage */
         ApplicationPage: {
@@ -5483,6 +5493,11 @@ export interface components {
             channels: {
                 [key: string]: boolean;
             };
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["ApplicationOut"][];
             /** Counts */
             counts: {
                 [key: string]: number;
@@ -6885,6 +6900,33 @@ export interface components {
             /** Wau */
             wau: number;
         };
+        /** PageIn */
+        PageIn: {
+            /**
+             * Bad
+             * @default 0
+             */
+            bad: number;
+            /**
+             * Challenge
+             * @default false
+             */
+            challenge: boolean;
+            /** Errors */
+            errors?: string[];
+            /** Form */
+            form?: boolean | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** PasswordIn */
         PasswordIn: {
             /** Current Password */
@@ -7276,6 +7318,26 @@ export interface components {
             /** Executor Id */
             executor_id: string;
         };
+        /** RequestIn */
+        RequestIn: {
+            /**
+             * Kind
+             * @default fetch
+             */
+            kind: string;
+            /**
+             * Method
+             * @default GET
+             */
+            method: string;
+            /** Status */
+            status?: number | null;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** RequestLinkIn */
         RequestLinkIn: {
             /** App Challenge */
@@ -7312,6 +7374,11 @@ export interface components {
         /** ResultIn */
         ResultIn: {
             /**
+             * Away
+             * @default false
+             */
+            away: boolean;
+            /**
              * Before Url
              * @default
              */
@@ -7341,16 +7408,14 @@ export interface components {
             need?: {
                 [key: string]: unknown;
             }[];
+            /** Pressed */
+            pressed?: boolean | null;
             /**
              * Provider
              * @default
              */
             provider: string;
-            /**
-             * Sent Unknown
-             * @default false
-             */
-            sent_unknown: boolean;
+            seen?: components["schemas"]["SeenIn"] | null;
             /**
              * Status
              * @enum {string}
@@ -7641,6 +7706,16 @@ export interface components {
             pick_first?: boolean | null;
             /** Timezone */
             timezone?: string | null;
+        };
+        /**
+         * SeenIn
+         * @description What the desktop judged by, so that the server can judge it again.
+         */
+        SeenIn: {
+            after: components["schemas"]["PageIn"];
+            before: components["schemas"]["PageIn"];
+            /** Requests */
+            requests?: components["schemas"]["RequestIn"][] | null;
         };
         /** SegmentIn */
         SegmentIn: {

@@ -15,6 +15,7 @@ import { c, f } from "@/ui/theme";
 const ICON: Record<Notice["kind"], LucideIcon> = {
   invite: I.CalendarCheck,
   interview: I.CalendarCheck,
+  check: I.UserCheck,
   question: I.Question,
   mail: I.MailOpen,
   pitches: I.Rocket,
@@ -23,6 +24,7 @@ const ICON: Record<Notice["kind"], LucideIcon> = {
 const TO: Record<Notice["kind"], string> = {
   invite: "/notifications",
   interview: "/notifications",
+  check: "/application/",
   question: "/application/",
   mail: "/jobs",
   pitches: "/startups",

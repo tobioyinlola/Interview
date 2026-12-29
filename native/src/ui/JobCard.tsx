@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { type AAApplication, useSave } from "@/lib/data";
-import { STAGE, STATUS, salary, tileOf, words } from "@/lib/format";
+import { STAGE, STATUS, salary, statusOf, tileOf, words } from "@/lib/format";
 import { Bookmark, MapPin } from "./icons";
 import { Pill, Round, T, type Tone, s } from "./kit";
 import { c, f } from "./theme";
@@ -48,7 +48,7 @@ export const Status = ({ a }: { a: AAApplication }) => {
   const st =
     a.status === "eligible" && a.picked
       ? { label: "With Auto-Apply", tone: "info" }
-      : (STATUS[a.status] ?? { label: a.status, tone: "muted" });
+      : (STATUS[statusOf(a)] ?? { label: a.status, tone: "muted" });
   return (
     <Pill tone={(a.recruiting_stage ? "good" : st.tone) as Tone}>
       {(a.recruiting_stage && STAGE[a.recruiting_stage]) || st.label}

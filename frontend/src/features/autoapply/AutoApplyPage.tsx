@@ -15,6 +15,7 @@ import { isMobileApp } from "../../app/native";
 import { DigestCard } from "./DigestCard";
 import { TestimonialCard } from "./TestimonialCard";
 import { FirstEmailPrompt } from "./FirstEmailPrompt";
+import { statusOf } from "./status";
 import { DemoNotice, Fail, Pill, STAGE, Section, day, when } from "./ui";
 import type { AAInterview } from "../../api/types";
 
@@ -608,7 +609,7 @@ export function AutoApplyPage() {
                               x.a.recruiting_stage}
                           </span>
                         )}
-                        <Pill status={x.a.status} />
+                        <Pill status={statusOf(x.a)} />
                       </Link>
                     </li>
                   ))}

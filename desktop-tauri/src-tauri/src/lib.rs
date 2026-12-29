@@ -324,6 +324,7 @@ pub fn run() {
             autoapply::aa_employer_open,
             autoapply::aa_employer_close,
             autoapply::aa_cdp,
+            autoapply::aa_net_events,
             autoapply::aa_temp_file,
             autoapply::aa_temp_clear,
             // Audio

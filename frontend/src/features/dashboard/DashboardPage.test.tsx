@@ -92,17 +92,26 @@ describe("DashboardPage (FR-33)", () => {
           outreach_used: 0,
           outreach_cap: 0,
         },
-        counts: { submitted: 6, sent_email: 1, queued: 3, apply_yourself: 4 },
+        // two were pressed today, and neither is known to have arrived
+        daily: [{ day: "2026-12-01", sent: 0 }],
+        counts: {
+          submitted: 6,
+          sent_email: 1,
+          confirmation_pending: 2,
+          queued: 3,
+          apply_yourself: 4,
+        },
       }),
     );
     renderApp(<App />, "/dashboard");
-    expect(await screen.findByText("2 sent today. 18 left")).toBeVisible();
+    expect(await screen.findByText("0 sent today. 18 left")).toBeVisible();
     const numbers = within(
       screen.getByRole("navigation", { name: "Your numbers" }),
     );
     await numbers.findByText("Credits");
     for (const [name, href] of [
       [/^Sent\s*7$/, "/auto-apply/applications?show=sent"],
+      [/^Checking it arrived\s*2$/, "/auto-apply/applications?show=checking"],
       [/^Going out next\s*3$/, "/auto-apply/applications?show=ready"],
       [/^For you to submit\s*4$/, "/auto-apply/applications?show=apply"],
       [/^Credits\s*35$/, "/plans"],

@@ -43,6 +43,17 @@ describe("DigestCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the ones not known to have arrived out of the number sent", async () => {
+    mockApi({
+      "GET /api/autoapply/digest": () => ({ json: digest({ checking: 2 }) }),
+    });
+    renderApp(<DigestCard />);
+    expect(
+      await screen.findByText("2 more: checking they arrived."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/0/, { selector: "strong:first-child" }));
+  });
+
   it("shows nothing on a quiet day", async () => {
     mockApi({ "GET /api/autoapply/digest": () => ({ json: digest({}) }) });
     const { container } = renderApp(<DigestCard />);

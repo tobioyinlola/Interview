@@ -437,6 +437,7 @@ const HOME = {
       campaign: { state: "active" },
       needs_input: [],
       usage: { applications_used: 1, applications_cap: 3 },
+      daily: [{ day: "2026-12-01", sent: 1 }],
     },
   }),
   "GET /api/autoapply/profile": () => ({ json: { pick_first: false } }),
@@ -960,6 +961,24 @@ describe("the bell", () => {
     await fireEvent.press(screen.getByText("2 startups to review"));
     expect(mockRouter.push).toHaveBeenCalledWith("/startups");
     await waitFor(() => expect(screen.queryByText("Question 1?")).toBeNull());
+  });
+
+  it("puts an application that waits for the person first, and opens it", async () => {
+    server({
+      ...BUSY,
+      "GET /api/autoapply/dashboard": () => ({
+        json: {
+          campaign: { state: "active" },
+          open_invites: [],
+          needs_input: [],
+          checks: [{ ...JOB, id: "k1" }],
+        },
+      }),
+    });
+    await show(<Bell />);
+    await fireEvent.press(await screen.findByLabelText("Notifications, 2 waiting"));
+    await fireEvent.press(await screen.findByText("An application needs you for a moment"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/application/k1");
   });
 
   it("shows everything behind View all", async () => {

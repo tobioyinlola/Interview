@@ -267,6 +267,8 @@ export function HomeHeader({ profile }: { profile: ReactNode }) {
   const d = useDashboard(!!me?.autoapply).data;
   const first = firstName(me?.full_name);
   const used = d?.usage?.applications_used ?? 0;
+  // known to have arrived; one still being checked uses up a place but is not said to be sent
+  const sent = d?.daily?.at(-1)?.sent ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   const running = d?.campaign.state === "active" && !!d.usage;
   return (
@@ -283,7 +285,7 @@ export function HomeHeader({ profile }: { profile: ReactNode }) {
         </h1>
         <p className="truncate text-sm text-muted">
           {running
-            ? `${used} sent today.${left ? ` ${left} left` : d?.usage?.applications_cap ? " Done for today" : ""}`
+            ? `${sent} sent today.${left ? ` ${left} left` : d?.usage?.applications_cap ? " Done for today" : ""}`
             : "Discover your next opportunity"}
         </p>
       </div>

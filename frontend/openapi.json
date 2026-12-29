@@ -1587,6 +1587,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waits_for_check": {
+            "default": false,
+            "title": "Waits For Check",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1846,6 +1851,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waits_for_check": {
+            "default": false,
+            "title": "Waits For Check",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3339,6 +3349,14 @@
             },
             "title": "Channels",
             "type": "object"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Checks",
+            "type": "array"
           },
           "counts": {
             "additionalProperties": {
@@ -7520,6 +7538,55 @@
         "title": "OverviewOut",
         "type": "object"
       },
+      "PageIn": {
+        "properties": {
+          "bad": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Bad",
+            "type": "integer"
+          },
+          "challenge": {
+            "default": false,
+            "title": "Challenge",
+            "type": "boolean"
+          },
+          "errors": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 24,
+            "title": "Errors",
+            "type": "array"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "PageIn",
+        "type": "object"
+      },
       "PasswordIn": {
         "properties": {
           "current_password": {
@@ -8649,6 +8716,41 @@
         "title": "ReportIn",
         "type": "object"
       },
+      "RequestIn": {
+        "properties": {
+          "kind": {
+            "default": "fetch",
+            "maxLength": 16,
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "default": "GET",
+            "maxLength": 16,
+            "title": "Method",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "RequestIn",
+        "type": "object"
+      },
       "RequestLinkIn": {
         "properties": {
           "app_challenge": {
@@ -8748,6 +8850,11 @@
       },
       "ResultIn": {
         "properties": {
+          "away": {
+            "default": false,
+            "title": "Away",
+            "type": "boolean"
+          },
           "before_url": {
             "default": "",
             "maxLength": 500,
@@ -8797,16 +8904,32 @@
             "title": "Need",
             "type": "array"
           },
+          "pressed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressed"
+          },
           "provider": {
             "default": "",
             "maxLength": 24,
             "title": "Provider",
             "type": "string"
           },
-          "sent_unknown": {
-            "default": false,
-            "title": "Sent Unknown",
-            "type": "boolean"
+          "seen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeenIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -9622,6 +9745,38 @@
           }
         },
         "title": "SearchProfileIn",
+        "type": "object"
+      },
+      "SeenIn": {
+        "description": "What the desktop judged by, so that the server can judge it again.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/PageIn"
+          },
+          "before": {
+            "$ref": "#/components/schemas/PageIn"
+          },
+          "requests": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RequestIn"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "SeenIn",
         "type": "object"
       },
       "SegmentIn": {

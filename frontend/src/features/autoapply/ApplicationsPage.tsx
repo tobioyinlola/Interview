@@ -12,11 +12,13 @@ import {
   useRecheckSkipped,
   useRetryFailed,
 } from "./api";
+import { statusOf } from "./status";
 import { Pill, STAGE, day } from "./ui";
 
 const TABS: [string, string][] = [
   ["", "All"],
-  ["submitted,sent_email,confirmation_pending", "Sent"],
+  ["submitted,sent_email", "Sent"],
+  ["confirmation_pending", "Checking it arrived"],
   ["replied", "Replies"],
   ["queued,sending", "Ready to send"],
   ["needs_input", "Needs your input"],
@@ -28,7 +30,8 @@ const TABS: [string, string][] = [
 
 // the dashboard's numbers open the list already filtered: ?show=sent|ready|skipped|apply
 const SHOW: Record<string, string> = {
-  sent: "submitted,sent_email,confirmation_pending",
+  sent: "submitted,sent_email",
+  checking: "confirmation_pending",
   replied: "replied",
   ready: "queued,sending",
   skipped: "skipped",
@@ -328,7 +331,7 @@ export function ApplicationsPage() {
                     {STAGE[a.recruiting_stage] ?? a.recruiting_stage}
                   </span>
                 )}
-                <Pill status={a.status} />
+                <Pill status={statusOf(a)} />
               </span>
             </li>
           ))}

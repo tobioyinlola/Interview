@@ -1,5 +1,5 @@
 export { fitsLine, salary, tileOf, words } from "@web/features/autoapply/jobs";
-export { STAGE, STATUS } from "@web/features/autoapply/status";
+export { STAGE, STATUS, statusOf } from "@web/features/autoapply/status";
 
 export const day = (iso?: string | null) =>
   iso
