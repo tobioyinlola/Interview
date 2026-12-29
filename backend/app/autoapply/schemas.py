@@ -393,7 +393,7 @@ class DashboardOut(BaseModel):
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out
 
 
-class GapOut(BaseModel):
+class GapQuestionOut(BaseModel):
     """A question that stops some of their applications, asked once for all of them."""
 
     key: str
@@ -407,7 +407,7 @@ class GapOut(BaseModel):
 
 
 class GapsOut(BaseModel):
-    questions: list[GapOut] = []
+    questions: list[GapQuestionOut] = []
     unlocks: int = 0  # jobs that can go once all of these are answered
     waiting: int = 0  # jobs waiting for an answer
     more: int = 0  # questions left for later

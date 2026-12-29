@@ -19,7 +19,7 @@ const TABS: [string, string][] = [
   ["submitted,sent_email,confirmation_pending", "Sent"],
   ["replied", "Replies"],
   ["queued,sending", "Ready to send"],
-  ["needs_input", "Needs your input"],
+  ["needs_input,needs_answer", "Needs your input"],
   ["apply_yourself,applied_by_you", "Apply yourself"],
   ["skipped", "Skipped"],
   ["expired", "Expired"],
@@ -35,7 +35,7 @@ const SHOW: Record<string, string> = {
   expired: "expired",
   apply: "apply_yourself,applied_by_you",
   failed: "failed",
-  needs: "needs_input",
+  needs: "needs_input,needs_answer",
 };
 
 export function ApplicationsPage() {

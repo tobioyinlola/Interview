@@ -77,7 +77,7 @@ export const PLACES = ["remote", "hybrid", "onsite"];
 export const STATES = [
   ["submitted,sent_email,confirmation_pending", "Sent"],
   ["queued,sending", "Next up"],
-  ["needs_input", "Needs you"],
+  ["needs_input,needs_answer", "Needs you"],
   ["apply_yourself,applied_by_you", "Apply yourself"],
   ["skipped", "Skipped"],
   ["failed", "Failed"],
