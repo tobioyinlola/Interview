@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Writer</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><label>CV * <input type="file" name="cv" required></label>
+<div><label id="rl">Describe your best work *</label><div class="ql-toolbar" role="toolbar"><button type="button">Bold</button><button type="button">Italic</button></div><div class="ql-editor" contenteditable="true" role="textbox" aria-labelledby="rl" aria-required="true" style="min-height:60px;border:1px solid"></div></div>
+<div><label for="s1">Summary *</label><textarea id="s1" name="short" required></textarea><small>Maximum 200 characters</small></div><div><label for="s2">Your plan *</label><textarea id="s2" name="words" required></textarea><span class="hint">Up to 20 words</span></div><button type="submit">Submit</button></form>
+<script>f.onsubmit=e=>{e.preventDefault();if(s1.value.length>200||s2.value.trim().split(/\s+/).length>20)return;const d=new FormData(f);d.append("rich",document.querySelector(".ql-editor").innerText);Kit.post(d)}</script>
+</body></html>

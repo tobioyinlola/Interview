@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Chargé de clientèle</h1><form id="f"><p>Les champs marqués d'un astérisque sont obligatoires.</p><div><label for="p">Prénom (obligatoire)</label><input id="p" name="prenom"></div><div><label for="n">Nom de famille (obligatoire)</label><input id="n" name="nom"></div><div><label for="m">Adresse e-mail (obligatoire)</label><input id="m" name="mail" type="email"></div><div><label for="l">Numéro de téléphone (facultatif)</label><input id="l" name="tel" type="tel"></div>
+<div><label for="d">Date de disponibilité (obligatoire)</label><input id="d" name="dispo" placeholder="jj/mm/aaaa"></div>
+<fieldset><legend>Avez-vous le permis B ? (obligatoire)</legend><label><input type="radio" name="permis" value="oui">Oui</label><label><input type="radio" name="permis" value="non">Non</label></fieldset>
+<div><label for="c">Joindre votre CV (obligatoire)</label><input id="c" name="cv" type="file"></div><button type="submit">Envoyer ma candidature</button></form>
+<script>f.onsubmit=e=>{e.preventDefault();const x=new FormData(f);for(const k of["prenom","nom","mail","dispo","permis"])if(!x.get(k))return;Kit.post(x,{thanks:"Merci ! Votre candidature a bien été envoyée. Thank you for applying."})}</script>
+</body></html>

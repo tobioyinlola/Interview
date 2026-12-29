@@ -18,7 +18,7 @@
   const tidy = t => (t || '').replace(/\s+/g, ' ').trim();
   let el = null;
   try { el = all(document, selector)[0] || null; } catch (e) { /* not on this page */ }
-  if (!el) return { options: [], busy: false, more: false, open: false };
+  if (!el) return { options: [], busy: false, more: false, open: false, scrolls: false };
   const OPTION = "[role=option], [class*=select__option], [id*='-option-'], .pac-item, .select2-results__option, .select2-result-selectable, .chosen-results li, .ui-menu-item";
   let list = null;                                            // the list this control says it opens
   for (let e = el, i = 0; e && i < 4 && !list; e = up(e), i++) {
@@ -44,10 +44,10 @@
   if (scroll) {
     let s = got[0] || list;
     while (s && !(s.scrollHeight > s.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = up(s);
-    if (!s || s === document.documentElement || s === document.body) return { options: [], more: false, busy: false, open: got.length > 0 };
+    if (!s || s === document.documentElement || s === document.body) return { options: [], more: false, busy: false, open: got.length > 0, scrolls: false };
     if (scroll === 'top') s.scrollTop = 0; else s.scrollTop += Math.max(40, s.clientHeight - 30);
     s.dispatchEvent(new Event('scroll'));
-    return { options: [], open: true, busy: false, more: s.scrollTop + s.clientHeight < s.scrollHeight - 2 };
+    return { options: [], open: true, scrolls: true, busy: false, more: s.scrollTop + s.clientHeight < s.scrollHeight - 2 };
   }
   for (const o of all(document, '[data-im-opt]')) o.removeAttribute('data-im-opt');
   const WAIT = /^(loading|searching|please wait|l[äa]dt|chargement|cargando|carregando)/i, NONE = /^no (options|results|matches|location)|keine (ergebnisse|treffer)|aucun|sin resultados/i;
@@ -59,7 +59,7 @@
     options.push(texts[i]);
   });
   const around = list || up(up(el) || el) || el;
-  return { options, open: got.length > 0, more: false,
+  return { options, open: got.length > 0 || el.getAttribute('aria-expanded') === 'true', more: false, scrolls: false,
     none: !options.length && (texts.some(t => NONE.test(t)) || all(around, '*').some(e => !e.children.length && NONE.test(tidy(e.innerText)) && shown(e))),
     busy: texts.some(t => WAIT.test(t)) || /(^|\n)\s*(loading|searching)\b/i.test(around.innerText || '') };
 }

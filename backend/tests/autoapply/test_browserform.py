@@ -393,7 +393,9 @@ def test_an_answer_with_no_matching_choice_is_not_guessed(form, site):
                 cv_filename="cv.pdf",
             )
         )
-    assert e.value.code == "rejected" and "Are you legally authorized" in e.value.message
+    # only the person can say which choice is meant: asked, with the form's own choices
+    assert e.value.code == "needs_input" and "Are you legally authorized" in e.value.message
+    assert e.value.need and "Yes" in e.value.need[0]["options"]
     assert not RECEIVED
 
 
@@ -497,7 +499,7 @@ def test_an_answer_that_is_not_one_of_the_buttons_is_not_guessed(form, site):
                 cv_filename="c.pdf",
             )
         )
-    assert e.value.code == "rejected" and not RECEIVED
+    assert e.value.code == "needs_input" and e.value.need and not RECEIVED
 
 
 def test_ashby_is_on_the_default_list_and_a_lookalike_is_not():

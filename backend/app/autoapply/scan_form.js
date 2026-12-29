@@ -68,11 +68,12 @@
   const saysReq = t => REQ_RX.test((t || '').trim()) && !NOT_REQ.test(t);
   const saysOpt = t => OPT_RX.test((t || '').trim());
   const mark = t => STAR.test(t || '');
-  const clean = t => (t || '').replace(IN_BRACKETS, ' ').replace(AT_END, ' ').replace(STARS, ' ').replace(/\s+/g, ' ').trim();
+  const clean = t => (t || '').replace(IN_BRACKETS, ' ').replace(AT_END, ' ').replace(STARS, ' ').replace(/\s+/g, ' ').replace(/\s*[:\uFF1A]\s*$/, '').trim();
   // Many systems draw the star with styling only (Ashby: class "_required_f7cvd_91"): the words of
   // the label do not hold it, its class does.
-  const starred = l => !!l && !saysOpt(l.innerText) && (mark(l.innerText)
-    || /(^|[\s_-])required([\s_-]|$)/i.test(String(l.className || '').replace(/(not|non|un)[_-]?required/gi, '')));
+  const reqClass = e => /(^|[\s_-])required([\s_-]|$)/i.test(String(e.className || '').replace(/(not|non|un)[_-]?required/gi, ''));
+  const starred = l => !!l && !saysOpt(l.innerText) && (mark(l.innerText) || reqClass(l)
+    || [...l.querySelectorAll('[class*=required i]')].some(e => reqClass(e) && !e.matches('input, select, textarea')));
   // The words of a label that is wrapped round its own control: without the list's choices, the
   // buttons and the messages that stand inside it.
   const SKIP = 'select, option, textarea, button, script, style, svg, [role=listbox], [role=option], [role=alert], [class*=dropdown i], [class*=select2], [class*=select__], [class*=error i], [aria-live]';
@@ -170,23 +171,25 @@
     return t;
   };
   // Plain words just before a box with no label at all ("<p>Your name <input>", a table's left cell).
+  let found = null;                                          // the element the last question came from
   const textBefore = (el, texts = []) => {
     for (let i = 0, e = el; i < 5 && e && e !== root && e !== document.body; i++, e = up(e)) {
-      let t = '';
+      let t = '', said = null;
       for (let s = e.previousSibling; s; s = s.previousSibling) {
         if (s.nodeType === 3) t = s.data + t;
         else if (s.nodeType === 1) {
           if (s.matches('h1, legend, button, script, style, input:not([type=hidden]), select, textarea') || all(s, CONTROL).length) break;
+          if (!said && (s.innerText || '').trim()) said = s;
           if (css(s).display !== 'none') t = (s.tagName === 'BR' ? '\n' : css(s).display === 'inline' ? s.innerText || '' : (s.innerText || '') + '\n') + t;
         }
         if (t.length > 400) break;
       }
+      found = said && t.trim().endsWith(said.innerText.trim()) ? said : null;
       const last = t.trim().split(/\n\s*\n/).pop().trim();
       if (last && last.length < 400 && /\p{L}/u.test(last) && !texts.includes(clean(last))) return last;
     }
     return '';
   };
-  let found = null;                                          // the element the last group label came from
   const LABELLED = 'legend, label, h2, h3, h4, h5, [role=heading], [class*=label], [class*=question], [class*=title i]';
   const groupLabel = (el, texts, members = null) => {
     found = null;
@@ -269,7 +272,7 @@
   };
   // "All fields are required" said once for the whole form.
   const everySaid = ((root.innerText || '').slice(0, 1500).match(/[^.\n]*(all (the )?(fields|questions)|tous les champs|alle (felder|angaben)|todos (los|os) campos)[^.\n]*/i) || [''])[0];
-  const allNeeded = saysReq(everySaid) && !/unless|except|marked|with|marqu|markiert|marcados|gekennzeichnet|\*/i.test(everySaid)
+  const allNeeded = /requ(ired|is)|mandatory|obligat|obrigat|pflicht|erforderlich/i.test(everySaid) && !NOT_REQ.test(everySaid) && !/unless|except|marked|with|marqu|markiert|marcados|gekennzeichnet|\*/i.test(everySaid)
     || /unless (it is |they are )?(marked|labelled) (as )?optional/i.test(everySaid) && /required/i.test(everySaid);
   const needed = (el, label, lab, group = null) => {
     if (el.required || el.getAttribute('aria-required') === 'true' || el.getAttribute('data-required') === 'true') return true;
@@ -583,7 +586,7 @@
     if (run.length < 2 || !run.some(r => r.c.part.part === 'y')) continue;
     let label = p.base;
     found = null;
-    if (!label) label = groupLabel(run[0].el, run.map(r => r.c.label), run.map(r => r.el));
+    if (!label) label = groupLabel(run[0].el, run.map(r => r.c.label).filter(t => Object.values(PART).some(p => p.test(t)) || PICK_WORDS.test(t)), run.map(r => r.el));
     if (!clean(label)) continue;
     const lab = found, first = run[0].c;
     list.splice(i, run.length, { el: run[0].el, c: { ...first, ctl: 'text', type: 'dateparts', key: uniqueKey('q_' + slug(label)), label: clean(label),
@@ -599,7 +602,7 @@
     let box = up(el);
     while (box && !holds(box, tel.el)) box = up(box);
     const pair = box && list.filter(x => holds(box, x.el)).length <= 2;
-    if (codes > 2 && codes >= c.options.length / 2 || pair && box !== root && /country|code|dial|prefix|\bland\b|pays|pa[ií]s|vorwahl|phone/i.test(`${c.label} ${c.key}`)) c.dial = true;
+    if (codes > 1 && codes >= c.options.length / 2 || pair && box !== root && /country|code|dial|prefix|\bland\b|pays|pa[ií]s|vorwahl|phone/i.test(`${c.label} ${c.key}`)) c.dial = true;
   });
   const met = {};
   for (const { c } of list) {

@@ -29,7 +29,7 @@ SETTLE = HERE.with_name("settle_form.js").read_text()
 
 READY_S = 15.0  # the longest wait for a page to draw its form
 UPLOAD_S = 40.0  # the longest wait for a file to go up
-LONG = 60  # screens of a long list looked through
+LONG = 400  # screens of a long list looked through
 MIME = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -133,7 +133,7 @@ async def ready(page: Any) -> None:
             first = first or now
             if calm or now - first > 2.5:
                 return
-        elif calm and s["ready"] == "complete" and s["said"] > 40:
+        elif calm and s["ready"] == "complete" and (s["said"] > 40 or s["frames"]):
             still = still or now
             if now - still > 1.2:
                 return
@@ -306,7 +306,7 @@ async def _look(page: Any, c: bf.Control, scroll: str = "") -> dict[str, Any]:
     try:
         return dict(await page.evaluate(CHOICES, {"selector": c.selector, "scroll": scroll}))
     except Exception:  # noqa: BLE001 - the page is busy: nothing listed now
-        return {"options": [], "busy": True, "more": False, "open": False}
+        return {"options": [], "busy": True, "more": False, "open": False, "scrolls": False}
 
 
 async def _wait_list(page: Any, c: bf.Control, most: float, match: Any = None) -> list[str]:
@@ -334,15 +334,20 @@ async def _wait_list(page: Any, c: bf.Control, most: float, match: Any = None) -
 
 
 async def _press_choice(page: Any, i: int) -> None:
-    await page.locator(f'[data-im-opt="{i}"]').first.click(timeout=5000)
+    await page.locator(f'[data-im-opt="{i}"]').first.click(timeout=1500)
 
 
 async def _whole_list(page: Any, c: bf.Control, match: Any = None) -> tuple[list[str], int | None]:
     """Every choice of a list that draws only a part of itself, looking further down it."""
     seen: list[str] = []
-    await _look(page, c, "top")
+    if not (await _look(page, c, "top"))["scrolls"]:  # all of it is on screen
+        options = [str(o) for o in (await _look(page, c))["options"]]
+        return options, match(options) if match is not None else None
+    end = time.monotonic() + 15
     for _ in range(LONG):
-        await asyncio.sleep(0.03)
+        if time.monotonic() > end:
+            break
+        await asyncio.sleep(0.02)
         options = [str(o) for o in (await _look(page, c))["options"]]
         if match is not None and (i := match(options)) is not None:
             return options, i
@@ -367,6 +372,7 @@ async def open_choices(page: Any, c: bf.Control) -> list[str]:
             options = more if len(more) > len(options) else options
         if c.itype != "listbox":
             await page.keyboard.press("Escape")
+            await box.evaluate("el => el.blur()")
         return options
     except Exception:  # noqa: BLE001 - not every list opens on a click
         return []
@@ -381,6 +387,19 @@ async def _search_box(page: Any, box: Any) -> Any:
 
 
 async def choose(page: Any, c: bf.Control, value: str, country: str = "", dial: str = "") -> str:
+    """Choose the answer in a list drawn by script and give the words of the choice. A list that
+    closes or draws itself again under the pointer is opened again."""
+    for _ in range(2):
+        try:
+            return await _choose(page, c, value, country, dial)
+        except AdapterError:
+            raise
+        except Exception:  # noqa: BLE001, S112 - it moved away: once more
+            continue
+    return await _choose(page, c, value, country, dial)
+
+
+async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str) -> str:
     """Choose the answer in a list drawn by script and give the words of the choice. Raises when no
     choice is the answer."""
     box = page.locator(c.selector).first
@@ -411,7 +430,7 @@ async def choose(page: Any, c: bf.Control, value: str, country: str = "", dial: 
         return options[i]
 
     # most lists show all they have when opened: nothing has to be typed to find the answer there
-    await box.click(timeout=5000)
+    await box.click(timeout=4000)
     options = await _wait_list(page, c, 0.5, lambda o: exact(o) is not None)
     i = dial_choice(options, dial, country) if dial else exact(options)
     if i is None and not dial and not place:
@@ -426,7 +445,7 @@ async def choose(page: Any, c: bf.Control, value: str, country: str = "", dial: 
     if not dial:
         tries.append("")
     for text in tries:
-        if not text or not (await _look(page, c))["open"]:
+        if not (await _look(page, c))["open"]:  # pressing an open one would close it
             await box.click(timeout=5000)
         search = await _search_box(page, box)
         if text and search is None:
@@ -463,6 +482,8 @@ async def _set_select(page: Any, selector: str, text: str, hidden: bool = False)
 
 
 async def _type_text(page: Any, where: Any, value: str, slowly: bool) -> None:
+    if not await where.is_editable(timeout=8000):
+        raise ValueError("read only")
     if not slowly:
         await where.fill(value, timeout=8000)
         return
@@ -538,9 +559,9 @@ async def _put_date(page: Any, c: bf.Control, value: str, lang: str) -> dict[str
         await where.click(timeout=5000)
         await where.fill("")
         await where.press_sequentially(text, delay=8)
-        await page.keyboard.press("Enter")
+        # moving on is what makes a calendar take the date. Never Enter: it can send the form
+        await page.keyboard.press("Tab")
         await page.keyboard.press("Escape")
-        await where.evaluate("el => el.blur()")
         await quiet(page, 80, 400)
         kept = (await where.input_value()).strip()
         if kept and (kept == text or read_date(kept, order) == iso):
@@ -717,7 +738,7 @@ async def _give(page: Any, c: bf.Control, data: bytes, name: str, mime: str) -> 
         return
     # no file box on the page: its button asks for one, or the file is dropped on it
     try:
-        async with page.expect_file_chooser(timeout=1500) as asked:
+        async with page.expect_file_chooser(timeout=800) as asked:
             await where.click(timeout=3000)
         await (await asked.value).set_files(file)
     except Exception:  # noqa: BLE001 - it did not ask: drop it

@@ -1,0 +1,23 @@
+{
+ "like": "the CV is read quietly and writes over the answers a second later",
+ "fields": [
+  "Resume",
+  "First name",
+  "Last name",
+  "Email",
+  "Phone",
+  "Current company"
+ ],
+ "expect": {
+  "cv": {
+   "file": "pdf"
+  },
+  "fn": "Ada",
+  "ln": "Okoye",
+  "email": "ada@example.com",
+  "phone": {
+   "digits": "2348012345678"
+  },
+  "co": "Northwind"
+ }
+}

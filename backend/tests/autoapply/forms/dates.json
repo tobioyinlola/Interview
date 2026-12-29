@@ -1,0 +1,30 @@
+{
+ "like": "dates in five shapes on a British page",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "First day",
+  "valid until",
+  "Course started",
+  "Course ended"
+ ],
+ "answers": {
+  "first day": "5 April 2027",
+  "valid until": "5 April 2028",
+  "course started": "March 2021",
+  "course ended": "June 2022"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "uk": "05/04/2027",
+  "iso": "2028-04-05",
+  "m1": "3",
+  "y1": "2021",
+  "my": "06/2022"
+ }
+}

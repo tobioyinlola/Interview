@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Porter</h1><iframe id="fr" title="form" style="width:900px;height:600px"></iframe><script>
+fr.srcdoc='<body><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" type="email" required></label><label>Phone <input name="phone"></label><label>CV * <input type="file" name="cv" required></label><button type="submit">Apply</button></form><script>f.onsubmit=async e=>{e.preventDefault();await fetch("/submit/srcdoc_frame",{method:"POST",headers:{"x-kit":"1"},body:new FormData(f)});document.body.innerHTML="<h2>Thank you for applying!</h2>"}<\/script></body>'</script>
+</body></html>

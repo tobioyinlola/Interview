@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Editor</h1><form id="f"><label>Resume * <input type="file" name="cv" required></label><p id="s"></p><label>First name * <input name="fn" required></label><label>Last name * <input name="ln" required></label><label>Email * <input name="email" required></label><label>Phone <input name="phone"></label><label>Current company <input name="co"></label><button type="submit">Submit</button></form>
+<script>f.cv.onchange=()=>{setTimeout(()=>{s.textContent="We filled in what we could from your resume.";f.fn.value="CURRICULUM";f.ln.value="Vitae";f.phone.value="000"},900)};f.onsubmit=e=>{e.preventDefault();Kit.post(new FormData(f))}</script>
+</body></html>

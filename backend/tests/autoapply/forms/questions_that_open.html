@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Agent</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><label>CV * <input type="file" name="cv" required></label>
+<div><label id="hl" for="hisp">Are you Hispanic/Latino?</label><div id="h"></div></div><div id="more"></div><fieldset><legend>Have you worked in a call centre? *</legend><label><input type="radio" name="cc" value="Yes">Yes</label><label><input type="radio" name="cc" value="No">No</label></fieldset><div id="which"></div><button type="submit">Submit</button></form>
+<script>Kit.select("h",{id:"hisp",options:["Yes","No","I don't wish to answer"]});h.addEventListener("chosen",()=>{if(!more.children.length)setTimeout(()=>{more.innerHTML='<label for="race">Please identify your race</label><div id="r"></div>';Kit.select("r",{id:"race",options:["Asian","Black","White","Decline To Self Identify"]})},150)});
+f.addEventListener("change",e=>{if(e.target.name==="cc")which.innerHTML=e.target.value==="Yes"?'<label>Which one? * <input name="where" required></label>':""});f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);d.append("hisp",Kit.values.hisp);d.append("race",Kit.values.race||"");Kit.post(d)}</script>
+</body></html>

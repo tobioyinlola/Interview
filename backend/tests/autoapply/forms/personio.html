@@ -1,0 +1,12 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Sachbearbeiter (m/w/d)</h1><form id="f" novalidate><p>Mit * markierte Felder sind Pflichtfelder.</p>
+<div><label for="v">Vorname*</label><input id="v" name="first_name" autocomplete="given-name"></div><div><label for="n">Nachname*</label><input id="n" name="last_name" autocomplete="family-name"></div>
+<div><label for="e">E-Mail*</label><input id="e" name="email" type="email"></div><div><label for="t">Telefon</label><input id="t" name="phone" type="tel"></div>
+<div><label for="d">Verfügbar ab*</label><input id="d" name="available_from" placeholder="TT.MM.JJJJ"></div>
+<div><label for="g">Gehaltsvorstellung (Pflichtfeld)</label><input id="g" name="salary"></div>
+<div><label for="s">Deutschkenntnisse*</label><select id="s" name="german"><option value="">Bitte auswählen</option><option>Grundkenntnisse</option><option>Fließend</option><option>Muttersprache</option></select></div>
+<div class="group"><h4>Lebenslauf*</h4><label class="btn">Datei auswählen<input type="file" name="cv" style="opacity:0;width:1px;position:absolute"></label></div>
+<div><label><input type="checkbox" name="privacy"> Ich habe die Datenschutzerklärung gelesen und stimme der Verarbeitung meiner Daten zu.*</label></div>
+<button type="button" id="b">Bewerbung absenden</button></form>
+<script>d.onblur=()=>{if(!/^\d\d\.\d\d\.\d{4}$/.test(d.value))d.value=""};b.onclick=()=>{const x=new FormData(f);for(const k of["first_name","last_name","email","available_from","salary","german","privacy"])if(!x.get(k))return;Kit.post(x,{thanks:"Vielen Dank für deine Bewerbung! Your application has been received."})}</script>
+</body></html>

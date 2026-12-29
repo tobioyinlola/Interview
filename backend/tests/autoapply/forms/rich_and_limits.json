@@ -1,0 +1,34 @@
+{
+ "like": "a rich text box, and limits written beside the boxes",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "best work",
+  "Summary",
+  "Your plan"
+ ],
+ "answers": {
+  "best work": "I wrote the staff handbook.",
+  "summary": "Point 1 is about the work I did for a team of nine. Point 2 is about the work I did for a team of nine. Point 3 is about the work I did for a team of nine. Point 4 is about the work I did for a team of nine. Point 5 is about the work I did for a team of nine. Point 6 is about the work I did for a team of nine. Point 7 is about the work I did for a team of nine. Point 8 is about the work I did for a team of nine. Point 9 is about the work I did for a team of nine. Point 10 is about the work I did for a team of nine. Point 11 is about the work I did for a team of nine. Point 12 is about the work I did for a team of nine. Point 13 is about the work I did for a team of nine. Point 14 is about the work I did for a team of nine. Point 15 is about the work I did for a team of nine. Point 16 is about the work I did for a team of nine. Point 17 is about the work I did for a team of nine. Point 18 is about the work I did for a team of nine. Point 19 is about the work I did for a team of nine. Point 20 is about the work I did for a team of nine. Point 21 is about the work I did for a team of nine. Point 22 is about the work I did for a team of nine. Point 23 is about the work I did for a team of nine. Point 24 is about the work I did for a team of nine. Point 25 is about the work I did for a team of nine. Point 26 is about the work I did for a team of nine. Point 27 is about the work I did for a team of nine. Point 28 is about the work I did for a team of nine. Point 29 is about the work I did for a team of nine. Point 30 is about the work I did for a team of nine. Point 31 is about the work I did for a team of nine. Point 32 is about the work I did for a team of nine. Point 33 is about the work I did for a team of nine. Point 34 is about the work I did for a team of nine. Point 35 is about the work I did for a team of nine. Point 36 is about the work I did for a team of nine. Point 37 is about the work I did for a team of nine. Point 38 is about the work I did for a team of nine. Point 39 is about the work I did for a team of nine.",
+  "your plan": "Point 1 is about the work I did for a team of nine. Point 2 is about the work I did for a team of nine. Point 3 is about the work I did for a team of nine. Point 4 is about the work I did for a team of nine. Point 5 is about the work I did for a team of nine. Point 6 is about the work I did for a team of nine. Point 7 is about the work I did for a team of nine. Point 8 is about the work I did for a team of nine. Point 9 is about the work I did for a team of nine. Point 10 is about the work I did for a team of nine. Point 11 is about the work I did for a team of nine. Point 12 is about the work I did for a team of nine. Point 13 is about the work I did for a team of nine. Point 14 is about the work I did for a team of nine. Point 15 is about the work I did for a team of nine. Point 16 is about the work I did for a team of nine. Point 17 is about the work I did for a team of nine. Point 18 is about the work I did for a team of nine. Point 19 is about the work I did for a team of nine. Point 20 is about the work I did for a team of nine. Point 21 is about the work I did for a team of nine. Point 22 is about the work I did for a team of nine. Point 23 is about the work I did for a team of nine. Point 24 is about the work I did for a team of nine. Point 25 is about the work I did for a team of nine. Point 26 is about the work I did for a team of nine. Point 27 is about the work I did for a team of nine. Point 28 is about the work I did for a team of nine. Point 29 is about the work I did for a team of nine. Point 30 is about the work I did for a team of nine. Point 31 is about the work I did for a team of nine. Point 32 is about the work I did for a team of nine. Point 33 is about the work I did for a team of nine. Point 34 is about the work I did for a team of nine. Point 35 is about the work I did for a team of nine. Point 36 is about the work I did for a team of nine. Point 37 is about the work I did for a team of nine. Point 38 is about the work I did for a team of nine. Point 39 is about the work I did for a team of nine."
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "rich": {
+   "same": "I wrote the staff handbook."
+  },
+  "short": {
+   "starts": "Point 1 is about the work I did for a team of nine.",
+   "max": 200
+  },
+  "words": {
+   "starts": "Point 1 is about the work I did for a team of nine.",
+   "max": 130
+  }
+ }
+}

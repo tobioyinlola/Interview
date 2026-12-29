@@ -1,0 +1,19 @@
+{
+ "like": "a form in a frame that has no address of its own",
+ "fields": [
+  "Full name",
+  "Email",
+  "Phone",
+  "CV"
+ ],
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "phone": {
+   "digits": "2348012345678"
+  },
+  "cv": {
+   "file": "pdf"
+  }
+ }
+}

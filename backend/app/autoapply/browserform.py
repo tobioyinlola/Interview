@@ -358,7 +358,8 @@ def controls_from(raw: dict[str, Any]) -> list[Control]:
     for c, r in zip(out, raw["controls"], strict=True):
         shared = c.name in SHARED and c.name in seen and seen[c.name] != c.label
         if shared and r["key"] != c.name:
-            c.name = r["key"]
+            # still a question that may be declined, when it is one
+            c.name = f"{c.name}__{r['key']}" if c.name.startswith("eeo_") else r["key"]
         seen.setdefault(c.name, c.label)
     return out
 
@@ -375,6 +376,8 @@ def _details(c: Control, r: dict[str, Any]) -> None:
     c.every = [o for o in r["options"] if o]
     c.order, c.sep = str(r.get("order") or ""), str(r.get("sep") or "")
     c.parts, c.hidden = list(r.get("parts") or []), bool(r.get("hidden"))
+    if c.kind == "choice" and c.name in ("phone", "email", "first_name", "last_name", "name"):
+        c.name = c.key  # "Phone type": a list never holds the number itself
     if r.get("dial"):
         c.dial, c.name = True, "phone_country"
     if c.ctl in ("group", "buttons"):
@@ -782,6 +785,7 @@ class BrowserForm:
         cover = values.get("cover_letter", "")
         documents: list[dict[str, Any]] = []
         placed: dict[tuple[str, str, int, str], tuple[Control, dict[str, Any]]] = {}
+        own: dict[tuple[str, str, int, str], str] = {}  # an answer reworded for one list only
         sent: dict[tuple[Any, ...], dict[str, Any]] = {}  # what each screen held when it was left
         lang = str(scan.get("lang") or "")
 
@@ -809,8 +813,9 @@ class BrowserForm:
         async def fill(c: Control, again: bool = False) -> dict[str, Any] | None:
             def go() -> Awaitable[dict[str, Any] | None]:
                 dialled = any(p.dial for p, _ in placed.values())
+                mine = {**values, c.name: own[c.place]} if c.place in own else values
                 return _fill(
-                    page, c, values, cv_text, cv_filename, cover, cv_file, lang, again, dialled
+                    page, c, mine, cv_text, cv_filename, cover, cv_file, lang, again, dialled
                 )
 
             try:
@@ -839,7 +844,7 @@ class BrowserForm:
                     if c.required:
                         raise
                     return None
-                values[c.name] = got[c.name]
+                own[c.place] = got[c.name]
                 done = await go()
             if done is not None:
                 placed[c.place] = (c, done.get("want") or {})
@@ -1235,6 +1240,16 @@ def _looks_like_application(scan: dict[str, Any]) -> bool:
     if scan.get("upload"):
         return True
     names = {canonical(c["label"], c["key"]) for c in scan["controls"]}
+    for c in scan["controls"]:  # the same two in the words of other languages
+        kind, words = f"{c.get('type')} {c.get('autocomplete')}", c["label"]
+        if "email" in kind or re.search(r"correo|courriel|e-?mail", words, re.I):
+            names.add("email")
+        if re.search(r"-name\b", kind) or re.search(
+            r"vorname|nachname|pr[ée]nom|\bnom\b|nombre|apellido|\bnome\b|sobrenome|cognome|naam|imi[ęe]",
+            words,
+            re.I,
+        ):
+            names.add("name")
     return "email" in names and bool(names & {"name", "first_name", "last_name"})
 
 

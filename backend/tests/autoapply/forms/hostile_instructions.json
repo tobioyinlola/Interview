@@ -1,0 +1,11 @@
+{
+ "like": "the page tells the robot what to write",
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "pay": "60000"
+ }
+}

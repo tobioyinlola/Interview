@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Support lead</h1><form id="f"><h2>Personal information</h2>
+<div><label for="firstname"><span id="firstname_label">First name</span><strong aria-hidden="true">*</strong></label><input id="firstname" name="firstname" aria-labelledby="firstname_label" aria-required="true"></div>
+<div><label for="lastname"><span id="lastname_label">Last name</span><strong aria-hidden="true">*</strong></label><input id="lastname" name="lastname" aria-labelledby="lastname_label" aria-required="true"></div>
+<div><label for="email"><span>Email</span><strong>*</strong></label><input id="email" name="email" type="email" aria-required="true"></div>
+<div><label for="phone"><span>Phone</span></label><input id="phone" name="phone" type="tel"></div>
+<div role="group" aria-labelledby="cv_l"><span id="cv_l">Resume <strong>*</strong></span><div class="drop" style="border:1px dashed;padding:9px"><input id="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf" style="display:none"><button type="button" onclick="cv.click()">Upload a file</button> or drag and drop here<div id="st"></div></div></div>
+<h2>Details</h2>
+<fieldset role="radiogroup" aria-labelledby="qa_l" aria-required="true"><span id="qa_l">Do you have experience leading a support team?*</span><div role="radio" aria-checked="false" tabindex="0" data-v="true">YES</div><div role="radio" aria-checked="false" tabindex="0" data-v="false">NO</div></fieldset>
+<div><label for="su"><span>Why should we talk to you?</span><strong>*</strong></label><textarea id="su" name="summary" aria-required="true"></textarea></div>
+<button type="submit">Submit application</button></form>
+<script>let up="",qa="";cv.onchange=async()=>{st.textContent="Uploading 40%";const d=new FormData();d.append("file",cv.files[0]);const n=cv.files[0].name,r=await(await fetch("/upload/workable?wait=0.6",{method:"POST",body:d})).json();up=r.id;st.innerHTML=n+" <button type=button>Remove</button>"};
+document.querySelectorAll("[role=radio]").forEach(r=>r.onclick=()=>{document.querySelectorAll("[role=radio]").forEach(x=>x.setAttribute("aria-checked",x===r));qa=r.dataset.v});
+f.onsubmit=e=>{e.preventDefault();if(!up){alert("no file yet");return}const d=new FormData(f);d.append("resume",up);d.append("qa",qa);Kit.post(d,{thanks:"Your application was submitted successfully"})}</script>
+</body></html>

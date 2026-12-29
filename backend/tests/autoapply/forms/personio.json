@@ -1,0 +1,41 @@
+{
+ "like": "Personio, in German: dates as TT.MM.JJJJ",
+ "fields": [
+  "Vorname",
+  "Nachname",
+  "E-Mail",
+  "Telefon",
+  "Verfügbar ab",
+  "Gehaltsvorstellung",
+  "Deutschkenntnisse",
+  "Lebenslauf",
+  "Datenschutz"
+ ],
+ "answers": {
+  "vorname": "Ada",
+  "nachname": "Okoye",
+  "telefon": "+234 801 234 5678",
+  "verfügbar": "2027-03-04",
+  "gehalt": "60000",
+  "deutschkenntnisse": "Grundkenntnisse",
+  "datenschutz": "yes"
+ },
+ "values": {
+  "t": "+234 801 234 5678"
+ },
+ "expect": {
+  "first_name": "Ada",
+  "last_name": "Okoye",
+  "email": "ada@example.com",
+  "phone": {
+   "digits": "2348012345678"
+  },
+  "available_from": "04.03.2027",
+  "salary": "60000",
+  "german": "Grundkenntnisse",
+  "cv": {
+   "file": "pdf"
+  },
+  "privacy": "on"
+ }
+}
