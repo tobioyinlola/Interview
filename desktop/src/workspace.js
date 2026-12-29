@@ -73,13 +73,7 @@ function create({ electron, appVersion, log = () => {}, guardOpts = {} }) {
       wc.once("did-finish-load", () => { clearTimeout(timer); resolve(); });
       wc.loadURL(url).catch(() => {});
     });
-    // forms drawn by script finish filling in a moment after the page loads
-    for (let i = 0; i < 30; i++) {
-      const has = await wc.executeJavaScript("!!document.querySelector('input, select, textarea')", true).catch(() => false);
-      if (has) break;
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    await new Promise((r) => setTimeout(r, 1500));
+    // the engine waits for the form itself to be drawn (hands.js)
   }
 
   /** A system notification. Generic words only: it may come up on a shared screen. */

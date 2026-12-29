@@ -94,7 +94,7 @@ print(json.dumps({
 });
 
 test("the scan and validation scripts are the server's own, byte for byte", { skip: !have && "backend not present" }, () => {
-  for (const f of ["scan_form.js", "validate_form.js", "submit_button.js", "banner.js", "judge.js", "judge_words.json", "page_state.js"]) {
+  for (const f of ["scan_form.js", "validate_form.js", "verify_form.js", "choices.js", "settle_form.js", "next_button.js", "submit_button.js", "banner.js", "judge.js", "judge_words.json", "page_state.js"]) {
     assert.equal(
       fs.readFileSync(path.join(__dirname, "..", "src", "auto", f), "utf8"),
       fs.readFileSync(path.join(backend, "app", "autoapply", f), "utf8"),

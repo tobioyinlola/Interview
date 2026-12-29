@@ -17,14 +17,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function makeDriver(send, opts = {}) {
   let contextId = null;
+  let inside = null; // the frame being worked in, when the form stands in one
   let libReady = false;
   const pace = opts.pace == null ? 280 : opts.pace; // so a person can follow what is happening
   const tmp = opts.tmpDir || fs.mkdtempSync(path.join(os.tmpdir(), "im-docs-"));
 
   async function world() {
     if (contextId) return contextId;
-    const tree = await send("Page.getFrameTree", {});
-    const frameId = tree.frameTree.frame.id;
+    const frameId = inside || (await send("Page.getFrameTree", {})).frameTree.frame.id;
     const w = await send("Page.createIsolatedWorld", { frameId, worldName: WORLD });
     contextId = w.executionContextId;
     libReady = false;
@@ -69,7 +69,16 @@ function makeDriver(send, opts = {}) {
     await sleep(pace);
   }
 
-  async function clickAt(x, y) {
+  /** Where the frame being worked in stands on the page. */
+  async function offset() {
+    if (!inside) return [0, 0];
+    const { backendNodeId } = await send("DOM.getFrameOwner", { frameId: inside });
+    const { model } = await send("DOM.getBoxModel", { backendNodeId });
+    return [model.content[0], model.content[1]];
+  }
+  async function clickAt(cx, cy) {
+    const [dx, dy] = await offset();
+    const x = cx + dx, y = cy + dy;
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     try {
       await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
@@ -82,9 +91,12 @@ function makeDriver(send, opts = {}) {
   // --- what the page sends, for the judge
   let net = null; // requestId -> { method, url, status, kind }, in order; null when nobody is watching
   let mainFrame = null;
+  const when = new WeakMap(); // what was sent -> when
+  const asked = new Map(); // requestId -> when, for what is still on its way
   async function pull() {
     for (const { method, params: p } of (await opts.events()) || []) {
       if (method === "Network.requestWillBeSent") {
+        if (["XHR", "Fetch", "Script", "Document"].includes(p.type)) asked.set(p.requestId, Date.now());
         const was = net.get(p.requestId);
         if (was) { // sent on to another address: the first one has been answered
           if (p.redirectResponse) was.status = p.redirectResponse.status;
@@ -94,7 +106,9 @@ function makeDriver(send, opts = {}) {
         const main = p.type === "Document" && (!mainFrame || p.frameId === mainFrame);
         net.set(p.requestId, { method: p.request.method, url: String(p.request.url).slice(0, 500), status: null,
           kind: main ? "document" : ["Ping", "CSPViolationReport", "Preflight"].includes(p.type) ? "ping" : "fetch" });
-      } else if (method === "Network.responseReceived" && net.has(p.requestId)) {
+        when.set(net.get(p.requestId), Date.now());
+      } else asked.delete(p.requestId);
+      if (method === "Network.responseReceived" && net.has(p.requestId)) {
         net.get(p.requestId).status = p.response.status;
       } else if (method === "Network.loadingFailed" && net.has(p.requestId)) {
         const r = net.get(p.requestId);
@@ -139,6 +153,7 @@ function makeDriver(send, opts = {}) {
         mainFrame = (await send("Page.getFrameTree", {})).frameTree.frame.id;
         await opts.events(); // what came before does not count
         net = new Map();
+        asked.clear();
       } catch { net = null; }
     },
     /** what it has sent since, or null when that cannot be known */
@@ -147,6 +162,27 @@ function makeDriver(send, opts = {}) {
       try { await pull(); } catch { net = null; return null; }
       return [...net.values()];
     },
+    /** is the page still waiting for one of its servers? One open for longer than `oldest` is a live
+     *  channel, and does not count. */
+    async busy(oldest = 8000) {
+      if (!net) return false;
+      try { await pull(); } catch { return false; }
+      return [...asked.values()].some((at) => Date.now() - at < oldest);
+    },
+    /** did the site turn down a file since then? */
+    async uploadRefused(since) {
+      if (!net) return false;
+      try { await pull(); } catch { return false; }
+      return [...net.values()].some((r) => when.get(r) >= since && ["POST", "PUT", "PATCH"].includes(r.method) && r.status !== null && (r.status >= 400 || r.status === 0)
+        && /upload|file|attach|resume|\bcv\b|document|s3[.-]|storage/i.test(r.url));
+    },
+    /** the frames of this page that can be read from it: [{id, url}] */
+    async frames() {
+      const { frameTree } = await send("Page.getFrameTree", {});
+      return (frameTree.childFrames || []).map((f) => ({ id: f.frame.id, url: f.frame.url }));
+    },
+    /** work in this frame from now on (null: the page itself) */
+    enter(id) { inside = id; contextId = null; libReady = false; },
     count: (sel) => call("count", sel),
     visible: async (sel) => { try { return !!(await call("visible", sel)); } catch { return false; } },
     /** a real click on a control, found by selector (and exact text, for rows of buttons) */
@@ -173,6 +209,11 @@ function makeDriver(send, opts = {}) {
       await call("clear", sel);
       await typeOut(String(text));
     },
+    /** type to search an open list: no click, which would close it */
+    async typeHere(sel, text) {
+      await call("clear", sel);
+      if (text) await typeOut(String(text));
+    },
     async setDate(sel, v) {
       const at = await reach(sel, "first", null);
       if (at) await show(sel, "first", at);
@@ -184,7 +225,7 @@ function makeDriver(send, opts = {}) {
       if (!(await call("select", sel, label))) throw new Error("not found");
     },
     async press(key) {
-      const code = { Escape: 27, Enter: 13 }[key] || 0;
+      const code = { Escape: 27, Enter: 13, Tab: 9, Home: 36, ArrowRight: 39 }[key] || 0;
       await send("Input.dispatchKeyEvent", { type: "keyDown", key, windowsVirtualKeyCode: code });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key, windowsVirtualKeyCode: code });
     },
@@ -197,10 +238,19 @@ function makeDriver(send, opts = {}) {
       fs.writeFileSync(file, bytes, { mode: 0o600 });
       // the browser reads the file when the form is sent, so it stays until the application has
       // ended (close() removes the private folder)
-      const doc = await send("DOM.getDocument", { depth: 0 });
-      const q = await send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: sel });
-      if (!q.nodeId) throw new Error("not found");
-      await send("DOM.setFileInputFiles", { nodeId: q.nodeId, files: [file] });
+      await d.giveFile(sel, file);
+    },
+    /** hand the file at this path to the file input */
+    async giveFile(sel, file) {
+      await ev("1");
+      const r = await send("Runtime.evaluate", { expression: `__im.first(${JSON.stringify(sel)})`, contextId: await world() });
+      if (!r.result || !r.result.objectId) throw new Error("not found");
+      await send("DOM.setFileInputFiles", { objectId: r.result.objectId, files: [file] });
+    },
+    /** drop a document on a box that takes nothing else */
+    async dropFile(sel, name, b64) {
+      const type = /\.docx$/i.test(name) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/pdf";
+      if (!(await call("drop", sel, name, type, b64))) throw new Error("not found");
     },
     close() { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ } },
   };

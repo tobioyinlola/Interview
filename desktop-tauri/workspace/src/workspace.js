@@ -33,13 +33,7 @@ export function createWorkspace({ invoke, api, log = () => {} }) {
       if (Date.now() > until) throw new Error("The page did not load in time.");
       await sleep(250);
     }
-    // forms drawn by script finish filling in a moment after the page loads
-    for (let i = 0; i < 30; i++) {
-      const has = await evalNow("!!document.querySelector('input, select, textarea')").catch(() => false);
-      if (has) break;
-      await sleep(500);
-    }
-    await sleep(1500);
+    // the engine waits for the form itself to be drawn (hands.js)
   }
 
   const workspace = {

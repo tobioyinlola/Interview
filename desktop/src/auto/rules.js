@@ -5,7 +5,7 @@
 
 const judge = require("./judge");
 
-const MAX_OPTIONS = 80;
+const MAX_OPTIONS = 400;
 const MAX_STEPS = 8;
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
@@ -135,7 +135,7 @@ function controlsFrom(raw) {
   const seen = new Map();
   out.forEach((c, i) => {
     const key = raw.controls[i].key;
-    if (SHARED.has(c.name) && seen.has(c.name) && seen.get(c.name) !== c.label && key !== c.name) c.name = key;
+    if (SHARED.has(c.name) && seen.has(c.name) && seen.get(c.name) !== c.label && key !== c.name) c.name = c.name.startsWith("eeo_") ? `${c.name}__${key}` : key; // still one that may be declined
     if (!seen.has(c.name)) seen.set(c.name, c.label);
   });
   return out;

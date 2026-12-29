@@ -139,7 +139,7 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
 
 function clean(o) {
   const out = {};
-  for (const k of ["status", "message", "provider", "evidence", "url", "before_url", "steps", "documents", "need", "command", "pressed", "seen", "away"]) {
+  for (const k of ["status", "message", "provider", "evidence", "url", "before_url", "steps", "documents", "sent", "need", "command", "pressed", "seen", "away"]) {
     if (o[k] !== undefined) out[k] = o[k];
   }
   if (typeof out.command !== "string") delete out.command;
