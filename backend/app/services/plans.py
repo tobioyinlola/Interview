@@ -127,6 +127,21 @@ async def daily_limit(
     return min(chosen, s.max_daily_applications, covered)
 
 
+async def used_up(db: AsyncSession, user_id: uuid.UUID, now: datetime, s: Settings) -> str | None:
+    """Why nothing more can go out for this person now, or None while something can: "share" (they
+    have not shared yet), "tomorrow" (today's free ones are used) or "credits" (no free ones are
+    left at all). Their own lower daily limit does not count: raising it is up to them."""
+    if await shares.is_locked(db, user_id, s):
+        return "share"
+    if not s.plans_enabled or await balance(db, user_id) > 0:
+        return None
+    today = await today_for(db, user_id, now)
+    free = await free_today(db, user_id, today, s)
+    if (await used(db, user_id, today)).free < free:
+        return None
+    return "tomorrow" if free else "credits"
+
+
 async def today_for(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> date:
     tz = (
         await db.execute(select(SearchProfile.timezone).where(SearchProfile.user_id == user_id))

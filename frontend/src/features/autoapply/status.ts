@@ -1,8 +1,8 @@
 /** How an application's state is said to the person. */
 export const STATUS: Record<string, { label: string; tone: string }> = {
   discovered: { label: "Found", tone: "muted" },
-  eligible: { label: "Matches", tone: "muted" },
-  queued: { label: "Ready to send", tone: "info" },
+  eligible: { label: "Available", tone: "muted" },
+  queued: { label: "In queue", tone: "info" },
   sending: { label: "Sending", tone: "info" },
   submitted: { label: "Submitted", tone: "good" },
   sent_email: { label: "Sent by email", tone: "good" },
@@ -17,9 +17,18 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
   failed: { label: "Failed", tone: "bad" },
 };
 
-/** The state to show: one waiting for its person at a human check is not simply "ready to send". */
-export const statusOf = (a: { status: string; waits_for_check?: boolean }) =>
-  a.waits_for_check ? "check" : a.status;
+/** The state to show: one waiting for its person at a human check is not in the queue, and one they
+ *  said yes to is, even before it is prepared. */
+export const statusOf = (a: {
+  status: string;
+  waits_for_check?: boolean;
+  in_queue?: boolean;
+}) =>
+  a.waits_for_check
+    ? "check"
+    : a.in_queue && a.status === "eligible"
+      ? "queued"
+      : a.status;
 
 export const STAGE: Record<string, string> = {
   acknowledged: "They received it",

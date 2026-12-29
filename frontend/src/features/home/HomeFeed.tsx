@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Bookmark,
-  ChevronRight,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -28,6 +27,7 @@ import { Deck } from "./Deck";
 import { FilterSheet } from "./Filters";
 import { JobList } from "./JobList";
 import { NotificationBell } from "./Notifications";
+import { Offer } from "./Offer";
 import { type Filters, NO_FILTERS, chip, useLook } from "./look";
 
 const QUICK = [
@@ -89,6 +89,12 @@ function useNext(d?: AADashboard) {
       to: "/notifications",
       title: `${waiting} waiting for you`,
       line: "A quick answer unlocks them.",
+    };
+  if (d?.campaign.state === "none")
+    return {
+      to: "/auto-apply/setup",
+      title: "Set up my search",
+      line: "We look for jobs that fit, every day, and apply.",
     };
   if (d?.campaign.state === "ended")
     return {
@@ -326,9 +332,6 @@ export function HomeFeed({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `set` is new on every render
   }, [text, q]);
 
-  const running = d?.campaign.state === "active" && !!d.usage;
-  const billing = useBilling().data;
-  const canPay = billing?.payments_enabled;
   const round =
     "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors";
   const dot = (
@@ -342,18 +345,7 @@ export function HomeFeed({
     <div className="space-y-4">
       {!bare && <HomeHeader profile={profile} />}
 
-      {running &&
-        d?.usage?.applications_cap === 0 &&
-        !billing?.share_locked && (
-          <Link
-            to={canPay ? "/plans" : "/referrals"}
-            className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-accent px-5 font-medium text-ink"
-          >
-            No free applications left.{" "}
-            {canPay ? "Add credits." : "Invite friends for more."}
-            <ChevronRight aria-hidden="true" size={18} />
-          </Link>
-        )}
+      <Offer d={d} />
 
       {on && (
         <>
@@ -405,8 +397,8 @@ export function HomeFeed({
               >
                 {(
                   [
-                    ["new", "For you", matches],
                     ["all", "All jobs", 0],
+                    ["new", "For you", matches],
                   ] as const
                 ).map(([k, label, n]) => (
                   <button
@@ -471,7 +463,10 @@ export function HomeFeed({
         </>
       )}
 
-      {!q && !swiping && <NextStep d={d} />}
+      {/* For you says itself how to start */}
+      {!q && !swiping && !(view === "new" && d?.campaign.state === "none") && (
+        <NextStep d={d} />
+      )}
 
       {on &&
         (q || view === "all" ? (

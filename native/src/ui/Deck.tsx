@@ -16,7 +16,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { type AAApplication, type Choice, useChoose, useSave } from "@/lib/data";
+import { type AAApplication, type Choice, useChoose, useDashboard, useSave } from "@/lib/data";
+import { queueLine } from "@web/features/home/queue";
 import { fitsLine, salary, tileOf, words } from "@/lib/format";
 import { Bookmark, Check, MapPin, Send, Undo, X } from "./icons";
 import { Tile } from "./JobCard";
@@ -307,6 +308,7 @@ const Side = ({
 export function Deck({ items, above = 0 }: { items: AAApplication[]; above?: number }) {
   const choose = useChoose();
   const save = useSave();
+  const dash = useDashboard();
   const [last, setLast] = useState<{ a: AAApplication; choice: Choice } | null>(null);
   const [leave] = useState<{ current: ((c: "apply" | "pass") => void) | null }>({ current: null });
   const height = useHeight(above);
@@ -318,7 +320,7 @@ export function Deck({ items, above = 0 }: { items: AAApplication[]; above?: num
   const said = !last
     ? "Swipe right to apply, left to pass."
     : last.choice === "apply"
-      ? `${last.a.posting.company} is with Auto-Apply.`
+      ? `Added. ${queueLine(dash.data)}`
       : `Passed on ${last.a.posting.company}.`;
   if (!top && !last && !choose.error) return null;
   return (

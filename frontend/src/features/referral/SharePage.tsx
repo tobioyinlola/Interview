@@ -19,6 +19,8 @@ const useShares = () =>
     refetchInterval: (q) => (q.state.data?.locked === false ? false : 4000),
   });
 
+const ON_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 function PlaceRow({ p }: { p: Place }) {
   const [pressed, setPressed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -46,7 +48,7 @@ function PlaceRow({ p }: { p: Place }) {
           </span>
         ) : (
           <a
-            href={p.compose}
+            href={ON_PHONE ? p.compose : p.computer}
             target="_blank"
             rel="noreferrer"
             className="btn-primary"
@@ -137,10 +139,10 @@ export function SharePage() {
           </header>
           <figure>
             <img
-              src="/share.png"
+              src="/share.png?v=2"
               width={1200}
               height={630}
-              alt="RoleQuiver. The job hunt, done for you."
+              alt="RoleQuiver. Stop filling in job forms. We do it for you."
               className="h-auto w-full rounded-3xl shadow-card"
             />
             <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">

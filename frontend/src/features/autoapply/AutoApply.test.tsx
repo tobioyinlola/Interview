@@ -197,6 +197,8 @@ describe("the dashboard", () => {
           skipped: 7,
           apply_yourself: 3,
         },
+        queue: 9,
+        to_choose: 6,
         startups: { waiting: 2, sent: 3, replied: 1, openings: 4 },
       }),
     );
@@ -206,10 +208,11 @@ describe("the dashboard", () => {
     ).toBeInTheDocument();
     const glance = within(screen.getByLabelText("At a glance"));
     const num = (label: string) => glance.getByText(label).nextSibling;
-    expect(num("Sent so far")).toHaveTextContent("5");
-    expect(num("Ready to send")).toHaveTextContent("3");
-    expect(num("Skipped")).toHaveTextContent("7");
-    expect(num("Apply yourself")).toHaveTextContent("3");
+    expect(num("In queue")).toHaveTextContent("9");
+    expect(glance.getByText("3 go out today, 6 waiting.")).toBeVisible();
+    expect(num("Sent")).toHaveTextContent("5");
+    expect(num("Available")).toHaveTextContent("6");
+    expect(glance.queryByText("Ready to send")).toBeNull();
     expect(glance.queryByText(/startup/i)).toBeNull();
     expect(glance.queryByText("Replies")).toBeNull();
   });
@@ -217,25 +220,27 @@ describe("the dashboard", () => {
   it("opens the list for a number when it is clicked", async () => {
     const calls = base({
       "GET /api/autoapply/dashboard": () => ({
-        json: dash({ counts: { skipped: 2 } }),
+        json: dash({ queue: 2 }),
       }),
       "GET /api/autoapply/recruiting": () => ({ json: [] }),
       "GET /api/autoapply/applications": () => ({
         json: {
-          items: [
-            app({ id: "s1", status: "skipped", skip_reason: "Too far." }),
-          ],
+          items: [app({ id: "s1", status: "eligible", in_queue: true })],
           next_cursor: null,
         },
       }),
     });
     renderApp(<App />, "/auto-apply");
-    await userEvent.click(await screen.findByRole("link", { name: /Skipped/ }));
-    expect(await screen.findByRole("tab", { name: "Skipped" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    await userEvent.click(
+      await screen.findByRole("link", { name: /In queue/ }),
     );
-    await screen.findByText("Too far.");
+    expect(
+      await screen.findByRole("tab", { name: /^In queue/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    // said yes to, and not prepared yet: it is in the queue all the same
+    await waitFor(() =>
+      expect(screen.getAllByText("In queue").length).toBeGreaterThan(1),
+    );
     expect(calls.some((c) => c.key === "GET /api/autoapply/applications")).toBe(
       true,
     );

@@ -4,10 +4,10 @@ candidate changes their search or answers a question."""
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, case, func, not_, select
+from sqlalchemy import and_, case, func, not_, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -55,6 +55,7 @@ class Context:
     prepare_room: int | None = None
     # counts a request to the model for form answers; None: not counted
     allow: answers_mod.Allow | None = None
+    daily: int = 0  # how many may go out in a day
 
 
 async def load_context(
@@ -79,7 +80,7 @@ async def load_context(
         .all()
     )
     ahead = fit_settings().autoapply_prepare_ahead
-    room = None
+    room, limit = None, 0
     if ahead > 0:
         ready = (
             await db.execute(
@@ -105,7 +106,7 @@ async def load_context(
     )
     return Context(
         user_id, campaign, profile, facts, cv or "", {a.field: a for a in answers}, llm, form, now,
-        room, allow,
+        room, allow, limit,
     )  # fmt: skip
 
 
@@ -178,6 +179,41 @@ def awaiting_choice(user_id: uuid.UUID) -> Any:
         Application.status == "eligible",
         not_(Application.answers.has_key(PICKED)),
     )
+
+
+def _open(now: datetime) -> Any:
+    return or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now)
+
+
+def available(user_id: uuid.UUID, now: datetime) -> Any:
+    """Matches they have not said yes or no to, still open. Join JobPosting."""
+    return and_(awaiting_choice(user_id), _open(now))
+
+
+def in_queue(user_id: uuid.UUID, picks: bool, now: datetime) -> Any:
+    """Everything Auto-Apply will send by itself: chosen (or, for someone who does not choose,
+    every match), being prepared, prepared, or going out. Join JobPosting."""
+    chosen = [Application.answers.has_key(PICKED)] if picks else []
+    desktop = func.coalesce(Application.match["needs_desktop"].as_string(), "false") == "true"
+    return and_(
+        Application.user_id == user_id,
+        or_(
+            Application.status == "sending",
+            and_(Application.status == "queued", not_(desktop), _open(now)),
+            and_(Application.status == "eligible", *chosen, _open(now)),
+        ),
+    )
+
+
+CLOSING = timedelta(days=7)  # a job that closes within this goes before better matches
+LAST_CALL = timedelta(days=2)  # and one that closes within this is prepared even with no room
+
+
+def send_order(now: datetime) -> tuple[Any, ...]:
+    """The order jobs are prepared and sent in: the ones about to close, soonest first, then the
+    best matches."""
+    soon = case((JobPosting.expires_at <= now + CLOSING, JobPosting.expires_at), else_=None)
+    return soon.asc().nulls_last(), Application.score.desc(), Application.created_at
 
 
 def overrides(app: Application) -> set[str]:
@@ -530,9 +566,28 @@ async def process(
 
 
 async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
-    """Prepare the best-scoring matches that were kept waiting, as far as there is room."""
-    if ctx.prepare_room is None or ctx.prepare_room <= 0:
+    """Prepare the matches that were kept waiting, as far as there is room. With none left, the
+    ones about to close still are, up to a day's worth: they would be gone before their turn."""
+    if ctx.prepare_room is None:
         return 0
+    last_call = []
+    if ctx.prepare_room <= 0:
+        closing = JobPosting.expires_at <= ctx.now + LAST_CALL
+        held = await db.scalar(
+            select(func.count())
+            .select_from(Application)
+            .join(JobPosting, JobPosting.id == Application.posting_id)
+            .where(
+                Application.user_id == ctx.user_id,
+                Application.status == "queued",
+                closing,
+                _open(ctx.now),
+            )
+        )
+        ctx.prepare_room = max(0, ctx.daily - int(held or 0))
+        last_call = [closing]
+        if ctx.prepare_room <= 0:
+            return 0
     chosen = [Application.answers.has_key(PICKED)] if ctx.profile.pick_first else []
     rows = (
         await db.execute(
@@ -543,6 +598,7 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
                 Application.status == "eligible",
                 (Application.not_before.is_(None)) | (Application.not_before <= ctx.now),
                 *chosen,
+                *last_call,
             )
             # the ones we can send first; a board's advert only ever ends as "apply yourself"
             .order_by(
@@ -556,8 +612,7 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
                     ),
                     else_=0,
                 ),
-                Application.score.desc(),
-                Application.created_at,
+                *send_order(ctx.now),
             )
             .limit(ctx.prepare_room)
         )

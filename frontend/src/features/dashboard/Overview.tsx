@@ -38,9 +38,19 @@ export function Numbers({ d }: { d: AADashboard }) {
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
     >
       <Number
+        to="/auto-apply/applications?show=queue"
+        label="In queue"
+        value={d.queue ?? 0}
+      />
+      <Number
         to="/auto-apply/applications?show=sent"
         label="Sent"
         value={n("submitted", "sent_email")}
+      />
+      <Number
+        to="/dashboard?view=new"
+        label="Available"
+        value={d.to_choose ?? 0}
       />
       {n("confirmation_pending") > 0 && (
         <Number
@@ -53,16 +63,6 @@ export function Numbers({ d }: { d: AADashboard }) {
         to="/auto-apply/applications?show=replied"
         label="Replies"
         value={d.replied ?? 0}
-      />
-      <Number
-        to="/auto-apply/applications?show=ready"
-        label="Going out next"
-        value={n("queued", "sending")}
-      />
-      <Number
-        to="/auto-apply/applications?show=apply"
-        label="For you to submit"
-        value={n("apply_yourself")}
       />
       {credits !== undefined && (
         <Number to="/plans" label="Credits" value={credits} />

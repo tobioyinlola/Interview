@@ -25,7 +25,7 @@ def all_messages(brand: t.Brand = BRAND, name: str | None = "Jordan Reyes") -> l
         t.friend_joined(brand, "a@b.com", name, "Sam", 2, 5, 50),
         t.reward_earned(brand, "a@b.com", name, 5, 50),
         t.wallet_low(brand, "a@b.com", name, 10, 3),
-        t.needs_you(brand, "a@b.com", name, 2, 1),
+        t.needs_you(brand, "a@b.com", name, t.Waiting(2, 7, 1, 1)),
         t.free_days_over(brand, "a@b.com", name, 7, 0, 5, 50),
         t.trial_used(brand, "a@b.com", name),
         t.credit_granted(brand, "a@b.com", name, 2, "Thanks for the feedback."),

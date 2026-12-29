@@ -17,10 +17,11 @@ import { Pill, STAGE, day } from "./ui";
 
 const TABS: [string, string][] = [
   ["", "All"],
+  ["queue", "In queue"],
   ["submitted,sent_email", "Sent"],
-  ["confirmation_pending", "Checking it arrived"],
+  ["available", "Available"],
   ["replied", "Replies"],
-  ["queued,sending", "Ready to send"],
+  ["confirmation_pending", "Checking it arrived"],
   ["needs_input,needs_answer", "Needs your input"],
   ["apply_yourself,applied_by_you", "Apply yourself"],
   ["skipped", "Skipped"],
@@ -28,12 +29,13 @@ const TABS: [string, string][] = [
   ["failed", "Failed"],
 ];
 
-// the dashboard's numbers open the list already filtered: ?show=sent|ready|skipped|apply
+// the dashboard's numbers open the list already filtered: ?show=queue|sent|available|skipped|apply
 const SHOW: Record<string, string> = {
   sent: "submitted,sent_email",
   checking: "confirmation_pending",
   replied: "replied",
-  ready: "queued,sending",
+  queue: "queue",
+  available: "available",
   skipped: "skipped",
   expired: "expired",
   apply: "apply_yourself,applied_by_you",
@@ -67,7 +69,12 @@ export function ApplicationsPage() {
     return () => clearTimeout(t);
   }, [typed]);
   const dash = useDashboard(wide).data;
-  const counts = dash && { ...dash.counts, replied: dash.replied ?? 0 };
+  const counts = dash && {
+    ...dash.counts,
+    replied: dash.replied ?? 0,
+    queue: dash.queue ?? 0,
+    available: dash.to_choose ?? 0,
+  };
   const [tab, setTab] = useState(SHOW[params.get("show") ?? ""] ?? "");
   const q = useApplications(
     tab,

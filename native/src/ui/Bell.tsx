@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FEW, type Notice, noticesOf } from "@web/features/home/notices";
 
-import { useDashboard, useMe } from "@/lib/data";
+import { useDashboard, useGaps, useMe } from "@/lib/data";
 import { useUnread } from "@/lib/support";
 import * as I from "@/ui/icons";
 import { Button, Round, T, s, tap } from "@/ui/kit";
@@ -17,6 +17,7 @@ const ICON: Record<Notice["kind"], LucideIcon> = {
   interview: I.CalendarCheck,
   check: I.UserCheck,
   question: I.Question,
+  answers: I.Question,
   mail: I.MailOpen,
   pitches: I.Rocket,
   support: I.MessageCircle,
@@ -26,14 +27,15 @@ const TO: Record<Notice["kind"], string> = {
   interview: "/notifications",
   check: "/application/",
   question: "/application/",
+  answers: "/questions",
   mail: "/jobs",
   pitches: "/startups",
   support: "/support",
 };
 
 export function useNotices(): Notice[] {
-  const d = useDashboard(!!useMe().data?.autoapply).data;
-  return noticesOf(d, useUnread().data?.count);
+  const on = !!useMe().data?.autoapply;
+  return noticesOf(useDashboard(on).data, useUnread().data?.count, useGaps(on).data);
 }
 
 export function NoticeRow({ n, leave }: { n: Notice; leave?: () => void }) {

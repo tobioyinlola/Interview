@@ -7,6 +7,7 @@ export type Notice = {
     | "invite"
     | "check"
     | "question"
+    | "answers"
     | "mail"
     | "pitches"
     | "support";
@@ -20,6 +21,7 @@ export type Notice = {
 export function noticesOf(
   d: AADashboard | undefined,
   replies = 0, // answers from our own team that have not been read
+  gaps?: { questions: unknown[]; unlocks: number; waiting: number },
 ): Notice[] {
   const out: Notice[] = [];
   for (const i of d?.open_invites ?? [])
@@ -44,6 +46,15 @@ export function noticesOf(
       id: a.id,
       title: "An application needs you for a moment",
       line: `${a.posting.title} at ${a.posting.company}`,
+    });
+  const asked = gaps?.questions.length ?? 0;
+  const jobs = gaps ? gaps.unlocks || gaps.waiting : 0;
+  if (asked)
+    out.push({
+      key: "answers",
+      kind: "answers",
+      title: `Answer ${asked} ${asked === 1 ? "question" : "questions"}, unlock ${jobs} ${jobs === 1 ? "job" : "jobs"}`,
+      line: "Answer once. We carry on applying.",
     });
   for (const a of d?.needs_input ?? [])
     out.push({

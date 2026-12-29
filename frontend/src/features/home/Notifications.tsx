@@ -12,7 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
-import { useDashboard } from "../autoapply/api";
+import { useDashboard, useGaps } from "../autoapply/api";
 import { useUnread } from "../support/api";
 import { FEW, type Notice, noticesOf } from "./notices";
 
@@ -21,6 +21,7 @@ const ICON: Record<Notice["kind"], LucideIcon> = {
   interview: CalendarCheck,
   check: UserCheck,
   question: MessageCircleQuestion,
+  answers: MessageCircleQuestion,
   mail: MailOpen,
   pitches: Rocket,
   support: LifeBuoy,
@@ -30,6 +31,7 @@ const TO: Record<Notice["kind"], string> = {
   interview: "/notifications",
   check: "/auto-apply/applications/",
   question: "/auto-apply/applications/",
+  answers: "/questions",
   mail: "/auto-apply",
   pitches: "/startups?tab=review",
   support: "/support",
@@ -38,7 +40,11 @@ const TO: Record<Notice["kind"], string> = {
 export function useNotices(): Notice[] {
   const { data: me } = useMe();
   const d = useDashboard(!!me?.autoapply).data;
-  return noticesOf(d, useUnread(!!me).data?.count);
+  return noticesOf(
+    d,
+    useUnread(!!me).data?.count,
+    useGaps(!!me?.autoapply).data,
+  );
 }
 
 export function NoticeRow({ n }: { n: Notice }) {

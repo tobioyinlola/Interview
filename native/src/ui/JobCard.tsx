@@ -45,10 +45,7 @@ export const Tag = ({ children }: { children: string }) => (
 );
 
 export const Status = ({ a }: { a: AAApplication }) => {
-  const st =
-    a.status === "eligible" && a.picked
-      ? { label: "With Auto-Apply", tone: "info" }
-      : (STATUS[statusOf(a)] ?? { label: a.status, tone: "muted" });
+  const st = STATUS[statusOf(a)] ?? { label: a.status, tone: "muted" };
   return (
     <Pill tone={(a.recruiting_stage ? "good" : st.tone) as Tone}>
       {(a.recruiting_stage && STAGE[a.recruiting_stage]) || st.label}

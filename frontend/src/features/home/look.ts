@@ -30,7 +30,7 @@ export function useLook() {
     setParams(
       (p) => {
         for (const [k, v] of Object.entries(more))
-          if (v && v !== "new") p.set(k, String(v));
+          if (v && v !== "all") p.set(k, String(v));
           else p.delete(k);
         return p;
       },
@@ -41,7 +41,7 @@ export function useLook() {
     narrow, // the part that new matches can be narrowed by
     q: get("q"),
     // a job's progress only means something among all the jobs
-    view: filters.status || get("view") === "all" ? "all" : "new",
+    view: !filters.status && get("view") === "new" ? "new" : "all",
     set,
   };
 }

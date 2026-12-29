@@ -174,15 +174,13 @@ class Notifier:
             return False
         return True
 
-    async def needs_you(self, user_id: uuid.UUID, checks: int, questions: int) -> bool:
+    async def needs_you(self, user_id: uuid.UUID, what: emails.Waiting) -> bool:
         """Applications wait for something only the person can do. True when the email went out."""
         user = await self._user(user_id)
-        if user is None or checks + questions < 1:
+        if user is None or not what:
             return False
         try:
-            await self.sender.send(
-                emails.needs_you(self.brand, user.email, user.full_name, checks, questions)
-            )
+            await self.sender.send(emails.needs_you(self.brand, user.email, user.full_name, what))
         except Exception as exc:
             log.warning("waiting email failed", extra={"fields": {"error": type(exc).__name__}})
             return False

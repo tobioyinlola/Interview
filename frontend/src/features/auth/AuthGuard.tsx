@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
@@ -9,9 +9,12 @@ import { remember } from "./remembered";
 
 export function AuthGuard() {
   const { data: me, isPending, isError } = useMe();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const wasIn = useRef(false); // signing out is not a reason to come back to the same page
   useEffect(() => {
-    if (me) remember(me); // next time only the password is asked for
+    if (!me) return;
+    remember(me); // next time only the password is asked for
+    wasIn.current = true;
   }, [me]);
   if (isPending) return <Loading full />;
   if (isError)
@@ -20,7 +23,15 @@ export function AuthGuard() {
         Couldn&apos;t reach the server. Reload to try again.
       </p>
     );
-  if (!me) return <Navigate to="/login" replace />;
+  if (!me)
+    return (
+      <Navigate
+        to="/login"
+        replace
+        // a link from an email opens what it was about once they have signed in
+        state={wasIn.current ? undefined : { next: pathname + search }}
+      />
+    );
   // They came to write to a founder: take them there first. The welcome questions can wait.
   if (me.founder_intro && isWaiting() && pathname !== "/founder")
     return <Navigate to="/founder" replace />;
