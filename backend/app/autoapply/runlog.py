@@ -50,9 +50,11 @@ KINDS: dict[str, str] = {
     "run_stopped": "Stopped",
     "run_settings": "Settings changed",
 }
+# why an application pauses once it may have been sent: we look for the proof that it arrived
+CONFIRMING = "waiting to confirm it"
 # the stages after which an application is no longer in progress
 ENDED = {
-    "Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Sent? Check it",
+    "Done", "Failed", "Skipped", "Cancelled", "Waiting for you", "Checking it arrived",
     "Trying again soon",
 }  # fmt: skip
 STAGE = {
@@ -133,8 +135,10 @@ def _picture(state: RunState, kind: str, data: dict[str, Any]) -> None:
             "application_skipped": "Skipped",
             "application_cancelled": "Cancelled",
             "review_required": "Waiting for you",
-            # it may have gone: the candidate is asked to confirm, and the run moves on
-            "application_paused": "Sent? Check it",
+            # it may have gone, and we look for proof; any other pause was before it was sent
+            "application_paused": "Checking it arrived"
+            if data.get("reason") == CONFIRMING
+            else "Trying again soon",
             "application_retrying": "Trying again soon",
         }[kind]
         state.current_attempt_id = None

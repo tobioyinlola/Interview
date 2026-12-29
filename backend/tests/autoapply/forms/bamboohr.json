@@ -1,0 +1,33 @@
+{
+ "like": "BambooHR: ids that change, a list opened by a button, a typed date",
+ "fields": [
+  "First Name",
+  "Last Name",
+  "Email",
+  "Phone",
+  "Resume",
+  "Country",
+  "Date Available",
+  "Desired Salary"
+ ],
+ "expect": {
+  "fn": "Ada",
+  "ln": "Okoye",
+  "em": "ada@example.com",
+  "ph": {
+   "digits": "2348012345678"
+  },
+  "cv": {
+   "file": "pdf"
+  },
+  "co": "Nigeria",
+  "da": {
+   "days": 14,
+   "format": "%m/%d/%Y"
+  },
+  "pay": "60000"
+ },
+ "answers": {
+  "date available": "Two weeks"
+ }
+}

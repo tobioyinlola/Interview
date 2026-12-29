@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Cook</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><div class="field"><label>Resume *</label><div id="z" class="dropzone" style="border:2px dashed;padding:20px">Drag and drop your resume here</div></div><button type="submit">Submit</button></form>
+<script>let file;z.ondragover=e=>e.preventDefault();z.ondrop=e=>{e.preventDefault();file=e.dataTransfer.files[0];z.textContent=file.name};f.onsubmit=e=>{e.preventDefault();if(!file)return;const d=new FormData(f);d.append("cv",file);Kit.post(d)}</script>
+</body></html>

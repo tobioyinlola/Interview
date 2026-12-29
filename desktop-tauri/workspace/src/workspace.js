@@ -33,13 +33,7 @@ export function createWorkspace({ invoke, api, log = () => {} }) {
       if (Date.now() > until) throw new Error("The page did not load in time.");
       await sleep(250);
     }
-    // forms drawn by script finish filling in a moment after the page loads
-    for (let i = 0; i < 30; i++) {
-      const has = await evalNow("!!document.querySelector('input, select, textarea')").catch(() => false);
-      if (has) break;
-      await sleep(500);
-    }
-    await sleep(1500);
+    // the engine waits for the form itself to be drawn (hands.js)
   }
 
   const workspace = {
@@ -48,24 +42,25 @@ export function createWorkspace({ invoke, api, log = () => {} }) {
       await workspace.finish();
       await invoke("aa_employer_open");
       await send("Page.enable");
-      drv = makeWebDriver(send, invoke);
+      drv = makeWebDriver(send, invoke, { events: async () => JSON.parse(await invoke("aa_net_events")) });
       log("opening", job.url);
       await loadJob(job.url);
       drv.invalidate();
       log("opened");
     },
     async driver() { return drv; },
-    askPerson(reason, getCommand) {
+    askPerson(reason, getCommand, passed) {
       return new Promise((resolve) => {
         const done = (what) => { clearInterval(watch); clearTimeout(limit); person = null; resolve(what); };
         person = { reason, resolve: done };
         const watch = setInterval(() => { const c = getCommand(); if (c === "stop") done("stop"); else if (c === "skip") done("skip"); }, 1000);
-        const limit = setTimeout(() => done("skip"), PERSON_MS);
+        const limit = setTimeout(() => done("away"), PERSON_MS); // it keeps its place and comes back
+        if (passed) passed.then(() => { if (person && person.resolve === done) done("continue"); });
         invoke("aa_ws_attention").catch(() => {});
       });
     },
     async finish() {
-      if (person) person.resolve("skip");
+      if (person) person.resolve("away");
       if (drv) {
         const d = drv;
         drv = null;

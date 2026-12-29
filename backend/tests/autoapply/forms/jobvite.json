@@ -1,0 +1,33 @@
+{
+ "like": "Jobvite: lists of 900 and 122 choices, a date over three lists",
+ "fields": [
+  "First Name",
+  "Last Name",
+  "Email",
+  "school",
+  "Nationality",
+  "Date you qualified",
+  "Resume"
+ ],
+ "answers": {
+  "school": "University of Lagos",
+  "nationality": "Nigeria",
+  "qualified": "9 June 2016"
+ },
+ "values": {
+  "citizenship": ""
+ },
+ "expect": {
+  "fn": "Ada",
+  "ln": "Okoye",
+  "em": "ada@example.com",
+  "school": "University of Lagos",
+  "nat": "Nigeria",
+  "mo": "June",
+  "dy": "9",
+  "yr": "2016",
+  "cv": {
+   "file": "pdf"
+  }
+ }
+}

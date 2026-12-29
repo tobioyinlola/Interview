@@ -1,0 +1,44 @@
+{
+ "like": "Workday without the account: four screens, drawn lists, month and year",
+ "fields": [
+  "First Name",
+  "Last Name",
+  "Email Address",
+  "Phone Device Type",
+  "Phone Number",
+  "Hear About Us"
+ ],
+ "values": {
+  "title": "Analyst",
+  "input-title": "Analyst",
+  "input-company": "Northwind"
+ },
+ "answers": {
+  "phone device": "Mobile",
+  "job title": "Analyst",
+  "company": "Northwind",
+  "from": "March 2021",
+  "18 years": "Yes",
+  "hear about": "Job Board"
+ },
+ "expect": {
+  "fn": "Ada",
+  "ln": "Okoye",
+  "em": "ada@example.com",
+  "dev": "Mobile",
+  "dc": "Nigeria (+234)",
+  "tel": {
+   "digits": "2348012345678"
+  },
+  "src": "Job Board",
+  "title": "Analyst",
+  "company": "Northwind",
+  "fm": "03",
+  "fy": "2021",
+  "cv": {
+   "file": "pdf"
+  },
+  "sp": "No",
+  "age": "Yes"
+ }
+}

@@ -51,6 +51,24 @@ export function freeLine(
     : `${free}. ${b.free_days_left} days left.`;
 }
 
+/** The most someone can choose to send in a day: the free ones, or more once they hold credits. */
+export function mostADay(
+  b:
+    | Pick<
+        Billing,
+        | "plans_enabled"
+        | "credits"
+        | "free_daily_applications"
+        | "max_daily_applications"
+      >
+    | undefined,
+) {
+  if (!b) return 3; // not known yet: never offer more than what is free
+  return b.plans_enabled && b.credits <= 0
+    ? Math.max(1, b.free_daily_applications)
+    : b.max_daily_applications;
+}
+
 /** What one application costs in a pack: "₦91", "$0.09". */
 export const each = (
   o: { credits: number; amount: number },

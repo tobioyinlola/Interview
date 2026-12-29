@@ -2,7 +2,13 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
-import { ME, mockApi, renderApp, stubSupportedBrowser } from "../../test-utils";
+import {
+  BILLING,
+  ME,
+  mockApi,
+  renderApp,
+  stubSupportedBrowser,
+} from "../../test-utils";
 
 beforeEach(() => stubSupportedBrowser());
 afterEach(() => vi.restoreAllMocks());
@@ -844,6 +850,50 @@ describe("one application", () => {
     );
   });
 
+  it("says when a person has to pass a check, and lets them finish it here", async () => {
+    const calls = base({
+      "GET /api/autoapply/applications/a1": () => ({
+        json: detail({
+          status: "queued",
+          waits_for_check: true,
+          needs_input: [],
+          posting: {
+            ...app().posting,
+            application_url: "https://careers.example.com/apply/1",
+          },
+          package: {
+            cv: {
+              submitted_text: "Ada Okoye",
+              tailoring: { mode: "deterministic", reverted: [] },
+            },
+            cover_text: "Dear hiring team",
+            answers: {},
+            destination: {
+              channel: "form",
+              url: "https://careers.example.com/apply/1",
+            },
+          },
+        }),
+      }),
+      "POST /api/autoapply/applications/a1/applied": () => ({ json: app() }),
+    });
+    renderApp(<App />, "/auto-apply/applications/a1");
+    expect(
+      await screen.findByText("Needs you for a moment"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Open the app on your computer/),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /I.ve applied/ }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.key === "POST /api/autoapply/applications/a1/applied",
+        ),
+      ).toBe(true),
+    );
+  });
+
   it("asks whether an unconfirmed application went through", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({
@@ -1560,8 +1610,26 @@ describe("setting up: the guided flow", () => {
     );
   });
 
+  it.each([
+    ["the free 3 without credits", 0, "3", /up to 21 applications/],
+    ["the most of all with credits", 200, "20", /Over 30 days/],
+  ])("schedule: the slider stops at %s", async (_, credits, max, total) => {
+    setup({
+      "GET /api/billing": () => ({ json: { ...BILLING, credits } }),
+      "GET /api/autoapply/profile": () => ({
+        json: profile({ daily_application_cap: 10 }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply/setup?step=schedule");
+    await screen.findByText(total);
+    const slider = screen.getByLabelText("Most applications per day");
+    await waitFor(() => expect(slider).toHaveAttribute("max", max));
+    expect(slider).toHaveValue(credits ? "10" : "3");
+  });
+
   it("schedule: time zone, active hours and a daily limit slider", async () => {
     const calls = setup({
+      "GET /api/billing": () => ({ json: { ...BILLING, credits: 400 } }),
       "PUT /api/autoapply/profile": () => ({ json: profile() }),
     });
     renderApp(<App />, "/auto-apply/setup?step=schedule");
@@ -1575,6 +1643,11 @@ describe("setting up: the guided flow", () => {
     );
     await userEvent.selectOptions(screen.getByLabelText("From"), "8");
     await userEvent.selectOptions(screen.getByLabelText("Until"), "17");
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Most applications per day"),
+      ).toHaveAttribute("max", "20"),
+    );
     fireEvent.change(screen.getByLabelText("Most applications per day"), {
       target: { value: "12" },
     });

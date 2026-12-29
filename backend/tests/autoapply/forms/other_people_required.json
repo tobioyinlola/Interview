@@ -1,0 +1,6 @@
+{
+  "about": "Somebody else's details that must be given and are not known: the person is asked, and nothing is sent.",
+  "fields": ["Full name", "Email", "Phone"],
+  "outcome": "not_sent",
+  "expect": {}
+}

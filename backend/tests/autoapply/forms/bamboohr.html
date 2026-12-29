@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Buyer</h1><form id="f"></form><script>
+let v={},n=0;const L=[["First Name *","fn","t"],["Last Name *","ln","t"],["Email Address *","em","t"],["Phone","ph","t"],["Resume *","cv","f"],["Country *","co","s",["Canada","Ghana","Nigeria","United States"]],["Date Available *","da","d"],["Desired Salary","pay","t"]];
+function draw(){f.replaceChildren(...L.map(([l,k,t,o])=>{const id="field_:r"+(n++)+":",w=Kit.el("div",{class:"fab-FormField"}),lab=Kit.el("label",{for:id,id:id+"l"},l);w.append(lab);
+ if(t==="f"){const i=Kit.el("input",{type:"file",id});i.onchange=()=>{v[k]=i.files[0]};w.append(i);if(v[k])i._=1}
+ else if(t==="s"){const h=Kit.el("div");w.append(h);const b=Kit.el("button",{type:"button","aria-haspopup":"listbox","aria-expanded":"false","aria-labelledby":id+"l",id},v[k]||"\u2013Select\u2013");h.append(b);b.onclick=()=>{if(h.children[1]){h.children[1].remove();return}const m=Kit.el("div",{role:"listbox",style:"border:1px solid;position:absolute;background:#fff"});o.forEach(x=>{const y=Kit.el("div",{role:"option"},x);y.onclick=()=>{v[k]=x;b.textContent=x;m.remove()};m.append(y)});h.append(m)}}
+ else{const i=Kit.el("input",{id,placeholder:t==="d"?"mm/dd/yyyy":""});i.value=v[k]||"";i.onchange=()=>{v[k]=i.value;if(k==="em"){const keep=f.querySelector("[type=file]");}};if(t==="d")i.onblur=()=>{const m=i.value.match(/^(\d\d)\/(\d\d)\/(\d{4})$/);if(!m||+m[1]>12)i.value="";v[k]=i.value};w.append(i)}
+ return w}),Kit.el("button",{type:"button",onclick:()=>Kit.post(v,{thanks:"Thank you for applying"})},"Submit Application"))}
+draw();
+// the page draws itself again: every id is new
+setInterval(()=>f.querySelectorAll("[id]").forEach(e=>{if(e.id.includes(":r"))e.id=e.id.replace(":r",":r9");for(const a of["for","aria-labelledby"])if(e.hasAttribute(a))e.setAttribute(a,e.getAttribute(a).replace(":r",":r9"))}),300);
+</script>
+</body></html>

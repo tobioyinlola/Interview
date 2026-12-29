@@ -7,7 +7,7 @@ import { ROLES } from "@web/data/roles";
 import { CURRENCIES, PERIODS, stepProblem } from "@web/features/autoapply/setup/draft";
 import { CONTRACTS, INDUSTRIES, SENIORITY } from "@web/features/autoapply/setup/options";
 import { BASICS_FIRST, QUICK, shown, stillMissing } from "@web/features/autoapply/setup/quick";
-import { credits, freeLine } from "@web/features/plans/money";
+import { credits, freeLine, mostADay } from "@web/features/plans/money";
 
 import {
   aa,
@@ -342,7 +342,7 @@ const hour = (h: number) =>
 function ScheduleStep({ d, set, next }: Props) {
   const router = useRouter();
   const plan = useBilling().data;
-  const most = plan?.max_daily_applications ?? 20;
+  const most = mostADay(plan);
   const cap = Math.min(d.cap, most);
   const mails = d.channels.email || d.channels.outreach;
   const box = useMailbox(mails).data;

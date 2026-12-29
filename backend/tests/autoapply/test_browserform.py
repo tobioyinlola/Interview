@@ -149,6 +149,10 @@ async def ashby_apply(request: Request):
 
 
 # Invisible reCAPTCHA as Ashby and many others load it: a corner badge and a hidden challenge frame.
+EMPTY_CHECK = '<div id="hc" class="h-captcha" data-sitekey="x"></div>'
+DRAWN_LATE = """<script>setTimeout(() => {
+  document.getElementById("hc").style = "width:304px;height:78px";
+}, 1200)</script>"""
 INVISIBLE_RECAPTCHA = (
     '<div class="grecaptcha-badge" data-style="bottomright" '
     'style="width:256px;height:60px;position:fixed;bottom:14px;right:-186px">'
@@ -202,8 +206,19 @@ ROUTES = [
     Route(
         "/jobs/captcha",
         lambda r: HTMLResponse(
-            FORM.format(action="/apply", extra='<div class="g-recaptcha" data-sitekey="x"></div>')
+            FORM.format(
+                action="/apply",
+                extra='<div class="g-recaptcha" data-sitekey="x" style="width:304px;height:78px"></div>',
+            )
         ),
+    ),
+    Route(  # a place for a check that never draws anything a person could see
+        "/jobs/captcha-empty",
+        lambda r: HTMLResponse(FORM.format(action="/apply", extra=EMPTY_CHECK)),
+    ),
+    Route(
+        "/jobs/captcha-late",
+        lambda r: HTMLResponse(FORM.format(action="/apply", extra=EMPTY_CHECK + DRAWN_LATE)),
     ),
     Route(
         "/jobs/invisible-recaptcha",
@@ -393,7 +408,9 @@ def test_an_answer_with_no_matching_choice_is_not_guessed(form, site):
                 cv_filename="cv.pdf",
             )
         )
-    assert e.value.code == "rejected" and "Are you legally authorized" in e.value.message
+    # only the person can say which choice is meant: asked, with the form's own choices
+    assert e.value.code == "needs_input" and "Are you legally authorized" in e.value.message
+    assert e.value.need and "Yes" in e.value.need[0]["options"]
     assert not RECEIVED
 
 
@@ -410,13 +427,20 @@ def test_a_captcha_is_handed_back_not_worked_around(form, site):
                 cv_filename="cv.pdf",
             )
         )
-    assert e.value.code == "rejected" and "CAPTCHA" in e.value.message and not RECEIVED
+    assert e.value.code == "human_check" and "CAPTCHA" in e.value.message and not RECEIVED
 
 
 def test_invisible_recaptcha_is_not_a_human_check(form, site):
     schema = asyncio.run(form.read_form(f"{site}/jobs/invisible-recaptcha"))
     assert not any(f.kind == "captcha" for f in schema.fields)
     assert any(f.name == "email" for f in schema.fields)
+
+
+def test_only_a_check_a_person_can_see_counts_as_one(form, site):
+    empty = asyncio.run(form.read_form(f"{site}/jobs/captcha-empty"))
+    assert not any(f.kind == "captcha" for f in empty.fields)
+    late = asyncio.run(form.read_form(f"{site}/jobs/captcha-late"))
+    assert any(f.kind == "captcha" for f in late.fields), "one that draws itself late is waited for"
 
 
 def test_a_closed_job_says_so(form, site):
@@ -497,7 +521,7 @@ def test_an_answer_that_is_not_one_of_the_buttons_is_not_guessed(form, site):
                 cv_filename="c.pdf",
             )
         )
-    assert e.value.code == "rejected" and not RECEIVED
+    assert e.value.code == "needs_input" and e.value.need and not RECEIVED
 
 
 def test_ashby_is_on_the_default_list_and_a_lookalike_is_not():

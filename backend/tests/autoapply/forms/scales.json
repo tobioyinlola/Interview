@@ -1,0 +1,26 @@
+{
+ "like": "scales: stars, a slider drawn by script, a row of buttons",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "spreadsheets",
+  "English",
+  "likely"
+ ],
+ "answers": {
+  "spreadsheets": "4",
+  "rate your english": "9",
+  "relocate": "Very likely"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "stars": "4",
+  "english": "9",
+  "move": "Very likely"
+ }
+}

@@ -1,0 +1,4 @@
+{"like": "Greenhouse, today's boards", "fields": ["First Name", "Last Name", "Email", "Phone", "Resume/CV", "Cover Letter", "authorized to work", "Which team", "appeals to you", "LinkedIn", "Gender"],
+ "answers": {"which team": "Payments", "appeals": "The payments problems."},
+ "expect": {"first_name": "Ada", "last_name": "Okoye", "email": "ada@example.com", "phone": {"digits": "2348012345678"}, "country": "Nigeria +234",
+  "question_101": "Yes", "question_102": "Payments", "question_103": "The payments problems.", "question_104": "https://linkedin.com/in/adaokoye", "gender": "Decline To Self Identify", "resume": {"file": "pdf"}}}

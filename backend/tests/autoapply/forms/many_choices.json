@@ -1,0 +1,36 @@
+{
+ "like": "chips, a list that asks the server, a list that draws only a part, at most three ticks",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "top three",
+  "Which tools",
+  "Which city",
+  "Department"
+ ],
+ "answers": {
+  "top three": "Data; Payments; Security; Mobile",
+  "which tools": "Git; Python",
+  "which city": "Lagos, Nigeria",
+  "department": "Treasury"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "areas": [
+   "Data",
+   "Payments",
+   "Security"
+  ],
+  "tools": [
+   "Git",
+   "Python"
+  ],
+  "city": "Lagos, Lagos, Nigeria",
+  "dept": "Treasury"
+ }
+}

@@ -14,7 +14,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider
-from app.autoapply import campaign, discovery, mailsync, outbox, outreach, pipeline
+from app.autoapply import (
+    campaign,
+    discovery,
+    formbook,
+    gaps,
+    mailsync,
+    outbox,
+    outreach,
+    pipeline,
+    readahead,
+)
 from app.autoapply.adapters import DiscoveryAdapter, FormAdapter, MailboxAdapter
 from app.autoapply.clock import utcnow
 from app.config import Settings
@@ -137,6 +147,8 @@ async def prepare_user(
                 db, user_id, camp, prof, llm=llm, form=adapters.form, now=now
             )
             await _recheck_stale(db, ctx)
+            await gaps.after_reading(db, ctx)  # forms read since: what they ask is prepared now
+            await gaps.release(db, ctx)  # what waited for an answer that is there now
             await pipeline.reevaluate_waiting(db, ctx)  # answers saved since let them go on
             await pipeline.prepare_waiting(db, ctx)  # the best waiting matches, as room frees
         await plan_outreach(db, user_id, now)
@@ -273,6 +285,12 @@ async def tick(
         from app.hunt import jobs
 
         await jobs.run(maker, now, settings=settings, adapter=mailbox_adapter, llm=llm)
+    try:  # last: looking at forms never keeps anyone's application waiting
+        await readahead.run(maker, settings, form)
+        async with maker() as db:
+            await formbook.hand_over_held(db, now)
+    except Exception:  # noqa: BLE001
+        log.exception("reading forms ahead failed")
     await observe(maker, now)
     metrics.autoapply_tick_timestamp.set(now.timestamp())
     return {
@@ -345,6 +363,18 @@ async def _billing(maker: async_sessionmaker[AsyncSession], settings: Settings) 
         log.exception("billing pass failed")
 
 
+async def _remind(maker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
+    """The worker's email about what waits for the person, for servers that run without one."""
+    from app.models import BgTask
+    from app.workers.context import WorkerContext
+    from app.workers.handlers.autoapply import remind
+
+    try:
+        await remind(WorkerContext(maker, settings), BgTask(kind="autoapply.remind"))
+    except Exception:  # noqa: BLE001
+        log.exception("reminder pass failed")
+
+
 async def loop(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -382,6 +412,7 @@ async def loop(
                         )
                         if settings.plans_enabled:
                             await _billing(maker, settings)
+                        await _remind(maker, settings)
                         if now.timestamp() - last_housekeeping >= 3600:
                             last_housekeeping = now.timestamp()
                             await housekeeping(maker, settings)

@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
 
 import { useBilling } from "../../../api/hooks";
-import { credits, freeLine } from "../../plans/money";
+import { credits, freeLine, mostADay } from "../../plans/money";
 import { Block, Switch } from "./controls";
 import { type Draft, timeZones } from "./draft";
 
-const MOST = 20; // the most any plan sends in a day
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 const hour = (h: number) =>
   h === 0 || h === 24
@@ -25,8 +24,9 @@ export function StepSchedule({
   set: (p: Partial<Draft>) => void;
 }) {
   const plan = useBilling().data;
-  const cap = Math.min(d.cap, MOST);
-  const free = plan?.plans_enabled ? plan.free_daily_applications : MOST;
+  const most = mostADay(plan);
+  const cap = Math.min(d.cap, most);
+  const free = plan?.plans_enabled ? plan.free_daily_applications : most;
   const freeDays = plan?.free_application_days
     ? Math.min(30, plan.free_days_left)
     : 30;
@@ -130,7 +130,7 @@ export function StepSchedule({
             id="s-cap"
             type="range"
             min={1}
-            max={MOST}
+            max={most}
             value={cap}
             onChange={(e) => set({ cap: Number(e.target.value) })}
             className="mt-3 block min-h-[44px] w-full accent-accent"

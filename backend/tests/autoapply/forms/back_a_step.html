@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Clerk</h1><div id="m"></div><script>const v={};let n=1,sent=false;const g=i=>document.getElementById(i);function draw(){m.innerHTML=n===1?`<h2>You</h2><label>Full name * <input id="a" value="${v.name||""}"></label><label>Email * <input id="b" value="${v.email||""}"></label>${sent?'<label>Phone number * <input id="p"></label>':""}<button type="button" id="x">Continue</button>`:`<h2>Your documents</h2><label>CV * <input id="c" type="file"></label><button type="button" id="y">Continue</button>`;
+if(n===3)m.innerHTML='<h2>Check and send</h2><p>All done.</p><button type="button" id="z">Submit application</button>';
+if(g("x"))g("x").onclick=()=>{v.name=g("a").value;v.email=g("b").value;if(sent)v.phone=g("p").value;n=v.cv?3:2;draw()};if(g("y"))g("y").onclick=()=>{v.cv=g("c").files[0];if(!v.cv)return;if(!sent){sent=true;n=1}else n=3;draw()};if(g("z"))g("z").onclick=()=>Kit.post(v)}draw()</script>
+</body></html>

@@ -1,0 +1,4 @@
+{"like": "Greenhouse, older boards", "fields": ["First Name", "Last Name", "Email", "Phone", "Resume/CV", "sponsorship", "Years of SQL", "Tick all tools"],
+ "answers": {"tools": "Excel; Looker", "years of sql": "6"}, "ignore": ["job_application[answers][0][question_id]"],
+ "expect": {"job_application[first_name]": "Ada", "job_application[last_name]": "Okoye", "job_application[email]": "ada@example.com", "job_application[phone]": {"digits": "2348012345678"}, "resume": {"file": "pdf"},
+  "job_application[answers][0][boolean_value]": "0", "job_application[answers][1][text_value]": "6", "job_application[answers][2][answer_selected_options_attributes][][id]": ["11", "13"]}}

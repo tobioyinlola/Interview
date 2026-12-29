@@ -212,7 +212,7 @@ async def test_a_question_found_while_filling_in_goes_to_the_candidate_not_to_fa
     form.submit = asks
     await run(ada)
     await tick()
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["field"] == "visa"
     assert "review_required" in await kinds(ada)
     assert await apps(ada, "failed") == []
@@ -372,7 +372,7 @@ async def test_the_desktop_gets_everything_it_needs_and_nothing_it_should_not_de
 
 
 async def test_a_desktop_application_is_checked_again_by_the_server_then_confirmed(
-    ada, discovery_source, live_forms
+    ada, discovery_source, live_forms, maker
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
@@ -395,10 +395,14 @@ async def test_a_desktop_application_is_checked_again_by_the_server_then_confirm
     assert "launch_missiles" not in await kinds(ada)
     ok = await ada.post(f"{API}/desktop/attempts/{aid}/dispatch", json={"executor_id": DESK})
     assert ok.json() == {"ok": True}
-    done = await ada.post(f"{API}/desktop/attempts/{aid}/result", json=result(j))
+    sent = [{"field": "email", "label": "Email", "value": "ada@example.com", "step": 1}]
+    done = await ada.post(f"{API}/desktop/attempts/{aid}/result", json=result(j, sent=sent))
     assert done.json() == {"state": "confirmed"}
     (a,) = await apps(ada, "submitted")
     assert a["status"] == "submitted"
+    async with maker() as db:  # what the page held when the button was pressed is kept
+        attempt = (await db.execute(select(SubmissionAttempt))).scalar_one()
+    assert attempt.receipt["sent"] == sent
     v = await view(ada)
     assert v["counters"]["verified"] == 1
     assert [e["executor"] for e in v["events"] if e["kind"] == "submission_verified"] == ["desktop"]
@@ -487,7 +491,7 @@ async def test_a_question_the_desktop_found_goes_to_the_candidate(
         json={"executor_id": DESK, "status": "needs_input", "need": need},
     )
     assert done.json() == {"state": "cancelled"}
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["question"] == "Do you need a visa?"
 
 
@@ -626,5 +630,5 @@ async def test_a_quiet_run_says_why_and_an_unclear_one_does_not_stay_on_screen(a
         await rl.add(db, uid, "application_paused", reason="waiting to confirm it")
         await db.commit()
     v = await view(ada)
-    assert v["current"]["stage"] == "Sent? Check it"
+    assert v["current"]["stage"] == "Checking it arrived"
     assert v["waiting"] and v["daily_limit"] == 1

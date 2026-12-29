@@ -13,8 +13,9 @@ const guard = require("./guard");
 const POLL_MS = 8000; // between asking when there is nothing to do
 const REGISTER_MS = 30_000; // the server counts a desktop "open" for 90 seconds after it last checked in
 const FLUSH_MS = 700;
+const BEAT_MS = 45_000; // the server keeps a job for this computer for 3 minutes after it last heard
 
-function create({ api, workspace, version, platform, name, log = () => {}, guardOpts = {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = POLL_MS }) {
+function create({ api, workspace, version, platform, name, log = () => {}, guardOpts = {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), pollMs = POLL_MS, beatMs = BEAT_MS }) {
   const executorId = crypto.randomBytes(12).toString("hex");
   let running = false;
   let lastRegister = 0;
@@ -38,8 +39,8 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
     let lost = false;
     let flushing = null;
 
-    const flush = async () => {
-      if (!queue.length) return;
+    const flush = async (beat = false) => {
+      if (!queue.length && !beat) return;
       const events = queue.splice(0, queue.length);
       try {
         const r = await api.post(`${base}/events`, { executor_id: executorId, events });
@@ -59,10 +60,13 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
       return command;
     };
 
+    // while the person passes a check nothing is reported: say that this computer still has it
+    const heart = setInterval(() => void flush(true), beatMs);
+    if (heart.unref) heart.unref();
     let outcome;
     try {
       if (!guard.jobUrlAllowed(job.url, guardOpts)) {
-        outcome = { status: "failed", message: "That address is not a public https page." };
+        outcome = { status: "failed", message: "That address is not a public https page.", pressed: false };
       } else {
         await workspace.open(job);
         const page = await workspace.driver();
@@ -74,7 +78,7 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
             try { return await api.post(`${base}/dispatch`, { executor_id: executorId }); }
             catch (e) { return { ok: false, reason: e.status === 409 ? "stop" : "unavailable" }; }
           },
-          intervene: (reason) => workspace.askPerson(reason, () => command),
+          intervene: (reason, passed) => workspace.askPerson(reason, () => command, passed),
           // answers for questions only the live form asks, written from the CV on the server
           draft: async (questions) => {
             await flush();
@@ -86,13 +90,15 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
         });
       }
     } catch (e) {
-      outcome = { status: "failed", message: "The workspace could not carry this one out." };
+      outcome = { status: "failed", message: "The workspace could not carry this one out.", pressed: false };
       log("job error", e && e.message);
     } finally {
+      clearInterval(heart);
       await flush();
       await workspace.finish();
     }
-    if (!lost) {
+    // a confirmation is worth reporting even when the server had stopped waiting for it
+    if (!lost || outcome.status === "confirmed") {
       const { released, ...rest } = outcome;
       try { await api.post(`${base}/result`, { executor_id: executorId, ...clean(rest) }); }
       catch (e) { log("result not accepted", e && e.status); }
@@ -133,7 +139,7 @@ function create({ api, workspace, version, platform, name, log = () => {}, guard
 
 function clean(o) {
   const out = {};
-  for (const k of ["status", "message", "provider", "evidence", "url", "before_url", "steps", "documents", "need", "command", "sent_unknown"]) {
+  for (const k of ["status", "message", "provider", "evidence", "url", "before_url", "steps", "documents", "sent", "need", "command", "pressed", "seen", "away"]) {
     if (o[k] !== undefined) out[k] = o[k];
   }
   if (typeof out.command !== "string") delete out.command;

@@ -1,0 +1,25 @@
+{
+ "like": "questions that only appear once another is answered",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "Hispanic",
+  "call centre"
+ ],
+ "answers": {
+  "call centre": "Yes",
+  "which one": "Contoso Direct"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "hisp": "I don't wish to answer",
+  "race": "Decline To Self Identify",
+  "cc": "Yes",
+  "where": "Contoso Direct"
+ }
+}

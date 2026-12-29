@@ -1,0 +1,15 @@
+{
+ "like": "a CV box that only takes a dropped file",
+ "fields": [
+  "Full name",
+  "Email",
+  "Resume"
+ ],
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  }
+ }
+}

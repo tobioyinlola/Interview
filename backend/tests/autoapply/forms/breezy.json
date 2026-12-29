@@ -1,0 +1,33 @@
+{
+ "like": "Breezy: headings for labels, the same boxes twice under Work History",
+ "fields": [
+  "Full Name",
+  "Email Address",
+  "Phone Number",
+  "Resume",
+  "Company Name",
+  "Title",
+  "Desired Salary"
+ ],
+ "values": {
+  "w0company": "Northwind",
+  "w0title": "Shift lead",
+  "w1company": "Contoso",
+  "w1title": "Operator"
+ },
+ "expect": {
+  "cName": "Ada Okoye",
+  "cEmail": "ada@example.com",
+  "cPhoneNumber": {
+   "digits": "2348012345678"
+  },
+  "cResume": {
+   "file": "pdf"
+  },
+  "salary": "60000",
+  "w0company": "Northwind",
+  "w0title": "Shift lead",
+  "w1company": "Contoso",
+  "w1title": "Operator"
+ }
+}

@@ -1,10 +1,12 @@
 """Auto-Apply in the worker. Each handler is a thin call into the existing Auto-Apply code: the
 worker decides when and how many at once; the business rules stay where they were."""
 
-from app.autoapply import campaign, mailsync, outbox
+from app.autoapply import campaign, formbook, mailsync, outbox, readahead, waiting
 from app.autoapply import scheduler as aa
 from app.autoapply.clock import utcnow
+from app.deps import build_email_sender
 from app.models import BgTask
+from app.services.notify import Notifier
 from app.workers.context import WorkerContext
 from app.workers.queue import CRITICAL, HIGH, LOW, NORMAL
 from app.workers.registry import Permanent, task
@@ -65,6 +67,25 @@ async def send(ctx: WorkerContext, t: BgTask) -> None:
     await aa.send_user(ctx.maker, _user(t), utcnow(), adapters=adapters(ctx))
 
 
+@task("autoapply.forms", resource="http", priority=LOW, timeout_seconds=600, max_attempts=1)
+async def read_forms(ctx: WorkerContext, t: BgTask) -> dict[str, int]:
+    """Read published forms of the jobs people will apply to, before their turn. A form that has
+    been stopped for days stops being waited for."""
+    now = utcnow()
+    async with ctx.maker() as db:
+        given = await formbook.hand_over_held(db, now)
+    assert ctx.form is not None
+    return {**await readahead.read_published(ctx.maker, ctx.settings, ctx.form, now), "held": given}
+
+
+@task("autoapply.pages", resource="browser", priority=LOW, timeout_seconds=600, max_attempts=1)
+async def read_form_pages(ctx: WorkerContext, t: BgTask) -> dict[str, int]:
+    """Look at the forms that are only on their page. Read only, a few at a time, after anything
+    that is ready to be sent."""
+    assert ctx.form is not None
+    return await readahead.read_pages(ctx.maker, ctx.settings, ctx.form, utcnow())
+
+
 @task("mailbox.sync", resource="email", priority=HIGH, timeout_seconds=300)
 async def read_mailbox(ctx: WorkerContext, t: BgTask) -> None:
     """Read one mailbox for replies from employers: acknowledgements, invitations, rejections."""
@@ -74,3 +95,11 @@ async def read_mailbox(ctx: WorkerContext, t: BgTask) -> None:
 @task("autoapply.observe", priority=LOW, timeout_seconds=60, max_attempts=1)
 async def observe(ctx: WorkerContext, t: BgTask) -> None:
     await aa.observe(ctx.maker, utcnow())
+
+
+@task("autoapply.remind", resource="email", priority=LOW, timeout_seconds=600, max_attempts=2)
+async def remind(ctx: WorkerContext, t: BgTask) -> None:
+    """The one email a day about applications that wait for their person."""
+    s = ctx.settings
+    notifier: Notifier = ctx.extra.get("notifier") or Notifier(ctx.maker, s, build_email_sender(s))
+    await waiting.remind(ctx.maker, notifier, utcnow())

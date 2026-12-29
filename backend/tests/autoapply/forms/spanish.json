@@ -1,0 +1,22 @@
+{
+ "like": "a Spanish form over two screens, everything needed",
+ "fields": [
+  "Nombre completo",
+  "Correo",
+  "Ciudad"
+ ],
+ "answers": {
+  "nombre completo": "Ada Okoye",
+  "ciudad": "Lagos",
+  "empezar": "En dos semanas"
+ },
+ "expect": {
+  "nombre": "Ada Okoye",
+  "correo": "ada@example.com",
+  "ciudad": "Lagos",
+  "cv": {
+   "file": "pdf"
+  },
+  "cuando": "En dos semanas"
+ }
+}

@@ -80,6 +80,8 @@ def _domains(p: JobPosting) -> set[str]:
             found.add(registrable(addr.split("@", 1)[1]))
     if p.application_url:
         found.add(registrable(urlsplit(p.application_url).hostname or ""))
+    if page := (p.evidence or {}).get("employer_page"):  # when the form is on their hiring system
+        found.add(registrable(urlsplit(str(page)).hostname or ""))
     return {d for d in found if d and d not in ATS_DOMAINS}
 
 

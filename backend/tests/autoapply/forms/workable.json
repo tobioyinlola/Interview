@@ -1,0 +1,29 @@
+{
+ "like": "Workable: the CV goes up by itself, choices are drawn",
+ "fields": [
+  "First name",
+  "Last name",
+  "Email",
+  "Phone",
+  "Resume",
+  "leading a support team",
+  "talk to you"
+ ],
+ "answers": {
+  "leading a support team": "Yes",
+  "talk to you": "I have led support for six years."
+ },
+ "expect": {
+  "firstname": "Ada",
+  "lastname": "Okoye",
+  "email": "ada@example.com",
+  "phone": {
+   "digits": "2348012345678"
+  },
+  "summary": "I have led support for six years.",
+  "qa": "true",
+  "resume": {
+   "file": "pdf"
+  }
+ }
+}

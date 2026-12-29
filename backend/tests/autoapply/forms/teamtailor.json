@@ -1,0 +1,38 @@
+{
+ "like": "Teamtailor: a scale to drag, consent boxes with hidden twins, PDF only",
+ "cv": "docx",
+ "fields": [
+  "First name",
+  "Last name",
+  "Email",
+  "Phone",
+  "CV",
+  "coffee knowledge",
+  "early mornings"
+ ],
+ "answers": {
+  "coffee": "8",
+  "early mornings": "Yes"
+ },
+ "expect": {
+  "candidate[first_name]": "Ada",
+  "candidate[last_name]": "Okoye",
+  "candidate[email]": "ada@example.com",
+  "candidate[phone]": {
+   "digits": "2348012345678"
+  },
+  "candidate[resume]": {
+   "file": "pdf"
+  },
+  "answers[1]": "8",
+  "answers[2]": [
+   "",
+   "true"
+  ],
+  "consent": [
+   "0",
+   "1"
+  ],
+  "consent_future": "0"
+ }
+}

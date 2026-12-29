@@ -1,0 +1,30 @@
+{
+ "like": "Recruitee: legal boxes, one of them optional",
+ "fields": [
+  "Full name",
+  "Email",
+  "Phone",
+  "CV or resume",
+  "When can you start",
+  "Which days",
+  "privacy policy",
+  "future job openings"
+ ],
+ "answers": {
+  "which days": "Monday; Friday"
+ },
+ "expect": {
+  "candidate.name": "Ada Okoye",
+  "candidate.email": "ada@example.com",
+  "candidate.phone": {
+   "digits": "2348012345678"
+  },
+  "candidate.cv": {
+   "file": "pdf"
+  },
+  "open.1": "Two weeks",
+  "d.0": "Monday",
+  "d.2": "Friday",
+  "agree": "1"
+ }
+}

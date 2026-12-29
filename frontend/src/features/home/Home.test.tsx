@@ -224,9 +224,7 @@ describe("all the jobs", () => {
     expect(await screen.findByRole("list", { name: "Jobs" })).toBeVisible();
     const last = new URLSearchParams(asked().at(-1));
     expect(last.get("arrangement")).toBe("remote,hybrid");
-    expect(last.get("status")).toBe(
-      "submitted,sent_email,confirmation_pending",
-    );
+    expect(last.get("status")).toBe("submitted,sent_email");
 
     await userEvent.click(screen.getByRole("button", { name: "Remove Sent" }));
     await userEvent.type(

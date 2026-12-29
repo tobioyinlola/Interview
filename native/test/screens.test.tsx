@@ -36,6 +36,7 @@ import Invite from "@/app/invite";
 import Plan from "@/app/plan";
 import ApplicationEmail from "@/app/application-email";
 import Password from "@/app/password";
+import Questions from "@/app/questions";
 import Ticket from "@/app/support/[id]";
 import NewMessage from "@/app/support/new";
 import Support from "@/app/support/index";
@@ -437,6 +438,7 @@ const HOME = {
       campaign: { state: "active" },
       needs_input: [],
       usage: { applications_used: 1, applications_cap: 3 },
+      daily: [{ day: "2026-12-01", sent: 1 }],
     },
   }),
   "GET /api/autoapply/profile": () => ({ json: { pick_first: false } }),
@@ -474,6 +476,76 @@ it("says how to carry on when no free ones are left", async () => {
   });
   await show(<Home />);
   expect(await screen.findByRole("button", { name: "None left. Add credits" })).toBeTruthy();
+});
+
+const GAPS = {
+  questions: [
+    {
+      key: "a",
+      question: "Do you have a driving licence?",
+      help: "",
+      control: "yesno",
+      options: [],
+      jobs: 20,
+      unlocks: 12,
+      companies: ["Acme"],
+    },
+    {
+      key: "b",
+      question: "What is your notice period?",
+      help: "For example: two weeks, or right away.",
+      control: "text",
+      options: [],
+      jobs: 30,
+      unlocks: 37,
+      companies: ["Acme"],
+    },
+  ],
+  unlocks: 37,
+  waiting: 40,
+  more: 0,
+};
+
+it("shows one card for the questions that stop jobs, and answers them in one go", async () => {
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/gaps": () => ({ json: GAPS }),
+    "POST /api/autoapply/gaps": () => ({ json: { saved: 2, queued: 37, gaps: GAPS } }),
+  });
+  const home = await show(<Home />);
+  await fireEvent.press(await screen.findByText("Answer 2 questions, unlock 37 jobs"));
+  expect(mockRouter.push).toHaveBeenCalledWith("/questions");
+  await home.unmount();
+
+  await show(<Questions />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Yes" }));
+  await fireEvent.changeText(await screen.findByLabelText("Your answer"), "Two weeks");
+  await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("37 jobs unlocked")).toBeTruthy();
+  const sent = calls.filter((c) => c.key === "POST /api/autoapply/gaps");
+  expect(sent.map((c) => c.body)).toEqual([
+    {
+      answers: [
+        { key: "a", value: "Yes" },
+        { key: "b", value: "Two weeks" },
+      ],
+    },
+  ]);
+});
+
+it("keeps the answers of someone who leaves half way", async () => {
+  const calls = server({
+    "GET /api/autoapply/gaps": () => ({ json: GAPS }),
+    "POST /api/autoapply/gaps": () => ({ json: { saved: 1, queued: 0, gaps: GAPS } }),
+  });
+  const page = await show(<Questions />);
+  await fireEvent.press(await screen.findByRole("button", { name: "No" }));
+  await page.unmount();
+  await waitFor(() =>
+    expect(calls.find((c) => c.key === "POST /api/autoapply/gaps")?.body).toEqual({
+      answers: [{ key: "a", value: "No" }],
+    }),
+  );
 });
 
 it("puts the bookmark back when the server says no", async () => {
@@ -960,6 +1032,24 @@ describe("the bell", () => {
     await fireEvent.press(screen.getByText("2 startups to review"));
     expect(mockRouter.push).toHaveBeenCalledWith("/startups");
     await waitFor(() => expect(screen.queryByText("Question 1?")).toBeNull());
+  });
+
+  it("puts an application that waits for the person first, and opens it", async () => {
+    server({
+      ...BUSY,
+      "GET /api/autoapply/dashboard": () => ({
+        json: {
+          campaign: { state: "active" },
+          open_invites: [],
+          needs_input: [],
+          checks: [{ ...JOB, id: "k1" }],
+        },
+      }),
+    });
+    await show(<Bell />);
+    await fireEvent.press(await screen.findByLabelText("Notifications, 2 waiting"));
+    await fireEvent.press(await screen.findByText("An application needs you for a moment"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/application/k1");
   });
 
   it("shows everything behind View all", async () => {

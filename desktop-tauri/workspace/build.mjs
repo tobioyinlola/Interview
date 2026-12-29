@@ -12,10 +12,10 @@ const dist = path.resolve(process.argv[2] || path.join(here, "..", "dist"));
 const out = path.join(dist, "workspace");
 const gen = path.join(here, ".generated");
 
-// the three scripts the engine reads from disk in Node: built into the page instead
+// what the engine reads from disk in Node: built into the page instead
 fs.mkdirSync(gen, { recursive: true });
 const sources = {};
-for (const f of ["scan_form.js", "validate_form.js", "submit_button.js", "banner.js", "page_lib.js"])
+for (const f of ["scan_form.js", "validate_form.js", "verify_form.js", "choices.js", "settle_form.js", "next_button.js", "submit_button.js", "banner.js", "page_lib.js", "page_state.js", "judge_words.json"])
   sources[f] = fs.readFileSync(path.join(here, "auto", f), "utf8");
 fs.writeFileSync(path.join(gen, "sources.js"), `export default ${JSON.stringify(sources)};\n`);
 
