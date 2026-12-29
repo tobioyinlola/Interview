@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { useBilling } from "../../../api/hooks";
+import { mostADay } from "../../plans/money";
 import { useCampaignActions, useDashboard, useDisclosure } from "../api";
 import { Fail } from "../ui";
 import type { Draft, StepId } from "./draft";
@@ -48,6 +50,7 @@ export function StepReview({
   goTo: (s: StepId) => void;
   navigate: (to: string) => void;
 }) {
+  const most = mostADay(useBilling().data);
   const disc = useDisclosure();
   const dash = useDashboard();
   const { enable, pause, resume } = useCampaignActions();
@@ -103,7 +106,7 @@ export function StepReview({
           onEdit={() => goTo("schedule")}
         >
           <p>
-            Up to <b>{d.cap}</b> a day, for 30 days.
+            Up to <b>{Math.min(d.cap, most)}</b> a day, for 30 days.
           </p>
           <p>
             {d.anyHours

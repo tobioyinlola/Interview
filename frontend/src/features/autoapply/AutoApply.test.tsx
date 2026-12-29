@@ -2,7 +2,13 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../app/App";
-import { ME, mockApi, renderApp, stubSupportedBrowser } from "../../test-utils";
+import {
+  BILLING,
+  ME,
+  mockApi,
+  renderApp,
+  stubSupportedBrowser,
+} from "../../test-utils";
 
 beforeEach(() => stubSupportedBrowser());
 afterEach(() => vi.restoreAllMocks());
@@ -1604,8 +1610,26 @@ describe("setting up: the guided flow", () => {
     );
   });
 
+  it.each([
+    ["the free 3 without credits", 0, "3", /up to 21 applications/],
+    ["the most of all with credits", 200, "20", /Over 30 days/],
+  ])("schedule: the slider stops at %s", async (_, credits, max, total) => {
+    setup({
+      "GET /api/billing": () => ({ json: { ...BILLING, credits } }),
+      "GET /api/autoapply/profile": () => ({
+        json: profile({ daily_application_cap: 10 }),
+      }),
+    });
+    renderApp(<App />, "/auto-apply/setup?step=schedule");
+    await screen.findByText(total);
+    const slider = screen.getByLabelText("Most applications per day");
+    await waitFor(() => expect(slider).toHaveAttribute("max", max));
+    expect(slider).toHaveValue(credits ? "10" : "3");
+  });
+
   it("schedule: time zone, active hours and a daily limit slider", async () => {
     const calls = setup({
+      "GET /api/billing": () => ({ json: { ...BILLING, credits: 400 } }),
       "PUT /api/autoapply/profile": () => ({ json: profile() }),
     });
     renderApp(<App />, "/auto-apply/setup?step=schedule");
@@ -1619,6 +1643,11 @@ describe("setting up: the guided flow", () => {
     );
     await userEvent.selectOptions(screen.getByLabelText("From"), "8");
     await userEvent.selectOptions(screen.getByLabelText("Until"), "17");
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Most applications per day"),
+      ).toHaveAttribute("max", "20"),
+    );
     fireEvent.change(screen.getByLabelText("Most applications per day"), {
       target: { value: "12" },
     });
