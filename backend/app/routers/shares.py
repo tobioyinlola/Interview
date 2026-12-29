@@ -26,7 +26,9 @@ router = APIRouter(prefix="/api", tags=["shares"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 TITLE = "Wake up to jobs already applied for"
-LINE = "Add your CV once. We look every day and apply to the roles that fit. Free to start."
+LINE = "Add your CV once. We find the jobs that fit, fill in the forms and apply. Free every day."
+# the number makes networks read a new picture instead of showing the one they kept
+PICTURE = "/share.png?v=2"
 
 
 class SharePlaceOut(BaseModel):
@@ -35,6 +37,8 @@ class SharePlaceOut(BaseModel):
     words: str
     link: str
     compose: str  # opens a new post with the link, and the words where the network allows it
+    computer: str  # the same, for a computer
+    app: str | None = None  # the same straight in its phone app, when that can be opened
     paste: bool  # the words have to be pasted in
     seen: bool
     opens: int  # how many times other people opened it
@@ -59,13 +63,16 @@ async def mine(
     places = []
     for p in shares.PLACES.values():
         link = shares.url(settings, have[p.key])
+        text = shares.words(p, settings)
         places.append(
             SharePlaceOut(
                 key=p.key,
                 label=p.label,
-                words=p.words,
+                words=text,
                 link=link,
-                compose=shares.compose(p, link),
+                compose=shares.compose(p.compose, text, link),
+                computer=shares.compose(p.computer or p.compose, text, link),
+                app=shares.compose(p.app, text, link) if p.app else None,
                 paste=p.paste,
                 seen=have[p.key].seen_at is not None,
                 opens=have[p.key].opens,
@@ -74,15 +81,15 @@ async def mine(
     return SharesOut(
         locked=locked,
         needed=shares.needed(settings),
-        done=sum(p.seen for p in places),
-        image=f"{settings.web_origin.rstrip('/')}/share.png",
+        done=sum(x.seen_at is not None for x in have.values()),
+        image=f"{settings.web_origin.rstrip('/')}{PICTURE}",
         places=places,
     )
 
 
 def _preview(settings: Settings, address: str) -> str:
     """What a network reads to draw the card: the words and the picture, nothing else."""
-    image = f"{settings.web_origin.rstrip('/')}/share.png"
+    image = f"{settings.web_origin.rstrip('/')}{PICTURE}"
     e = html.escape
     tags = [
         ("property", "og:site_name", "RoleQuiver"),
@@ -93,7 +100,7 @@ def _preview(settings: Settings, address: str) -> str:
         ("property", "og:image", image),
         ("property", "og:image:width", "1200"),
         ("property", "og:image:height", "630"),
-        ("property", "og:image:alt", "RoleQuiver. The job hunt, done for you."),
+        ("property", "og:image:alt", "RoleQuiver. Stop filling in job forms. We do it for you."),
         ("name", "twitter:card", "summary_large_image"),
         ("name", "twitter:title", TITLE),
         ("name", "twitter:description", LINE),

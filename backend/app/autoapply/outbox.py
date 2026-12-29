@@ -246,9 +246,10 @@ NEEDS_DESKTOP = Application.match["needs_desktop"].as_string()
 LOOK_AT = 200  # how far down the queue one claim looks for something that may go now
 
 
-async def _in_order(db: AsyncSession, may_go: list[Any]) -> AsyncIterator[Any]:
-    """(application, posting), best first, a few at a time: ones that cannot go now (a busy site, a
-    computer that is not open) never stand in the way of the ones behind them."""
+async def _in_order(db: AsyncSession, may_go: list[Any], now: datetime) -> AsyncIterator[Any]:
+    """(application, posting), about to close first, then best first, a few at a time: ones that
+    cannot go now (a busy site, a computer that is not open) never stand in the way of the ones
+    behind them."""
     seen: list[uuid.UUID] = []
     while len(seen) < LOOK_AT:
         rows = (
@@ -256,7 +257,7 @@ async def _in_order(db: AsyncSession, may_go: list[Any]) -> AsyncIterator[Any]:
                 select(Application, JobPosting)
                 .join(JobPosting, JobPosting.id == Application.posting_id)
                 .where(*may_go, Application.id.not_in(seen))
-                .order_by(Application.score.desc(), Application.created_at)
+                .order_by(*pipeline.send_order(now))
                 .with_for_update(of=Application, skip_locked=True)
                 .limit(20)
             )
@@ -382,7 +383,7 @@ async def claim_next(
         if executor != "desktop" and state.execution_mode != "cloud":
             # those waiting for the person's computer do not stand in front of the others
             may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
-        async for app, posting in _in_order(db, may_go):
+        async for app, posting in _in_order(db, may_go, now):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer

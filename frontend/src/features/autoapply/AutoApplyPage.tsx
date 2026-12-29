@@ -17,6 +17,8 @@ import { DigestCard } from "./DigestCard";
 import { GapsCard } from "./GapsCard";
 import { TestimonialCard } from "./TestimonialCard";
 import { FirstEmailPrompt } from "./FirstEmailPrompt";
+import { Offer } from "../home/Offer";
+import { queueLine } from "../home/queue";
 import { statusOf } from "./status";
 import { DemoNotice, Fail, Pill, STAGE, Section, day, when } from "./ui";
 import type { AAInterview } from "../../api/types";
@@ -397,33 +399,29 @@ export function AutoApplyPage() {
           </div>
         )}
 
+      <Offer d={d} />
+
       <dl
-        className={`grid gap-3 ${phone ? "grid-cols-2 gap-2" : "grid-cols-2 lg:grid-cols-4"}`}
+        className={`grid grid-cols-3 ${phone ? "gap-2" : "gap-3"}`}
         aria-label="At a glance"
       >
         <Tile
-          label="Sent so far"
+          label="In queue"
+          value={d.queue ?? 0}
+          hint={queueLine(d) || "swipe right to add jobs"}
+          to="/auto-apply/applications?show=queue"
+        />
+        <Tile
+          label="Sent"
           value={t.sent}
-          hint="applications"
+          hint="with proof"
           to="/auto-apply/applications?show=sent"
         />
         <Tile
-          label="Ready to send"
-          value={(d.counts.queued ?? 0) + (d.counts.sending ?? 0)}
-          hint="going out next"
-          to="/auto-apply/applications?show=ready"
-        />
-        <Tile
-          label="Skipped"
-          value={d.counts.skipped ?? 0}
-          hint="not a fit, or closed"
-          to="/auto-apply/applications?show=skipped"
-        />
-        <Tile
-          label="Apply yourself"
-          value={d.counts.apply_yourself ?? 0}
-          hint="for you to submit"
-          to="/auto-apply/applications?show=apply"
+          label="Available"
+          value={d.to_choose ?? 0}
+          hint="for you to choose"
+          to="/dashboard?view=new"
         />
       </dl>
 

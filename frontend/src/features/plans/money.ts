@@ -85,3 +85,9 @@ export function lineTitle(l: { kind: string; credits: number }) {
   if (l.kind === "referral") return "Invite reward";
   return l.kind === "moved" ? "Your days, as credits" : "Bought";
 }
+
+/** Can credits be bought here? Never in an iPhone app: Apple does not allow it. */
+export const canBuy = (
+  b: Pick<Billing, "payments_enabled"> | undefined,
+  iphone: boolean,
+) => !!b?.payments_enabled && !iphone;

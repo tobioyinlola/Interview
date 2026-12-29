@@ -25,6 +25,7 @@ import { STATES } from "@/ui/filters";
 import { Bell } from "@/ui/Bell";
 import { ArrowRight, Bookmark, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
+import { Offer } from "@/ui/Offer";
 import { Button, Card, Chip, Fail, Round, T, s, tap } from "@/ui/kit";
 import { LogoLoader } from "@/ui/LogoLoader";
 import { c, f } from "@/ui/theme";
@@ -172,6 +173,12 @@ function useNext() {
       title: `Answer ${count(gaps.questions.length, "question")}, unlock ${count(gaps.unlocks || gaps.waiting, "job")}`,
       line: "Answer once. We use it on every form.",
     };
+  if (camp?.state === "none")
+    return {
+      to: "/setup/details",
+      title: "Set up my search",
+      line: "We look for jobs that fit, every day, and apply.",
+    };
   if (camp?.state === "ended")
     return {
       to: "/setup/details",
@@ -250,7 +257,7 @@ export default function Home() {
   const d = useDashboard(on).data;
   const filters = useFilters();
   const applied = useApplied(filters);
-  const [view, setView] = useState<"new" | "all">("new");
+  const [view, setView] = useState<"new" | "all">("all");
   // a job's progress only means something among all the jobs
   const showing = filters.status ? "all" : view;
   const choosing = !!useSearchProfile(on).data?.pick_first;
@@ -264,7 +271,6 @@ export default function Home() {
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   // once it is running, the day's count takes the headline's place, which leaves room for the jobs
   const running = d?.campaign.state === "active" && !!d.usage;
-  const canPay = useBilling().data?.payments_enabled;
   const [black, grey] = running
     ? [
         `${sent} sent today.`,
@@ -313,12 +319,7 @@ export default function Home() {
             </View>
             <Bell />
           </View>
-          {running && d?.usage?.applications_cap === 0 ? (
-            <Button
-              label={canPay ? "None left. Add credits" : "None left. Invite friends"}
-              onPress={() => router.push(canPay ? "/plan" : "/invite")}
-            />
-          ) : null}
+          {on ? <Offer /> : null}
           {running ? null : (
             <T kind="hero">
               {black} <Text style={{ color: "#85858D" }}>{grey}</Text>
@@ -348,8 +349,8 @@ export default function Home() {
             <View style={[s.row, { gap: 20 }]}>
               {(
                 [
-                  ["new", "For you", waiting],
                   ["all", "All jobs", 0],
+                  ["new", "For you", waiting],
                 ] as const
               ).map(([k, label, n]) => (
                 <Pressable
@@ -434,7 +435,7 @@ export default function Home() {
                   ))}
             </ScrollView>
           ) : null}
-          {swiping ? null : <NextStep />}
+          {swiping || (showing === "new" && d?.campaign.state === "none") ? null : <NextStep />}
         </View>
       }
     />

@@ -27,6 +27,7 @@ import {
   s,
   useConfirm,
 } from "@/ui/kit";
+import { LockedLink } from "@/ui/Offer";
 import { c, f } from "@/ui/theme";
 
 type Need = {
@@ -293,6 +294,8 @@ export default function Application() {
           ) : null}
         </Card>
       ) : null}
+
+      {a.locked ? <LockedLink why={a.locked} /> : null}
 
       {(a.status === "apply_yourself" || a.waits_for_check) && pack && url ? (
         <Card

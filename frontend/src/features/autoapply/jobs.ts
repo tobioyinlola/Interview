@@ -75,9 +75,10 @@ export const tileOf = (company: string) =>
 /** What the jobs on Home can be narrowed by, besides what the search itself uses. */
 export const PLACES = ["remote", "hybrid", "onsite"];
 export const STATES = [
+  ["queue", "In queue"],
   ["submitted,sent_email", "Sent"],
+  ["available", "Available"],
   ["confirmation_pending", "Checking it arrived"],
-  ["queued,sending", "Next up"],
   ["needs_input,needs_answer", "Needs you"],
   ["apply_yourself,applied_by_you", "Apply yourself"],
   ["skipped", "Skipped"],

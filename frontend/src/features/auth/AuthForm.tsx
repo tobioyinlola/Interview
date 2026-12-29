@@ -1,7 +1,7 @@
 import { isNativeApp } from "../../app/native";
 import { startNativeGoogle } from "./nativeGoogle";
 import { type FormEvent, useId, useRef, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 
 import { API_BASE_URL } from "../../api/client";
 import { useLogin, useMe, useProviders, useSignUp } from "../../api/hooks";
@@ -97,9 +97,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const countryRef = useRef<HTMLSelectElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
+  const { state } = useLocation();
   const create = useSignUp();
   const login = useLogin();
-  if (me) return <Navigate to="/" replace />;
+  if (me) {
+    const next = (state as { next?: unknown } | null)?.next;
+    return <Navigate to={typeof next === "string" ? next : "/"} replace />;
+  }
 
   const urlError = GOOGLE_ERRORS[params.get("error") ?? ""];
   const longEnough = passwordOk(password);

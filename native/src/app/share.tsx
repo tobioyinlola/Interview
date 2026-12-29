@@ -22,7 +22,10 @@ function PlaceCard({ p }: { p: Place }) {
   const share = async () => {
     setPressed(true);
     if (p.paste) await copy().catch(() => {});
-    await Linking.openURL(p.compose).catch(() => {});
+    // straight into its app, or its page when the app is not on this phone
+    await Linking.openURL(p.app ?? p.compose).catch(() =>
+      p.app ? Linking.openURL(p.compose).catch(() => {}) : undefined,
+    );
   };
   return (
     <Card title={p.label}>
@@ -107,7 +110,7 @@ export default function Share() {
       )}
       <Image
         source={{ uri: d.image }}
-        accessibilityLabel="The picture shown with your link: the job hunt, done for you"
+        accessibilityLabel="The picture shown with your link: stop filling in job forms, we do it for you"
         style={{ width: "100%", aspectRatio: 1200 / 630, borderRadius: 24 }}
       />
       {d.places.map((p) => (

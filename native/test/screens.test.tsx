@@ -462,20 +462,29 @@ it("shows a job with its salary, and bookmarks it", async () => {
   expect(calls.find((c) => c.key.endsWith("/save"))!.body).toEqual({ saved: true });
 });
 
-it("says how to carry on when no free ones are left", async () => {
+it.each([
+  ["android", "Get credits", /40 waiting. More tomorrow, or now with credits/],
+  ["ios", "Invite friends", /or now when friends join/], // never a payment on an iPhone
+] as const)("offers more once today's are used (%s)", async (os, name, line) => {
+  const old = Platform.OS;
+  Platform.OS = os;
   server({
     ...HOME,
-    "GET /api/billing": () => ({ json: BILLING }),
+    "GET /api/billing": () => ({ json: { ...BILLING, payments_enabled: true } }),
     "GET /api/autoapply/dashboard": () => ({
       json: {
         campaign: { state: "active" },
         needs_input: [],
-        usage: { applications_used: 0, applications_cap: 0 },
+        usage: { applications_used: 3, applications_cap: 3 },
+        used_up: "tomorrow",
+        queue: 40,
       },
     }),
   });
   await show(<Home />);
-  expect(await screen.findByRole("button", { name: "None left. Add credits" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name })).toBeTruthy();
+  expect(await screen.findByText(line)).toBeTruthy();
+  Platform.OS = old;
 });
 
 const GAPS = {
@@ -602,6 +611,7 @@ it("swiping: right applies, left passes, and the last one can be taken back", as
   });
   const sent = () => calls.filter((c) => c.key.endsWith("/choose")).map((c) => c.body);
   await show(<Home />);
+  await fireEvent.press(await screen.findByRole("tab", { name: /^For you/ }));
   const card = await screen.findByRole("button", { name: /First job at/ });
   expect(screen.getAllByText("Fits your role and place").length).toBeGreaterThan(0);
   expect(await screen.findByRole("tab", { name: "For you · 2" })).toBeTruthy();
@@ -632,6 +642,7 @@ it("saves the job on top without answering it", async () => {
     "POST /api/autoapply/applications/m1/save": () => ({ json: {} }),
   });
   await show(<Home />);
+  await fireEvent.press(await screen.findByRole("tab", { name: /^For you/ }));
   await fireEvent.press(await screen.findByRole("button", { name: "Save this job" }));
   expect(await screen.findByRole("button", { name: "Remove from saved" })).toBeTruthy();
   expect(calls.find((c) => c.key.endsWith("/m1/save"))?.body).toEqual({ saved: true });

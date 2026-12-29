@@ -26,8 +26,10 @@ class Place:
     key: str
     label: str
     reader: re.Pattern[str]  # how its own preview reader introduces itself
-    words: str
-    compose: str  # where a new post is written; {url} {text} and {both} are filled in
+    words: str = ""  # {free}: how many applications are free each day
+    compose: str = ""  # where a new post is written; {url} {text} and {both} are filled in
+    computer: str = ""  # the same at a computer, where that is another address
+    app: str = ""  # the same straight in its phone app
     paste: bool = False  # it takes no words from a link: they are copied for the person to paste
 
 
@@ -42,46 +44,44 @@ PLACES: dict[str, Place] = {
             "whatsapp",
             "WhatsApp Status",
             _is(r"^WhatsApp/"),
-            "Job hunting? I just joined RoleQuiver. You add your CV once, and it finds jobs that "
-            "fit and applies for you. It's free to start:",
+            "Still filling in job forms one by one? 😩\n\nI just joined RoleQuiver. You add your "
+            "CV once. It finds jobs that fit you and applies for you.\n\n{free} free applications "
+            "a day. Start here 👇",
             "https://wa.me/?text={both}",
+            computer="https://web.whatsapp.com/send?text={both}",
+            app="whatsapp://send?text={both}",
         ),
         Place(
             "x",
             "X (Twitter)",
             _is(r"^Twitterbot/"),
-            "I just joined RoleQuiver. Add your CV once, and it finds jobs that fit and applies "
-            "for you.\n\nFree to start:",
+            "Job hunting is a full-time job. So I'm giving mine to RoleQuiver.\n\nAdd your CV "
+            "once. It finds roles that fit and applies for you.\n\n{free} free applications a "
+            "day 👇",
             "https://x.com/intent/post?text={text}&url={url}",
+            app="twitter://post?message={both}",
         ),
         Place(
             "linkedin",
             "LinkedIn",
             _is(r"^LinkedInBot/"),
-            "Job hunting takes hours of filling in the same form.\n\nI just joined RoleQuiver. You "
-            "add your CV once, and it looks for roles that fit every day and applies for you.\n\n"
-            "If you're looking too, it's free to start:",
+            "Same CV. Same questions. A different form every time.\n\nThat is most of job hunting, "
+            "so I'm handing that part to RoleQuiver. You add your CV once. It finds roles that "
+            "fit, fills in the forms and applies, so your time goes to the interviews.\n\nLooking, "
+            "or know someone who is? You get {free} free applications a day:",
             "https://www.linkedin.com/sharing/share-offsite/?url={url}",
             paste=True,
         ),
-        Place(
-            "facebook",
-            "Facebook",
-            _is(r"^(facebookexternalhit|facebookcatalog|meta-externalagent)/"),
-            "Looking for a job? I just joined RoleQuiver. You add your CV once, and it finds jobs "
-            "that fit and applies for you. It's free to start:",
-            "https://www.facebook.com/sharer/sharer.php?u={url}",
-            paste=True,
-        ),
-        Place(
-            "telegram",
-            "Telegram",
-            _is(r"^TelegramBot\b"),
-            "Job hunting? I just joined RoleQuiver. You add your CV once, and it finds jobs that "
-            "fit and applies for you. Free to start.",
-            "https://t.me/share/url?url={url}&text={text}",
-        ),
     )
+}
+# No longer offered, but links people already posted there still work and still count.
+RETIRED: dict[str, Place] = {
+    "facebook": Place(
+        "facebook",
+        "Facebook",
+        _is(r"^(facebookexternalhit|facebookcatalog|meta-externalagent)/"),
+    ),
+    "telegram": Place("telegram", "Telegram", _is(r"^TelegramBot\b")),
 }
 # Programs, not people. A place's own reader is recognised before this is asked.
 _ROBOT = _is(
@@ -127,9 +127,14 @@ def url(s: Settings, link: ShareLink) -> str:
     return f"{s.web_origin.rstrip('/')}/s/{link.token}"
 
 
-def compose(p: Place, link: str) -> str:
-    q = {"url": link, "text": p.words, "both": f"{p.words} {link}"}
-    return p.compose.format(**{k: quote(v, safe="") for k, v in q.items()})
+def words(p: Place, s: Settings) -> str:
+    return p.words.format(free=s.free_daily_applications)
+
+
+def compose(way: str, text: str, link: str) -> str:
+    """The address that opens a new post (one of a place's compose, computer or app)."""
+    q = {"url": link, "text": text, "both": f"{text} {link}"}
+    return way.format(**{k: quote(v, safe="") for k, v in q.items()})
 
 
 async def _own(db: AsyncSession, user_id: uuid.UUID, d: DeviceInfo) -> bool:
@@ -156,7 +161,7 @@ async def opened(
         return None, bool(_ROBOT.search(agent))
     by = None
     robot = True
-    if PLACES[link.place].reader.search(agent):
+    if (PLACES | RETIRED)[link.place].reader.search(agent):
         by = "place"
     elif agent and not _ROBOT.search(agent):
         robot = False

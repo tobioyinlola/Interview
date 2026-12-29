@@ -10,10 +10,16 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { AAApplication } from "../../api/types";
-import { type Choice, useChoose, useSave } from "../autoapply/api";
+import {
+  type Choice,
+  useChoose,
+  useDashboard,
+  useSave,
+} from "../autoapply/api";
 import { fitsLine, salary, tileOf, words } from "../autoapply/jobs";
 import { Fail } from "../autoapply/ui";
 import { Tile } from "./JobCard";
+import { queueLine } from "./queue";
 
 type Answer = "apply" | "pass";
 
@@ -193,6 +199,7 @@ const SIDE =
 export function Deck({ items }: { items: AAApplication[] }) {
   const choose = useChoose();
   const save = useSave();
+  const dash = useDashboard();
   const [last, setLast] = useState<{
     a: AAApplication;
     choice: Choice;
@@ -207,7 +214,7 @@ export function Deck({ items }: { items: AAApplication[] }) {
   const said = !last
     ? "Swipe right to apply, left to pass."
     : last.choice === "apply"
-      ? `${last.a.posting.company} is with Auto-Apply.`
+      ? `Added. ${queueLine(dash.data)}`
       : `Passed on ${last.a.posting.company}.`;
   return (
     <section

@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiBlob } from "../../api/client";
 import { Loading } from "../../ui/Loading";
 import { useApplication, useApplicationActions, useAAProfile } from "./api";
+import { LockedLink } from "../home/Offer";
 import { statusOf } from "./status";
 import { Fail, Pill, STAGE, Section, when } from "./ui";
 
@@ -341,7 +342,9 @@ export function ApplicationView({
         {a.skip_reason && <p className="text-sm">{a.skip_reason}</p>}
       </header>
 
-      {a.waits_for_check && (
+      {a.locked && <LockedLink why={a.locked} />}
+
+      {a.waits_for_check && !a.locked && (
         <p role="status" className="notice-info">
           Your application is ready. The employer&apos;s site wants a person to
           pass a quick check. Open the app on your computer: it fills in the

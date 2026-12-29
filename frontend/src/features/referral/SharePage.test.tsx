@@ -19,6 +19,7 @@ const place = (key: string, over: object = {}) => ({
   words: `Words for ${key}`,
   link: `https://www.rolequiver.com/s/${key}`,
   compose: `https://post.example/${key}`,
+  computer: `https://computer.example/${key}`,
   paste: key === "linkedin",
   seen: false,
   opens: 0,
@@ -57,7 +58,7 @@ describe("sharing to unlock free applications", () => {
       screen.queryByRole("link", { name: "Share on WhatsApp Status" }),
     ).toBeNull();
     const link = screen.getByRole("link", { name: "Share on LinkedIn" });
-    expect(link).toHaveAttribute("href", "https://post.example/linkedin");
+    expect(link).toHaveAttribute("href", "https://computer.example/linkedin");
     await user.click(link);
     expect(await screen.findByText(/Words copied/)).toBeInTheDocument();
     expect(await navigator.clipboard.readText()).toBe(

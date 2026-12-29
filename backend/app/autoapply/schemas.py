@@ -120,6 +120,9 @@ class ApplicationOut(BaseModel):
     recruiting_stage: str | None
     # everything is ready, and it waits for them to pass a human check at their own computer
     waits_for_check: bool = False
+    in_queue: bool = False  # Auto-Apply sends it by itself, when its turn comes
+    # why the way to the employer is kept back for now: share, tomorrow or credits
+    locked: Literal["share", "tomorrow", "credits"] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -390,6 +393,8 @@ class DashboardOut(BaseModel):
     daily: list[DaySentOut] = []  # sent on each of the last 14 days, oldest first
     counts: dict[str, int]
     to_choose: int = 0  # matches waiting for a swipe
+    queue: int = 0  # jobs Auto-Apply will send by itself, today or on a later day
+    used_up: Literal["share", "tomorrow", "credits"] | None = None  # why nothing more goes today
     missing_answers: list[str] = []  # basics most forms ask and nobody has answered yet
     review_count: int
     startups: dict[str, int] | None = None  # startup outreach, when it is switched on

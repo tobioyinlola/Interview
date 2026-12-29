@@ -1476,6 +1476,27 @@
             "title": "Id",
             "type": "string"
           },
+          "in_queue": {
+            "default": false,
+            "title": "In Queue",
+            "type": "boolean"
+          },
+          "locked": {
+            "anyOf": [
+              {
+                "enum": [
+                  "share",
+                  "tomorrow",
+                  "credits"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked"
+          },
           "match": {
             "additionalProperties": true,
             "title": "Match",
@@ -1795,6 +1816,27 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "in_queue": {
+            "default": false,
+            "title": "In Queue",
+            "type": "boolean"
+          },
+          "locked": {
+            "anyOf": [
+              {
+                "enum": [
+                  "share",
+                  "tomorrow",
+                  "credits"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked"
           },
           "needs_input": {
             "items": {
@@ -3429,6 +3471,11 @@
           "primary": {
             "$ref": "#/components/schemas/PrimaryAction"
           },
+          "queue": {
+            "default": 0,
+            "title": "Queue",
+            "type": "integer"
+          },
           "recent": {
             "items": {
               "$ref": "#/components/schemas/ApplicationOut"
@@ -3501,6 +3548,22 @@
                 "type": "null"
               }
             ]
+          },
+          "used_up": {
+            "anyOf": [
+              {
+                "enum": [
+                  "share",
+                  "tomorrow",
+                  "credits"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Up"
           }
         },
         "required": [
@@ -10999,8 +11062,23 @@
       },
       "SharePlaceOut": {
         "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
           "compose": {
             "title": "Compose",
+            "type": "string"
+          },
+          "computer": {
+            "title": "Computer",
             "type": "string"
           },
           "key": {
@@ -11038,6 +11116,7 @@
           "words",
           "link",
           "compose",
+          "computer",
           "paste",
           "seen",
           "opens"

@@ -1,8 +1,17 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { aa, client, useChange, useDashboard, useMe, useSearchProfile } from "@/lib/data";
+import {
+  NO_FILTERS,
+  aa,
+  client,
+  setFilters,
+  useChange,
+  useDashboard,
+  useMe,
+  useSearchProfile,
+} from "@/lib/data";
 import { day } from "@/lib/format";
 import { useAppEmail } from "@/lib/outreach";
 import {
@@ -19,6 +28,7 @@ import {
   Waiting,
   s,
 } from "@/ui/kit";
+import { Offer } from "@/ui/Offer";
 
 const STATE = {
   active: { tone: "good", label: "Running" },
@@ -119,19 +129,37 @@ export default function Jobs() {
         </Card>
       ) : null}
 
+      <Offer />
+
       {d.counts ? (
         <View style={{ flexDirection: "row", gap: 12 }}>
           {(
             [
-              ["Sent", (d.counts.submitted ?? 0) + (d.counts.sent_email ?? 0)],
-              ["Next up", (d.counts.queued ?? 0) + (d.counts.sending ?? 0)],
-              ["Skipped", d.counts.skipped ?? 0],
+              ["In queue", d.queue ?? 0, "queue"],
+              [
+                "Sent",
+                (d.counts.submitted ?? 0) + (d.counts.sent_email ?? 0),
+                "submitted,sent_email",
+              ],
+              ["Available", d.to_choose ?? 0, "available"],
             ] as const
-          ).map(([label, n]) => (
-            <View key={label} style={[s.card, { flex: 1, gap: 2, padding: 16 }]}>
+          ).map(([label, n, status]) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityLabel={`${label}, ${n}`}
+              onPress={() => {
+                setFilters({ ...NO_FILTERS, status });
+                router.navigate("/");
+              }}
+              style={({ pressed }) => [
+                s.card,
+                { flex: 1, gap: 2, padding: 16, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
               <T kind="title">{n}</T>
               <T kind="small">{label}</T>
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : null}

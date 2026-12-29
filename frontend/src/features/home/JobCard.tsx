@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import type { AAApplication } from "../../api/types";
 import { useSave } from "../autoapply/api";
 import { salary, tileOf, words } from "../autoapply/jobs";
+import { statusOf } from "../autoapply/status";
 import { Pill, STAGE } from "../autoapply/ui";
 
 /** A company's first letter on its own colour. We have no logos, and will not guess at one. */
@@ -96,10 +97,8 @@ export function JobCard({ a }: { a: AAApplication }) {
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
               {STAGE[a.recruiting_stage] ?? a.recruiting_stage}
             </span>
-          ) : a.status === "eligible" && a.picked ? (
-            <Tag>With Auto-Apply</Tag>
           ) : (
-            <Pill status={a.status} />
+            <Pill status={statusOf(a)} />
           )}
           {tagsOf(p)}
         </span>

@@ -114,7 +114,7 @@ describe("the phone home", () => {
         return { json: { pick_first: true } };
       },
     });
-    renderApp(<App />, "/dashboard");
+    renderApp(<App />, "/dashboard?view=new");
     expect(
       await screen.findByRole("heading", { name: "Hi, Jordan" }),
     ).toBeInTheDocument();

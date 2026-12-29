@@ -4822,6 +4822,13 @@ export interface components {
             history: components["schemas"]["ApplicationEventOut"][];
             /** Id */
             id: string;
+            /**
+             * In Queue
+             * @default false
+             */
+            in_queue: boolean;
+            /** Locked */
+            locked?: ("share" | "tomorrow" | "credits") | null;
             /** Match */
             match: {
                 [key: string]: unknown;
@@ -4967,6 +4974,13 @@ export interface components {
             fits: string[];
             /** Id */
             id: string;
+            /**
+             * In Queue
+             * @default false
+             */
+            in_queue: boolean;
+            /** Locked */
+            locked?: ("share" | "tomorrow" | "credits") | null;
             /** Needs Input */
             needs_input: {
                 [key: string]: unknown;
@@ -5589,6 +5603,11 @@ export interface components {
             /** Paused */
             paused: boolean;
             primary: components["schemas"]["PrimaryAction"];
+            /**
+             * Queue
+             * @default 0
+             */
+            queue: number;
             /** Recent */
             recent: components["schemas"]["ApplicationOut"][];
             /**
@@ -5625,6 +5644,8 @@ export interface components {
              */
             to_choose: number;
             usage: components["schemas"]["UsageOut"] | null;
+            /** Used Up */
+            used_up?: ("share" | "tomorrow" | "credits") | null;
         };
         /** DaySentOut */
         DaySentOut: {
@@ -8321,8 +8342,12 @@ export interface components {
         };
         /** SharePlaceOut */
         SharePlaceOut: {
+            /** App */
+            app?: string | null;
             /** Compose */
             compose: string;
+            /** Computer */
+            computer: string;
             /** Key */
             key: string;
             /** Label */

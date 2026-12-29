@@ -5,13 +5,14 @@ import re
 import textwrap
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, literal, or_, select, tuple_
+from sqlalchemy import false, func, literal, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.interfaces import LlmProvider
@@ -669,9 +670,53 @@ GOOD_SIGNS = {
 }  # fmt: skip
 
 
-def _app_out(a: Application, p: JobPosting) -> ApplicationOut:
+@dataclass(frozen=True)
+class Sight:
+    """What decides how one person's applications are shown to them now."""
+
+    locked: str | None  # why nothing more goes out today (plans.used_up)
+    picks: bool  # they choose the jobs themselves
+
+
+async def sight(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> Sight:
+    prof = await camp.get_profile(db, user.id)
+    return Sight(await plans.used_up(db, user.id, now, settings), bool(prof and prof.pick_first))
+
+
+# already with the employer: there is nothing left to keep back
+GONE = ("submitted", "sent_email", "confirmation_pending", "applied_by_you")
+_WAY = re.compile(
+    r"(?:https?://|www\.)[^\s<>\"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|\b(?:[a-z0-9-]+\.)+(?:com|org|ng|africa|jobs|careers)"
+    r"(?:/[^\s<>\"')\]]*)?(?![\w.])",
+    re.I,
+)
+
+
+def _keep_back(v: Any) -> Any:
+    """The same words without any web or email address in them: the way round Auto-Apply."""
+    if isinstance(v, str):
+        return _WAY.sub("[locked]", v)
+    if isinstance(v, dict):
+        return {k: _keep_back(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_keep_back(x) for x in v]
+    return v
+
+
+def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
     match = a.match or {}
     fit = match.get("fit")
+    locked = see.locked if a.status not in GONE else None
+    posting = _posting_out(p)
+    if locked:
+        posting.application_url, posting.summary = None, _keep_back(posting.summary)
+    checking = a.status == "queued" and outbox.waiting_for_desktop(a)
     return ApplicationOut(
         id=str(a.id),
         status=a.status,
@@ -684,12 +729,16 @@ def _app_out(a: Application, p: JobPosting) -> ApplicationOut:
             if r.get("status") == "pass" and r.get("stated") and r.get("key") in GOOD_SIGNS
         ],
         channel=a.channel,
-        posting=_posting_out(p),
+        posting=posting,
         score=a.score,
         needs_input=a.needs_input or [],
         skip_reason=a.skip_reason,
         recruiting_stage=a.recruiting_stage,
-        waits_for_check=a.status == "queued" and outbox.waiting_for_desktop(a),
+        waits_for_check=checking,
+        in_queue=a.status == "sending"
+        or (a.status == "queued" and not checking)
+        or (a.status == "eligible" and (not see.picks or pipeline.PICKED in (a.answers or {}))),
+        locked=locked,
         created_at=a.created_at,
         updated_at=a.updated_at,
     )
@@ -755,6 +804,7 @@ async def add_job(
     sources: list[DiscoveryAdapter] = Depends(get_sources),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     form: FormAdapter = Depends(get_form),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """A job address pasted by the candidate goes through the same checks as a discovered one."""
     try:
@@ -772,7 +822,7 @@ async def add_job(
         await db.commit()
     posting = await db.get(JobPosting, app.posting_id)
     assert posting is not None
-    return _app_out(app, posting)
+    return _app_out(app, posting, see)
 
 
 async def _owned(
@@ -827,6 +877,7 @@ async def deck(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> DeckOut:
     """The matches to swipe through. Empty for someone who lets us apply to every match."""
     prof = await camp.get_profile(db, user.id)
@@ -844,7 +895,7 @@ async def deck(
     total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
     q = q.order_by(Application.score.desc(), Application.created_at.desc(), Application.id)
     rows = (await db.execute(q.limit(DECK))).all()
-    return DeckOut(items=[_app_out(a, p) for a, p in rows], total=total)
+    return DeckOut(items=[_app_out(a, p, see) for a, p in rows], total=total)
 
 
 @router.post("/applications/{application_id}/choose")
@@ -853,6 +904,7 @@ async def choose(
     body: ChooseIn,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """A swipe. Yes hands the job to Auto-Apply, which prepares and sends it in its next pass; no
     leaves it alone. The last one can be taken back until it starts going out."""
@@ -885,7 +937,7 @@ async def choose(
         a.status, a.skip_reason, a.needs_input = "skipped", pipeline.USER_SKIPPED, []
         await pipeline.log(db, a, "skipped", reason="by you")
     await db.commit()
-    return _app_out(a, p)
+    return _app_out(a, p, see)
 
 
 # What the list can be ordered by. A leading "-" turns it round (Z to A, newest first).
@@ -906,6 +958,8 @@ async def list_applications(
     sort: str = Query("-date", pattern=rf"^-?({'|'.join(SORTS)})$"),
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationPage:
     limit = max(1, min(limit, 100))
     down, by = sort.startswith("-"), sort.removeprefix("-")
@@ -923,6 +977,10 @@ async def list_applications(
     )
     if status == "replied":  # whatever state it is in, an employer answered
         found = found.where(Application.recruiting_stage.is_not(None))
+    elif status == "queue":
+        found = found.where(pipeline.in_queue(user.id, see.picks, now))
+    elif status == "available":
+        found = found.where(pipeline.available(user.id, now) if see.picks else false())
     elif status:
         found = found.where(Application.status.in_(status.split(",")))
     found = _narrow(found, arrangement, contract, seniority, paid)
@@ -961,7 +1019,7 @@ async def list_applications(
     if more and rows:
         a, _, last = rows[-1]
         cursor = f"{last.isoformat() if by == 'date' else last}|{a.id}"
-    return ApplicationPage(items=[_app_out(a, p) for a, p, _ in rows], next_cursor=cursor)
+    return ApplicationPage(items=[_app_out(a, p, see) for a, p, _ in rows], next_cursor=cursor)
 
 
 async def _latest_picture(db: AsyncSession, application_id: uuid.UUID) -> uuid.UUID | None:
@@ -1003,6 +1061,7 @@ async def application_detail(
     application_id: str,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationDetail:
     a, p = await _owned(db, user.id, application_id)
     history = (
@@ -1033,9 +1092,16 @@ async def application_detail(
         )
     ).scalar_one_or_none()
     picture = await _latest_picture(db, a.id)
+    out = _app_out(a, p, see)
+    hide = _keep_back if out.locked else (lambda v: v)
+    pack = a.package
+    if pack and out.locked:
+        # their own CV, note and answers stay as they are
+        own = ("cv", "cover_text", "answers")
+        pack = {k: v if k in own else _keep_back(v) for k, v in pack.items()}
     return ApplicationDetail(
-        **_app_out(a, p).model_dump(),
-        description=p.description or "",
+        **out.model_dump(),
+        description=hide(p.description or ""),
         attempts=[
             AttemptOut(
                 channel=t.channel,
@@ -1050,11 +1116,11 @@ async def application_detail(
         outreach=_outreach_out(note, p) if note else None,
         proof=delivery.proof(a, list(attempts)),
         page_picture=picture is not None,
-        match=a.match,
-        package=a.package,
+        match=hide(a.match),
+        package=pack,
         package_frozen_at=a.package_frozen_at,
         history=[
-            ApplicationEventOut(kind=h.kind, detail=h.detail, created_at=h.created_at)
+            ApplicationEventOut(kind=h.kind, detail=hide(h.detail), created_at=h.created_at)
             for h in history
         ],
     )
@@ -1068,6 +1134,7 @@ async def _rerun(
     llm: LlmProvider,
     form: FormAdapter,
     now: datetime,
+    see: Sight,
 ) -> ApplicationOut:
     c = await camp.current(db, user_id)
     prof = await camp.get_profile(db, user_id)
@@ -1076,7 +1143,7 @@ async def _rerun(
     ctx = await pipeline.load_context(db, user_id, c, prof, llm=llm, form=form, now=now)
     app, _ = await pipeline.process(db, ctx, p)
     await db.commit()
-    return _app_out(app, p)
+    return _app_out(app, p, see)
 
 
 @router.post("/applications/{application_id}/answer")
@@ -1088,6 +1155,7 @@ async def answer_question(
     now: datetime = Depends(get_now),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     form: FormAdapter = Depends(get_form),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """Answer the question the application is waiting on, then prepare it again."""
     a, p = await _owned(db, user.id, application_id)
@@ -1119,7 +1187,7 @@ async def answer_question(
         row.value, row.normalized = value, value.lower()[:200]
         row.provenance, row.confirmed_at, row.reusable = "candidate", now, True
     await db.commit()
-    return await _rerun(db, user.id, a, p, llm, form, now)
+    return await _rerun(db, user.id, a, p, llm, form, now, see)
 
 
 @router.post("/applications/{application_id}/approve")
@@ -1131,6 +1199,7 @@ async def approve_rule(
     now: datetime = Depends(get_now),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     form: FormAdapter = Depends(get_form),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """The candidate has looked at a criterion the listing did not settle and says to go ahead."""
     a, p = await _owned(db, user.id, application_id)
@@ -1141,7 +1210,7 @@ async def approve_rule(
     a.answers = {**(a.answers or {}), f"approve:{body.rule}": "yes", pipeline.PICKED: "yes"}
     await pipeline.log(db, a, "approved", rule=body.rule)
     await db.commit()
-    return await _rerun(db, user.id, a, p, llm, form, now)
+    return await _rerun(db, user.id, a, p, llm, form, now, see)
 
 
 @router.post("/applications/{application_id}/save")
@@ -1150,12 +1219,13 @@ async def save_application(
     body: SaveIn,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """Bookmark a job to come back to. It changes nothing about whether we apply."""
     a, p = await _owned(db, user.id, application_id)
     a.saved = body.saved
     await db.commit()
-    return _app_out(a, p)
+    return _app_out(a, p, see)
 
 
 @router.post("/applications/{application_id}/skip")
@@ -1163,6 +1233,7 @@ async def skip_application(
     application_id: str,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     a, p = await _owned(db, user.id, application_id)
     if a.status in ("sending", "submitted", "sent_email", "confirmation_pending"):
@@ -1170,7 +1241,7 @@ async def skip_application(
     a.status, a.skip_reason, a.needs_input = "skipped", pipeline.USER_SKIPPED, []
     await pipeline.log(db, a, "skipped", reason="by you")
     await db.commit()
-    return _app_out(a, p)
+    return _app_out(a, p, see)
 
 
 @router.get("/applications/{application_id}/cv.pdf")
@@ -1292,6 +1363,7 @@ async def applied_by_you(
     application_id: str,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """The candidate submitted a prepared application themselves, on the employer's own site. It is
     kept apart from what Auto-Apply sent: the numbers say which was which."""
@@ -1303,7 +1375,7 @@ async def applied_by_you(
     a.status = "applied_by_you"
     await pipeline.log(db, a, "applied_by_you", url=p.application_url)
     await db.commit()
-    return _app_out(a, p)
+    return _app_out(a, p, see)
 
 
 @router.post("/applications/{application_id}/retry")
@@ -1314,6 +1386,7 @@ async def retry_application(
     now: datetime = Depends(get_now),  # noqa: B008
     llm: LlmProvider = Depends(get_llm),  # noqa: B008
     form: FormAdapter = Depends(get_form),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """Check an application again, including one the candidate skipped earlier."""
     a, p = await _owned(db, user.id, application_id)
@@ -1334,8 +1407,8 @@ async def retry_application(
                 "This one may have reached the employer, so it is not repeated.",
             )
         await db.commit()
-        return _app_out(a, p)
-    return await _rerun(db, user.id, a, p, llm, form, now)
+        return _app_out(a, p, see)
+    return await _rerun(db, user.id, a, p, llm, form, now, see)
 
 
 # ----------------------------------------------------------------------------------- mailbox
@@ -1643,13 +1716,14 @@ async def resolve_unknown(
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationOut:
     """The candidate says what really happened to an application we could not confirm."""
     a, p = await _owned(db, user.id, application_id)
     if a.status != "confirmation_pending":
         raise ApiError(409, "not_waiting", "This application is not waiting to be confirmed.")
     await outbox.resolve_by_candidate(db, a, sent=body.sent, now=now)
-    return _app_out(a, p)
+    return _app_out(a, p, see)
 
 
 # ------------------------------------------------------------- employer replies and interviews
@@ -1883,6 +1957,7 @@ async def read_dashboard(
     db: AsyncSession = Depends(get_db),  # noqa: B008
     now: datetime = Depends(get_now),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
 ) -> DashboardOut:
     """Next interview, what needs the candidate, and recent applications, in that order."""
     prof = await camp.get_profile(db, user.id)
@@ -1954,9 +2029,18 @@ async def read_dashboard(
             await db.execute(
                 select(func.count())
                 .select_from(Application)
-                .where(pipeline.awaiting_choice(user.id))
+                .join(JobPosting, JobPosting.id == Application.posting_id)
+                .where(pipeline.available(user.id, now))
             )
         ).scalar_one()
+    queue = (
+        await db.execute(
+            select(func.count())
+            .select_from(Application)
+            .join(JobPosting, JobPosting.id == Application.posting_id)
+            .where(pipeline.in_queue(user.id, see.picks, now))
+        )
+    ).scalar_one()
     run = await _last_run(db, user.id)
     run_count = (
         await db.execute(
@@ -2035,14 +2119,16 @@ async def read_dashboard(
         usage=usage,
         next_interview=_interview_out(*upcoming, now) if upcoming else None,
         open_invites=[_interview_out(link, p, now) for link, p in invites],
-        needs_input=[_app_out(a, p) for a, p in waiting],
-        checks=[_app_out(a, p) for a, p in await waits.checks(db, user.id, now)],
-        recent=[_app_out(a, p) for a, p in recent],
+        needs_input=[_app_out(a, p, see) for a, p in waiting],
+        checks=[_app_out(a, p, see) for a, p in await waits.checks(db, user.id, now)],
+        recent=[_app_out(a, p, see) for a, p in recent],
         replied=replied,
         daily=daily,
-        replies=[_app_out(a, p) for a, p in replies],
+        replies=[_app_out(a, p, see) for a, p in replies],
         counts={status: n for status, n in counts_rows},
         to_choose=to_choose,
+        queue=queue,
+        used_up=see.locked,
         missing_answers=(
             await answers_mod.missing_basics(db, user.id, now)
             if channels.get("form") and settings.autoapply_require_basics

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.models import User
+from app.models import ShareLink, User
 from app.services import plans, shares
 
 TODAY = datetime.now(UTC).date()
@@ -111,8 +111,27 @@ async def test_staff_can_open_it(person, new_client, staff_sign_in, settings):
     assert (await c.get("/api/shares")).json()["locked"] is False
 
 
-def test_every_post_carries_the_link_and_says_only_what_is_true():
+def test_every_post_carries_the_link_and_says_only_what_is_true(settings):
+    assert list(shares.PLACES) == ["whatsapp", "x", "linkedin"]
     for p in shares.PLACES.values():
-        to = shares.compose(p, "https://www.rolequiver.com/s/abc")
-        assert to.startswith("https://") and "rolequiver.com%2Fs%2Fabc" in to
-        assert "guarantee" not in p.words.lower()
+        text = shares.words(p, settings)
+        assert f"{settings.free_daily_applications} free applications a day" in text
+        assert "guarantee" not in text.lower()
+        for way in filter(None, (p.compose, p.computer, p.app)):
+            assert "rolequiver.com%2Fs%2Fabc" in shares.compose(
+                way, text, "https://www.rolequiver.com/s/abc"
+            )
+        assert p.compose.startswith("https://")
+    # with the link (always 23 there) it fits in one post
+    assert len(shares.words(shares.PLACES["x"], settings)) + 24 <= 280
+
+
+async def test_a_share_on_a_place_no_longer_offered_still_counts(person, new_client):
+    c, uid, sf = person
+    await places(c)
+    async with sf() as db:
+        db.add(ShareLink(token="oldface", user_id=uid, place="facebook", opens=0))
+        await db.commit()
+    await visit(new_client, "/s/oldface", "facebookexternalhit/1.1")
+    d, by = await places(c)
+    assert d["done"] == 1 and "facebook" not in by

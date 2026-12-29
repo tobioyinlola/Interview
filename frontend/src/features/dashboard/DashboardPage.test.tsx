@@ -101,6 +101,8 @@ describe("DashboardPage (FR-33)", () => {
           queued: 3,
           apply_yourself: 4,
         },
+        queue: 3,
+        to_choose: 4,
       }),
     );
     renderApp(<App />, "/dashboard");
@@ -112,8 +114,8 @@ describe("DashboardPage (FR-33)", () => {
     for (const [name, href] of [
       [/^Sent\s*7$/, "/auto-apply/applications?show=sent"],
       [/^Checking it arrived\s*2$/, "/auto-apply/applications?show=checking"],
-      [/^Going out next\s*3$/, "/auto-apply/applications?show=ready"],
-      [/^For you to submit\s*4$/, "/auto-apply/applications?show=apply"],
+      [/^In queue\s*3$/, "/auto-apply/applications?show=queue"],
+      [/^Available\s*4$/, "/dashboard?view=new"],
       [/^Credits\s*35$/, "/plans"],
     ] as const)
       expect(numbers.getByRole("link", { name })).toHaveAttribute("href", href);

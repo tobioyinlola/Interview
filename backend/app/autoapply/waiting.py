@@ -9,19 +9,21 @@ from typing import Any
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.autoapply import gaps
 from app.autoapply.outbox import NEEDS_DESKTOP
 from app.models import Application, ApplicationEvent, Campaign, Event, JobPosting
+from app.services.email_templates import Waiting
 from app.services.notify import Notifier
 
 log = logging.getLogger("app.autoapply.waiting")
 
 RECENT = timedelta(days=3)  # an application handed to them stops asking for attention after this
-SETTLE = timedelta(hours=1)  # waits this long before it is worth an email: they may be right here
+SETTLE = timedelta(minutes=15)  # then it is worth an email: they may be right here
 EVERY = timedelta(hours=24)
 BATCH = 200
 REMINDED = "autoapply.reminded"
 # the lines in an application's history that say it began to wait for the person
-BEGAN = ("waiting_for_desktop", "handed_over", "needs_input")
+BEGAN = ("waiting_for_desktop", "handed_over", "needs_input", gaps.WAITING)
 
 
 def _check(now: datetime) -> Any:
@@ -68,7 +70,7 @@ async def _to_tell(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
         .join(Campaign, Campaign.user_id == Application.user_id)
         .where(
             Campaign.status == "active",
-            or_(Application.status == "needs_input", _check(now)),
+            or_(Application.status.in_(("needs_input", gaps.WAITING)), _check(now)),
             began,
             or_(told.is_(None), told <= now - EVERY),
         )
@@ -76,6 +78,32 @@ async def _to_tell(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
         .limit(BATCH)
     )
     return list(rows.scalars())
+
+
+async def _what(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Waiting:
+    """What to say, and the application to open when there is just the one."""
+    asked = await gaps.listing(db, user_id, now)
+    ready = [a.id for a, _ in await checks(db, user_id, now, limit=BATCH)]
+    rows = await db.execute(
+        select(Application.id, Application.needs_input)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(
+            Application.user_id == user_id,
+            Application.status == "needs_input",
+            or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now),
+        )
+        .limit(BATCH)
+    )
+    # the ones the shared questions do not cover: something about that one job
+    own = [i for i, needs in rows.all() if not gaps.answerable(needs or [])]
+    each = ready + own
+    return Waiting(
+        questions=len(asked["questions"]),
+        jobs=int(asked["waiting"]),
+        checks=len(ready),
+        decisions=len(own),
+        one=str(each[0]) if len(each) == 1 else None,
+    )
 
 
 async def remind(maker: async_sessionmaker[AsyncSession], notifier: Notifier, now: datetime) -> int:
@@ -86,17 +114,10 @@ async def remind(maker: async_sessionmaker[AsyncSession], notifier: Notifier, no
     sent = 0
     for uid in people:
         async with maker() as db:
-            n = await db.scalar(
-                select(func.count())
-                .select_from(Application)
-                .where(Application.user_id == uid, _check(now))
-            )
-            asked = await db.scalar(
-                select(func.count())
-                .select_from(Application)
-                .where(Application.user_id == uid, Application.status == "needs_input")
-            )
+            what = await _what(db, uid, now)
+            if not what:
+                continue  # answered in the meantime
             db.add(Event(kind=REMINDED, user_id=uid, created_at=now, data={}))
             await db.commit()
-        sent += await notifier.needs_you(uid, int(n or 0), int(asked or 0))
+        sent += await notifier.needs_you(uid, what)
     return sent

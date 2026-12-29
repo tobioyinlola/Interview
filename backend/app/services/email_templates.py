@@ -648,34 +648,61 @@ def wallet_low(brand: Brand, to: str, name: str | None, left: int, free: int) ->
     )
 
 
-def needs_you(brand: Brand, to: str, name: str | None, checks: int, questions: int) -> EmailMessage:
-    n = checks + questions
-    subject = "An application needs you" if n == 1 else f"{n} applications need you"
-    lines: list[Block] = []
-    if checks:
-        what = "One is" if checks == 1 else f"{checks} are"
-        lines.append(
+@dataclass(frozen=True)
+class Waiting:
+    """What an email about waiting applications has to say."""
+
+    questions: int = 0  # asked once for every job that needs them
+    jobs: int = 0  # how many jobs wait for those answers
+    checks: int = 0  # filled in: a person has to pass a check on the employer's page
+    decisions: int = 0  # something about one job that only they can decide
+    one: str | None = None  # the application to open, when it is just one
+
+    def __bool__(self) -> bool:
+        return self.questions + self.checks + self.decisions > 0
+
+
+def _count(n: int, one: str) -> str:
+    return f"{n} {one}" if n == 1 else f"{n} {one}s"
+
+
+def needs_you(brand: Brand, to: str, name: str | None, w: Waiting) -> EmailMessage:
+    """Each button goes straight to the thing itself; signing in first leads there too."""
+    each = w.checks + w.decisions
+    origin = _origin(brand)
+    blocks: list[Block] = [("p", _greeting(name))]
+    if w.questions:
+        subject = f"Answer {_count(w.questions, 'question')}, unlock {_count(w.jobs, 'job')}"
+        blocks += [
+            ("p", "Some employers ask what only you can answer. Answer once and we carry on."),
+            ("button", "Answer now", f"{origin}/questions"),
+        ]
+    else:
+        subject = "An application needs you" if each == 1 else f"{each} applications need you"
+    if w.checks:
+        what = "One is" if w.checks == 1 else f"{w.checks} are"
+        blocks.append(
             (
                 "p",
                 f"{what} filled in and ready. The employer's site wants a person to pass a quick "
-                "check. Open the app on your computer and we do the rest, or finish it on the "
-                "employer's site.",
+                "check. Open the app on your computer and we do the rest.",
             )
         )
-    if questions:
-        what = "One has" if questions == 1 else f"{questions} have"
-        lines.append(("p", f"{what} a question only you can answer. We carry on once you do."))
+    if w.decisions:
+        what = "One needs" if w.decisions == 1 else f"{w.decisions} need"
+        blocks.append(("p", f"{what} a quick decision from you."))
+    if each:
+        there = f"/auto-apply/applications/{w.one}" if w.one else "/notifications"
+        blocks.append(("button", "Open it" if w.one else "See them", f"{origin}{there}"))
     return _message(
         "needs_you",
         brand,
         to,
         subject=subject,
-        preheader="It only takes a moment. Everything else is done.",
+        preheader="It only takes a moment. We keep applying for you.",
         heading=subject,
         blocks=[
-            ("p", _greeting(name)),
-            *lines,
-            ("button", "See what is waiting", f"{_origin(brand)}/notifications"),
+            *blocks,
             ("note", "We send this at most once a day, and only when something new is waiting."),
         ],
         why="You got this email because an application of yours is waiting for you.",
@@ -975,7 +1002,7 @@ def sample_message(kind: str, brand: Brand, to: str = "jordan@example.com") -> E
         "friend_joined": lambda: friend_joined(brand, to, name, "Sam", 2, 3, 50),
         "reward_earned": lambda: reward_earned(brand, to, name, 5, 50),
         "wallet_low": lambda: wallet_low(brand, to, name, 10, 3),
-        "needs_you": lambda: needs_you(brand, to, name, 2, 1),
+        "needs_you": lambda: needs_you(brand, to, name, Waiting(2, 7, 1)),
         "free_days_over": lambda: free_days_over(brand, to, name, 7, 0, 5, 50),
         "trial_used": lambda: trial_used(brand, to, name),
         "credit_granted": lambda: credit_granted(brand, to, name, 2, "Thanks for your feedback."),

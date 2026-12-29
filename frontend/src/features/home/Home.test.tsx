@@ -58,6 +58,7 @@ function signedIn({
   waiting = 0,
   cap = 3,
   canPay = true,
+  more = { queue: 43 } as object,
 } = {}) {
   const passed = new Map<string, unknown>();
   const left = () => deck.filter((a) => !passed.has(a.id));
@@ -92,6 +93,7 @@ function signedIn({
         recent: [],
         usage: { applications_used: 0, applications_cap: cap },
         last_run: {},
+        ...more,
       },
     }),
     "GET /api/autoapply/deck": () => ({
@@ -115,7 +117,7 @@ const asked = () =>
 describe("choosing jobs", () => {
   it("goes through the matches one by one, and takes the last answer back", async () => {
     const calls = signedIn();
-    renderApp(<App />, "/dashboard");
+    renderApp(<App />, "/dashboard?view=new");
     const deck = within(
       await screen.findByRole("region", { name: "New matches" }),
     );
@@ -132,7 +134,7 @@ describe("choosing jobs", () => {
     await userEvent.dblClick(deck.getByRole("button", { name: "Apply" }));
     expect(await deck.findByRole("link", { name: "Engineer" })).toBeVisible();
     expect(deck.getByRole("status")).toHaveTextContent(
-      "Acme is with Auto-Apply.",
+      "Added. 3 go out today, 40 waiting.",
     );
     const sent = () => calls.filter((c) => c.key.endsWith("/choose"));
     expect(sent().map((c) => c.body)).toEqual([{ choice: "apply" }]); // one press, one answer
@@ -155,7 +157,7 @@ describe("choosing jobs", () => {
 
   it("saves the job on top without answering it", async () => {
     const calls = signedIn();
-    renderApp(<App />, "/dashboard");
+    renderApp(<App />, "/dashboard?view=new");
     const save = await screen.findByRole("button", { name: "Save Designer" });
     await userEvent.click(save);
     await waitFor(() => expect(save).toHaveAttribute("aria-pressed", "true"));
@@ -171,7 +173,7 @@ describe("choosing jobs", () => {
 
   it("keeps the buttons in reach: what is waiting goes under the cards, not above them", async () => {
     signedIn({ waiting: 2 });
-    renderApp(<App />, "/dashboard");
+    renderApp(<App />, "/dashboard?view=new");
     const apply = await screen.findByRole("button", { name: "Apply" });
     const link = screen.getByRole("link", { name: "2 waiting for you" });
     expect(
@@ -180,27 +182,34 @@ describe("choosing jobs", () => {
   });
 
   it.each([
-    [true, "No free applications left. Add credits.", "/plans"],
-    [
-      false,
-      "No free applications left. Invite friends for more.",
-      "/referrals",
-    ],
-  ])(
-    "says how to carry on when the free days are over (payments open: %s)",
-    async (canPay, name, href) => {
-      signedIn({ cap: 0, canPay });
+    [true, "tomorrow", "Get credits", "/plans", /40 waiting. More tomorrow/],
+    [false, "tomorrow", "Invite friends", "/referrals", /or now when friends/],
+    [true, "credits", "Get credits", "/plans", /Carry on with credits/],
+  ] as const)(
+    "offers more once today's are used (payments open: %s, %s)",
+    async (canPay, used_up, name, href, line) => {
+      signedIn({ canPay, more: { used_up, queue: 40 } });
       renderApp(<App />, "/dashboard");
-      expect(await screen.findByRole("link", { name })).toHaveAttribute(
-        "href",
-        href,
+      const offer = within(
+        await screen.findByRole("region", { name: "More applications" }),
       );
+      expect(offer.getByRole("link", { name })).toHaveAttribute("href", href);
+      expect(offer.getByText(line)).toBeVisible();
     },
   );
 
+  it("offers nothing while more can go out today", async () => {
+    signedIn({ more: { queue: 2 } });
+    renderApp(<App />, "/dashboard");
+    await screen.findByRole("button", { name: "For you · 2" });
+    expect(screen.queryByRole("region", { name: "More applications" })).toBe(
+      null,
+    );
+  });
+
   it("says when there is nothing left", async () => {
     signedIn({ deck: [] });
-    renderApp(<App />, "/dashboard");
+    renderApp(<App />, "/dashboard?view=new");
     expect(await screen.findByText("You're all caught up")).toBeVisible();
   });
 });
@@ -209,6 +218,12 @@ describe("all the jobs", () => {
   it("are searched and filtered from Home, and a filter comes off with a press", async () => {
     signedIn();
     renderApp(<App />, "/dashboard");
+    // what Home opens on
+    const tabs = await screen.findByRole("group", { name: "Which jobs" });
+    const [first, second] = within(tabs).getAllByRole("button");
+    expect(first).toHaveTextContent("All jobs");
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    expect(second).toHaveTextContent("For you");
     await userEvent.click(
       await screen.findByRole("button", { name: "Filters" }),
     );
