@@ -116,6 +116,10 @@ def resolve_answers(
     for q, gap in left:
         if not q.get("required", True):
             continue
+        if gap.source == answers_mod.SAID_NO:  # a statement they told us is not true of them
+            label = str(q.get("label") or q.get("field", ""))
+            missing.append({"kind": "declined", "field": str(q.get("field")), "question": label})
+            continue
         said = q.get("kind") == "declaration"
         missing.append(
             {
@@ -232,7 +236,7 @@ async def build(
         # what nothing on file answers is written from the CV and the job (never a legal statement)
         drafted = await answers_mod.draft(
             llm,
-            [m for m in missing if m["kind"] != "unsupported"],
+            [m for m in missing if m["kind"] not in ("unsupported", "declined")],
             facts=facts,
             cv_text=cv_text,
             saved=extra,
@@ -278,6 +282,7 @@ async def build(
                 {
                     "kind": "answer",
                     "field": n,
+                    "save_as": n,
                     "question": f"What should {{{{{n}}}}} say in your emails?",
                     "reason": "Your email template uses it and it has no value yet. You can set "
                     "it once under Startups, Emails.",

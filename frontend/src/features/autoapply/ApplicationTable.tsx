@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { AAApplication } from "../../api/types";
 import { ApplicationView } from "./ApplicationPage";
+import { statusOf } from "./status";
 import { Pill, STAGE, day } from "./ui";
 
 /** A column title that sorts the whole list, not only the rows on screen. */
@@ -135,7 +136,7 @@ export function ApplicationTable({
                 </td>
               )}
               <td className="px-4 py-2">
-                <Pill status={a.status} />
+                <Pill status={statusOf(a)} />
                 {a.recruiting_stage && (
                   <span className="mt-1 block text-xs font-medium">
                     {STAGE[a.recruiting_stage] ?? a.recruiting_stage}

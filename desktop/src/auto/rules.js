@@ -3,6 +3,8 @@
 // reads and fills a form the same way. Pure functions, no Electron: test/parity.test.js checks them
 // against the Python originals (backend/app/autoapply/browserform.py and ats.py) on shared cases.
 
+const judge = require("./judge");
+
 const MAX_OPTIONS = 400;
 const MAX_STEPS = 8;
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
@@ -179,54 +181,39 @@ function pickPlace(options, wanted) {
   return null;
 }
 
-// The page's own words for "this was not sent", read from what appeared after the press
-const NOT_SENT = /needs? corrections?|missing entry for required field|(could ?n[o']t|unable to|failed to) (be )?(submit|send|process)[^.\n]{0,40}|application (could not|was not|wasn'?t) (be )?(submitted|sent)|(fix|correct) the (errors?|following|highlighted)[^.\n]{0,40}/i;
-
-/** What the pattern finds in the page that was not there before the button was pressed, or "". */
-function fresh(rx, text, beforeText) {
-  const low = String(beforeText || "").toLowerCase();
-  for (const m of String(text).matchAll(new RegExp(rx.source, "gi"))) {
-    if (!low.includes(m[0].toLowerCase())) return text.slice(m.index, m.index + 160).split("\n")[0].trim() || m[0];
-  }
-  return "";
-}
-
 // ------------------------------------------------------------------------------------ the ATS
 
 const PROVIDERS = [
   { key: "greenhouse", hosts: ["boards.greenhouse.io", "job-boards.greenhouse.io", "job-boards.eu.greenhouse.io"],
     markers: ["greenhouse.io/embed", "gh_jid", 'id="application_form"'], submit: "#submit_app, button[type=submit]",
-    next: "", successUrl: "/confirmation|/thanks", successText: "thank you for applying|your application has been submitted",
+    next: "",
     support: "live", defaultOn: true },
   { key: "ashby", hosts: ["jobs.ashbyhq.com"], markers: ["ashby-application-form", "ashbyhq.com"],
-    submit: ".ashby-application-form-submit-button", next: "", successUrl: "",
-    successText: "application (was )?successfully submitted|thank you for applying", support: "fixture", defaultOn: true },
+    submit: ".ashby-application-form-submit-button", next: "",
+    support: "fixture", defaultOn: true },
   { key: "lever", hosts: ["jobs.lever.co", "jobs.eu.lever.co"], markers: ["lever-application-form", "postings-btn", "lever.co"],
-    submit: "#btn-submit, button.postings-btn[type=submit], button[data-qa=btn-submit]", next: "", successUrl: "/thanks",
-    successText: "application submitted|thanks for applying|we've received your application", support: "fixture", defaultOn: true },
+    submit: "#btn-submit, button.postings-btn[type=submit], button[data-qa=btn-submit]", next: "",
+    support: "fixture", defaultOn: true },
   { key: "smartrecruiters", hosts: ["jobs.smartrecruiters.com", "careers.smartrecruiters.com"], markers: ["smartrecruiters"],
     submit: "button[type=submit]:has-text('Submit'), button:has-text('Submit application')",
-    next: "button:has-text('Next'), button:has-text('Continue')", successUrl: "",
-    successText: "thank you|application (has been )?(submitted|received)", support: "untested", defaultOn: false },
+    next: "button:has-text('Next'), button:has-text('Continue')",
+    support: "untested", defaultOn: false },
   { key: "workable", hosts: ["apply.workable.com", "jobs.workable.com"], markers: ["workable.com", 'data-ui="application-form"'],
     submit: "button[data-ui=apply-button], button:has-text('Submit application')",
-    next: "button:has-text('Next'), button:has-text('Continue')", successUrl: "",
-    successText: "thank you for applying|application (was )?(submitted|received)", support: "untested", defaultOn: false },
+    next: "button:has-text('Next'), button:has-text('Continue')",
+    support: "untested", defaultOn: false },
   { key: "recruitee", hosts: ["recruitee.com"], markers: ["recruitee"],
-    submit: "button:has-text('Send application'), button[type=submit]", next: "", successUrl: "",
-    successText: "thank you for (applying|your application)|application (has been )?sent", support: "untested", defaultOn: false },
+    submit: "button:has-text('Send application'), button[type=submit]", next: "",
+    support: "untested", defaultOn: false },
   { key: "workday", hosts: ["myworkdayjobs.com", "myworkdaysite.com"], markers: ["data-automation-id", "workday", "myworkdayjobs"],
     submit: "button[data-automation-id=bottom-navigation-next-button]", next: "button[data-automation-id=bottom-navigation-next-button]",
-    successUrl: "", successText: "", needsAccount: true, support: "untested", defaultOn: false },
+    needsAccount: true, support: "untested", defaultOn: false },
   { key: "bamboohr", hosts: ["bamboohr.com"], path: "/(careers|jobs)", markers: ["bamboohr"],
-    submit: "button:has-text('Submit Application'), button[type=submit]", next: "", successUrl: "",
-    successText: "thank you|application (has been )?(submitted|received)", support: "untested", defaultOn: false },
+    submit: "button:has-text('Submit Application'), button[type=submit]", next: "",
+    support: "untested", defaultOn: false },
 ];
-const GENERIC = { key: "generic", hosts: [], markers: [], submit: "", next: "", successUrl: "", successText: "", support: "untested", defaultOn: false };
+const GENERIC = { key: "generic", hosts: [], markers: [], submit: "", next: "", support: "untested", defaultOn: false };
 const BY_KEY = Object.fromEntries([...PROVIDERS, GENERIC].map((p) => [p.key, p]));
-
-const SUCCESS_URL = /\/(confirmation|thank|submitted|success|applied)/i;
-const SUCCESS_TEXT = /thank you for (applying|your application|your interest|submitting)|thanks for (applying|your application|submitting)|(your )?application (was |has been |is )?(successfully )?(submitted|received|sent|complete|completed)|(successfully )?submitted (your )?application|we(?:'ve| have)? (received|got) your application|you(?:'ve| have) (successfully )?applied|successfully submitted/i;
 
 function hostMatches(p, url) {
   let u;
@@ -245,18 +232,9 @@ function detect(url, html = "") {
   return GENERIC;
 }
 
-function confirmation(system, url, text, beforeUrl = "", beforeText = "") {
-  // words already on the page before the button was pressed (a note on what happens once you apply)
-  // are not proof
-  const fresh = (rx) => {
-    for (const m of text.matchAll(rx)) if (!beforeText.toLowerCase().includes(m[0].toLowerCase())) return m[0].slice(0, 200);
-    return null;
-  };
-  const got = fresh(new RegExp(SUCCESS_TEXT.source, "gi")) || (system.successText ? fresh(new RegExp(system.successText, "gi")) : null);
-  if (got) return got;
-  if (url !== beforeUrl && (SUCCESS_URL.test(url) || (system.successUrl && new RegExp(system.successUrl, "i").test(url)))) return url.slice(0, 200);
-  return null;
-}
+/** The proof the employer took an application, from the page alone (judge.js), or null. */
+const confirmation = (system, url, text, beforeUrl = "", beforeText = "") =>
+  judge.proof({ url: beforeUrl, text: beforeText }, { url, text }) || null;
 
 const GENERIC_SUBMIT = "button[type=submit], input[type=submit], button:has-text('Submit'), button:has-text('Apply')";
 const GENERIC_NEXT = "button:has-text('Next'), button:has-text('Continue'), input[type=button][value=Next], [role=button]:has-text('Next')";
@@ -275,6 +253,6 @@ function titleOnPage(title, text) {
 
 module.exports = {
   titleOnPage,
-  MAX_OPTIONS, MAX_STEPS, MAX_DOCUMENT_BYTES, CONTACT, FILLERS, LINK_WORDS, SITE_WORDS, contact, norm, pick, controlsFrom, question, unanswered, isoDate, aDate, pickPlace, fresh, NOT_SENT,
+  MAX_OPTIONS, MAX_STEPS, MAX_DOCUMENT_BYTES, CONTACT, FILLERS, LINK_WORDS, SITE_WORDS, contact, norm, pick, controlsFrom, question, unanswered, isoDate, aDate, pickPlace,
   PROVIDERS, GENERIC, BY_KEY, detect, confirmation, submitSelector, nextSelector,
 };

@@ -7,11 +7,12 @@ from typing import Any
 
 import pytest
 
-from app.autoapply import answers
+from app.autoapply import answers, gaps
 from app.autoapply.adapters import FormField
 from app.autoapply.browserform import controls_from, resolve_values
 from app.autoapply.meaning import Question, question_key, understand
 from app.autoapply.planner import Person, answer, shorten
+from app.models import CandidateAnswer
 
 NOW = datetime(2026, 3, 2, tzinfo=UTC)
 
@@ -194,3 +195,50 @@ def test_a_yes_for_here_is_kept_for_that_country_only():
     # a box to tick is a statement: a yes to a question does not tick it
     box = answers.ask_of({**asked, "kind": "declaration", "options": []})
     assert answer(box, understand(box), me, {"region": "Lagos, Nigeria"}).value == ""
+
+
+def saved(**kw: str) -> dict[str, dict[str, str]]:
+    return {k: {"value": v, "source": "your answer"} for k, v in kw.items()}
+
+
+def test_a_gap_answered_once_is_good_for_every_form_that_asks_it():
+    q = {"field": "a", "question": "How many years of Kubernetes experience do you have?"}
+    kept = saved(years_experience__kubernetes="4")
+    for label, options, said in (
+        ("Years of experience with Kubernetes", [], "4"),
+        ("Do you have 3+ years of Kubernetes experience?", ["Yes", "No"], "Yes"),
+        ("Do you have at least 6 years of experience with Kubernetes?", ["Yes", "No"], "No"),
+    ):
+        asked = [{**q, "question": label, "options": options}]
+        got, left = gaps.on_file(asked, facts={}, known=kept, region=None)
+        assert got["a"]["value"] == said and not left
+    other = [{**q, "question": "Years of experience with Terraform"}]
+    assert gaps.on_file(other, facts={}, known=kept, region=None)[0] == {}
+
+
+def test_the_section_a_box_stands_in_makes_it_another_question():
+    mine = {"field": "e", "question": "Email"}
+    theirs = {**mine, "section": "Emergency contact"}
+    kept = saved(email="ada@example.com")
+    assert gaps.on_file([mine], facts={}, known=kept, region=None)[0]
+    got, left = gaps.on_file([theirs], facts={}, known=kept, region=None)
+    assert not got and left
+
+
+def test_no_question_only_they_can_answer_is_handed_to_a_model():
+    asked = [
+        {"field": "a", "question": "Do you require sponsorship?"},
+        {"field": "b", "question": "What are your salary expectations?"},
+        {"field": "c", "question": "Why do you want to work here?"},
+    ]
+    on_file = saved(requires_sponsorship="No", a="No", b="1")
+    assert [q["field"] for q in gaps.for_model(asked, on_file)] == ["c"]
+
+
+def test_an_answer_kept_under_a_pages_own_name_is_found_by_its_question():
+    row = CandidateAnswer(
+        field="np", question="What is your notice period?", value="A month", reusable=True
+    )
+    known = answers.known({"np": row}, None, {}, NOW)
+    asked = [{"field": "x7", "question": "What is your  notice period?"}]
+    assert gaps.on_file(asked, facts={}, known=known, region=None)[0]["x7"]["value"] == "A month"

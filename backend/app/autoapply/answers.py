@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app import metrics
 from app.adapters.interfaces import LlmProvider, ProviderError
 from app.autoapply import choose, planner
-from app.autoapply.meaning import BOXES, SENSITIVE, Question, question_key, understand
+from app.autoapply.meaning import BOXES, SENSITIVE, Question, question_key, understand, words_key
 from app.autoapply.planner import WORK_COUNTRIES, Person
 from app.autoapply.tailor import fact_text, invented_numbers
 from app.config import Settings
@@ -161,6 +161,12 @@ def basics_problem(missing: list[str]) -> str:
     return f"Tell us {listed}: most forms ask."
 
 
+def _a_fact(name: str) -> bool:
+    """Is it the name of a fact about the person, rather than a page's name for a box?"""
+    topic = canonical(name).split("__")[0]
+    return topic in SENSITIVE or topic == WORK_COUNTRIES or general(topic)
+
+
 def known(
     saved: dict[str, CandidateAnswer],
     criteria: dict[str, Any] | None,
@@ -176,7 +182,13 @@ def known(
             continue
         if a.field in LINKS and "." not in value:
             continue  # "none": they have no such page, and a form is never given the word
-        for name in {a.field, canonical(a.field)}:
+        names = {a.field, canonical(a.field)}
+        if a.question and not a.field.startswith(HASHED) and not _a_fact(a.field):
+            # kept under a page's own name for a question: good wherever that question is asked
+            names.add(words_key(a.question))
+            if understand(Question(a.question)).sensitive:
+                names -= {a.field, canonical(a.field)}
+        for name in names:
             out.setdefault(name, {"value": value, "source": "saved answer"})
     c = criteria or {}
     spon = c.get("sponsorship") if isinstance(c.get("sponsorship"), dict) else None
@@ -285,6 +297,8 @@ def settle(
             done[field] = {"value": said, "source": "this application"}
             continue
         got = planner.answer(q, understand(q), person, job)
+        if q.kind == "declaration" and got.ok and choose.norm(got.value) in ("no", "false", "0"):
+            got = planner.Answer(source=SAID_NO)
         if got.ok and not (refused and f'"{got.value}"' in str(item.get("reason"))):
             done[field] = {"value": got.value, "source": got.source}
         else:
@@ -351,6 +365,7 @@ def ask_field(f: Any) -> dict[str, Any]:
 
 
 WRITTEN = "written from your CV"
+SAID_NO = "you said no to this"
 
 DRAFT_SCHEMA: dict[str, object] = {
     "type": "object",
@@ -452,11 +467,16 @@ def allowance(
     return allow
 
 
+HASHED = ("qa_", "qk_")  # answers kept under a question's hash: the name says nothing to a model
+
+
 def _on_file_for_prompt(saved: dict[str, dict[str, str]]) -> dict[str, str]:
     """The saved answers a model is shown: their own profile first, then what earlier forms asked,
     cut to a size that stays cheap however many forms someone has been through."""
     return {
-        k: v["value"][:300] for k, v in saved.items() if not k.startswith("qa_") and not _private(k)
+        k: v["value"][:300]
+        for k, v in saved.items()
+        if not k.startswith(HASHED) and not _private(k)
     }
 
 

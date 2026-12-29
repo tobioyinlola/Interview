@@ -226,6 +226,8 @@ pub async fn aa_ws_attention<R: Runtime>(
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        // the taskbar button flashes when Windows does not let the window come forward
+        let _ = w.request_user_attention(Some(tauri::UserAttentionType::Critical));
     }
     Ok(())
 }
@@ -264,6 +266,8 @@ pub async fn aa_employer_open<R: Runtime>(
         )
         .map_err(|e| e.to_string())?;
     deny_permissions(&view);
+    *lock(&NET) = None; // whatever the page before this one sent is not this page's
+    watch_network(&view);
     Ok(())
 }
 
@@ -277,8 +281,90 @@ pub async fn aa_employer_close<R: Runtime>(
     if let Some(v) = app.get_webview(EMPLOYER) {
         let _ = v.close();
     }
+    *lock(&NET) = None;
     Ok(())
 }
+
+/// What the employer's page has sent since this was last asked, so the panel can tell whether a
+/// press went out. In memory only. `None`: nobody is watching, which is not the same as nothing sent.
+static NET: Mutex<Option<NetLog>> = Mutex::new(None);
+const NET_MAX: usize = 5000;
+
+#[derive(Default)]
+struct NetLog {
+    events: Vec<String>, // each one the JSON text {"method": …, "params": …}
+    lost: bool,          // more came than was kept
+}
+
+impl NetLog {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn add(&mut self, method: &str, params: &str) {
+        if self.events.len() >= NET_MAX {
+            self.lost = true;
+        } else {
+            self.events
+                .push(format!(r#"{{"method":"{method}","params":{params}}}"#));
+        }
+    }
+}
+
+/// Everything noted so far, which is then forgotten. An error when some of it may be missing: the
+/// panel must then say it does not know, never that nothing was sent.
+fn net_drain(log: &mut Option<NetLog>) -> Result<String, String> {
+    let all = std::mem::take(log.as_mut().ok_or("Nobody is watching the page.")?);
+    if all.lost {
+        return Err("The page sent more than was noted.".into());
+    }
+    Ok(format!("[{}]", all.events.join(",")))
+}
+
+/// The browser events about what the page sent, as a JSON list.
+#[command]
+pub async fn aa_net_events<R: Runtime>(webview: Webview<R>) -> Result<String, String> {
+    only_panel(&webview)?;
+    net_drain(&mut lock(&NET))
+}
+
+/// Note the requests the employer's page makes (they come once the panel has sent Network.enable).
+#[cfg(windows)]
+fn watch_network<R: Runtime>(view: &Webview<R>) {
+    use webview2_com::{take_pwstr, DevToolsProtocolEventReceivedEventHandler};
+    use windows62::core::{HSTRING, PWSTR};
+
+    let _ = view.with_webview(|platform| unsafe {
+        let watching = (|| -> windows62::core::Result<()> {
+            let core = platform.controller().CoreWebView2()?;
+            for method in [
+                "Network.requestWillBeSent",
+                "Network.responseReceived",
+                "Network.loadingFailed",
+            ] {
+                let events = core.GetDevToolsProtocolEventReceiver(&HSTRING::from(method))?;
+                let handler =
+                    DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, args| {
+                        if let Some(args) = args {
+                            let mut json = PWSTR::null();
+                            args.ParameterObjectAsJson(&mut json)?;
+                            let json = take_pwstr(json);
+                            if let Some(log) = lock(&NET).as_mut() {
+                                log.add(method, &json);
+                            }
+                        }
+                        Ok(())
+                    }));
+                let mut token = Default::default();
+                events.add_DevToolsProtocolEventReceived(&handler, &mut token)?;
+            }
+            Ok(())
+        })();
+        if watching.is_ok() {
+            *lock(&NET) = Some(NetLog::default());
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn watch_network<R: Runtime>(_view: &Webview<R>) {}
 
 /// Run one browser debugging-protocol command on the employer's page; the answer is the JSON text.
 #[command]
@@ -438,6 +524,23 @@ mod tests {
         for bad in ["https://evil.example/", "https://jobs.lever.co/x", "file:///c:/x"] {
             assert!(!panel_may_open(&Url::parse(bad).unwrap()), "{bad}");
         }
+    }
+
+    #[test]
+    fn what_the_page_sent_is_told_once_and_a_gap_is_never_silence() {
+        assert!(net_drain(&mut None).is_err());
+        let mut log = Some(NetLog::default());
+        assert_eq!(net_drain(&mut log).unwrap(), "[]");
+        log.as_mut().unwrap().add("Network.loadingFailed", r#"{"requestId":"1"}"#);
+        log.as_mut().unwrap().add("Network.loadingFailed", r#"{"requestId":"2"}"#);
+        let told: serde_json::Value = serde_json::from_str(&net_drain(&mut log).unwrap()).unwrap();
+        assert_eq!(told[1]["params"]["requestId"], "2");
+        assert_eq!(net_drain(&mut log).unwrap(), "[]");
+        for _ in 0..=NET_MAX {
+            log.as_mut().unwrap().add("Network.loadingFailed", "{}");
+        }
+        assert!(net_drain(&mut log).is_err());
+        assert_eq!(net_drain(&mut log).unwrap(), "[]");
     }
 
     #[test]

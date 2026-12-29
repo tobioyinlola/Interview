@@ -14,11 +14,12 @@ import {
   useDashboard,
   useDeck,
   useFilters,
+  useGaps,
   useMe,
   useNotes,
   useSearchProfile,
 } from "@/lib/data";
-import { words } from "@/lib/format";
+import { count, words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
 import { Bell } from "@/ui/Bell";
@@ -146,6 +147,7 @@ function ForYou({ filters, narrowed }: { filters: Filters; narrowed: boolean }) 
 function useNext() {
   const on = !!useMe().data?.autoapply;
   const d = useDashboard(on).data;
+  const gaps = useGaps(on).data;
   const notes = useNotes();
   const camp = d?.campaign;
   const locked = useBilling().data?.share_locked;
@@ -163,6 +165,12 @@ function useNext() {
       to: "/notifications",
       title: `${waiting} waiting for you`,
       line: "A quick answer unlocks them.",
+    };
+  if (gaps?.questions.length)
+    return {
+      to: "/questions",
+      title: `Answer ${count(gaps.questions.length, "question")}, unlock ${count(gaps.unlocks || gaps.waiting, "job")}`,
+      line: "Answer once. We use it on every form.",
     };
   if (camp?.state === "ended")
     return {
@@ -251,13 +259,15 @@ export default function Home() {
   const swiping = showing === "new" && choosing && waiting > 0;
   const first = me?.full_name?.split(" ")[0];
   const used = d?.usage?.applications_used ?? 0;
+  // known to have arrived; one still being checked uses up a place but is not said to be sent
+  const sent = d?.daily?.at(-1)?.sent ?? 0;
   const left = Math.max(0, (d?.usage?.applications_cap ?? 0) - used);
   // once it is running, the day's count takes the headline's place, which leaves room for the jobs
   const running = d?.campaign.state === "active" && !!d.usage;
   const canPay = useBilling().data?.payments_enabled;
   const [black, grey] = running
     ? [
-        `${used} sent today.`,
+        `${sent} sent today.`,
         left ? `${left} left` : d.usage?.applications_cap ? "Done for today" : "",
       ]
     : ["Ready?", "Apply Fast"];

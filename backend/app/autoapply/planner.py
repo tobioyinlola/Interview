@@ -403,6 +403,9 @@ def _work(a: _Ask) -> Said:
     if truth is None and r.may is None and r.needs is None:
         raise ask
     if a.q.options:
+        said = [ch.yes_no(o) for o in a.q.options]
+        if truth is not None and sorted(map(str, said)) == ["False", "True"]:  # Ja / Nein
+            return a.q.options[said.index(truth)], r.source, 0.95
         try:
             return _work_choice(a, r, topic), r.source, 0.95
         except _Gap as gap:
@@ -1496,12 +1499,19 @@ def asked_key(q: Question, m: Meaning, region: str) -> str:
     yes or no, since ticking it is a statement."""
     key, place = question_key(q), job_place(q, m, region)
     if place:
-        key += f"@{place}"
+        key += "__in_" + norm(place).replace(" ", "_")
     if q.kind == "declaration" and m.topic != "consent":
-        key += "#tick"
+        key += "__tick"
     if len(key) > 60:
         key = f"{key[:43]}_{hashlib.sha256(key.encode()).hexdigest()[:16]}"
     return key
+
+
+def kept_as(key: str, options: tuple[str, ...] = ()) -> str:
+    """The name an answer the person gave to a gap is kept under: `key` is `asked_key`. With the
+    options they chose from, since another form may offer others."""
+    shape = "|".join(sorted({norm(o) for o in options}))
+    return "qk_" + hashlib.sha256(f"{key}#{shape}".encode()).hexdigest()[:20]
 
 
 def _asked_before(a: _Ask, key: str) -> tuple[str, ...]:
@@ -1512,12 +1522,15 @@ def _asked_before(a: _Ask, key: str) -> tuple[str, ...]:
     q, m = a.q, a.m
     region = str(a.job.get("region") or "")
     kept = asked_key(q, m, region)
+    given = (kept_as(kept, q.options), kept_as(kept))
     if kept != key:
-        return (kept,)
+        return (*given, kept)
     names = [words_key(q.label), bank_key(q.label)]
+    if re.search(r"\d{6}", q.key):
+        names.append(q.key)  # one box of one form ("question_30412345"): kept so before
     if key != fact_key(m) or not m.topic:
         names.insert(0, key)
-    return tuple(names) if m.subject == "applicant" else (key,)
+    return (*given, *names) if m.subject == "applicant" else (*given, key)
 
 
 def _direct(a: _Ask, value: str) -> str:

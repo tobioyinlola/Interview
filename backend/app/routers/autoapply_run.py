@@ -8,7 +8,7 @@ on the phone really does stop work on the desktop."""
 import asyncio
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
@@ -237,6 +237,12 @@ async def _snapshot(
                     else "or raise the limit in your Auto-Apply settings."
                 )
             )
+        elif not open_ and (n := len(await outbox.checks_waiting(db, user_id))):
+            waiting = (
+                "An application needs you for a moment. "
+                if n == 1
+                else f"{n} applications need you for a moment. "
+            ) + "Open the app on your computer to pass a quick check."
         elif counters.queued == 0:
             waiting = "Nothing is ready to send yet. New matches are prepared through the day."
         else:
@@ -419,6 +425,30 @@ class DispatchIn(BaseModel):
     executor_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
+class PageIn(BaseModel):
+    url: str = Field(default="", max_length=2000)
+    text: str = Field(default="", max_length=8000)
+    errors: list[Annotated[str, Field(max_length=300)]] = Field(default_factory=list, max_length=24)
+    bad: int = Field(default=0, ge=0)
+    form: bool | None = None
+    challenge: bool = False
+
+
+class RequestIn(BaseModel):
+    method: str = Field(default="GET", max_length=16)
+    url: str = Field(default="", max_length=500)
+    status: int | None = None
+    kind: str = Field(default="fetch", max_length=16)
+
+
+class SeenIn(BaseModel):
+    """What the desktop judged by, so that the server can judge it again."""
+
+    before: PageIn
+    after: PageIn
+    requests: list[RequestIn] | None = Field(default=None, max_length=40)
+
+
 class ResultIn(BaseModel):
     executor_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     status: Literal["confirmed", "failed", "needs_input", "handed_over", "interrupted", "ambiguous"]
@@ -431,7 +461,10 @@ class ResultIn(BaseModel):
     documents: list[dict[str, Any]] = Field(default_factory=list, max_length=5)
     need: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
     command: str = Field(default="", max_length=8)
-    sent_unknown: bool = False
+    # may the employer have it? None: an older desktop app, which could not say for certain
+    pressed: bool | None = None
+    away: bool = False  # nobody was there to pass the check
+    seen: SeenIn | None = None
 
 
 def _attempt_key(attempt_id: str) -> uuid.UUID:

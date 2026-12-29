@@ -1587,6 +1587,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waits_for_check": {
+            "default": false,
+            "title": "Waits For Check",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1846,6 +1851,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waits_for_check": {
+            "default": false,
+            "title": "Waits For Check",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3340,6 +3350,14 @@
             "title": "Channels",
             "type": "object"
           },
+          "checks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
           "counts": {
             "additionalProperties": {
               "type": "integer"
@@ -3824,17 +3842,47 @@
             "title": "Field",
             "type": "string"
           },
+          "help": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Help",
+            "type": "string"
+          },
+          "itype": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Itype",
+            "type": "string"
+          },
+          "key": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
           "kind": {
             "default": "answer",
             "maxLength": 20,
             "title": "Kind",
             "type": "string"
           },
+          "maxlength": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxlength"
+          },
           "options": {
             "items": {
               "type": "string"
             },
-            "maxItems": 200,
+            "maxItems": 400,
             "title": "Options",
             "type": "array"
           },
@@ -3842,6 +3890,17 @@
             "default": "",
             "maxLength": 400,
             "title": "Question",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "section": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Section",
             "type": "string"
           }
         },
@@ -4664,6 +4723,219 @@
         "title": "FitBand",
         "type": "object"
       },
+      "FormSwitchIn": {
+        "properties": {
+          "off": {
+            "title": "Off",
+            "type": "boolean"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "off"
+        ],
+        "title": "FormSwitchIn",
+        "type": "object"
+      },
+      "FormSystemRow": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "handed_over": {
+            "title": "Handed Over",
+            "type": "integer"
+          },
+          "human_check": {
+            "title": "Human Check",
+            "type": "integer"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "stopped": {
+            "title": "Stopped",
+            "type": "integer"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen",
+          "confirmed",
+          "refused",
+          "unknown",
+          "human_check",
+          "handed_over",
+          "system",
+          "versions",
+          "stopped"
+        ],
+        "title": "FormSystemRow",
+        "type": "object"
+      },
+      "FormVersionRow": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "handed_over": {
+            "title": "Handed Over",
+            "type": "integer"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "human_check": {
+            "title": "Human Check",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          },
+          "off": {
+            "title": "Off",
+            "type": "boolean"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen",
+          "confirmed",
+          "refused",
+          "unknown",
+          "human_check",
+          "handed_over",
+          "id",
+          "system",
+          "host",
+          "version",
+          "status",
+          "off",
+          "reason",
+          "questions",
+          "median_seconds",
+          "waiting",
+          "updated_at"
+        ],
+        "title": "FormVersionRow",
+        "type": "object"
+      },
+      "FormsOut": {
+        "properties": {
+          "forms": {
+            "items": {
+              "$ref": "#/components/schemas/FormVersionRow"
+            },
+            "title": "Forms",
+            "type": "array"
+          },
+          "read_ahead": {
+            "title": "Read Ahead",
+            "type": "integer"
+          },
+          "read_today": {
+            "title": "Read Today",
+            "type": "integer"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FormSystemRow"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "systems",
+          "forms",
+          "total",
+          "read_ahead",
+          "read_today"
+        ],
+        "title": "FormsOut",
+        "type": "object"
+      },
       "FunnelOut": {
         "properties": {
           "approved": {
@@ -4820,6 +5092,68 @@
         "title": "FunnelStep",
         "type": "object"
       },
+      "GapAnswerIn": {
+        "properties": {
+          "key": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "GapAnswerIn",
+        "type": "object"
+      },
+      "GapAnswersIn": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/GapAnswerIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "GapAnswersIn",
+        "type": "object"
+      },
+      "GapAnswersOut": {
+        "properties": {
+          "gaps": {
+            "$ref": "#/components/schemas/GapsOut"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saved",
+          "queued",
+          "gaps"
+        ],
+        "title": "GapAnswersOut",
+        "type": "object"
+      },
       "GapOut": {
         "properties": {
           "hint": {
@@ -4849,6 +5183,98 @@
           "hint"
         ],
         "title": "GapOut",
+        "type": "object"
+      },
+      "GapQuestionOut": {
+        "description": "A question that stops some of their applications, asked once for all of them.",
+        "properties": {
+          "companies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "control": {
+            "enum": [
+              "yesno",
+              "choice",
+              "number",
+              "country",
+              "text",
+              "long"
+            ],
+            "title": "Control",
+            "type": "string"
+          },
+          "help": {
+            "title": "Help",
+            "type": "string"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "unlocks": {
+            "title": "Unlocks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "question",
+          "help",
+          "control",
+          "options",
+          "jobs",
+          "unlocks",
+          "companies"
+        ],
+        "title": "GapQuestionOut",
+        "type": "object"
+      },
+      "GapsOut": {
+        "properties": {
+          "more": {
+            "default": 0,
+            "title": "More",
+            "type": "integer"
+          },
+          "questions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GapQuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "unlocks": {
+            "default": 0,
+            "title": "Unlocks",
+            "type": "integer"
+          },
+          "waiting": {
+            "default": 0,
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "title": "GapsOut",
         "type": "object"
       },
       "GrantIn": {
@@ -7520,6 +7946,55 @@
         "title": "OverviewOut",
         "type": "object"
       },
+      "PageIn": {
+        "properties": {
+          "bad": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Bad",
+            "type": "integer"
+          },
+          "challenge": {
+            "default": false,
+            "title": "Challenge",
+            "type": "boolean"
+          },
+          "errors": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 24,
+            "title": "Errors",
+            "type": "array"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "PageIn",
+        "type": "object"
+      },
       "PasswordIn": {
         "properties": {
           "current_password": {
@@ -8649,6 +9124,41 @@
         "title": "ReportIn",
         "type": "object"
       },
+      "RequestIn": {
+        "properties": {
+          "kind": {
+            "default": "fetch",
+            "maxLength": 16,
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "default": "GET",
+            "maxLength": 16,
+            "title": "Method",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "RequestIn",
+        "type": "object"
+      },
       "RequestLinkIn": {
         "properties": {
           "app_challenge": {
@@ -8748,6 +9258,11 @@
       },
       "ResultIn": {
         "properties": {
+          "away": {
+            "default": false,
+            "title": "Away",
+            "type": "boolean"
+          },
           "before_url": {
             "default": "",
             "maxLength": 500,
@@ -8797,16 +9312,32 @@
             "title": "Need",
             "type": "array"
           },
+          "pressed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressed"
+          },
           "provider": {
             "default": "",
             "maxLength": 24,
             "title": "Provider",
             "type": "string"
           },
-          "sent_unknown": {
-            "default": false,
-            "title": "Sent Unknown",
-            "type": "boolean"
+          "seen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeenIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -9622,6 +10153,38 @@
           }
         },
         "title": "SearchProfileIn",
+        "type": "object"
+      },
+      "SeenIn": {
+        "description": "What the desktop judged by, so that the server can judge it again.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/PageIn"
+          },
+          "before": {
+            "$ref": "#/components/schemas/PageIn"
+          },
+          "requests": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RequestIn"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "SeenIn",
         "type": "object"
       },
       "SegmentIn": {
@@ -13754,6 +14317,105 @@
           }
         },
         "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/autoapply/forms": {
+      "get": {
+        "description": "How each hiring system and each version of a form is doing. Counts only.",
+        "operationId": "list_forms_api_admin_autoapply_forms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "system",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 20,
+              "title": "System",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Forms",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/autoapply/forms/{form_id}": {
+      "put": {
+        "description": "Stop sending to one version of a form, or let it go again. Ready applications wait.",
+        "operationId": "switch_form_api_admin_autoapply_forms__form_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Form Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSwitchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormVersionRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch Form",
         "tags": [
           "admin"
         ]
@@ -19522,6 +20184,68 @@
           }
         },
         "summary": "Extract Facts",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/gaps": {
+      "get": {
+        "description": "The few answers that free the most waiting jobs, best first. Empty when nothing waits.",
+        "operationId": "read_gaps_api_autoapply_gaps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GapsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Gaps",
+        "tags": [
+          "autoapply"
+        ]
+      },
+      "post": {
+        "description": "Answer some of them. Each answer is kept for every form, and the jobs that needed nothing\nelse go back in the queue now.",
+        "operationId": "answer_gaps_api_autoapply_gaps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapAnswersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GapAnswersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Gaps",
         "tags": [
           "autoapply"
         ]

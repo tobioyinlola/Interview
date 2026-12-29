@@ -1,0 +1,12 @@
+{"offer": {
+  "id": 42, "slug": "product-manager", "title": "Product Manager", "status": "published",
+  "careers_url": "https://acme.recruitee.com/o/product-manager",
+  "options_phone": "required", "options_cv": "required", "options_cover_letter": "optional", "options_photo": "off",
+  "open_questions": [
+    {"id": 1, "body": "When can you start?", "kind": "string", "required": true, "position": 1, "open_question_options": []},
+    {"id": 2, "body": "Do you speak German?", "kind": "boolean", "required": true, "position": 2, "open_question_options": []},
+    {"id": 3, "body": "Your level", "kind": "single_choice", "required": false, "position": 3, "open_question_options": [{"id": 9, "body": "Senior"}, {"id": 10, "body": "Lead"}]},
+    {"id": 4, "body": "I agree to the privacy policy", "kind": "legal", "required": true, "position": 4, "open_question_options": []},
+    {"id": 5, "body": "Read this first", "kind": "infobox", "required": false, "position": 5}
+  ]
+}}

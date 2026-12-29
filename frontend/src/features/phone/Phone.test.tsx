@@ -70,6 +70,7 @@ const dash = (over: object = {}) => ({
     outreach_used: 0,
     outreach_cap: 3,
   },
+  daily: [{ day: "2026-12-01", sent: 2 }],
   next_interview: null,
   open_invites: [],
   needs_input: [],

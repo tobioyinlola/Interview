@@ -1,0 +1,3066 @@
+[
+ {
+  "name": "says yes: Application submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Application submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Your application has been submitted!",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application has been submitted!",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Your application was successfully submitted.",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application was successfully submitted.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Thanks for applying to Acme",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thanks for applying to Acme",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Thank you for applying",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you for applying",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: You've applied",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "You've applied",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: You’ve applied to this job",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "You’ve applied to this job",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: We got your application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We got your application",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: We've received your application.",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We've received your application.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: We have received your application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We have received your application",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Submitted application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Submitted application",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Your application is submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application is submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Thank you for submitting your application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you for submitting your application",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Congratulations! You have successfully applied for Product Manager",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Congratulations! You have successfully applied for Product Manager",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Your response has been recorded.",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your response has been recorded.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Successfully submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Successfully submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Merci d'avoir postulé",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Merci d'avoir postulé",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Merci pour votre candidature !",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Merci pour votre candidature !",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Votre candidature a bien été envoyée",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Votre candidature a bien été envoyée",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Votre candidature a été transmise avec succès",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Votre candidature a été transmise avec succès",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Nous avons bien reçu votre candidature.",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Nous avons bien reçu votre candidature.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Vielen Dank für Ihre Bewerbung!",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Vielen Dank für Ihre Bewerbung!",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Ihre Bewerbung wurde erfolgreich übermittelt",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Ihre Bewerbung wurde erfolgreich übermittelt",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Deine Bewerbung ist bei uns eingegangen.",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Deine Bewerbung ist bei uns eingegangen.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Wir haben Ihre Bewerbung erhalten",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Wir haben Ihre Bewerbung erhalten",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Gracias por postularte",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Gracias por postularte",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Tu solicitud ha sido enviada",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Tu solicitud ha sido enviada",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Su candidatura se ha enviado correctamente",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Su candidatura se ha enviado correctamente",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Hemos recibido tu candidatura",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Hemos recibido tu candidatura",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Gracias por tu solicitud",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Gracias por tu solicitud",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Obrigado por se candidatar",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Obrigado por se candidatar",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: A sua candidatura foi enviada com sucesso",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "A sua candidatura foi enviada com sucesso",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Recebemos a sua candidatura",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Recebemos a sua candidatura",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Obrigada pela sua candidatura",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Obrigada pela sua candidatura",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Bedankt voor je sollicitatie!",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Bedankt voor je sollicitatie!",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: Je sollicitatie is verzonden",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Je sollicitatie is verzonden",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "says yes: We hebben je sollicitatie goed ontvangen",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We hebben je sollicitatie goed ontvangen",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Once your application is submitted, you will hear from us",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Once your application is submitted, you will hear from us",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Your application was not submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application was not submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Your application was not successfully submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application was not successfully submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Your application has not been received",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application has not been received",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: We will email you when your application has been submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We will email you when your application has been submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Your application will be submitted shortly",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application will be submitted shortly",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: You haven't applied yet",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "You haven't applied yet",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: If your application was received, you will get an email",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "If your application was received, you will get an email",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Before your application is submitted, check your answers",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Before your application is submitted, check your answers",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Make sure your application was submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Make sure your application was submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Votre candidature n'a pas été envoyée",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Votre candidature n'a pas été envoyée",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Une fois votre candidature envoyée, vous recevrez un e-mail",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Une fois votre candidature envoyée, vous recevrez un e-mail",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Ihre Bewerbung wurde nicht übermittelt",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Ihre Bewerbung wurde nicht übermittelt",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Sobald Ihre Bewerbung eingegangen ist, melden wir uns",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Sobald Ihre Bewerbung eingegangen ist, melden wir uns",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Tu solicitud no ha sido enviada",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Tu solicitud no ha sido enviada",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Cuando tu solicitud ha sido enviada recibirás un correo",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Cuando tu solicitud ha sido enviada recibirás un correo",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: A sua candidatura não foi enviada",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "A sua candidatura não foi enviada",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Assim que a sua candidatura foi enviada avisamos",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Assim que a sua candidatura foi enviada avisamos",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Je sollicitatie is niet verzonden",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Je sollicitatie is niet verzonden",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Zodra je sollicitatie is ontvangen hoor je van ons",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Zodra je sollicitatie is ontvangen hoor je van ons",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Submitting your application...",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Submitting your application...",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Thank you for your interest in Acme",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you for your interest in Acme",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "not a yes: Working on it...",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Working on it...",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: confirmation",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/confirmation",
+   "text": "",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: thanks",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.lever.co/acme/123/thanks",
+   "text": "",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 302,
+    "kind": "document"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: application-submitted.html",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://x.example/application-submitted.html",
+   "text": "",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: after the hash",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://x.example/app#/apply/thank-you",
+   "text": "",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: a company whose name starts with applied",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.lever.co/appliedintuition/123",
+   "text": "Jobs",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "address: successfactors",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://career.successfactors.com/career/jobs",
+   "text": "Jobs",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: in the query only",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/jobs?next=/thanks",
+   "text": "Jobs",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: the company is called Applied",
+  "before": {
+   "url": "https://jobs.example.com/applied/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/applied/next",
+   "text": "Jobs",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "address: confirmation, but the form is still there",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/confirmation",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "words that were there before",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nOnce you apply, we say: Thank you for applying.",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nOnce you apply, we say: Thank you for applying.",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "thanks with the form gone and an accepted request",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you! We will be in touch.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 201,
+    "kind": "fetch"
+   }
+  ],
+  "want": "confirmed",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "thanks with nothing seen on the network",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you!",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "thanks with the form still there",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nThank you!",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "accepted, and the page says nothing",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted",
+  "final": true
+ },
+ {
+  "name": "accepted by a GraphQL request, and the page says nothing",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted",
+  "final": true
+ },
+ {
+  "name": "the form kept it: a new message",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nFirst name is required",
+   "errors": [
+    "First name is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "evidence": "First name is required"
+ },
+ {
+  "name": "the form kept it: a new message, but nobody watched",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nFirst name is required",
+   "errors": [
+    "First name is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": null,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "a permanent note is not a refusal",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\n* is required",
+   "errors": [
+    "* is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\n* is required",
+   "errors": [
+    "* is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "a permanent note, nothing sent yet",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "* is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "* is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "the form kept it: boxes marked as wrong",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 2,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [],
+  "want": "refused",
+  "clear": true,
+  "why": ""
+ },
+ {
+  "name": "boxes that were wrong before",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 2,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 2,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "the site said 422 with a message",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nEmail is invalid",
+   "errors": [
+    "Email is invalid"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 422,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "evidence": "Email is invalid"
+ },
+ {
+  "name": "the site said 400 and nothing else",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 400,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "the site said 400 and nothing else, to the end",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 400,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "final": true
+ },
+ {
+  "name": "a 409 may mean it has it",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 409,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "",
+  "final": true
+ },
+ {
+  "name": "one refused, one accepted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 400,
+    "kind": "fetch"
+   },
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted",
+  "final": true
+ },
+ {
+  "name": "a message while a request is still out",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "First name is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": null,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "a weak message after an accepted request",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "Please select an option"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "the form came back with an error",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "First name is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "document"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "evidence": "First name is required"
+ },
+ {
+  "name": "the site says it needs corrections",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nYour form needs corrections\nMissing entry for required field: Phone",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "evidence": "Your form needs corrections"
+ },
+ {
+  "name": "the site says it was not submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nYour application was not submitted",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": ""
+ },
+ {
+  "name": "the same after a 500",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nYour application was not submitted",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 500,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "something went wrong, after a 500",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSomething went wrong. Please try again.",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 500,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "something went wrong, after a 200",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSomething went wrong. Please try again.",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "something went wrong, no answer came",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nWe couldn't submit your application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 0,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "something went wrong, and nothing left the browser",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nWe couldn't submit your application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [],
+  "want": "refused",
+  "clear": true,
+  "why": ""
+ },
+ {
+  "name": "yes and no together",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Your application was submitted\nSomething went wrong",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "conflict"
+ },
+ {
+  "name": "a yes that the site refused",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Application submitted",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 403,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "conflict"
+ },
+ {
+  "name": "a puzzle came up, nothing sent",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "requests": [],
+  "want": "human_check",
+  "clear": true,
+  "why": "challenge"
+ },
+ {
+  "name": "a puzzle came up, nobody watched",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "requests": null,
+  "want": "human_check",
+  "clear": false,
+  "why": "challenge"
+ },
+ {
+  "name": "a puzzle came up after an accepted request",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": false,
+  "why": "challenge"
+ },
+ {
+  "name": "a puzzle that was there before",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "requests": [],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "a puzzle's own requests are not the application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": true
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://www.google.com/recaptcha/api2/userverify",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": true,
+  "why": "challenge"
+ },
+ {
+  "name": "a code was emailed",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nEnter the verification code we sent to your email",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 428,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": true,
+  "why": "code"
+ },
+ {
+  "name": "a code was emailed after a 200",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We sent you a 6-digit code",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": false,
+  "why": "code"
+ },
+ {
+  "name": "taken for a robot",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nYour submission was flagged as possible spam",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 400,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": true,
+  "why": "flagged"
+ },
+ {
+  "name": "taken for a robot after a 200",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nYour submission was flagged as possible spam",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": false,
+  "why": "flagged"
+ },
+ {
+  "name": "already applied",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "You have already applied to this job",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "already"
+ },
+ {
+  "name": "visits counted are not the application",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [
+    "First name is required"
+   ],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://www.google-analytics.com/g/collect",
+    "status": 200,
+    "kind": "fetch"
+   },
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/cdn-cgi/rum",
+    "status": 204,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "",
+  "evidence": "First name is required"
+ },
+ {
+  "name": "an old form that sends its answers in the address",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "GET",
+    "url": "https://jobs.example.com/apply?name=Ada",
+    "status": 200,
+    "kind": "document"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ }
+]

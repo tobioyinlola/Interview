@@ -81,6 +81,7 @@ EVENT_KINDS: dict[str, tuple[str, str]] = {
     "admin.worker_retry": ("admin", "Admin retried a background task"),
     "admin.referral_approved": ("admin", "Admin approved a held sign-up"),
     "admin.switch": ("admin", "Admin changed an Auto-Apply switch"),
+    "admin.form_switch": ("admin", "Admin switched a form version on or off"),
     "admin.export": ("admin", "Admin exported data"),
     "admin.segment_created": ("admin", "Admin created a segment"),
     "admin.segment_updated": ("admin", "Admin changed a segment"),

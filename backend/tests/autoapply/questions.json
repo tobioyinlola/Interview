@@ -7824,6 +7824,441 @@
     "eva": null
    },
    "from": "held out at first"
+  },
+  {
+   "label": "Do you currently hold valid work permission for Ireland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Would we need to sponsor a visa for you to join us in Toronto?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Can you legally take up employment in the UK without restrictions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I will need a visa to work in Germany",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you possess unrestricted authorization to work for any US employer?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Is your right to work in the UK time limited?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Are you an EU national?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Benötigen Sie ein Visum für die Arbeit in Deutschland?",
+   "options": [
+    "Ja",
+    "Nein"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Ja",
+    "sam": "Ja",
+    "eva": "Nein"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Avez-vous besoin d'un parrainage pour travailler en France ?",
+   "options": [
+    "Oui",
+    "Non"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Oui",
+    "sam": "Oui",
+    "eva": "Non"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "¿Tienes permiso de trabajo en España?",
+   "options": [
+    "Sí",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Você precisa de visto para trabalhar em Portugal?",
+   "options": [
+    "Sim",
+    "Não"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Sim",
+    "sam": "Sim",
+    "eva": "Não"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Heeft u een werkvergunning nodig voor Nederland?",
+   "options": [
+    "Ja",
+    "Nee"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Ja",
+    "sam": "Ja",
+    "eva": "Nee"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Hai bisogno di un visto per lavorare in Italia?",
+   "options": [
+    "Sì",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Sì",
+    "sam": "Sì",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "How much notice are you required to give your present employer?",
+   "expect": {},
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "When would be your earliest possible joining date?",
+   "expect": {},
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Are you able to join us within two weeks?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "What was your start date at your current job?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "What are you earning at the moment?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Is a salary of $40,000 acceptable to you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Years spent working with Rust",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have a minimum of 5 years' experience in SQL?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "How long have you used Python professionally?",
+   "expect": {},
+   "answers": {
+    "ada": "8 years",
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have a Master's degree?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Your referee's phone number",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Line manager name",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Parent or guardian email",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Name of current employer",
+   "expect": {},
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have any unspent convictions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Would you pass a background check?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you consent to a drug test?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Tick to receive our monthly newsletter",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I have read and accept the candidate privacy notice",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I declare that the information given is true",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I confirm that I am over 18",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I agree to arbitration of disputes",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
   }
  ]
 }

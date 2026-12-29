@@ -251,3 +251,27 @@ async def test_myjobmag_reads_naira_pay_and_where_to_send_the_cv(monkeypatch):
     assert len(await source.search({}, NOW)) == 1
     assert len(asked) == before + 1  # only the feed: a page is read once
     assert not any("example.com" in u for u in asked)
+
+
+def test_a_myjobmag_advert_that_gives_the_employers_own_link_is_applied_to_there():
+    def parsed(how):
+        from defusedxml import ElementTree
+
+        item = ElementTree.fromstring(MJM_FEED).find("channel/item")
+        page = MJM_PAGE.split('<h2 id="application-method">')[0]
+        page += f'<h2 id="application-method">How</h2><div class="b">{how}</div>'
+        return more.MyJobMagSource.parse(item, page)
+
+    advert = "https://www.myjobmag.com/jobs/field-engineer-at-winbert"
+    own = parsed('Apply <a href="https://jobs.lever.co/winbert/1?a=1&amp;b=2">here</a>.')
+    assert own.application_url == "https://jobs.lever.co/winbert/1?a=1&b=2"
+    assert own.source_url == advert and own.evidence["apply_link"]
+    # their redirect is closed to robots, two links are a guess, a chat group is not a form
+    for how in (
+        'Go to Winbert on winbert.ng <a href="/apply-now/14">to apply</a>',
+        "https://winbert.ng/a or https://winbert.ng/b",
+        '<a href="https://chat.whatsapp.com/x">join</a>',
+        '<a href="https://www.linkedin.com/jobs/view/1">apply</a>',
+    ):
+        got = parsed(how)
+        assert got.application_url == advert and "apply_link" not in got.evidence

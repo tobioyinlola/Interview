@@ -118,6 +118,8 @@ class ApplicationOut(BaseModel):
     needs_input: list[dict[str, Any]]
     skip_reason: str | None
     recruiting_stage: str | None
+    # everything is ready, and it waits for them to pass a human check at their own computer
+    waits_for_check: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -381,6 +383,7 @@ class DashboardOut(BaseModel):
     next_interview: InterviewOut | None
     open_invites: list[InterviewOut]
     needs_input: list[ApplicationOut]
+    checks: list[ApplicationOut] = []  # prepared: a human check is all that is left to do
     recent: list[ApplicationOut]
     replies: list[ApplicationOut] = []  # the ones an employer has answered, latest first
     replied: int = 0  # how many employers have answered
@@ -391,3 +394,38 @@ class DashboardOut(BaseModel):
     review_count: int
     startups: dict[str, int] | None = None  # startup outreach, when it is switched on
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out
+
+
+class GapQuestionOut(BaseModel):
+    """A question that stops some of their applications, asked once for all of them."""
+
+    key: str
+    question: str
+    help: str
+    control: Literal["yesno", "choice", "number", "country", "text", "long"]
+    options: list[str]
+    jobs: int  # waiting jobs that ask it
+    unlocks: int  # jobs that can go once this and the questions before it are answered
+    companies: list[str]
+
+
+class GapsOut(BaseModel):
+    questions: list[GapQuestionOut] = []
+    unlocks: int = 0  # jobs that can go once all of these are answered
+    waiting: int = 0  # jobs waiting for an answer
+    more: int = 0  # questions left for later
+
+
+class GapAnswerIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40)
+    value: str = Field(min_length=1, max_length=1500)
+
+
+class GapAnswersIn(BaseModel):
+    answers: list[GapAnswerIn] = Field(min_length=1, max_length=20)
+
+
+class GapAnswersOut(BaseModel):
+    saved: int
+    queued: int  # jobs that went back in the queue
+    gaps: GapsOut

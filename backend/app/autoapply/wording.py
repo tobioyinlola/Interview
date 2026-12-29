@@ -40,7 +40,7 @@ MORE_BOXES: dict[str, str] = {
         "street_address": "street,street address,address line 1,address line 2,address 1,address 2,postal address,mailing address,full address,rue,adresse postale,adresse,strasse,anschrift,direccion,endereco,adres,indirizzo",
         "phone_country": "country code,phone country code,country phone code,dial code,dialing code,dialling code,international code,landesvorwahl,indicatif",
         "phone_type": "phone type,phone device type,type of phone,device type",
-        "current_title": "job title,title of current role,title,position title,role title,job title position,most recent job title,or most recent job title,or more recent job title,or previous job title,or last job title,most recent title,most recent position,most recent role,intitule du poste actuel,poste actuel,aktuelle position,puesto actual,cargo atual,huidige functie,posizione attuale",
+        "current_title": "job title,title of current role,title,position title,role title,job title position,most recent job title,or most recent job title,or more recent job title,or previous job title,or last job title,most recent title,most recent position,your current position,position currently held,most recent role,intitule du poste actuel,poste actuel,aktuelle position,puesto actual,cargo atual,huidige functie,posizione attuale",
     }.items()
     for phrase in phrases.split(",")
 }
@@ -204,7 +204,7 @@ RESIDENCE = re.compile(
 EARLIER = re.compile(
     r"\b(previous|prior|above|earlier|last) (response|question|answer|selection)|(location|country|countries|place|option)\w*(\(s\))? (you )?(have )?(selected|chosen|indicated|listed)|\b(selected|chosen|indicated) (above|earlier|previously)"
 )
-CITIZEN = r"\bcitizen(s|ship)?\b|\bnationalit(y|ies)\b|\bnational of\b|permanent residen(t|ce|cy)|green card|\bus persons?\b|\bpassports? (country|holder)|\b(hold|have|which|what)\b.{0,30}\bpassport\b(?! number)|settled status|indefinite leave|staatsangehorigkeit|staatsburger|nationalite|citoyen|ciudadan|nacionalidad|nacionalidade|cidada(o|nia)|nationaliteit|staatsburgerschap|cittadinan|nazionalita"
+CITIZEN = r"\bcitizen(s|ship)?\b|\b(eu|eea) nationals?\b|\bnationalit(y|ies)\b|\bnational of\b|permanent residen(t|ce|cy)|green card|\bus persons?\b|\bpassports? (country|holder)|\b(hold|have|which|what)\b.{0,30}\bpassport\b(?! number)|settled status|indefinite leave|staatsangehorigkeit|staatsburger|nationalite|citoyen|ciudadan|nacionalidad|nacionalidade|cidada(o|nia)|nationaliteit|staatsburgerschap|cittadinan|nazionalita"
 
 # ------------------------------------------------------------------------- everything else
 
@@ -248,7 +248,7 @@ RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             r"|\b(expect(ed)?|desired?|target|minimum|preferred|required|ideal|hoped|requested|what)\b.{0,40}\b(salary|compensation|pay|remuneration|wage|ctc|package|day rate|hourly rate|daily rate|rate)\b|^\W*(annual |base |gross |yearly |monthly )*(salary|compensation|remuneration)\W*(\(.*)?$"
             r"|gehaltsvorstellung|gehaltswunsch|wunschgehalt|gehaltserwartung|pretentions? salariale|(salaire|remuneration) (souhaite|attendu)|(expectativa|pretension|aspiracion)(es|s)? salarial|pretensa?o(es)? salarial|expectativa salarial|salariswens|salarisindicatie|salarisverwachting|gewenst salaris|(aspettativ[ae]|richiesta) (retributiv|economic)|ral desiderata|retribuzione desiderata"),
         ("history_start", r"when did you (start|join|begin)"),
-        ("notice_period", r"\bearliest\b.{0,30}\bstart\b|\bnotice (period|do you|required|you|needed)|\b(how soon|how quickly|when|what date|from when|earliest)\b.{0,50}\b(start|join|available|begin|commence)\b|\bavailable (to start|to join|from|start)|^\W*(your |date of |date )?availab(ility|le)( date| to start)?\W*$|availability to (start|join)|\b(earliest|desired|preferred|possible|available|expected|target|anticipated|proposed|ideal|potential|latest)\b.{0,12}\b(start|joining)( date)?\b"
+        ("notice_period", r"\bearliest\b.{0,30}\bstart\b|\bnotice (period|do you|are you required|must you|required|you|needed)|\b(how soon|how quickly|when|what date|from when|earliest)\b.{0,50}\b(start|join|available|begin|commence)\b|\bavailable (to start|to join|from|start)|^\W*(your |date of |date )?availab(ility|le)( date| to start)?\W*$|availability to (start|join)|\b(earliest|desired|preferred|possible|available|expected|target|anticipated|proposed|ideal|potential|latest)\b.{0,12}\b(start|joining)( date)?\b"
             r"|(able|available|can you|ready)\b.{0,15}\b(start|join|begin)\b.{0,30}\b(within|by|on|in|immediately|from)\b|kundigungsfrist|(fruhest\w*|moglich\w*).{0,20}(eintritt|start|beginn)|eintrittsdatum|eintrittstermin|startdatum|verfugbar (ab|sofort)|preavis|date (de debut|d'entree|de disponibilite)|disponibilite|fecha de (incorporacion|inicio)|preaviso|disponibilidad|plazo de preaviso|data (de|di) inicio|data di inizio|aviso previo|disponibilidade|opzegtermijn|beschikbaar|preavviso|disponibilita"),
         ("referred", r"\b(referred|recommended you|refer you|referral)\b"),
         ("worked_here", r"\b(ever|previously|currently|before|formerly|already|former|past)\b.{0,40}\b(work(ed|ing)?|employ(ed|ee|ment)?|intern(ed)?)\b.{0,30}\b(for|by|at|with|of)\b|\b(former|current|previous|past)\b( or (former|current|previous|past))? ([\w'-]+ ){0,4}?(employee|staff member)\b|\bbeen employed\b.{0,30}\b(by|at|with)\b|\bcurrently an? ([\w'-]+ ){1,3}employee\b|have you worked (for|at) (us|our|this|the) ?"),
@@ -336,7 +336,7 @@ TWIST = re.compile(
 # What a model may write about from the CV. It may write about nothing else.
 OPEN = re.compile(
     r"\bwhy\b|\bdescribe|tell us|\bexplain|\bhow (do|did|does|would|have|has|will|might|can) (?!you (hear|find|start|join))|\bwhat (do you (understand|think|know|enjoy|like|bring|consider|hope|look for)|does|interests?|motivates?|excites?|excited|makes|attract\w*|appeals?|are you (most )?(proud|passionate|looking|interested)|would you|has been|was the|were the|is the (most|best|hardest|biggest)|kind of|experience|skills?|tools?|technolog\w*|programming|draws|influenced)"
-    r"|\bwhich (of the following|programming|tools?|technolog\w*|skills?|frameworks?)|give (us )?an example|\bexample of|\bfavou?rite|\b(biggest|greatest|proudest|best)\b|summar|cover letter|personal statement|about (you|yourself)\b|\bexperiences?\b|\bskills?\b|\bexpertise\b|\bprojects?\b|achievement|accomplish|proud|responsibilit|strength|motivation|anything else|additional (information|comments)|\bcomments\b|message to|\bmanaged? (a |people|teams?)|interest in"
+    r"|\bwhich (of the following|programming|tools?|technolog\w*|skills?|frameworks?)|give (us )?an example|\bexample of|\bfavou?rite|\b(biggest|greatest|proudest)\b|summar|cover letter|personal statement|about (you|yourself)\b|\bexperiences?\b|\bskills?\b|\bexpertise\b|\bprojects?\b|achievement|accomplish|proud|responsibilit|strength|motivation|anything else|additional (information|comments)|\bcomments\b|message to|\bmanaged? (a |people|teams?)|interest in"
     r"|warum|beschreib|pourquoi|decrivez|por que\b|describ|descrev|waarom|beschrijf|perche|descriv|motiva"
 )
 HISTORY = (

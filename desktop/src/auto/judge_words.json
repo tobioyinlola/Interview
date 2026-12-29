@@ -1,0 +1,168 @@
+{
+  "about": [
+    "What an employer's page says after the button is pressed, for judge.py and judge.js alike.",
+    "Every pattern is read against one sentence at a time, in lower case and with accents removed.",
+    "Only what Python and JavaScript both read the same way may be used here."
+  ],
+  "confirmed": [
+    "\\b(thanks|thank you)( so much| very much)? for (applying|(submitting |sending |completing )?(us )?(your|the|an) (job |online )?application)\\b",
+    "\\b(application|candidacy) (was|has been|is|has now been) ((now|been|successfully) )*(submitted|received|sent|delivered|sent in|registered|recorded)\\b",
+    "\\bapplication (has been|was) (successfully )?completed\\b",
+    "^\\W*(your |job )?application ((was|has been) )?(successfully )?(submitted|received|sent|complete|completed)( successfully)?\\W*$",
+    "\\b(you|you've|you have) (now |just )?(successfully )?(submitted|sent|completed) (your|the|an) (job )?application\\b",
+    "^\\W*(successfully )?submitted (your )?application\\W*$",
+    "\\bwe(('ve| have) (now |just |successfully )?| (now |just |successfully )?)(received|got) your (job |online )?application\\b",
+    "^\\W*((congratulations|success|great|done|hooray)\\W+)?(you've|you have) (now |just )?(successfully )?applied(\\W*$| (for|to|at)\\b)",
+    "^\\W*(your )?(form|application|details|information|response|submission)? ?((was|has been) )?(successfully submitted|submitted successfully)\\W*$",
+    "\\byour response (has been|was) (recorded|submitted)\\b",
+
+    "\\bmerci (beaucoup )?(d'avoir (postule|candidate|envoye (votre|ta) candidature)|(pour|de) (votre|ta) candidature)\\b",
+    "\\bcandidature (a (bien )?ete|est) ((bien|correctement) )?(envoyee|transmise|recue|enregistree|soumise|deposee|prise en compte)\\b",
+    "\\bnous avons bien recu (votre|ta) candidature\\b",
+    "\\bnous avons recu (votre|ta) candidature\\b",
+    "^\\W*candidature (bien )?(envoyee|transmise|recue|enregistree|soumise|deposee)( avec succes)?\\W*$",
+    "^\\W*vous avez (bien )?postule\\b",
+
+    "\\b(dank|danke) fur (ihre|deine|eure|die) (\\w+ )?(bewerbung|online-bewerbung)\\b",
+    "\\bbewerbung (wurde|ist) ((\\w+) ){0,3}(gesendet|ubermittelt|versendet|verschickt|eingereicht|abgeschickt|abgesendet|eingegangen|erhalten|empfangen)\\b",
+    "\\bwir haben (ihre|deine) bewerbung ((\\w+) ){0,2}(erhalten|empfangen)\\b",
+    "^\\W*bewerbung (erfolgreich )?(gesendet|ubermittelt|versendet|verschickt|eingereicht|abgeschickt|eingegangen)\\W*$",
+    "^\\W*(sie haben sich|du hast dich) (\\w+ ){0,2}beworben\\b",
+
+    "\\bgracias por (postular(te|se)?|aplicar|inscribir(te|se)|(enviar |enviarnos )?(tu|su) (solicitud|candidatura|postulacion|aplicacion))\\b",
+    "\\b(solicitud|candidatura|postulacion|aplicacion) (ha sido|fue|se ha|se) (\\w+ )?(enviad[oa]|recibid[oa]|registrad[oa]|presentad[oa]|envio|recibio|registro)\\b",
+    "\\bhemos recibido (tu|su) (solicitud|candidatura|postulacion|aplicacion)\\b",
+    "^\\W*(solicitud|candidatura|postulacion|aplicacion) (enviada|recibida|registrada)( correctamente| con exito)?\\W*$",
+    "^\\W*(ya )?te has (postulado|inscrito)\\b",
+
+    "\\bobrigad[oa] (por|pela|pelo) (se candidatar|ter se candidatado|candidatar-se|aplicar|(enviar )?((a )?(sua|tua) )?(candidatura|inscricao))\\b",
+    "\\b(candidatura|inscricao) (foi|ja foi) (\\w+ )?(enviada|recebida|submetida|registada|registrada|concluida)\\b",
+    "\\brecebemos (a )?(sua|tua) (candidatura|inscricao)\\b",
+    "^\\W*(candidatura|inscricao) (enviada|submetida|recebida|registada|registrada)( com sucesso)?\\W*$",
+    "^\\W*(voce )?(ja )?se candidatou\\b",
+
+    "\\b(bedankt|dank|dank je|dank u|dankjewel|dank je wel|dank u wel) voor (je|jouw|uw|het versturen van (je|jouw|uw)) sollicitatie\\b",
+    "\\bbedankt voor het solliciteren\\b",
+    "\\bsollicitatie (is|werd) (\\w+ ){0,2}(verzonden|verstuurd|ontvangen|ingediend|ingestuurd)\\b",
+    "\\b(we|wij) hebben (je|jouw|uw) sollicitatie (\\w+ ){0,2}ontvangen\\b",
+    "^\\W*sollicitatie (succesvol )?(verzonden|verstuurd|ontvangen|ingediend)\\W*$",
+    "^\\W*(je hebt|u heeft) (\\w+ )?gesolliciteerd\\b"
+  ],
+  "thanks": [
+    "\\b(thanks|thank you)\\b",
+    "\\bapplication (is )?complete\\b",
+    "\\bwe('ll| will) (be in touch|get back to you|review your application)\\b",
+    "^\\W*(merci|danke|vielen dank|herzlichen dank|gracias|muchas gracias|obrigad[oa]|muito obrigad[oa]|bedankt|hartelijk dank)\\b"
+  ],
+  "not_sent": [
+    "\\b(application|submission|form|candidacy)\\b.{0,30}(\\bnot|n't) (\\w+ ){0,3}(submitted|sent|accepted|received|go through|gone through)\\b",
+    "\\bneeds? corrections?\\b",
+    "\\bmissing entry for required field\\b",
+    "\\b(fix|correct|resolve) (the|these|this|any|all) ((\\w+ ){0,2})(errors?|following|highlighted|fields?|issues?|problems?)\\b",
+    "\\bthere (is|are|was|were) (an? |some |\\d+ )?(errors?|problems?|issues?) (with|in|on) (your|the|this) (application|form|submission)\\b",
+    "\\bplease (complete|fill in|fill out) (all )?(of )?(the )?(required|missing|mandatory|highlighted)\\b",
+
+    "\\bcandidature (n'a|n'est) pas\\b",
+    "\\bn'a pas (pu etre|ete) (\\w+ )?(envoyee?|transmise?|soumise?|enregistree?)\\b",
+    "\\b(veuillez|merci de) (corriger|completer|remplir|renseigner)\\b",
+
+    "\\bbewerbung (konnte|wurde|ist) (\\w+ ){0,2}nicht\\b",
+    "\\bnicht (erfolgreich )?(gesendet|ubermittelt|eingereicht|abgeschickt|versendet)\\b",
+    "\\bbitte (korrigieren|berichtigen|uberprufen) sie\\b",
+
+    "\\bno (se )?(ha|pudo|ha podido|ha sido|fue) (\\w+ ){0,2}(enviar|enviad[oa]|registrar|registrad[oa]|presentad[oa])\\b",
+    "\\b(corrija|corrige|revise|revisa) (los|el) (campos?|errores|error)\\b",
+
+    "\\bnao (foi|pode ser) (\\w+ ){0,2}(enviad[oa]|submetid[oa]|enviar|submeter)\\b",
+    "\\b(corrija|corrige) (os|o) (campos?|erros?)\\b",
+
+    "\\bsollicitatie (is|werd|kon) (\\w+ ){0,2}niet\\b",
+    "\\bniet (verzonden|verstuurd|ingediend)\\b",
+    "\\b(corrigeer|verbeter) (de|het)\\b"
+  ],
+  "went_wrong": [
+    "\\b(could not|couldn't|cannot|can't|unable to|failed to|were not able to|weren't able to) (be )?(submit|submitted|send|sent|process|processed|save|saved|complete|completed)\\b",
+    "\\b(error|problem|issue|trouble) (while |when )?(submitting|sending|processing|saving)\\b",
+    "\\b(submission|submitting|sending) (has )?failed\\b",
+    "\\bsomething went wrong\\b",
+    "\\ban? (unexpected |unknown |internal )?(server )?error (has )?(occurred|happened)\\b",
+    "\\bplease try again\\b",
+    "\\bune erreur (inattendue )?(est survenue|s'est produite)\\b",
+    "\\b(veuillez|merci de) reessayer\\b",
+    "\\bimpossible d'envoyer\\b",
+    "\\bechec de l'envoi\\b",
+    "\\bfehler (ist )?aufgetreten\\b",
+    "\\bfehler beim\\b",
+    "\\bversuchen sie es (\\w+ ){0,2}(erneut|noch einmal)\\b",
+    "\\b(ha ocurrido|se ha producido|ocurrio|se produjo) un error\\b",
+    "\\b(algo salio mal|intentalo de nuevo|intentelo de nuevo)\\b",
+    "\\bocorreu um erro\\b",
+    "\\b(algo deu errado|algo correu mal|tente novamente)\\b",
+    "\\b(er is iets misgegaan|er is een fout|er ging iets mis)\\b",
+    "\\bprobeer het (\\w+ )?(opnieuw|later)\\b"
+  ],
+  "complaint": [
+    "\\b(is|are) (a )?required\\b",
+    "\\brequired field\\b",
+    "\\bmissing entry\\b",
+    "\\bplease (enter|select|choose|fill|provide|complete|answer|upload|attach|check|tick)\\b",
+    "\\bmust (be|select|choose|enter|provide|contain|have)\\b",
+    "\\b(invalid|not valid|not a valid)\\b",
+    "\\b(cannot|can't|can not|may not) be (blank|empty)\\b",
+    "\\bthis field\\b",
+    "\\b(champs?|reponse) (est |sont )?(obligatoires?|requis(es?)?|invalides?)\\b",
+    "\\b(obligatoire|veuillez)\\b",
+    "\\b(pflichtfeld|erforderlich|ungultig|bitte (geben|wahlen|fullen|laden))\\b",
+    "\\b(obligatori[oa]|requerid[oa]|no es valid[oa]|introduzca|introduce|seleccione|selecciona)\\b",
+    "\\b(obrigatori[oa]|invalid[oa]|preencha|selecione)\\b",
+    "\\b(verplicht|ongeldig|vul (dit|een|uw|je|jouw|het))\\b"
+  ],
+  "code": [
+    "\\b(enter|type|input|provide) (in )?(the |your |this )?((\\d+|\\w+)[- ]digit )?(one[- ]time )?(verification |security |confirmation |access )code\\b",
+    "\\b(enter|type|input) the ((\\d+|\\w+)[- ]digit )?code\\b",
+    "\\bwe('ve| have)? (just )?(sent|emailed) (you )?an? (\\w+[- ]){0,3}code\\b",
+    "\\b(verify|confirm|prove) (that )?you('re| are) (a |an? )?(actual )?(human|person|not a robot)\\b",
+    "\\bcomplete the (captcha|security check|human check)\\b",
+    "\\bsaisi(r|ssez) (le|votre) code\\b",
+    "\\bcode de (verification|securite) (envoye|a ete)\\b",
+    "\\b(bestatigungscode|sicherheitscode|verifizierungscode)\\b",
+    "\\bcodigo de (verificacion|seguridad|verificacao|seguranca)\\b",
+    "\\b(verificatiecode|beveiligingscode)\\b"
+  ],
+  "flagged": [
+    "\\bflagged (as|by|for)\\b",
+    "\\b(possible|potential|suspected|marked as|considered) spam\\b",
+    "\\b(suspicious|unusual) activity\\b",
+    "\\bautomated (request|submission|activity|traffic)\\b",
+    "\\bare you a (human|robot)\\b"
+  ],
+  "already": [
+    "\\balready (applied|submitted|been submitted|been received)\\b",
+    "\\bdeja (postule|candidate)\\b",
+    "\\bbereits (\\w+ )?beworben\\b",
+    "\\bya (te has|se ha|has|ha) (postulado|inscrito|aplicado|solicitado)\\b",
+    "\\bja se candidatou\\b",
+    "\\bal (eerder )?gesolliciteerd\\b"
+  ],
+  "not_yet": [
+    "\\b(once|after|when|whenever|if|before|until|till|as soon as|unless|whether|while|by the time|every time)\\b",
+    "\\bwill (be|have|get|see|receive)\\b",
+    "\\b(make sure|ensure|check that|must|should|needs? to|to be)\\b",
+    "\\b(une fois|lorsque|lorsqu'|quand|si|apres|avant|des que|jusqu'a|sera|seront)\\b",
+    "\\b(wenn|sobald|nachdem|falls|bevor|wird|werden|sofern)\\b",
+    "\\b(cuando|una vez|despues|antes|sera|hasta|en cuanto)\\b",
+    "\\b(quando|assim que|apos|depois|caso)\\b",
+    "\\b(zodra|nadat|wanneer|voordat|wordt|indien)\\b"
+  ],
+  "negated": [
+    "\\b(not|never|unable|failed|cannot|without|no longer|nothing)\\b",
+    "n't\\b",
+    "\\b(pas|jamais|echec)\\b",
+    "\\b(nicht|kein|keine|leider)\\b",
+    "\\bno (se|ha|has|hemos|fue|pudo)\\b",
+    "\\bnao\\b",
+    "\\b(niet|geen|helaas)\\b"
+  ],
+  "place": "^(thanks|thank-?you|thank-you-for-(applying|your-application)|confirmation|submitted|success|applied|merci|danke|gracias|obrigad[oa]|bedankt|(application|apply|submission|candidate)-(confirmation|confirmed|success|successful|submitted|received|sent|complete|completed))$",
+  "noise": "(google-analytics|googletagmanager|analytics\\.google|doubleclick|googleadservices|googlesyndication|facebook\\.(com|net)|connect\\.facebook|segment\\.(io|com)|sentry|datadoghq|newrelic|nr-data|hotjar|clarity\\.ms|mixpanel|amplitude|fullstory|logrocket|bugsnag|rollbar|intercom|hubspot|px\\.ads\\.linkedin|snap\\.licdn|bat\\.bing|tiktok|pinterest|cookielaw|snowplow|posthog|heapanalytics|heap\\.io|plausible\\.io|matomo|optimizely|launchdarkly|browser-intake|honeycomb|onetrust|cookiebot|recaptcha|hcaptcha|turnstile|challenges\\.cloudflare|arkoselabs|funcaptcha)|/cdn-cgi/|/(analytics|telemetry|beacon|rum|metrics|collect)(/|\\?|$)"
+}

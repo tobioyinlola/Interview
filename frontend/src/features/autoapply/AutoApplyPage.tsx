@@ -6,6 +6,7 @@ import {
   useAddJob,
   useCampaignActions,
   useDashboard,
+  useGaps,
   usePrepareInterview,
   useRecruitingActions,
   useReviewQueue,
@@ -13,8 +14,10 @@ import {
 } from "./api";
 import { isMobileApp } from "../../app/native";
 import { DigestCard } from "./DigestCard";
+import { GapsCard } from "./GapsCard";
 import { TestimonialCard } from "./TestimonialCard";
 import { FirstEmailPrompt } from "./FirstEmailPrompt";
+import { statusOf } from "./status";
 import { DemoNotice, Fail, Pill, STAGE, Section, day, when } from "./ui";
 import type { AAInterview } from "../../api/types";
 
@@ -338,6 +341,7 @@ export function AutoApplyPage() {
   const show = (k: "todo" | "apps" | "search") => !phone || part === k;
   const dash = useDashboard();
   const review = useReviewQueue();
+  const asked = (useGaps().data?.questions.length ?? 0) > 0;
   const { pause, resume } = useCampaignActions();
   const run = useRunDiscovery();
   const add = useAddJob();
@@ -378,17 +382,20 @@ export function AutoApplyPage() {
       <Hero d={d} />
 
       <FirstEmailPrompt />
-      {d.campaign.state === "active" && !!d.missing_answers?.length && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="min-w-0 flex-1">
-            <strong>A few answers are missing.</strong> Most forms ask for them,
-            so we have to skip those jobs.
-          </p>
-          <Link to="/auto-apply/setup?step=answers" className="btn-primary">
-            Answer now
-          </Link>
-        </div>
-      )}
+      <GapsCard />
+      {d.campaign.state === "active" &&
+        !asked &&
+        !!d.missing_answers?.length && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="min-w-0 flex-1">
+              <strong>A few answers are missing.</strong> Most forms ask for
+              them, so those jobs have to wait.
+            </p>
+            <Link to="/auto-apply/setup?step=answers" className="btn-primary">
+              Answer now
+            </Link>
+          </div>
+        )}
 
       <dl
         className={`grid gap-3 ${phone ? "grid-cols-2 gap-2" : "grid-cols-2 lg:grid-cols-4"}`}
@@ -608,7 +615,7 @@ export function AutoApplyPage() {
                               x.a.recruiting_stage}
                           </span>
                         )}
-                        <Pill status={x.a.status} />
+                        <Pill status={statusOf(x.a)} />
                       </Link>
                     </li>
                   ))}

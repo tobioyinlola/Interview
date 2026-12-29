@@ -5,7 +5,8 @@ import { Section } from "./ui";
  * went out, what was skipped and the plain reason why. */
 export function DigestCard() {
   const { data: d } = useDigest();
-  if (!d || d.sent + d.skipped + d.failed === 0) return null;
+  const checking = d?.checking ?? 0;
+  if (!d || d.sent + d.skipped + d.failed + checking === 0) return null;
   return (
     <Section
       id="digest-h"
@@ -16,6 +17,11 @@ export function DigestCard() {
         <strong>{d.sent}</strong> sent · <strong>{d.skipped}</strong> skipped ·{" "}
         <strong>{d.failed}</strong> did not go through
       </p>
+      {checking > 0 && (
+        <p className="text-xs text-muted">
+          {checking} more: checking {checking === 1 ? "it" : "they"} arrived.
+        </p>
+      )}
       {d.sent > 0 && (
         <p className="text-xs text-muted">
           {d.proven} of {d.sent} have proof of delivery (the employer&apos;s

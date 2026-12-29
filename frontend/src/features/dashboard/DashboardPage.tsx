@@ -12,6 +12,7 @@ import { ProfileMenu } from "../../app/ProfileMenu";
 import { FOCUS, PLAN } from "../onboarding/content";
 export { firstName } from "../account/names";
 import { ConnectGmail } from "../autoapply/ConnectGmail";
+import { GapsCard } from "../autoapply/GapsCard";
 import { useDashboard } from "../autoapply/api";
 import { HomeFeed, HomeHeader } from "../home/HomeFeed";
 import {
@@ -131,6 +132,7 @@ export function DashboardPage() {
       <div className="mb-6 space-y-5">
         <HomeHeader profile={<ProfileMenu start />} />
         {d && <Today d={d} />}
+        {d && <GapsCard />}
         {d && <Numbers d={d} />}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

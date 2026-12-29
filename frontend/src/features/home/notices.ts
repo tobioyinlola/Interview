@@ -2,10 +2,17 @@ import type { AADashboard } from "../../api/types";
 
 export type Notice = {
   key: string;
-  kind: "interview" | "invite" | "question" | "mail" | "pitches" | "support";
+  kind:
+    | "interview"
+    | "invite"
+    | "check"
+    | "question"
+    | "mail"
+    | "pitches"
+    | "support";
   title: string;
   line: string;
-  id?: string; // the application a question is about
+  id?: string; // the application a question or a check is about
 };
 
 /** What the bell counts and lists, most pressing first. The phone app reads this too
@@ -29,6 +36,14 @@ export function noticesOf(
       kind: "interview",
       title: `Interview with ${next.company}`,
       line: next.title ?? "",
+    });
+  for (const a of d?.checks ?? [])
+    out.push({
+      key: `check-${a.id}`,
+      kind: "check",
+      id: a.id,
+      title: "An application needs you for a moment",
+      line: `${a.posting.title} at ${a.posting.company}`,
     });
   for (const a of d?.needs_input ?? [])
     out.push({

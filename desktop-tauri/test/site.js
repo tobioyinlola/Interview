@@ -30,6 +30,10 @@ const PUZZLE = INVISIBLE + `
  </script>`;
 const VARIANTS = { "/ashby/recaptcha": INVISIBLE, "/ashby/puzzle": PUZZLE };
 
+// What a form can do when its button is pressed: the same pages as backend/tests/autoapply/test_press.py
+const PRESS_FILE = path.join(__dirname, "..", "..", "backend", "tests", "autoapply", "press_cases.json");
+const PRESS = fs.existsSync(PRESS_FILE) ? JSON.parse(fs.readFileSync(PRESS_FILE, "utf8")) : { page: "", cases: [] };
+
 function parseMultipart(buf, type) {
   const m = /boundary=(.+)$/.exec(type || "");
   const fields = {};
@@ -48,6 +52,14 @@ function start() {
     const html = (b, code = 200) => { res.writeHead(code, { "content-type": "text/html" }); res.end(b); };
     if (req.method === "GET" && ROUTES[url.pathname]) return html(page(ROUTES[url.pathname]));
     if (req.method === "GET" && VARIANTS[url.pathname]) return html(page("ashby-modern.html").replace("</body>", VARIANTS[url.pathname] + "</body>"));
+    const press = PRESS.cases.find((c) => url.pathname === `/press/${c.name}`);
+    if (req.method === "GET" && press) return html(PRESS.page.replace("SCRIPT", press.script));
+    if (url.pathname === "/puzzle") return html("<p>Pick the buses</p>");
+    if (req.method === "POST" && url.pathname === "/press-post") {
+      received.push(url.search);
+      req.resume();
+      return html("{}", Number(url.searchParams.get("s")));
+    }
     if (req.method === "GET" && url.pathname === "/confirmation") return html("<html><body><h2>Thank you for applying!</h2></body></html>");
     if (req.method === "POST" && url.pathname === "/probe-report") {
       const chunks = [];
@@ -77,4 +89,4 @@ function start() {
     resolve({ origin: `http://127.0.0.1:${server.address().port}`, received, close: () => new Promise((r) => server.close(r)) });
   }));
 }
-module.exports = { start };
+module.exports = { start, PRESS };
