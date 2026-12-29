@@ -372,7 +372,10 @@ async def test_a_page_that_names_its_boxes_another_way_still_gets_the_planned_an
     q = {"field": "np", "label": "What is your notice period?", "required": True}
     discovery_source.postings = [job(1, questions=[q])]
     await start(ada)
-    await ada.put("/api/autoapply/answers/np", json={"question": q["label"], "value": "A month"})
+    await ada.put(
+        "/api/autoapply/answers/np",
+        json={"question": q["label"], "value": "A month", "reusable": True},
+    )
     await run(ada)
     twice = [FormField("a", "When?", False), FormField("b", "When?", False)]
     await _store(maker, FormField("np", q["label"], True), *twice, now=clock.now)
