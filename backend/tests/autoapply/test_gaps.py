@@ -125,6 +125,30 @@ async def test_an_answer_must_fit_the_question(ada, discovery_source, maker):
     assert r.json()["saved"] == 0, "a question that is no longer open is passed over"
 
 
+async def test_every_waiting_question_can_be_answered_in_one_go(ada, discovery_source):
+    names = "Go Rust Java Ruby Scala Perl Swift Kotlin Elixir Haskell Erlang Clojure Dart Julia"
+    names += " Lua Fortran Cobol Ada Prolog Lisp Zig Nim Crystal Ocaml"
+    asked = [
+        {"field": f"f{n}", "label": f"Which {x} project are you proudest of?", "required": True}
+        for n, x in enumerate(names.split())
+    ]
+    got = await waiting(ada, discovery_source, asked)
+    assert len(got["questions"]) == 24
+    answers = [{"key": q["key"], "value": "My own"} for q in got["questions"]]
+    r = await ada.post("/api/autoapply/gaps", json={"answers": answers})
+    assert r.status_code == 200, r.text
+    assert (r.json()["saved"], r.json()["queued"], r.json()["gaps"]["questions"]) == (24, 1, [])
+
+
+async def test_one_answer_that_does_not_fit_does_not_lose_the_others(ada, discovery_source):
+    got = await waiting(ada, discovery_source, [AGILE], [VISA])
+    given = {AGILE["label"]: "Moon", VISA["label"]: "None yet"}
+    answers = [{"key": q["key"], "value": given[q["question"]]} for q in got["questions"]]
+    r = await ada.post("/api/autoapply/gaps", json={"answers": answers})
+    assert (r.json()["saved"], r.json()["queued"]) == (1, 1)
+    assert [q["question"] for q in r.json()["gaps"]["questions"]] == [AGILE["label"]], "asked again"
+
+
 async def test_a_statement_is_ticked_only_when_they_say_yes_and_no_ends_the_job(
     ada, discovery_source
 ):

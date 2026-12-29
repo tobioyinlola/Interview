@@ -82,7 +82,7 @@ async def _to_tell(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
 
 async def _what(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Waiting:
     """What to say, and the application to open when there is just the one."""
-    asked = await gaps.listing(db, user_id, now)
+    asked = await gaps.listing(db, user_id, now, gaps.AT_ONCE)
     ready = [a.id for a, _ in await checks(db, user_id, now, limit=BATCH)]
     rows = await db.execute(
         select(Application.id, Application.needs_input)

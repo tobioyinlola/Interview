@@ -355,6 +355,35 @@ async def test_an_explicit_email_address_is_used_before_a_browser_form(
     assert len(mailbox.sent) == 1 and form.calls == 0
 
 
+async def test_a_queued_email_to_a_help_address_never_goes_and_the_form_is_used(
+    ada, discovery_source, form, mailbox, tick, maker, monkeypatch
+):
+    """Prepared before such addresses were told apart: it is not sent, and goes by the form."""
+    from sqlalchemy import select
+
+    from app.autoapply import postings
+    from app.models import JobPosting
+
+    text = "Pay products. Remote. If you need assistance applying, email your CV to help1@acme.test"
+    discovery_source.postings = [job(1, description=text)]
+    await start(ada)
+    await connect_mailbox(ada)
+    with monkeypatch.context() as old:
+        old.setattr(
+            postings, "extract_apply_emails", lambda t: [("help1@acme.test", text)] if t else []
+        )
+        await ada.post("/api/autoapply/discovery/run")
+        (a,) = await apps(ada)
+        assert a["channel"] == "email" and a["status"] == "queued"
+    async with maker() as db:
+        await postings.drop_wrong_emails(db)
+        assert (await db.execute(select(JobPosting.apply_email))).scalar_one() is None
+    await tick()
+    await tick()
+    assert mailbox.sent == [] and form.calls == 1
+    assert (await apps(ada))[0]["status"] == "submitted"
+
+
 async def test_with_no_evidence_the_candidate_is_asked_and_can_allow_a_retry(
     ada, discovery_source, form, tick, clock
 ):

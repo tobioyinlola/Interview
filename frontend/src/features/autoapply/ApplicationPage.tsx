@@ -4,16 +4,17 @@ import { Link, useParams } from "react-router-dom";
 import { apiBlob } from "../../api/client";
 import { Loading } from "../../ui/Loading";
 import { useApplication, useApplicationActions, useAAProfile } from "./api";
+import { AnswerBox, Beside } from "./AnswerBox";
+import { type Ask, answered } from "./ask";
 import { LockedLink } from "../home/Offer";
 import { statusOf } from "./status";
 import { Fail, Pill, STAGE, Section, when } from "./ui";
 
-type Need = {
+type Need = Ask & {
   kind: string;
   field: string;
   question: string;
   reason: string;
-  options?: string[];
 };
 type RuleRow = {
   key: string;
@@ -92,7 +93,7 @@ function NeedForm({ need, id }: { need: Need; id: string }) {
   const [reuse, setReuse] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (value.trim())
+    if (answered(need, value))
       act.answer.mutate({
         field: need.field,
         value: value.trim(),
@@ -102,35 +103,20 @@ function NeedForm({ need, id }: { need: Need; id: string }) {
   const error = act.answer.error ?? act.approve.error ?? act.resolve.error;
   return (
     <li className="space-y-2 rounded-xl bg-canvas p-3">
-      <p className="font-medium">{need.question}</p>
+      <p id={`q-${need.field}`} className="font-medium">
+        {need.question}
+      </p>
       <p className="text-sm text-muted">{need.reason}</p>
       {(need.kind === "answer" || need.kind === "declaration") && (
         <form onSubmit={submit} className="space-y-2">
-          <label htmlFor={`n-${need.field}`} className="sr-only">
-            {need.question}
-          </label>
-          {need.options && need.options.length > 0 ? (
-            <select
-              id={`n-${need.field}`}
-              className="input w-full"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-            >
-              <option value="">Choose…</option>
-              {need.options.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              id={`n-${need.field}`}
-              className="input w-full"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          )}
+          <Beside q={need} />
+          <AnswerBox
+            q={need}
+            id={`n-${need.field}`}
+            labelledBy={`q-${need.field}`}
+            value={value}
+            onChange={setValue}
+          />
           {need.kind === "answer" && (
             <label className="check text-xs text-muted">
               <input
@@ -141,7 +127,10 @@ function NeedForm({ need, id }: { need: Need; id: string }) {
               Reuse this answer next time
             </label>
           )}
-          <button className="btn-primary" disabled={act.answer.isPending}>
+          <button
+            className="btn-primary"
+            disabled={!answered(need, value) || act.answer.isPending}
+          >
             Save and continue
           </button>
         </form>

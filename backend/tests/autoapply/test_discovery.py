@@ -971,6 +971,82 @@ def test_every_application_address_the_listing_gives_is_used():
     assert [a for a, _ in extract_apply_emails(many)] == ["a@x.io", "b@x.io", "c@x.io"]
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "If you've received a message claiming to be Acme, please forward it to careers@acme.io.",
+        "If you need support completing this application, please reach out to careers@acme.io",
+        "If you're ever concerned about spam or fraudulent activity, reach out to jobs@acme.io.",
+        "If you need assistance submitting an application, please contact us at jobs@acme.io.",
+        "For an accommodation in the application process, please email people@acme.io.",
+        "If you have questions about your application, email us at careers@acme.io.",
+        "Please report this here (hr@acme.io), but do not send applications to this address.",
+        "Acme interview requests and job offers only originate from jsmith@acme.io.",
+        "Email careers@acme.io to connect with a recruiter.",
+        "To learn more about how we read applications, email talent@acme.io.",
+        "We'd love you to apply! Our team (jobs@acme.io) will be reaching out about next steps.",
+        "Apply via the link, and also send your resume to hello@acme.io.",
+        "Send your CV to accommodations@acme.io.",
+    ],
+)
+def test_an_address_for_help_or_scams_is_no_place_to_apply(sentence):
+    from app.autoapply.postings import extract_apply_emails
+
+    assert extract_apply_emails(sentence) == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Send us your CV at jobs@acme.io.",
+        "Interested and qualified candidates should forward their CV to: jobs@acme.io using the "
+        "position as subject of email.",
+        "How to apply Send your resume or LinkedIn profile to jobs@acme.io, along with a note.",
+        "Application: Email jobs@acme.io with: (2 sentences max for each please!)",
+        "Send applications to: jobs@acme.io Email subject: Application for Fraud Analyst",
+        "Apply by emailing jobs@acme.io",
+    ],
+)
+def test_an_address_that_asks_for_applications_is(sentence):
+    from app.autoapply.postings import extract_apply_emails
+
+    assert [a for a, _ in extract_apply_emails(sentence)] == ["jobs@acme.io"]
+
+
+async def test_wrong_addresses_already_stored_are_never_used_and_are_taken_off(maker):
+    from sqlalchemy import select
+
+    from app.autoapply.pipeline import routes_for
+    from app.autoapply.postings import apply_addresses, drop_wrong_emails, upsert
+    from app.models import JobPosting
+    from tests.autoapply.conftest import job
+
+    class Form:
+        def supports(self, url):
+            return True
+
+    wrong = "If you need assistance with your application, contact help-desk@acme.test."
+    right = "Send your CV to jobs@acme.test."
+    async with maker() as db:
+        for n, text in ((1, wrong), (2, right), (3, wrong + " " + right)):
+            await upsert(db, job(n, description=text), NOW)
+        for p in (await db.execute(select(JobPosting))).scalars():
+            p.apply_email = "help-desk@acme.test" if wrong in p.description else p.apply_email
+            p.evidence = {**p.evidence, "apply_email": wrong}
+        await db.commit()
+        rows = (await db.execute(select(JobPosting))).scalars().all()
+        by = {("w" if wrong in p.description else "") + ("r" if right in p.description else ""): p
+              for p in rows}  # fmt: skip
+        assert routes_for(by["w"], Form()) == {"form"} and apply_addresses(by["w"]) == []
+        assert apply_addresses(by["wr"]) == ["jobs@acme.test"]
+        assert await drop_wrong_emails(db, batch=1) == 2
+        for p in by.values():
+            await db.refresh(p)
+        assert by["w"].apply_email is None and "apply_email" not in by["w"].evidence
+        assert by["wr"].apply_email == by["r"].apply_email == "jobs@acme.test"
+        assert await drop_wrong_emails(db) == 0
+
+
 async def test_a_stored_listing_gains_its_address_and_the_sentence_that_says_so(maker):
     from sqlalchemy import select
 

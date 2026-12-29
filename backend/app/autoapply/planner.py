@@ -1538,6 +1538,8 @@ def _direct(a: _Ask, value: str) -> str:
         return value
     many = [x.strip() for x in value.split(";")] if ";" in value else [value]
     got = [ch.choose(a.q.options, x, a.q.label) for x in many]
+    if None in got and (plain := re.match(r"(yes|no)[.,:] ", value, re.I)):
+        got = [ch.choose(a.q.options, plain[1], a.q.label)]  # "Yes. I built one": here just "Yes"
     return ";".join(a.q.options[i] for i in got if i is not None) if None not in got else ""
 
 

@@ -4,19 +4,20 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Text, View } from "react-native";
 
+import { type Ask, answered } from "@web/features/autoapply/ask";
+
 import { API_URL } from "@/lib/api";
 import { openPage } from "@/lib/browser";
 import { aa, useApplication, useChange, useChoose, useDashboard, useSave } from "@/lib/data";
 import { salary, when, words } from "@/lib/format";
 import { token } from "@/lib/session";
+import { AnswerBox, Beside } from "@/ui/AnswerBox";
 import { Bookmark, Briefcase, Building, MapPin, Money } from "@/ui/icons";
 import { Status, Tile } from "@/ui/JobCard";
 import {
   Button,
   Card,
-  Chip,
   Fail,
-  Field,
   Fold,
   Note,
   Round,
@@ -30,12 +31,11 @@ import {
 import { LockedLink } from "@/ui/Offer";
 import { c, f } from "@/ui/theme";
 
-type Need = {
+type Need = Ask & {
   kind: string;
   field: string;
   question: string;
   reason: string;
-  options?: string[];
 };
 type Rule = {
   key: string;
@@ -68,22 +68,15 @@ function Question({ need, act, busy }: { need: Need; act: Act; busy: boolean }) 
       <T kind="small">{need.reason}</T>
       {asks ? (
         <>
-          {need.options?.length ? (
-            <View style={s.wrap}>
-              {need.options.map((o) => (
-                <Chip key={o} label={o} on={value === o} onPress={() => setValue(o)} />
-              ))}
-            </View>
-          ) : (
-            <Field label="Your answer" value={value} onChangeText={setValue} maxLength={2000} />
-          )}
+          <Beside q={need} />
+          <AnswerBox q={need} value={value} onChange={setValue} />
           {need.kind === "answer" ? (
             <Toggle label="Use this answer next time" value={reuse} onChange={setReuse} />
           ) : null}
           <Button
             label="Save and continue"
             busy={busy}
-            disabled={!value.trim()}
+            disabled={!answered(need, value)}
             onPress={() =>
               act("answer", {
                 field: need.field,

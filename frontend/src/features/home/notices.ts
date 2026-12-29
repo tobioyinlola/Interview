@@ -1,3 +1,4 @@
+import { asksLine } from "../autoapply/ask";
 import type { AADashboard } from "../../api/types";
 
 export type Notice = {
@@ -48,12 +49,11 @@ export function noticesOf(
       line: `${a.posting.title} at ${a.posting.company}`,
     });
   const asked = gaps?.questions.length ?? 0;
-  const jobs = gaps ? gaps.unlocks || gaps.waiting : 0;
-  if (asked)
+  if (gaps && asked)
     out.push({
       key: "answers",
       kind: "answers",
-      title: `Answer ${asked} ${asked === 1 ? "question" : "questions"}, unlock ${jobs} ${jobs === 1 ? "job" : "jobs"}`,
+      title: asksLine(gaps),
       line: "Answer once. We carry on applying.",
     });
   for (const a of d?.needs_input ?? [])

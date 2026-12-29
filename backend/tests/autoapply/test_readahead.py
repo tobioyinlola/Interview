@@ -200,6 +200,26 @@ async def test_a_published_form_is_read_once_for_everyone_and_wakes_the_preparat
     assert "resume" not in by and "cover_letter" not in by, "those come from the package"
 
 
+async def test_a_form_an_older_worker_read_during_an_update_is_read_once_more(
+    new_client, sign_in, discovery_source, real_form, maker, settings, clock
+):
+    await two_people(
+        new_client, sign_in, maker, discovery_source, [job(1, application_url=GH.format(7))]
+    )
+    asked: list[str] = []
+
+    async def look():
+        t = board({}, asked)
+        got = await readahead.read_published(maker, settings, real_form, clock.now, transport=t)
+        return got["read"]
+
+    assert await look() == 1
+    async with maker() as db:
+        await db.execute(text("update aa_posting_forms set reader = 0"))
+        await db.commit()
+    assert await look() == 1 and await look() == 0
+
+
 async def test_a_job_that_is_gone_is_closed_and_a_busy_board_is_asked_again_later(
     ada, discovery_source, real_form, maker, settings, clock
 ):

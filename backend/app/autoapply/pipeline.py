@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, clock, gaps, matching, package, routing
+from app.autoapply import ats, clock, gaps, matching, package, postings, routing
 from app.autoapply.adapters import FormAdapter
 from app.autoapply.postings import is_expired, on_employer_site
 from app.models import (
@@ -120,7 +120,7 @@ def routes_for(posting: JobPosting, form: FormAdapter) -> set[str]:
     routes: set[str] = set()
     if posting.application_url and form.supports(posting.application_url):
         routes.add("form")
-    if posting.apply_email and posting.evidence.get("apply_email"):
+    if posting.evidence.get("apply_email") and postings.apply_addresses(posting):
         routes.add("email")
     return routes
 
@@ -347,7 +347,7 @@ async def process(
         or app.skip_reason == USER_SKIPPED
     ):
         return app, "kept"  # out the door, handed to the candidate, or the candidate decided
-    if not posting.apply_email and ats.is_board(posting.application_url or ""):
+    if not postings.apply_addresses(posting) and ats.is_board(posting.application_url or ""):
         # a job board's advert: when the same job is on the employer's own site, apply there
         twin = await on_employer_site(db, posting, ctx.now)
         if twin is not None:

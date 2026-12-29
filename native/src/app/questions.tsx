@@ -3,13 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import type { AAGap } from "@web/api/types";
+import { answered, jobLine, oneTap } from "@web/features/autoapply/ask";
 
 import { aa, client, useChange, useGaps } from "@/lib/data";
-import { count } from "@/lib/format";
-import { CountryPicker } from "@/ui/CountryPicker";
-import { Bar, Button, Fail, Field, List, Row, Screen, T, Waiting } from "@/ui/kit";
-
-const YES_NO = ["Yes", "No"];
+import { count, salary } from "@/lib/format";
+import { AnswerBox, Beside } from "@/ui/AnswerBox";
+import { Bar, Button, Fail, Fold, Screen, T, Waiting } from "@/ui/kit";
 
 /** The questions that stop most applications, one at a time. Answered once, used on every form. */
 export default function Questions() {
@@ -76,19 +75,29 @@ function Ask({ questions }: { questions: AAGap[] }) {
     });
   };
   const type = (v: string) => setGiven({ ...given, [q.key]: v });
-  const options = q.control === "yesno" ? YES_NO : q.control === "choice" ? q.options : null;
+  const tap = oneTap(q);
+  const [first] = q.asked_by ?? [];
+  const pay = first && salary(first.posting);
 
   return (
     <Screen
       footer={
         <View style={{ flexDirection: "row", gap: 12 }}>
           <Button kind="soft" label="Skip" disabled={save.isPending} onPress={() => next("")} />
-          {options ? null : (
+          {at > 0 ? (
+            <Button
+              kind="soft"
+              label="Back"
+              disabled={save.isPending}
+              onPress={() => setAt(at - 1)}
+            />
+          ) : null}
+          {tap ? null : (
             <View style={{ flex: 1 }}>
               <Button
                 label={last ? "Save" : "Next"}
                 busy={save.isPending}
-                disabled={!value.trim()}
+                disabled={!answered(q, value)}
                 onPress={() => next(value)}
               />
             </View>
@@ -100,36 +109,27 @@ function Ask({ questions }: { questions: AAGap[] }) {
         value={(at + 1) / questions.length}
         label={`Question ${at + 1} of ${questions.length}`}
       />
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 10 }}>
+        <T kind="small">
+          {`${at + 1} of ${questions.length} · ${jobLine(q)}${pay ? ` · ${pay[0]}` : ""}`}
+        </T>
         <T kind="title">{q.question}</T>
-        <T kind="small">{q.help || `Asked by ${count(q.jobs, "job")}.`}</T>
+        {q.help ? <T kind="small">{q.help}</T> : null}
+        <Beside q={q} />
       </View>
-      {options ? (
-        <List>
-          {options.map((o, i) => (
-            <Row
-              key={o}
-              last={i === options.length - 1}
-              label={o}
-              onPress={() => {
-                if (!save.isPending) next(o);
-              }}
-            />
-          ))}
-        </List>
-      ) : q.control === "country" ? (
-        <CountryPicker value={value} onChange={type} />
-      ) : (
-        <Field
-          key={q.key}
-          label="Your answer"
-          value={value}
-          onChangeText={type}
-          multiline={q.control === "long"}
-          keyboardType={q.control === "number" ? "decimal-pad" : "default"}
-          maxLength={1500}
-        />
-      )}
+      <AnswerBox
+        key={q.key}
+        q={q}
+        value={value}
+        onChange={type}
+        onPick={next}
+        disabled={save.isPending}
+      />
+      {q.about ? (
+        <Fold key={`about-${q.key}`} title="About this job" open={false}>
+          <T>{q.about}</T>
+        </Fold>
+      ) : null}
       <Fail error={save.error} />
     </Screen>
   );

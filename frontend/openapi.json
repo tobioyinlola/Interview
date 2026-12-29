@@ -3979,6 +3979,24 @@
         "title": "DraftQuestion",
         "type": "object"
       },
+      "EarlierOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "EarlierOut",
+        "type": "object"
+      },
       "EditIn": {
         "properties": {
           "body": {
@@ -5223,6 +5241,23 @@
         "title": "GapAnswersOut",
         "type": "object"
       },
+      "GapJobOut": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "string"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/PostingOut"
+          }
+        },
+        "required": [
+          "application_id",
+          "posting"
+        ],
+        "title": "GapJobOut",
+        "type": "object"
+      },
       "GapOut": {
         "properties": {
           "hint": {
@@ -5257,6 +5292,27 @@
       "GapQuestionOut": {
         "description": "A question that stops some of their applications, asked once for all of them.",
         "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
+          "after": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EarlierOut"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "asked_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GapJobOut"
+            },
+            "title": "Asked By",
+            "type": "array"
+          },
           "companies": {
             "items": {
               "type": "string"
@@ -5276,6 +5332,11 @@
             "title": "Control",
             "type": "string"
           },
+          "details": {
+            "default": false,
+            "title": "Details",
+            "type": "boolean"
+          },
           "help": {
             "title": "Help",
             "type": "string"
@@ -5288,6 +5349,32 @@
             "title": "Key",
             "type": "string"
           },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "may_not_apply": {
+            "default": false,
+            "title": "May Not Apply",
+            "type": "boolean"
+          },
+          "multi": {
+            "default": false,
+            "title": "Multi",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
           "options": {
             "items": {
               "type": "string"
@@ -5295,9 +5382,36 @@
             "title": "Options",
             "type": "array"
           },
+          "pick_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pick Max"
+          },
+          "pick_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pick Min"
+          },
           "question": {
             "title": "Question",
             "type": "string"
+          },
+          "typed": {
+            "default": false,
+            "title": "Typed",
+            "type": "boolean"
           },
           "unlocks": {
             "title": "Unlocks",

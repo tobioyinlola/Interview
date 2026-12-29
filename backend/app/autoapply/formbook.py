@@ -38,6 +38,7 @@ from app.services.events import record_from
 TRUSTED_AFTER = 5  # confirmed applications, none refused since
 SUSPENDED_AFTER = 5  # refusals in a row, by this server's own browser
 KEPT_TIMES = 21  # how many durations the median is taken from
+READER = 1  # raise it when more is read from a form: forms people wait for are read again
 FRESH = timedelta(days=5)  # how long a stored form may be planned from
 FRESH_TRUSTED = timedelta(days=14)
 LOOK_AGAIN = {  # what stood in the way may be gone later
@@ -56,6 +57,8 @@ STANDARD = {
     "name", "full_name", "first_name", "last_name", "email", "phone", "location", "country",
     "linkedin", "github", "website", "current_company", "resume", "cv", "cover_letter",
 }  # fmt: skip
+# what the employer says beside a question, needed to answer it
+EXTRAS = ("help", "many", "pick_min", "pick_max")
 KINDS = ("text", "choice", "file", "declaration", "captcha")
 # page plumbing that is never a question
 PLUMBING = re.compile(r"csrf|authenticity|utm_|gclid|fbclid|honey_?pot|recaptcha|^_token$", re.I)
@@ -67,7 +70,7 @@ def _norm(text: str) -> str:
 
 def field_of(f: FormField, step: int = 1, *, conditional: bool = False) -> dict[str, Any]:
     """The stored form of a field: these properties, and nothing else the reader may have seen."""
-    label = " ".join(str(f.label or f.name).split())[:300]
+    label = " ".join(str(f.label or f.name).split())[:1000]
     options = [" ".join(str(o).split())[:160] for o in f.options[:MAX_OPTIONS]]
     kind = f.kind if f.kind in KINDS else "text"
     out: dict[str, Any] = {
@@ -93,6 +96,13 @@ def field_of(f: FormField, step: int = 1, *, conditional: bool = False) -> dict[
         out["section"] = section
     if isinstance(most := getattr(f, "maxlength", None), int) and most > 0:
         out["limits"] = {"max": most}
+    if note := " ".join(str(getattr(f, "help", "") or "").split())[:400]:
+        out["help"] = note  # the employer's own words beside the question
+    if getattr(f, "many", False):
+        out["many"] = True
+        for side in ("pick_min", "pick_max"):
+            if isinstance(n := getattr(f, side, None), int) and n > 0:
+                out[side] = n
     if conditional:
         out["conditional"] = True  # only asked after certain answers
     return out
@@ -162,6 +172,7 @@ def as_questions(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
             **({"options": f["options"]} if f.get("options") else {}),
             **({"section": f["section"]} if f.get("section") else {}),
             **({"maxlength": f["limits"]["max"]} if f.get("limits") else {}),
+            **{k: f[k] for k in EXTRAS if f.get(k)},
         }
         for f in fields
         if f["kind"] in ("text", "choice", "declaration")
@@ -235,7 +246,7 @@ async def remember(
     row.template_id, row.source = template.id, source
     row.questions = [f for f in fields if not is_standard(f)]
     row.blocked = "human_check" if human_check else None
-    row.host, row.tries, row.read_at = host or site, 0, now
+    row.host, row.tries, row.read_at, row.reader = host or site, 0, now, READER
     row.next_read_at = now + (FRESH_TRUSTED if template.status == "trusted" else FRESH)
     posting.questions = as_questions(fields)
     await db.flush()
@@ -339,6 +350,7 @@ async def fresh(db: AsyncSession, posting_id: uuid.UUID, now: datetime) -> Store
             list(f.get("options") or []),
             section=f.get("section") or "",
             maxlength=(f.get("limits") or {}).get("max"),
+            **{k: f[k] for k in EXTRAS if f.get(k)},
         )
         for f in [*template.fields, *row.questions]
         if not f.get("conditional")
@@ -428,6 +440,7 @@ async def asked_later(
                 [str(o) for o in n.get("options") or []],
                 section=str(n.get("section") or ""),
                 maxlength=n.get("maxlength"),
+                **{k: n[k] for k in EXTRAS if n.get(k)},
             ),
             conditional=True,
         )
