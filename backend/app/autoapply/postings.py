@@ -355,6 +355,11 @@ async def upsert(
     posting: JobPosting | None = None
     if alias is not None:
         posting = await db.get(JobPosting, alias.posting_id)
+        if posting is not None and confident and posting.source == raw.source == "myjobmag":
+            # stored under the feed's link before its page's own address was read as its identity
+            taken = select(JobPosting.id).where(JobPosting.canonical_key == key)
+            if posting.canonical_key != key and (await db.execute(taken)).first() is None:
+                posting.canonical_key = key
     created = False
     if posting is None:
         res = await db.execute(
@@ -485,37 +490,32 @@ def is_expired(posting: JobPosting, now: datetime) -> bool:
     return posting.expires_at is not None and posting.expires_at <= now.astimezone(UTC)
 
 
-async def drop_wrong_emails(db: AsyncSession, limit: int = 5000) -> int:
+async def drop_wrong_emails(db: AsyncSession, batch: int = 100) -> int:
     """Stored addresses that the listing gives for something else than applying are taken off, so
-    that the job goes by its form. Returns how many."""
-    rows = (
-        (
-            await db.execute(
-                select(JobPosting)
-                .where(JobPosting.apply_email.is_not(None), JobPosting.description.contains("@"))
-                .order_by(JobPosting.last_seen_at.desc())
-                .limit(limit)
-            )
-        )
+    that the job goes by its form. Read and saved a few at a time: whole listings are long, and a
+    query is cut after a few seconds (db_statement_timeout_ms). Returns how many."""
+    ids = (
+        (await db.execute(select(JobPosting.id).where(JobPosting.apply_email.is_not(None))))
         .scalars()
         .all()
     )
     dropped = 0
-    for posting in rows:
-        if posting.apply_email in (right := apply_addresses(posting)):
-            continue
-        said = dict(extract_apply_emails(posting.description))
-        rest = {
-            k: v for k, v in (posting.evidence or {}).items() if not k.startswith("apply_email")
-        }
-        posting.apply_email = right[0] if right else None
-        if right:
-            rest["apply_email"] = said.get(right[0], "")
-            if right[1:]:
-                rest["apply_email_also"] = ", ".join(right[1:])
-        posting.evidence = rest
-        dropped += 1
-    if dropped:
+    for start in range(0, len(ids), batch):
+        some = select(JobPosting).where(JobPosting.id.in_(ids[start : start + batch]))
+        for posting in (await db.execute(some)).scalars().all():
+            if posting.apply_email in (right := apply_addresses(posting)):
+                continue
+            said = dict(extract_apply_emails(posting.description))
+            rest = {
+                k: v for k, v in (posting.evidence or {}).items() if not k.startswith("apply_email")
+            }
+            posting.apply_email = right[0] if right else None
+            if right:
+                rest["apply_email"] = said.get(right[0], "")
+                if right[1:]:
+                    rest["apply_email_also"] = ", ".join(right[1:])
+            posting.evidence = rest
+            dropped += 1
         await db.commit()
     return dropped
 

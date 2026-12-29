@@ -1039,7 +1039,9 @@ async def test_wrong_addresses_already_stored_are_never_used_and_are_taken_off(m
               for p in rows}  # fmt: skip
         assert routes_for(by["w"], Form()) == {"form"} and apply_addresses(by["w"]) == []
         assert apply_addresses(by["wr"]) == ["jobs@acme.test"]
-        assert await drop_wrong_emails(db) == 2
+        assert await drop_wrong_emails(db, batch=1) == 2
+        for p in by.values():
+            await db.refresh(p)
         assert by["w"].apply_email is None and "apply_email" not in by["w"].evidence
         assert by["wr"].apply_email == by["r"].apply_email == "jobs@acme.test"
         assert await drop_wrong_emails(db) == 0

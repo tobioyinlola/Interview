@@ -2,6 +2,7 @@
 against its live service from here (no outbound network)."""
 
 import json
+import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 
 import httpx
@@ -316,3 +317,27 @@ async def test_the_tech_sections_of_myjobmag_are_looked_through(monkeypatch):
     sections = [p for p in asked if "by-field" in p]
     assert len(sections) == 1, "nothing new on the first page: the others were read before"
     assert not [p for p in asked if p.startswith("/job/")]
+
+
+async def test_one_myjobmag_advert_reached_by_two_links_is_one_job(monkeypatch, maker):
+    """The feed and the site link to the same advert differently, down to its number."""
+    from sqlalchemy import func, select
+
+    from app.autoapply.postings import upsert
+    from app.models import JobPosting
+
+    own = "https://www.myjobmag.com/job/engineer-winbert-6"
+    page = f'<link rel="canonical" href="{own}" />' + MJM_PAGE
+    data = {"@type": "JobPosting", "title": "Engineer", "hiringOrganization": {"name": "Winbert"}}
+    told = page + f'<script type="application/ld+json">{json.dumps(data)}</script>'
+    feed = "https://www.myjobmag.com/jobs/engineer-at-winbert-2"
+    item = ET.fromstring(f"<item><title>Engineer at Winbert</title><link>{feed}</link></item>")
+    by_feed = more.MyJobMagSource.parse(item, page)
+    by_site = more.MyJobMagSource.parse(None, told, own)
+    before = more.MyJobMagSource.parse(item, MJM_PAGE)  # as it was stored until now
+    assert by_feed.requisition_id == by_site.requisition_id != before.requisition_id
+    async with maker() as db:
+        for sighting in (before, by_feed, by_site):
+            await upsert(db, sighting, NOW)
+        await db.commit()
+        assert (await db.execute(select(func.count(JobPosting.id)))).scalar_one() == 1

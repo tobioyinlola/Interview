@@ -289,6 +289,9 @@ class MyJobMagSource(_XmlSource):
         r"(?:Deadline|Expires):?(?:\s|&nbsp;|<[^>]+>)*([A-Z][a-z]{2} \d{1,2}, \d{4})"
     )
     _LISTED = re.compile(r'<h2>\s*<a href="(/jobs?/[^"/?]+)"')
+    _OWN = re.compile(
+        r'rel="canonical" href="https://www\.myjobmag\.com/jobs?/([^"/?#]+)"'
+    )  # the feed and the site link to the same advert differently; the page says which it is
     _DATA = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
     _PHONE = re.compile(r"\bor Whatsapp\b.*?(?=using|$)", re.I | re.S)
     _LINK = re.compile(r"https?://[^\s\"'<>]+", re.I)
@@ -367,13 +370,14 @@ class MyJobMagSource(_XmlSource):
             f"How to apply: {apply}" if "@" in apply else "",
         ]
         kind = facts.get("job type", "").lower()
+        own = cls._OWN.search(page)
         return RawPosting(
             source="myjobmag",
             source_url=link,
             company=company.strip(),
             title=title.strip(),
             description="\n\n".join(x for x in lines if x),
-            requisition_id=f"myjobmag-{link.rsplit('/', 1)[-1]}",
+            requisition_id=f"myjobmag-{own.group(1) if own else link.rsplit('/', 1)[-1]}",
             region="Nigeria" if nationwide else f"{place}, Nigeria",
             arrangement=next((w for w in ("remote", "hybrid", "onsite") if w in kind), None),
             contract=next((w for w in ("full time", "part time", "contract") if w in kind), None),
@@ -411,7 +415,7 @@ class MyJobMagSource(_XmlSource):
 
     async def search(self, criteria: dict[str, Any], now: datetime) -> list[RawPosting]:
         root = await self._xml(self.FEED)
-        out: list[RawPosting] = []
+        out: dict[str | None, RawPosting] = {}  # one advert once, however it was reached
         new = 0
         async with httpx.AsyncClient(
             transport=self._transport, timeout=20, follow_redirects=False
@@ -439,10 +443,10 @@ class MyJobMagSource(_XmlSource):
                     await asyncio.sleep(self.PAUSE)
                 got = self._read[link]
                 if got is not None:
-                    out.append(got)
+                    out[got.requisition_id] = got
         while len(self._read) > 2000:
             self._read.pop(next(iter(self._read)))
-        return _clean(out)
+        return _clean(list(out.values()))
 
 
 class _CompanySource(JsonSource):
