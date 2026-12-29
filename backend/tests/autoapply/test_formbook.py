@@ -364,3 +364,25 @@ async def test_staff_see_how_each_form_does_and_can_stop_one_version(
     await staff.put(url, json={"off": False})
     assert await outbox.claim_next(maker, uid, outbox_adapters, clock.now) is not None
     assert (await staff.put(f"{url[:-3]}000", json={"off": True})).status_code == 404
+
+
+async def test_a_page_that_names_its_boxes_another_way_still_gets_the_planned_answers(
+    ada, discovery_source, form, maker, outbox_adapters, clock
+):
+    q = {"field": "np", "label": "What is your notice period?", "required": True}
+    discovery_source.postings = [job(1, questions=[q])]
+    await start(ada)
+    await ada.put("/api/autoapply/answers/np", json={"question": q["label"], "value": "A month"})
+    await run(ada)
+    twice = [FormField("a", "When?", False), FormField("b", "When?", False)]
+    await _store(maker, FormField("np", q["label"], True), *twice, now=clock.now)
+    real, got = form.submit, {}
+
+    async def submit(url, *, ask, **kw):
+        got.update(await ask([{"field": "x7", "question": "What is your  notice period?"}]))
+        return await real(url, ask=ask, **kw)
+
+    form.submit = submit
+    claim = await outbox.claim_next(maker, await user_id(maker), outbox_adapters, clock.now)
+    assert await outbox.execute(maker, claim, outbox_adapters, clock.now) == "confirmed"
+    assert got == {"x7": "A month"}

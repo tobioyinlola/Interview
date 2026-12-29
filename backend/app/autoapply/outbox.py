@@ -566,9 +566,8 @@ async def _obstructed(
         why = None if exc.transient else formbook.obstacle(exc.message)
         if why is not None:
             stored = await formbook.fresh(db, posting.id, now)
-            if (
-                stored is None or stored.blocked != why
-            ):  # everyone after this one is spared the look
+            # everyone after this one is spared the look
+            if stored is None or stored.blocked != why:
                 await formbook.cannot(db, posting, why, now)
         if why == "closed":
             attempt.state, attempt.finished_at = "cancelled", now
@@ -720,12 +719,12 @@ async def execute(
             progress.saw = saw  # type: ignore[attr-defined]
             for name, a in (pkg.get("answers") or {}).items():
                 await progress("answer_resolved", field=name, label=name, source=a.get("source"))
-            plan = {
-                f.label: str(
-                    ({**(pkg.get("answers") or {}), **extra}).get(f.name, {}).get("value", "")
-                )
-                for f in schema.fields
-            }
+            plan: dict[str, str] = {}
+            every = {**(pkg.get("answers") or {}), **extra}
+            for f in schema.fields:
+                said = str(every.get(f.name, {}).get("value", ""))
+                # two boxes with the same words and different answers: the words decide nothing
+                plan[f.label] = said if plan.get(f.label, said) == said else ""
             watcher = live.DbWatcher(maker, user_id)
             try:
                 result = await adapters.form.submit(

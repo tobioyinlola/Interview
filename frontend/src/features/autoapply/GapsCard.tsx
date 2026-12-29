@@ -119,7 +119,7 @@ export function GapSheet({
           </h2>
           <p className="text-muted">
             {free > 0
-              ? "We are applying to them now."
+              ? "They are next in line."
               : "We will use this on every form that asks."}
           </p>
           <button

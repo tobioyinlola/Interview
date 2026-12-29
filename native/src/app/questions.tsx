@@ -50,7 +50,7 @@ function Ask({ questions }: { questions: AAGap[] }) {
         </T>
         <T>
           {free
-            ? "We are applying to them now."
+            ? "They are next in line."
             : save.isSuccess
               ? "We will use this on every form that asks."
               : "Nothing is waiting for an answer."}
