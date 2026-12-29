@@ -345,6 +345,14 @@ class Settings(BaseSettings):
     # per cooldown, one startup at most this many times a week; a person's email applications are
     # spaced by at least this many seconds.
     autoapply_host_per_minute: int = 20
+    # Reading ahead (autoapply/readahead.py): the form of a job somebody will apply to is read
+    # before their turn, once for everyone. How many at a time from public definitions and with the
+    # browser, how many a minute from one site, and how many browser looks in a day.
+    autoapply_readahead: bool = True
+    autoapply_readahead_public_per_run: int = 30
+    autoapply_readahead_browser_per_run: int = 3
+    autoapply_readahead_host_per_minute: int = 10
+    autoapply_readahead_browser_daily: int = 1500
     outreach_address_cooldown_days: int = 14
     outreach_startup_weekly_cap: int = 3
     # "Reach a founder" (hunt/intro.py): one free, AI-written introduction to a startup a week. Off:

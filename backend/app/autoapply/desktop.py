@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, cvfile, outbox, runlog, switches
+from app.autoapply import ats, campaign, cvfile, gaps, outbox, runlog, switches
 from app.autoapply.adapters import AdapterError, FormReceipt, FormSchema
 from app.config import Settings
 from app.models import Application, Executor, JobPosting, SubmissionAttempt
@@ -453,6 +453,12 @@ async def draft_answers(
         done = {k: _as_option(questions, k, v["value"]) for k, v in settled.items()}
         done = {k: v for k, v in done.items() if v}
         rest = [q for q in questions if str(q.get("field") or "") not in done]
+        # what they answered since, whatever the form calls the question
+        found, _ = gaps.on_file(
+            rest, facts=facts, known=known, region=posting.region if posting else None
+        )
+        done |= {k: v["value"] for k, v in found.items()}
+        rest = gaps.for_model([q for q in rest if str(q.get("field") or "") not in done], known)
         out = await answers_mod.draft(
             llm, rest, facts=facts, cv_text=cv_text, saved=known, job=job, allow=allow
         )

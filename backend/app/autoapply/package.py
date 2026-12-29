@@ -7,7 +7,7 @@ from typing import Any
 from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
-from app.autoapply import tailor
+from app.autoapply import gaps, tailor
 from app.autoapply.browserform import pick
 from app.autoapply.postings import apply_to
 from app.hunt import template
@@ -106,6 +106,15 @@ def resolve_answers(
             answers[field] = {"value": str(per_application[field]), "source": "this application"}
             continue
         opts = [str(o) for o in q.get("options") or []]
+        own = gaps.own_answer(label, kind, opts, region, extra)
+        if own is not None:  # what they said when we asked them exactly this
+            if kind == "declaration" and gaps.is_no(own["value"]):
+                if required:
+                    missing.append({"kind": "declined", "field": field, "question": label})
+                continue
+            answers[field] = own
+            metrics.autoapply_answers.labels("gap").inc()
+            continue
         right = answers_mod.apply_work_right([(field, label)], region, extra or {})
         if right and (not opts or pick(opts, right[field]["value"]) is not None):
             answers[field] = right[field]
@@ -280,8 +289,8 @@ async def build(
             llm,
             [
                 {**m, "options": options.get(m["field"], [])}
-                for m in missing
-                if m["kind"] != "unsupported"
+                for m in gaps.for_model(missing, extra)
+                if m["kind"] not in ("unsupported", "declined")
             ],
             facts=facts,
             cv_text=cv_text,
@@ -297,7 +306,11 @@ async def build(
         for field, value in drafted.items():
             answers[field] = {"value": value, "source": "written from your CV"}
             metrics.autoapply_answers.labels("model").inc()
-        missing = [m for m in missing if m["field"] not in drafted]
+        missing = [
+            {**m, "options": options[m["field"]]} if options.get(m["field"]) else m
+            for m in missing
+            if m["field"] not in drafted
+        ]
         for _ in missing:
             metrics.autoapply_answers.labels("skipped").inc()
     if missing:
@@ -329,6 +342,7 @@ async def build(
                 {
                     "kind": "answer",
                     "field": n,
+                    "save_as": n,
                     "question": f"What should {{{{{n}}}}} say in your emails?",
                     "reason": "Your email template uses it and it has no value yet. You can set "
                     "it once under Startups, Emails.",

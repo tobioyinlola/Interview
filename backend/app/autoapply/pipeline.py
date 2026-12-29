@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, clock, matching, package, routing
+from app.autoapply import ats, clock, gaps, matching, package, routing
 from app.autoapply.adapters import FormAdapter
 from app.autoapply.postings import is_expired, on_employer_site
 from app.models import (
@@ -33,7 +33,7 @@ from app.services import plans
 
 USER_SKIPPED = "You skipped this role."
 PICKED = "approve:pick"  # in Application.answers: the candidate swiped right on this job
-OPEN_STATES = ("discovered", "eligible", "needs_input", "queued")
+OPEN_STATES = ("discovered", "eligible", "needs_input", "needs_answer", "queued")
 
 
 @dataclass
@@ -222,12 +222,18 @@ async def reevaluate_waiting(
         )
     ).all()
     done = 0
+    known, facts = await answers_mod.on_file(db, ctx.user_id, ctx.now) if rows else ({}, {})
+    on_file = (facts, known)
     for app, posting in rows:
         if done >= limit:
             break
         kinds = {str(n.get("kind")) for n in app.needs_input or [] if isinstance(n, dict)}
         if not kinds or not kinds <= set(ANSWERABLE):
             continue  # a fit or duplicate question is the candidate's decision
+        if any(n.get("live") for n in app.needs_input) and gaps.still_open(
+            app, posting.region, *on_file
+        ):
+            continue  # the page itself asked, and only an answer can change what it said
         asked = {str(n.get("field")) for n in app.needs_input or [] if isinstance(n, dict)}
         if fields is not None and not asked & fields:
             continue  # only the ones waiting on the answer just saved
@@ -353,6 +359,13 @@ async def process(
             ]
             await log(db, app, "needs_input", fit=pct)
             return app, "needs_input"
+    if app.status == gaps.WAITING and not any(n.get("unread") for n in app.needs_input):
+        # it waits for an answer: until that is there, preparing it again could only ask again
+        known = answers_mod.known(
+            ctx.saved, ctx.profile.criteria, ctx.facts.data if ctx.facts else {}, ctx.now
+        )
+        if gaps.still_open(app, posting.region, ctx.facts.data if ctx.facts else {}, known):
+            return app, gaps.WAITING
     if unpicked(app, ctx.profile):
         # nothing is written or sent until they say yes
         if app.status != "eligible":
@@ -405,12 +418,23 @@ async def process(
         app.not_before = clock.next_utc_day(ctx.now)
         return app, "eligible"
     app.channel = channel
+    if built is None and (no := gaps.declined(missing)):
+        app.status, app.needs_input = "skipped", []
+        app.skip_reason = (gaps.SAID_NO + no)[:300]
+        await log(db, app, "skipped", reason=app.skip_reason)
+        return app, "skipped"
+    if built is None and autonomous and gaps.answerable(missing):
+        # no per-job approval: it waits quietly, and the question is asked once for every job that
+        # needs it (gaps.py)
+        gaps.wait(app, missing)
+        await log(db, app, gaps.WAITING, questions=len(missing))
+        return app, gaps.WAITING
     if built is None and autonomous and all(m.get("kind") in ANSWERABLE for m in missing):
         # no per-job approval: what could not be answered with confidence is skipped, and the daily
         # digest says which question it was (the person is never asked about one job)
         asked = "; ".join(str(m.get("question") or m.get("field")) for m in missing)[:300]
         app.status, app.needs_input = "skipped", []
-        app.skip_reason = f"The form asks something your profile cannot answer: {asked}"
+        app.skip_reason = f"The form asks something your profile cannot answer: {asked}"[:300]
         app.channel = channel
         await log(db, app, "skipped", reason=app.skip_reason)
         return app, "skipped"

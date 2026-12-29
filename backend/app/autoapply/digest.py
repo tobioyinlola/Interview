@@ -65,7 +65,7 @@ async def build(
             failed.append({**item, "reason": _short(app.skip_reason)})
         elif app.status == "eligible" and prof is not None and pipeline.unpicked(app, prof):
             counts["for_you"] += 1  # a match waiting for their yes or no
-        elif app.status in ("queued", "sending", "eligible"):
+        elif app.status in ("queued", "sending", "eligible", "needs_answer"):
             counts["waiting"] += 1
         elif app.status in ("apply_yourself", "needs_input"):
             counts["for_you"] += 1
