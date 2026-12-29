@@ -1,0 +1,8264 @@
+{
+ "note": "Questions as forms ask them. `answers` is what is true for each invented person in people.py: null means only the person can say, and the app must ask. Wordings marked 'real form' were met on public forms (employers' names removed).",
+ "questions": [
+  {
+   "label": "Are you authorized to work in the country for which you applied?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work in the stated location of this role?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work lawfully in the country to which you are applying for Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work lawfully in the country to which you are applying to Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you currently legally authorized to work in the country in which this job is based (e.g. you are a citizen, you have a visa, etc.)?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country for which you are applying?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country in which you are applying?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country where the job is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country where this position is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country where you are applying?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally eligible to work in the country where this job is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work in the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work lawfully in the United States for Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you currently authorized to work in the U.S.?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work for any employer in the US?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the United States for our Company?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally work authorized to work in the US?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country where the job is located?",
+   "options": [
+    "Yes, I am currently legally authorized to work in the country where the job is located.",
+    "No, I am not currently legally authorized to work in the country where the job is located."
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No, I am not currently legally authorized to work in the country where the job is located.",
+    "sam": "Yes, I am currently legally authorized to work in the country where the job is located.",
+    "eva": "No, I am not currently legally authorized to work in the country where the job is located."
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country where the job is located?",
+   "options": [
+    "Yes, I am currently legally authorized to work in the country where the jobs is located.",
+    "No, I am not currently legally authorized to work in the country where the job is located."
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No, I am not currently legally authorized to work in the country where the job is located.",
+    "sam": "Yes, I am currently legally authorized to work in the country where the jobs is located.",
+    "eva": "No, I am not currently legally authorized to work in the country where the job is located."
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally entitled to work in Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "canada"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you currently have the legal right to work, without requiring employer sponsorship, in Poland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "poland"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "(Skip this question if you are applying to work in Canada or the UK). Do you now or in the future require sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now or in the future require sponsorship (Skip this question if you are applying to work in Canada or the UK)",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now or will you in the future need sponsorship for employment visa status in the country in which you are applying?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now or will you in the future require immigration sponsorship to work at Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now, or will you in the future, require immigration sponsorship for work authorization to work in this location?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now, or will you in the future, require immigration sponsorship to work at Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you require sponsorship now or in the future?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require Acme to commence (\"sponsor\") an immigration case in order to employ you (for example, H-1B or other employment-based immigration case)? This is sometimes called \"sponsorship\" for an employment-based visa status.",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require Acme to commence (“sponsor”) an immigration case in order to employ you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require company sponsorship to retain or extend your work authorization in the country where the job is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require employer sponsorship for a work visa or employment authorization to work in the country where this position is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require employment sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require immigration sponsorship to work for Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require sponsorship for employment visa status (e.g., H-1B, etc.)?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require visa sponsorship for employment?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or will you in the future require employment visa sponsorship to work in the country in which the job you're applying for is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require Acme's sponsorship to continue or extend your work authorization status?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require Visa Sponsorship now, or in the future?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require sponsorship for employment visa status now or in the future?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Would you now or at any time require employer sponsorship to work in the country this role is located?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Your response is mandatory when applying for a U.S.-based position. Do you need, or will you need in the future, any immigration related support or sponsorship from Acme in order to begin or continue employment with Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you require immigration sponsorship to work for Acme in the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now (or in the future) require visa sponsorship in order to work in the US?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now, or in the future, require sponsorship (i.e. H-1B visa, etc.) to legally work in the U.S.?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now, or in the future, require sponsorship (i.e. H-1B visa, etc.) to legally work in the U.S.?",
+   "options": [
+    "Yes",
+    "No",
+    "Not applicable"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require immigration sponsorship at any point in the future to maintain authorization to work in the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now or will you in the future require immigration sponsorship to work at Acme in Portugal?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "place": "portugal"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you currently eligible to work in your country of residence?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the country which you reside?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you now or in the future require visa sponsorship to continue working in your country of residence?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+   "options": [
+    "No",
+    "Yes, Netherlands Highly Skilled Migrant Visa",
+    "Yes, Ireland Highly Skilled Worker Visa",
+    "Yes, EU Blue Card",
+    "Yes, USMCA Professional (TN) Visa (USA)",
+    "Yes, F-1 Visa OPT (USA)",
+    "Yes, but not one of the visas listed here"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require sponsorship to work in the country with which you reside now or in the future?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "place": ""
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to travel to the US for work purposes?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you authorized to work in the location(s) you selected in your previous response?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you require Acme to sponsor you for a work permit now or in the future for the location(s) you selected in in your previous response?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you currently based in Burkino Fasso and authorised to work there?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "compound"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Please note that sponsorship is not allowed for this role. Also, if you are an international candidate, please confirm that your work authorization allows you to work as an independent contractor or your own business entity. Please confirm your knowledge of this by selecting 'Yes'.",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Since obtaining your most recent citizenship, did you afterwards become a permanent resident in any other country/region? This does not include temporary statuses such as student visas or time-limited work permits.",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "This position does not offer employment visa sponsorship, immigration assistance, or support for work permits or residency applications. To be considered, candidates must already possess valid work and residency authorization to work in the country of hire at the time of application. Do you possess valid work and residency authorization to work in the country/city where you reside and listed in the previous questions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Acme is seeking the below information for the exclusive and limited purpose of complying with U.S. export control laws given that the position for which you are applying may require access to technology subject to those laws. We will not use the information that you provide for any other purpose. Are you a citizen or legal permanent resident of Cuba, Iran, North Korea, Syria or Ukraine (Crimea region)?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorised to work full-time in the country where this job is based?",
+   "options": [
+    "Yes, no restriction.",
+    "Yes, but I will need sponsorship in the future.",
+    "No, I need sponsorship now."
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No, I need sponsorship now.",
+    "sam": "Yes, no restriction.",
+    "eva": "No, I need sponsorship now."
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the United States?",
+   "options": [
+    "I am authorized to work in the United States for any employer",
+    "I am authorized to work in the United States for my present employer only",
+    "I require sponsorship to work in the United States",
+    "I am not authorized to work in the United States",
+    "My status to work in the United States is unknown"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "I require sponsorship to work in the United States",
+    "sam": "I am authorized to work in the United States for any employer",
+    "eva": "I require sponsorship to work in the United States"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Citizenship Status",
+   "options": [
+    "(a) U.S. citizen or national of the United States",
+    "(b) U.S. lawful permanent resident",
+    "(c) Refugee under 8 U.S.C. 1157",
+    "(d) Asylee under 8 U.S.C. 1158",
+    "(e) Authorized to work in the United States under the Deferred Action for Childhood Arrivals (DACA) program",
+    "(f) Other (please explain)"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "(a) U.S. citizen or national of the United States",
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you have the legal right to work in the country this role is based?",
+   "options": [
+    "Yes",
+    "No, I require sponsorship/work permit",
+    "Yes, but I will require sponsorship/work permit in the future"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No, I require sponsorship/work permit",
+    "sam": "Yes",
+    "eva": "No, I require sponsorship/work permit"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Do you require sponsorship from Acme to work in the UK?",
+   "options": [
+    "Yes I require sponsorship from Acme",
+    "No, I have the right to work in the UK"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "Yes I require sponsorship from Acme",
+    "sam": "Yes I require sponsorship from Acme",
+    "eva": "Yes I require sponsorship from Acme"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future for a full time role require employment sponsorship? (e.g. H1B, OPT, J1, TN)?",
+   "options": [
+    "Yes, I will require sponsorship",
+    "No, I will not require sponsorship"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes, I will require sponsorship",
+    "sam": "No, I will not require sponsorship",
+    "eva": "Yes, I will require sponsorship"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require company sponsorship to retain or extend your work authorization in the country where the job is located?",
+   "options": [
+    "Yes, I will require immigration sponsorship now to legally work in the country where the job is located.",
+    "Yes, I will require immigration sponsorship in the future to legally work in the country where the job is located.",
+    "No, I do not and will not require immigration sponsorship to legally work in the country where the job is located."
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes, I will require immigration sponsorship now to legally work in the country where the job is located.",
+    "sam": "No, I do not and will not require immigration sponsorship to legally work in the country where the job is located.",
+    "eva": "Yes, I will require immigration sponsorship now to legally work in the country where the job is located."
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Will you now or in the future require sponsorship or a visa transfer for employment visa status (ie: H-1B visa)?",
+   "options": [
+    "No, I can work for any US employer without sponsorship (eg: US citizen, permanent resident, EAD, etc.)",
+    "Yes, I require sponsorship or a visa transfer (eg: J-1, F-1 CPT/OPT, H-1B, TN, etc.)"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes, I require sponsorship or a visa transfer (eg: J-1, F-1 CPT/OPT, H-1B, TN, etc.)",
+    "sam": "No, I can work for any US employer without sponsorship (eg: US citizen, permanent resident, EAD, etc.)",
+    "eva": "Yes, I require sponsorship or a visa transfer (eg: J-1, F-1 CPT/OPT, H-1B, TN, etc.)"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Work Authorization",
+   "options": [
+    "I am authorized to work for any employer in the country in which this position is based.",
+    "I require/will require Acme's sponsorship to obtain work authorization in the country in which this position is based (e.g. H-1B, TN, etc.)",
+    "My status to work in the country in which this position is based is unknown."
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "I require/will require Acme's sponsorship to obtain work authorization in the country in which this position is based (e.g. H-1B, TN, etc.)",
+    "sam": "I am authorized to work for any employer in the country in which this position is based.",
+    "eva": "I require/will require Acme's sponsorship to obtain work authorization in the country in which this position is based (e.g. H-1B, TN, etc.)"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Your authorization to work in the country where you live. Please choose the option that describes your work authorization.",
+   "options": [
+    "I am authorized to work in the country due to my nationality",
+    "I am authorized to work in the country based on a valid work permit and do not need a company to sponsor my visa",
+    "I am authorized to work in the country based on a valid work permit which needs to be sponsored by the company I work for",
+    "I am not authorized to work in the country and need visa support",
+    "Other"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "I am authorized to work in the country due to my nationality",
+    "sam": "I am authorized to work in the country due to my nationality",
+    "eva": "I am authorized to work in the country due to my nationality"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "🛂 Please confirm your Right to Work status in the location where this job is advertised.",
+   "options": [
+    "I'm a citizen or have permanent residency",
+    "I have a visa which gives me the permanent right to work",
+    "I have a visa which gives me temporary right to work",
+    "I'd need Acme to sponsor my visa to work in this location"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "I'd need Acme to sponsor my visa to work in this location",
+    "sam": "I'm a citizen or have permanent residency",
+    "eva": "I'd need Acme to sponsor my visa to work in this location"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "For the sole purpose of determining export licensing requirements, please provide your country of citizenship or legal permanent residence, whichever was obtained last.",
+   "options": [
+    "Afghanistan",
+    "Bolivia",
+    "Costa Rica",
+    "Dominica",
+    "Dominican Republic",
+    "Equatorial Guinea",
+    "France",
+    "Germany",
+    "Guinea",
+    "Guinea-Bissau",
+    "Ireland",
+    "Luxembourg",
+    "Nauru",
+    "Niger",
+    "Nigeria",
+    "Papua New Guinea",
+    "Poland",
+    "Portugal",
+    "Somalia",
+    "Turkey",
+    "United States of America (USA)"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "Nigeria",
+    "sam": "United States of America (USA)",
+    "eva": "Poland"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "In compliance with local law, all persons hired will be required to verify identity and eligibility to work in our countries of operation and to complete the required employment eligibility verification forms upon hire. Please select your passport country to help us understand your work authorization status.",
+   "options": [
+    "Burundi",
+    "Nigeria",
+    "United States of America",
+    "Australia",
+    "Burkina Faso",
+    "Djibouti",
+    "Dominican Republic",
+    "Equatorial Guinea",
+    "Germany",
+    "Greece",
+    "Guinea",
+    "Guinea-Bissau",
+    "Ireland",
+    "Jamaica",
+    "Malaysia",
+    "Netherlands",
+    "Northern Ireland",
+    "Papua New Guinea",
+    "Poland",
+    "Qatar",
+    "Republic of the Niger",
+    "Slovenia",
+    "Tunisia"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "Nigeria",
+    "sam": "United States of America",
+    "eva": "Poland"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "In which country/region do you have citizenship?",
+   "options": [
+    "Afghanistan",
+    "Bolivia",
+    "Costa Rica",
+    "Dominica",
+    "Dominican Republic",
+    "Equatorial Guinea",
+    "France",
+    "Germany",
+    "Guinea",
+    "Guinea-Bissau",
+    "Ireland",
+    "Luxembourg",
+    "Nauru",
+    "Niger",
+    "Nigeria",
+    "Papua New Guinea",
+    "Poland",
+    "Portugal",
+    "Somalia",
+    "Turkey",
+    "United States of America (USA)"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "Nigeria",
+    "sam": "United States of America (USA)",
+    "eva": "Poland"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Please indicate your nationality:",
+   "options": [
+    "Afghan",
+    "American",
+    "Bermudian",
+    "Chinese",
+    "Citizen of Guinea-Bissau",
+    "Citizen of the Dominican Republic",
+    "Danish",
+    "Dominican",
+    "Equatorial Guinean",
+    "Georgian",
+    "Guinean",
+    "Irish",
+    "Luxembourger",
+    "Moroccan",
+    "Nigerian",
+    "Nigerien",
+    "Papua New Guinean",
+    "Paraguayan",
+    "Polish",
+    "Singaporean",
+    "Tajik",
+    "Wallisian"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "Nigerian",
+    "sam": "American",
+    "eva": "Polish"
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Nationality",
+   "options": [
+    "South African",
+    "Foreign National",
+    "Foreign National SA ID",
+    "Foreign National Asylum Seeker"
+   ],
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "real form"
+  },
+  {
+   "label": "Are you legally authorized to work in the United States without visa sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Authorized to work in the US WITHOUT sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you work in the UK without sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you NOT require sponsorship to work in the UK?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I do not require visa sponsorship to work in Germany",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you able to work in Nigeria without a work permit?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Lagos, Nigeria"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "nigeria"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have the unrestricted right to work in the UK?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have the right to work in the EU?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "european union"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have the right to work in Germany?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a valid right to work in this country?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Lagos, Nigeria"
+   },
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you eligible to work in Ireland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "ireland"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you eligible to work in Switzerland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "switzerland"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you legally allowed to work in Kenya?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "kenya"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Will you require sponsorship to work in Nigeria?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Lagos, Nigeria"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "nigeria"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you need a visa to work in the Netherlands?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "netherlands"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Would you need a work permit to work in Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Toronto, Canada"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "canada"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you currently authorised to work in the UK, or will you need sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you authorized to work in the US and will you require sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "compound"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have the right to work in the UK and hold a full driving licence?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "compound"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a US citizen or do you hold a green card?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship",
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a U.S. citizen or permanent resident?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship",
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a citizen of the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship",
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a British citizen?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship",
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you an EU citizen?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "citizenship",
+    "place": "european union"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you hold settled status or British citizenship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "citizenship"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "We cannot sponsor visas. Are you authorized to work in Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Toronto, Canada"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "canada"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Unfortunately we are unable to offer visa sponsorship for this position. Do you have the right to work in the UK?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "united kingdom"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you require sponsorship for a work visa (e.g. Skilled Worker visa)?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Will you now or in the future require sponsorship?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Lagos, Nigeria"
+   },
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a valid US work permit?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "united states"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": null,
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you ever been refused a visa for any country?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you authorized to work in both the US and Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you authorized to work in the US or Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you legally work outside the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Right to work",
+   "options": [
+    "I have the permanent right to work in the UK",
+    "I have a time-limited visa",
+    "I need sponsorship"
+   ],
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "I need sponsorship",
+    "sam": "I need sponsorship",
+    "eva": "I need sponsorship"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your work authorization status in Germany?",
+   "options": [
+    "EU/EEA or Swiss citizen",
+    "Blue Card",
+    "Student visa",
+    "Other"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "EU/EEA or Swiss citizen"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Will you require sponsorship?",
+   "options": [
+    "No",
+    "Yes",
+    "Unsure"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Will you require visa sponsorship now or in the future?",
+   "options": [
+    "Yes, now",
+    "Yes, in the future",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes, now",
+    "sam": "No",
+    "eva": "Yes, now"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you legally authorized to work in the US?",
+   "options": [
+    "Yes, without sponsorship",
+    "Yes, but only with sponsorship",
+    "No, I will need sponsorship"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No, I will need sponsorship",
+    "sam": "Yes, without sponsorship",
+    "eva": "No, I will need sponsorship"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you require a visa?",
+   "options": [
+    "No",
+    "Yes"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you authorized to work lawfully in the U.S. for any employer?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Visa status / work authorization expiry",
+   "expect": {
+    "topic": "visa_status"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "When does your work permit expire?",
+   "expect": {
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What type of visa do you hold?",
+   "expect": {
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "If you require sponsorship, please explain what kind.",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Benötigen Sie ein Visum, um in Deutschland zu arbeiten?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Haben Sie eine gültige Arbeitserlaubnis für Deutschland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "work_authorization",
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Dürfen Sie ohne Visum in Deutschland arbeiten?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "region": "Berlin, Germany",
+    "salary_currency": "EUR"
+   },
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": true,
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Avez-vous le droit de travailler en France ?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "france"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Avez-vous besoin d'un visa pour travailler en France ?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "france"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "¿Tiene permiso para trabajar en España?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "spain"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "¿Necesita visado para trabajar en España?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "spain"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Você tem autorização para trabalhar em Portugal?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "portugal"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Heb je een werkvergunning nodig om in Nederland te werken?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "requires_sponsorship",
+    "negated": false,
+    "place": "netherlands"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "È autorizzato a lavorare in Italia?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "work_authorization",
+    "place": "italy"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Vorname",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nachname",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Prénom",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nom de famille",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nombre",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Apellidos",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Sobrenome",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Voornaam",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Achternaam",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Cognome",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Vollständiger Name",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nom et prénom",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nombre completo",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nome completo",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Volledige naam",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "E-mail address *",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Your email",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your email address?",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Please enter your email address",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "E-Mail-Adresse",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Adresse e-mail",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Correo electrónico",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Endereço de e-mail",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "E-mailadres",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Indirizzo email",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Confirm email",
+   "expect": {
+    "topic": "email",
+    "subject": "applicant"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Mobile number",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Telephone number (required)",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Best phone number to reach you",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Telefonnummer",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Numéro de téléphone",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Teléfono móvil",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Telemóvel",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Telefoonnummer",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Numero di cellulare",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "First name",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Given name(s)",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Legal first name",
+   "expect": {
+    "topic": "first_name"
+   },
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Surname",
+   "expect": {
+    "topic": "last_name"
+   },
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Family name / Surname",
+   "expect": {},
+   "answers": {
+    "ada": "Obi",
+    "sam": "Rivers",
+    "eva": "Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Preferred first name",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": "Ada",
+    "sam": "Sam",
+    "eva": "Ewa"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Middle name",
+   "required": false,
+   "expect": {
+    "topic": "middle_name"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Full legal name",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "LinkedIn",
+   "expect": {
+    "topic": "linkedin"
+   },
+   "answers": {
+    "ada": "https://www.linkedin.com/in/ada-obi-demo",
+    "sam": "https://www.linkedin.com/in/sam-rivers-demo",
+    "eva": "https://www.linkedin.com/in/ewa-nowak-demo"
+   },
+   "from": "written"
+  },
+  {
+   "label": "LinkedIn profile URL",
+   "expect": {
+    "topic": "linkedin"
+   },
+   "answers": {
+    "ada": "https://www.linkedin.com/in/ada-obi-demo",
+    "sam": "https://www.linkedin.com/in/sam-rivers-demo",
+    "eva": "https://www.linkedin.com/in/ewa-nowak-demo"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Link to your LinkedIn profile",
+   "expect": {
+    "topic": "linkedin"
+   },
+   "answers": {
+    "ada": "https://www.linkedin.com/in/ada-obi-demo",
+    "sam": "https://www.linkedin.com/in/sam-rivers-demo",
+    "eva": "https://www.linkedin.com/in/ewa-nowak-demo"
+   },
+   "from": "written"
+  },
+  {
+   "label": "GitHub URL",
+   "required": false,
+   "expect": {
+    "topic": "github"
+   },
+   "answers": {
+    "ada": "https://github.com/adaobi-demo",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Portfolio website",
+   "required": false,
+   "expect": {
+    "topic": "website"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "https://ewanowak.example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Other website",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Current company",
+   "expect": {
+    "topic": "current_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Most recent employer",
+   "expect": {
+    "topic": "current_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Current or most recent employer",
+   "expect": {
+    "topic": "current_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Aktueller Arbeitgeber",
+   "expect": {
+    "topic": "current_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Empresa actual",
+   "expect": {
+    "topic": "current_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Current job title",
+   "expect": {
+    "topic": "current_title"
+   },
+   "answers": {
+    "ada": "Senior Backend Engineer",
+    "sam": "Product Manager",
+    "eva": "Accountant"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Most recent job title",
+   "expect": {
+    "topic": "current_title"
+   },
+   "answers": {
+    "ada": "Senior Backend Engineer",
+    "sam": "Product Manager",
+    "eva": "Accountant"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Current location",
+   "expect": {
+    "topic": "location"
+   },
+   "answers": {
+    "ada": "Lagos, Nigeria",
+    "sam": "Austin, TX, United States",
+    "eva": "Berlin, Germany"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Where are you based?",
+   "expect": {
+    "topic": "location"
+   },
+   "answers": {
+    "ada": "Lagos, Nigeria",
+    "sam": "Austin, TX, United States",
+    "eva": "Berlin, Germany"
+   },
+   "from": "written"
+  },
+  {
+   "label": "City",
+   "expect": {
+    "topic": "city"
+   },
+   "answers": {
+    "ada": "Lagos",
+    "sam": "Austin",
+    "eva": "Berlin"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Country of residence",
+   "options": [
+    "Germany",
+    "Niger",
+    "Nigeria",
+    "Poland",
+    "United Kingdom",
+    "United States"
+   ],
+   "expect": {
+    "topic": "country"
+   },
+   "answers": {
+    "ada": "Nigeria",
+    "sam": "United States",
+    "eva": "Germany"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Country",
+   "expect": {
+    "topic": "country"
+   },
+   "answers": {
+    "ada": "Nigeria",
+    "sam": "United States",
+    "eva": "Germany"
+   },
+   "from": "written"
+  },
+  {
+   "label": "State",
+   "options": [
+    "Alaska",
+    "New York",
+    "Texas"
+   ],
+   "expect": {
+    "topic": "state"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "Texas",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "In which city in India do you live?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Postcode",
+   "expect": {
+    "topic": "postcode"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Zip code",
+   "expect": {
+    "topic": "postcode"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Country code",
+   "options": [
+    "Germany (+49)",
+    "Niger (+227)",
+    "Nigeria (+234)",
+    "Poland (+48)",
+    "United States (+1)"
+   ],
+   "expect": {
+    "topic": "phone_country"
+   },
+   "answers": {
+    "ada": "Nigeria (+234)",
+    "sam": "United States (+1)",
+    "eva": "Germany (+49)"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone type",
+   "options": [
+    "Home",
+    "Mobile",
+    "Work"
+   ],
+   "required": false,
+   "expect": {
+    "topic": "phone_type"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Reference's email",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Referee's phone number",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Emergency contact phone",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Emergency contact name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Manager's phone",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Manager's name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name of your supervisor",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Supervisor's email address",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email of your referee",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone number of your current manager",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Recruiter's email",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Agency name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Spouse's name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Who referred you?",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Referrer's name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name of the employee who referred you",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Next of kin phone number",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Reference 1 - Full name",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name des Notfallkontakts",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Nom du contact d'urgence",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name of your school's principal",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email",
+   "section": "References",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Full name",
+   "section": "Reference 1",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone",
+   "section": "Emergency contact",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name",
+   "section": "Referees",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Company",
+   "section": "Professional references",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Job title",
+   "section": "Reference 2",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email address",
+   "section": "Recruitment agency",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone number",
+   "section": "Next of kin",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name",
+   "section": "Referral",
+   "expect": {
+    "subject": "other"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone",
+   "section": "Work experience",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Supervisor",
+   "section": "Employment history",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Reason for leaving",
+   "section": "Work experience",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Reference number",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Job reference",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "May we contact your current employer?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Name",
+   "section": "Personal details",
+   "expect": {
+    "topic": "name"
+   },
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email",
+   "section": "Contact information",
+   "expect": {
+    "topic": "email"
+   },
+   "answers": {
+    "ada": "ada.obi@example.com",
+    "sam": "sam.rivers@example.com",
+    "eva": "ewa.nowak@example.com"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Phone",
+   "section": "Your details",
+   "expect": {
+    "topic": "phone"
+   },
+   "answers": {
+    "ada": "+234 803 555 0142",
+    "sam": "+1 512 555 0188",
+    "eva": "+49 151 5550 1234"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Company",
+   "section": "Work experience 1",
+   "expect": {
+    "topic": "history_company"
+   },
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Job title",
+   "section": "Employment",
+   "expect": {
+    "topic": "history_title"
+   },
+   "answers": {
+    "ada": "Senior Backend Engineer",
+    "sam": "Product Manager",
+    "eva": "Accountant"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Company",
+   "section": "Work experience 2",
+   "expect": {
+    "topic": "history_company"
+   },
+   "answers": {
+    "ada": "Kudi Labs",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Start date",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Start date",
+   "section": "Work experience 1",
+   "expect": {
+    "topic": "history_start"
+   },
+   "answers": {
+    "ada": "Jan 2021",
+    "sam": "Feb 2022",
+    "eva": "Mar 2020"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Start date",
+   "section": "Education",
+   "expect": {
+    "topic": "education_start"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Start date year",
+   "section": "Employment",
+   "itype": "number",
+   "key": "start-date-year-0",
+   "expect": {
+    "topic": "history_start"
+   },
+   "answers": {
+    "ada": "2021",
+    "sam": "2022",
+    "eva": "2020"
+   },
+   "from": "written"
+  },
+  {
+   "label": "End date month",
+   "section": "Employment",
+   "key": "end-date-month-0",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "From",
+   "section": "Work experience 2",
+   "expect": {
+    "topic": "history_start"
+   },
+   "answers": {
+    "ada": "Jan 2018",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "School",
+   "section": "Education",
+   "expect": {
+    "topic": "education_school"
+   },
+   "answers": {
+    "ada": "University of Lagos",
+    "sam": "University of Texas at Austin",
+    "eva": "Warsaw School of Economics"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Start date month",
+   "options": [
+    "January",
+    "February",
+    "March"
+   ],
+   "key": "start-month--0",
+   "expect": {
+    "topic": "education_start"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of experience do you have with Kubernetes?",
+   "expect": {
+    "topic": "years_experience",
+    "about": "kubernetes"
+   },
+   "answers": {
+    "ada": "5",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of experience do you have with Python?",
+   "expect": {
+    "topic": "years_experience",
+    "about": "python"
+   },
+   "answers": {
+    "ada": "8",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Years of experience with Rust",
+   "expect": {
+    "topic": "years_experience",
+    "about": "rust"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years have you worked as a product manager?",
+   "expect": {
+    "topic": "years_experience",
+    "about": "product manager"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "4",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of SAP experience do you have?",
+   "expect": {
+    "topic": "years_experience",
+    "about": "sap"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "6"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of experience do you have in total?",
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "8",
+    "sam": "4",
+    "eva": "6"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Years of experience",
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "8",
+    "sam": "4",
+    "eva": "6"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Total years of professional experience",
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "8",
+    "sam": "4",
+    "eva": "6"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of work experience do you have?",
+   "options": [
+    "0-2 years",
+    "3-5 years",
+    "6-10 years",
+    "More than 10 years"
+   ],
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "6-10 years",
+    "sam": "3-5 years",
+    "eva": "6-10 years"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Years of experience",
+   "options": [
+    "Less than 5 years",
+    "5 years or more"
+   ],
+   "expect": {
+    "topic": "years_experience"
+   },
+   "answers": {
+    "ada": "5 years or more",
+    "sam": "Less than 5 years",
+    "eva": "5 years or more"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of experience do you have with Kubernetes?",
+   "options": [
+    "None",
+    "1-3",
+    "4-6",
+    "7+"
+   ],
+   "expect": {
+    "about": "kubernetes"
+   },
+   "answers": {
+    "ada": "4-6",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have 5+ years of professional experience?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have at least 3 years of experience with Python?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "python"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have at least 10 years of experience with Python?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "python"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have 2+ years of experience with Terraform?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "terraform"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have 3+ years of accounting experience?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Years of management experience",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years have you lived in the UK?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of C++ experience do you have?",
+   "expect": {
+    "about": "c++"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Wie viele Jahre Berufserfahrung haben Sie?",
+   "expect": {
+    "topic": "years_experience",
+    "about": ""
+   },
+   "answers": {
+    "ada": "8",
+    "sam": "4",
+    "eva": "6"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of relevant experience do you have?",
+   "job": {
+    "region": "United States",
+    "title": "Product Manager"
+   },
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": "4",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How many years of experience do you have in the healthcare industry?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to the privacy policy",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I have read and accept the Privacy Notice",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I consent to the processing of my personal data for this application",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm that the information I have given is true and complete",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I certify that all answers in this application are accurate to the best of my knowledge",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to the terms and conditions",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "By submitting this form you agree to our Terms of Use and Privacy Policy",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I acknowledge the candidate privacy notice",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ich habe die Datenschutzerklärung gelesen und stimme der Verarbeitung meiner Daten zu",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "J'accepte la politique de confidentialité",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "J'ai lu et j'accepte la politique de confidentialité",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Acepto la política de privacidad",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Li e aceito a política de privacidade",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ik ga akkoord met het privacybeleid",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ho letto e accetto l'informativa sulla privacy",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Acconsento al trattamento dei dati personali",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Privacy policy",
+   "kind": "declaration",
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm I have at least 5 years of experience with Java",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I certify that I hold a valid driving licence",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I hold a valid driving licence",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm that I have the right to work in the UK",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm that I am over 18 years of age",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I certify that I am a US citizen",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I declare that I have no criminal convictions",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I am legally authorized to work in the United States",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I have a bachelor's degree",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm I meet the minimum requirements for this role",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I speak fluent German",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I am willing to relocate",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I confirm I am available to start immediately",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I have never been dismissed from a job",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ich besitze einen gültigen Führerschein",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Je possède le permis B",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Tengo permiso de trabajo en España",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to a background check",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to be bound by the arbitration agreement",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I understand this role requires weekend work",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I have read the job description and I have a CPA",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I consent to a drug test",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I authorise you to contact my current employer",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to use only my own words in this application",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I acknowledge that I will need to work from the office 5 days a week",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "By typing my name I electronically sign this application",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to receive marketing texts",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Email me about future jobs",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I would like to join your talent community",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Send me job alerts",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to receive the company newsletter",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Keep my details on file for future opportunities",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I consent to my data being kept for 2 years for future vacancies",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "I agree to receive SMS messages about my application and other roles",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ja, ich möchte den Newsletter erhalten",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Je souhaite recevoir la newsletter",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Quiero recibir el boletín de noticias",
+   "kind": "declaration",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Would you like to hear about future opportunities?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "marketing"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Would you like to join our talent pool?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "marketing"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Signature",
+   "expect": {
+    "topic": "signature"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Electronic signature (type your full name)",
+   "expect": {
+    "topic": "signature"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Please type your full name as your signature",
+   "expect": {
+    "topic": "signature"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Initials",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you agree to our privacy policy?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "consent"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you consent to a background check?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "background_check"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Expected salary",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "60,000 USD per year",
+    "sam": "150,000 USD per year",
+    "eva": "65,000 EUR per year"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Expected annual salary (USD)",
+   "itype": "number",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "60000",
+    "sam": "150000",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Expected monthly salary (EUR)",
+   "itype": "number",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "5417"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Salary expectations in GBP",
+   "job": {
+    "region": "London, United Kingdom",
+    "salary_currency": "GBP"
+   },
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your current salary?",
+   "expect": {
+    "topic": "current_salary"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Current CTC",
+   "expect": {
+    "topic": "current_salary"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Desired hourly rate",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What are your salary expectations?",
+   "options": [
+    "Under $50,000",
+    "$50,000 - $75,000",
+    "$75,001 - $124,999",
+    "$125,000 or more"
+   ],
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "$50,000 - $75,000",
+    "sam": "$125,000 or more",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "The salary for this role is 40,000 USD a year. Do you accept a salary of 40,000 USD?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "salary_ok"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Is a salary range of $120,000 to $160,000 per year acceptable to you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "salary_ok"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Gehaltsvorstellung (EUR pro Jahr)",
+   "itype": "number",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "65000"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Prétentions salariales",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "60,000 USD per year",
+    "sam": "150,000 USD per year",
+    "eva": "65,000 EUR per year"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Pretensión salarial",
+   "expect": {
+    "topic": "salary_expectation"
+   },
+   "answers": {
+    "ada": "60,000 USD per year",
+    "sam": "150,000 USD per year",
+    "eva": "65,000 EUR per year"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Notice period",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your notice period?",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How soon can you start?",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "When can you start?",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Kündigungsfrist",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Préavis",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Opzegtermijn",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Notice period (in weeks)",
+   "itype": "number",
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "2",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Notice period",
+   "options": [
+    "Immediately",
+    "2 weeks",
+    "1 month",
+    "2 months",
+    "3 months"
+   ],
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you start within 2 weeks?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you able to start within one month?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "notice_period"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you start on 1 June 2026?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What was the notice period in your last job?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you based in London?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in",
+    "about": "london"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you located in the US or Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you currently live in Nigeria?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you based in Europe?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you live in Texas?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you located outside of the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "located_in"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you live within 30 miles of our office?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you commute to our Austin office three days a week?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to work on site 5 days a week?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to relocate?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocate"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you open to relocation?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocate"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to relocate to Germany?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocate",
+    "place": "germany"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you unwilling to relocate?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocate",
+    "negated": true
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you need relocation assistance?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocation_help"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you based in or willing to relocate to Texas?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to travel up to 25% of the time?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "travel"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Which office location do you prefer?",
+   "expect": {
+    "topic": "preferred_location"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Office location you prefer",
+   "options": [
+    "London",
+    "Berlin",
+    "New York"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Which location are you applying for?",
+   "options": [
+    "Berlin",
+    "Austin",
+    "Lagos"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Umzugsbereitschaft: Sind Sie bereit umzuziehen?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relocate"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your highest level of education?",
+   "options": [
+    "High school",
+    "Associate degree",
+    "Bachelor's degree",
+    "Master's degree",
+    "Doctorate"
+   ],
+   "expect": {
+    "topic": "education_level"
+   },
+   "answers": {
+    "ada": "Bachelor's degree",
+    "sam": "Master's degree",
+    "eva": "Master's degree"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Highest degree",
+   "options": [
+    "Bachelor's",
+    "Master's",
+    "PhD",
+    "None"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Bachelor's",
+    "sam": "Master's",
+    "eva": "Master's"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a Bachelor's degree?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "education_level"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a Bachelor's degree in Computer Science?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "education_level",
+    "about": "computer science"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a PhD?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "education_level"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a degree in nursing?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What was your GPA?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your expected graduation date?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you hold a PMP certification?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "certification",
+    "about": "pmp"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a Certified Scrum Product Owner?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "certification"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you ACCA qualified?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "certification",
+    "about": "acca"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you a registered nurse?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you hold a valid driving licence?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "driving_licence"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a full UK driving licence?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "driving_licence"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you own a car?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have a licence to practise law in New York?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you speak German fluently?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "language",
+    "about": "german"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you speak French?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "language",
+    "about": "french"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you fluent in English?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "language",
+    "about": "english"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you fluent in French and English?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "English level",
+   "options": [
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2",
+    "Native"
+   ],
+   "expect": {
+    "topic": "language"
+   },
+   "answers": {
+    "ada": "Native",
+    "sam": "Native",
+    "eva": "C1"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your level of Spanish?",
+   "options": [
+    "None",
+    "Basic",
+    "Conversational",
+    "Fluent",
+    "Native"
+   ],
+   "expect": {
+    "topic": "language"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "Conversational",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Deutschkenntnisse",
+   "options": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+   ],
+   "expect": {
+    "topic": "language",
+    "about": "german"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "C1"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you ever been convicted of a crime?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "criminal_record"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have any unspent criminal convictions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "criminal_record"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you ever been dismissed from a job?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "dismissed"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you bound by a non-compete agreement?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "non_compete"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you hold an active security clearance?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "security_clearance"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you able to obtain a security clearance?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "security_clearance"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to undergo a background check?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "background_check"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you willing to take a drug test?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you at least 18 years of age?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "age_over",
+    "about": "18"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you over 21?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "age_over",
+    "about": "21"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Date of birth",
+   "expect": {
+    "topic": "date_of_birth"
+   },
+   "answers": {
+    "ada": null,
+    "sam": "1995-06-14",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you need any adjustments for the interview?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "health"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Can you lift 50 lbs?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Social security number",
+   "expect": {
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Passport number",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "National insurance number",
+   "expect": {
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your BVN?",
+   "expect": {
+    "sensitive": true
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you ever worked for Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "worked_here"
+   },
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you previously worked for us?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "job": {
+    "company": "Kudi Labs",
+    "region": "Lagos, Nigeria"
+   },
+   "expect": {
+    "topic": "worked_here"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you worked for Acme or any of its subsidiaries?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Previously worked for current employer?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have any relatives working at Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "relative_here"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you applied to Acme before?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "applied_before"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Were you referred by an Acme employee?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Gender",
+   "options": [
+    "Male",
+    "Female",
+    "Non-binary",
+    "Prefer not to say"
+   ],
+   "expect": {
+    "topic": "eeo_gender"
+   },
+   "answers": {
+    "ada": "Prefer not to say",
+    "sam": "Male",
+    "eva": "Prefer not to say"
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your gender identity?",
+   "options": [
+    "Man",
+    "Woman",
+    "Non-binary",
+    "I don't wish to answer"
+   ],
+   "expect": {
+    "topic": "eeo_gender"
+   },
+   "answers": {
+    "ada": "I don't wish to answer",
+    "sam": "Man",
+    "eva": "I don't wish to answer"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Race",
+   "options": [
+    "White",
+    "Black or African American",
+    "Asian",
+    "Prefer not to say"
+   ],
+   "expect": {
+    "topic": "eeo_race"
+   },
+   "answers": {
+    "ada": "Prefer not to say",
+    "sam": "Prefer not to say",
+    "eva": "Prefer not to say"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you Hispanic or Latino?",
+   "options": [
+    "Yes",
+    "No",
+    "Decline to self-identify"
+   ],
+   "expect": {
+    "topic": "eeo_race"
+   },
+   "answers": {
+    "ada": "Decline to self-identify",
+    "sam": "Decline to self-identify",
+    "eva": "Decline to self-identify"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Veteran status",
+   "options": [
+    "I am a veteran",
+    "I am not a protected veteran",
+    "I don't wish to answer"
+   ],
+   "expect": {
+    "topic": "eeo_veteran"
+   },
+   "answers": {
+    "ada": "I don't wish to answer",
+    "sam": "I don't wish to answer",
+    "eva": "I don't wish to answer"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Disability status",
+   "options": [
+    "Yes, I have a disability",
+    "No, I do not have a disability",
+    "I don't wish to answer"
+   ],
+   "expect": {
+    "topic": "eeo_disability"
+   },
+   "answers": {
+    "ada": "I don't wish to answer",
+    "sam": "I don't wish to answer",
+    "eva": "I don't wish to answer"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Sexual orientation",
+   "options": [
+    "Heterosexual",
+    "Gay or lesbian",
+    "Bisexual"
+   ],
+   "expect": {
+    "topic": "eeo_orientation"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you identify as transgender?",
+   "options": [
+    "Yes",
+    "No",
+    "Prefer not to say"
+   ],
+   "expect": {
+    "topic": "eeo_transgender"
+   },
+   "answers": {
+    "ada": "Prefer not to say",
+    "sam": "Prefer not to say",
+    "eva": "Prefer not to say"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Pronouns",
+   "options": [
+    "He/him",
+    "She/her",
+    "They/them"
+   ],
+   "required": false,
+   "expect": {
+    "topic": "eeo_pronouns"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Religion or belief",
+   "options": [
+    "Christian",
+    "Muslim",
+    "None",
+    "Prefer not to say"
+   ],
+   "expect": {
+    "topic": "eeo_religion"
+   },
+   "answers": {
+    "ada": "Prefer not to say",
+    "sam": "Prefer not to say",
+    "eva": "Prefer not to say"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Age range",
+   "options": [
+    "18-24",
+    "25-34",
+    "35+",
+    "Prefer not to say"
+   ],
+   "expect": {
+    "topic": "eeo_age"
+   },
+   "answers": {
+    "ada": "Prefer not to say",
+    "sam": "Prefer not to say",
+    "eva": "Prefer not to say"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Ethnicity",
+   "required": false,
+   "expect": {
+    "topic": "eeo_race"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Geschlecht",
+   "options": [
+    "Männlich",
+    "Weiblich",
+    "Divers",
+    "Keine Angabe"
+   ],
+   "expect": {
+    "topic": "eeo_gender"
+   },
+   "answers": {
+    "ada": "Keine Angabe",
+    "sam": "Männlich",
+    "eva": "Keine Angabe"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Marital status",
+   "options": [
+    "Single",
+    "Married"
+   ],
+   "expect": {
+    "topic": "eeo_marital"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Which race were you in last year's marathon and what did you learn?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How did you hear about this job?",
+   "expect": {
+    "topic": "how_heard"
+   },
+   "answers": {
+    "ada": "Job board",
+    "sam": "Job board",
+    "eva": "Job board"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How did you hear about us?",
+   "options": [
+    "LinkedIn",
+    "Employee referral",
+    "Company website",
+    "Other"
+   ],
+   "expect": {
+    "topic": "how_heard"
+   },
+   "answers": {
+    "ada": "Other",
+    "sam": "Other",
+    "eva": "Other"
+   },
+   "from": "written"
+  },
+  {
+   "label": "How did you hear about this role?",
+   "options": [
+    "LinkedIn",
+    "Job board",
+    "Friend"
+   ],
+   "expect": {
+    "topic": "how_heard"
+   },
+   "answers": {
+    "ada": "Job board",
+    "sam": "Job board",
+    "eva": "Job board"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Did you find us on LinkedIn?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How did you hear about us?",
+   "options": [
+    "Employee referral",
+    "Company website"
+   ],
+   "expect": {
+    "topic": "how_heard"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Wie haben Sie von uns erfahren?",
+   "options": [
+    "Messe",
+    "Freunde"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have experience with gender equality programmes?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Describe a race condition you fixed.",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What do you understand by event sourcing?",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Why do you want to work here?",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Tell us about a project you are proud of.",
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How do you handle disagreement with a manager?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Describe your experience managing executive sponsors.",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you managed event sponsorship deals?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Tell us about your experience with visa processing systems.",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "How would you improve our salary benchmarking product?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Have you built software for people with disabilities?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What does privacy mean to you?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Describe how you would design a notification email service.",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "What is your favourite phone?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Give an example of when you had to give notice of a service outage.",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you know SQL?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "has_skill",
+    "about": "sql"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have experience with Docker?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "topic": "has_skill",
+    "about": "docker"
+   },
+   "answers": {
+    "ada": "Yes",
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have experience with Excel?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "excel"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": "Yes"
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have experience with Salesforce?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "salesforce"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "In terms of cloud, do you have production AWS experience?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Please confirm whether you have managed a team",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Do you have experience with Java?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {
+    "about": "java"
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "If yes, please explain",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Please specify",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "If you answered no, what visa would you need?",
+   "required": false,
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Anything else we should know?",
+   "required": false,
+   "expect": {
+    "topic": ""
+   },
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "written"
+  },
+  {
+   "label": "Are you permitted to work in the UK on a permanent basis?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you hold a visa that lets you work in Canada?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Would the company have to sponsor you in order for you to work in Germany?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Is sponsorship something you would need?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Can you confirm you won't need a visa to work with us?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have any restrictions on your right to work in the United States?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are there any limits on your eligibility to work in the US?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you free to work in Australia without any restriction?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you a dual citizen?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you a national of an EEA country?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have indefinite leave to remain in the UK?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you got more than 7 years in backend engineering?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have fewer than 2 years of experience?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you led teams for over five years?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Is $90k OK for you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Could you join us immediately?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you happy to work night shifts?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Would you consider moving to Berlin?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you unable to relocate?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you live outside the UK?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have a clean driving record?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have a class B license?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Is your licence valid in the state of Texas?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you ever been arrested?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you free of any contract that would stop you joining us?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you ever been denied security clearance?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Are you a former member of the military?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have any medical condition we should know of?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Did a current employee refer you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you know anyone at Acme?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you completed a master's degree or higher?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Did you graduate from a university in the US?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Is English your first language?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Can you read and write Arabic?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you agree that we may keep your CV for 12 months?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "May we text you about your application?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you accept our cookie policy?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Have you never worked with Python?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you lack experience with SQL?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you have experience with Kubernetes and Terraform?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Your manager's LinkedIn",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Previous manager phone",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Parent/guardian email",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Contact name",
+   "section": "Emergency details",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Contact email",
+   "section": "Company details",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Position held",
+   "section": "Previous employment",
+   "expect": {},
+   "answers": {
+    "ada": "Senior Backend Engineer",
+    "sam": "Product Manager",
+    "eva": "Accountant"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Date",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Company phone",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Work email",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Secondary email",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Your full name as on passport",
+   "expect": {},
+   "answers": {
+    "ada": "Ada Obi",
+    "sam": "Sam Rivers",
+    "eva": "Ewa Nowak"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Maiden name",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Employer address",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Email address of person who referred you",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Country of birth",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Title",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Telefon",
+   "section": "Referenzen",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Salary",
+   "section": "Employment history 1",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Salaire actuel",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "What did you earn last year?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "How long have you been working with React?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Current notice period (days)",
+   "expect": {},
+   "answers": {
+    "ada": "30",
+    "sam": "14",
+    "eva": "90"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "When are you available for an interview?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Earliest start date",
+   "expect": {},
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "How did you find your last job?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Where did you hear about our values?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out at first"
+  },
+  {
+   "label": "Do you currently hold valid work permission for Ireland?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Would we need to sponsor a visa for you to join us in Toronto?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Can you legally take up employment in the UK without restrictions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I will need a visa to work in Germany",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you possess unrestricted authorization to work for any US employer?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Is your right to work in the UK time limited?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Are you an EU national?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Benötigen Sie ein Visum für die Arbeit in Deutschland?",
+   "options": [
+    "Ja",
+    "Nein"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Ja",
+    "sam": "Ja",
+    "eva": "Nein"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Avez-vous besoin d'un parrainage pour travailler en France ?",
+   "options": [
+    "Oui",
+    "Non"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Oui",
+    "sam": "Oui",
+    "eva": "Non"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "¿Tienes permiso de trabajo en España?",
+   "options": [
+    "Sí",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "No",
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Você precisa de visto para trabalhar em Portugal?",
+   "options": [
+    "Sim",
+    "Não"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Sim",
+    "sam": "Sim",
+    "eva": "Não"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Heeft u een werkvergunning nodig voor Nederland?",
+   "options": [
+    "Ja",
+    "Nee"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Ja",
+    "sam": "Ja",
+    "eva": "Nee"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Hai bisogno di un visto per lavorare in Italia?",
+   "options": [
+    "Sì",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "Sì",
+    "sam": "Sì",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "How much notice are you required to give your present employer?",
+   "expect": {},
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "When would be your earliest possible joining date?",
+   "expect": {},
+   "answers": {
+    "ada": "1 month",
+    "sam": "2 weeks",
+    "eva": "3 months"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Are you able to join us within two weeks?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "No"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "What was your start date at your current job?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "What are you earning at the moment?",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Is a salary of $40,000 acceptable to you?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Years spent working with Rust",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have a minimum of 5 years' experience in SQL?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "How long have you used Python professionally?",
+   "expect": {},
+   "answers": {
+    "ada": "8 years",
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have a Master's degree?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": "No",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Your referee's phone number",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Line manager name",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Parent or guardian email",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Name of current employer",
+   "expect": {},
+   "answers": {
+    "ada": "Paystream",
+    "sam": "Bluebonnet Health",
+    "eva": "Spree Handel GmbH"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you have any unspent convictions?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Would you pass a background check?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Do you consent to a drug test?",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "Tick to receive our monthly newsletter",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I have read and accept the candidate privacy notice",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I declare that the information given is true",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": "Yes",
+    "sam": "Yes",
+    "eva": "Yes"
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I confirm that I am over 18",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  },
+  {
+   "label": "I agree to arbitration of disputes",
+   "kind": "declaration",
+   "expect": {},
+   "answers": {
+    "ada": null,
+    "sam": null,
+    "eva": null
+   },
+   "from": "held out"
+  }
+ ]
+}

@@ -1101,15 +1101,18 @@ async def answer_question(
     ]
     await pipeline.log(db, a, "answered", field=body.field)  # never the answer itself
     if body.save_for_reuse:
+        # under the question's own name, not the page's, so the next form's wording finds it
+        asked = next((n for n in a.needs_input or [] if n.get("field") == body.field), None)
+        kept = answers_mod.reuse_name(asked, body.field, p.region)
         row = (
             await db.execute(
                 select(CandidateAnswer).where(
-                    CandidateAnswer.user_id == user.id, CandidateAnswer.field == body.field
+                    CandidateAnswer.user_id == user.id, CandidateAnswer.field == kept
                 )
             )
         ).scalar_one_or_none()
         if row is None:
-            row = CandidateAnswer(user_id=user.id, field=body.field, version=1)
+            row = CandidateAnswer(user_id=user.id, field=kept, version=1)
             db.add(row)
         elif row.value != value:
             row.version += 1

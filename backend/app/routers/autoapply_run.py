@@ -534,7 +534,14 @@ class DraftQuestion(BaseModel):
     field: str = Field(min_length=1, max_length=120)
     question: str = Field(default="", max_length=400)
     kind: str = Field(default="answer", max_length=20)
-    options: list[str] = Field(default_factory=list, max_length=200)
+    options: list[str] = Field(default_factory=list, max_length=400)
+    # what else the page says of it, for reading it right
+    required: bool = True
+    key: str = Field(default="", max_length=200)
+    section: str = Field(default="", max_length=300)
+    help: str = Field(default="", max_length=600)
+    itype: str = Field(default="", max_length=30)
+    maxlength: int | None = Field(default=None, ge=1)
 
 
 class DraftIn(BaseModel):

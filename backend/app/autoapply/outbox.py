@@ -532,22 +532,13 @@ def _planned(
     posting: JobPosting,
     known: dict[str, dict[str, str]],
     facts: dict[str, Any],
-) -> tuple[dict[str, Any], list[dict[str, Any]] | None]:
-    """(what is on file for this form beyond the package, what is still missing). No model."""
-    extra = {k: v for k, v in known.items() if k not in (pkg.get("answers") or {})}
-    # the right to work and sponsorship, for the country this form asks about
-    extra.update(
-        answers_mod.apply_work_right(
-            [(f.name, f.label) for f in schema.fields], posting.region, known
-        )
-    )
-    problem = form_problem(schema, pkg, extra)
-    asked = [p for p in problem or [] if p["kind"] != "unsupported"]
-    if asked:  # the same question in other words, or answered since this was prepared
-        got, _ = gaps.on_file(asked, facts=facts, known=known, region=posting.region)
-        extra.update(got)
-        problem = form_problem(schema, pkg, extra)
-    return extra, problem
+    now: datetime,
+) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]] | None]:
+    """(the package's answers that may go on this form, what is on file for its questions, what is
+    still missing). Each is worked out for the words, the country and the options of its question.
+    No model."""
+    safe, extra = answers_mod.for_form(schema.fields, pkg, known, facts, posting, now)
+    return safe["answers"], extra, form_problem(schema, safe, extra)
 
 
 async def _held(
@@ -661,6 +652,7 @@ async def execute(
         known, facts = await answers_mod.on_file(db, user_id, now) if is_form else ({}, {})
         await db.commit()
     extra: dict[str, Any] = {}
+    prepared: dict[str, Any] = pkg.get("answers") or {}
     if is_form:
         if stored is not None and stored.blocked in OBSTACLES:
             why = AdapterError("rejected", OBSTACLES[stored.blocked])
@@ -682,7 +674,8 @@ async def execute(
             return await _obstructed(maker, claim, why, now)
         # everything on file now, and answers written from the CV for the rest (never a legal
         # statement), so a question the live form adds does not stop the application
-        extra, problem = _planned(schema, pkg, posting, known, facts)
+        prepared, extra, problem = _planned(schema, pkg, posting, known, facts, now)
+        pkg = {**pkg, "answers": prepared}
         # every field that can honestly be filled is, the optional ones too (nothing is
         # invented: what the CV and answers cannot support is left empty)
         optional = optional_open(schema, pkg, extra)
@@ -699,11 +692,8 @@ async def execute(
                     cv_text=str((pkg.get("cv") or {}).get("submitted_text") or ""),
                     saved=known,
                     autonomous=bool(settings.autoapply_autonomous),
-                    job={
-                        "title": posting.title,
-                        "company": posting.company,
-                        "description": posting.description,
-                    },
+                    job=answers_mod.job_facts(posting),
+                    now=now,
                     allow=answers_mod.allowance(maker, user_id, now, settings),
                 )
             except answers_mod.AnswersPausedError:
@@ -713,7 +703,7 @@ async def execute(
                         return "cancelled"
                     return await hold_for_tomorrow(db, held[0], held[1], now)
             for field, value in drafted.items():
-                extra[field] = {"value": value, "source": "written from your CV"}
+                extra[field] = {"value": value, "source": answers_mod.WRITTEN}
                 metrics.autoapply_answers.labels("model").inc()
             problem = form_problem(schema, pkg, extra)
         if problem is not None:
@@ -726,7 +716,7 @@ async def execute(
         attempt, app, posting = held
         if not await _clear_to_send(db, adapters, attempt, app, posting, now):
             return "cancelled"
-        pkg = app.package or {}
+        pkg = {**(app.package or {}), "answers": prepared}
         sender_conn = await mailbox.get(db, user_id) if claim.channel == "email" else None
         token = mailbox.token(settings, sender_conn) if sender_conn else ""
         sender_addr = sender_conn.address if sender_conn else ""
@@ -870,42 +860,32 @@ def _asker(
     async def ask(questions: list[dict[str, Any]]) -> dict[str, str]:
         async with maker() as db:
             known, facts = await answers_mod.on_file(db, user_id, now)
-        right = answers_mod.apply_work_right(
-            [(str(q["field"]), str(q["question"])) for q in questions], posting.region, known
-        )
+        new = []
         out: dict[str, str] = {}
-        rest: list[dict[str, Any]] = []
         for q in questions:
-            field, options = str(q["field"]), [str(o) for o in q.get("options") or []]
-            have = str((right.get(field) or known.get(field) or {}).get("value") or "")
+            have = decided.get(" ".join(str(q["question"]).lower().split()), "")
+            options = [str(o) for o in q.get("options") or []]
             refused = "refused" in str(q.get("reason") or "")
-            have = decided.get(" ".join(str(q["question"]).lower().split()), "") or have
             if have and not refused and (not options or pick(options, have) is not None):
-                out[field] = have
+                out[str(q["field"])] = have
             else:
-                rest.append(q)
-        new = [q for q in rest if "refused" not in str(q.get("reason") or "")]
-        if new:
-            got, _ = gaps.on_file(new, facts=facts, known=known, region=posting.region)
-            out |= {k: v["value"] for k, v in got.items()}
-            rest = gaps.for_model([q for q in rest if str(q["field"]) not in out], known)
-        if rest and llm is not None:
-            with contextlib.suppress(answers_mod.AnswersPausedError):
-                out |= await answers_mod.draft(
-                    llm,
-                    rest,
-                    facts=facts,
-                    cv_text=cv_text,
-                    saved={**known, **right},
-                    autonomous=bool(settings.autoapply_autonomous),
-                    job={
-                        "title": posting.title,
-                        "company": posting.company,
-                        "description": posting.description,
-                    },
-                    allow=answers_mod.allowance(maker, user_id, now, settings),
-                )
-        return out
+                new.append(q)
+        if not new:
+            return out
+        try:
+            return out | await answers_mod.draft(
+                llm,
+                new,
+                facts=facts,
+                cv_text=cv_text,
+                saved=known,
+                autonomous=bool(settings.autoapply_autonomous),
+                job=answers_mod.job_facts(posting),
+                now=now,
+                allow=answers_mod.allowance(maker, user_id, now, settings),
+            )
+        except answers_mod.AnswersPausedError as exc:
+            return out | exc.done
 
     return ask
 
@@ -943,6 +923,7 @@ def form_problem(
                 "field": f.name,
                 "question": f.label,
                 "reason": "The form now asks this and you have not answered it.",
+                **answers_mod.about_field(f),
             }
             if f.options:
                 need["options"] = list(f.options)
@@ -966,6 +947,7 @@ def optional_open(
         if have and (not f.options or pick(list(f.options), str(have["value"])) is not None):
             continue
         item: dict[str, Any] = {"kind": "answer", "field": f.name, "question": f.label}
+        item |= answers_mod.about_field(f)
         if f.options:
             item["options"] = list(f.options)
         out.append(item)

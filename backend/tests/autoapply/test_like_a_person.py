@@ -100,10 +100,10 @@ def test_nobody_can_answer_it_so_nothing_is_sent(site, form):
 
 def test_the_lists_own_words_are_chosen_when_the_answer_is_worded_differently(site, form):
     ask = Helper(mgr="No, I have not")
-    send(form, f"{site}/reveal", ask, mgr="Never")
+    send(form, f"{site}/reveal", ask, mgr="It depends")
     assert GOT[-1]["mgr"] == "No, I have not"
     assert ask.asked[0]["options"] == ["Yes, I have", "No, I have not"]
-    assert "Never" in ask.asked[0]["reason"]
+    assert "It depends" in ask.asked[0]["reason"]  # "Never" is now understood as the "No"
 
 
 def test_what_the_form_refuses_is_corrected_and_sent_once(site, form):

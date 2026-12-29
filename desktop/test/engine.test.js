@@ -13,7 +13,7 @@ const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 const doc = (name) => ({ name, b64: PDF.toString("base64"), sha256: crypto.createHash("sha256").update(PDF).digest("hex") });
 const VALUES = {
   first_name: "Ada", last_name: "Obi", email: "ada@example.com", phone: "+234 801", linkedin: "https://linkedin.com/in/ada",
-  country: "Nigeria", question_1: "I love the product.", work_authorization: "Yes", veteran: "I am not a veteran", consent: "yes",
+  country: "Nigeria", question_1: "I love the product.", veteran: "I am not a veteran", consent: "yes",
 };
 
 const fs = require("node:fs");
@@ -29,6 +29,25 @@ test.before(async () => {
 });
 test.after(async () => { if (SKIP) return; await browser.close(); await server.close(); });
 
+// What the server says to a form's questions (backend/app/autoapply/planner.py): agreement given by
+// turning Auto-Apply on, a voluntary question declined, how the job was found. What is only the
+// person's to say comes from `own`, by the words asked, or not at all.
+const theServer = (own = [], asked = []) => async (qs) => {
+  const out = {};
+  for (const q of qs) {
+    asked.push(q);
+    const said = own.find(([re]) => re.test(q.question));
+    const decline = q.options.find((o) => /decline|prefer not|do ?n[o']t wish|do not want/i.test(o));
+    if (said) out[q.field] = said[1];
+    else if (q.kind === "declaration" && /privacy|terms/i.test(q.question)) out[q.field] = "Yes";
+    else if (/gender|race|veteran|disab/i.test(q.question) && decline) out[q.field] = decline;
+    else if (/hear about/i.test(q.question)) out[q.field] = "Other";
+  }
+  return out;
+};
+const VISA = [/sponsor/i, "No"];
+const WORK = [/legally authorized to work in the US/i, "Yes"];
+
 async function open(path, over = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -43,13 +62,14 @@ async function open(path, over = {}) {
 function run(driver, path, over = {}) {
   const events = [];
   const job = { url: server.origin + path, ats: "greenhouse", values: VALUES, documents: { resume: doc("CV.pdf") }, ...over.job };
+  job.values = { ...job.values }; // the engine adds what it is told to them
   const ctl = { command: null, authorized: 0, asked: [] };
   const done = runJob({
     page: driver, job,
     say: async (kind, data) => { events.push({ kind, ...data }); if (over.onSay) over.onSay(kind, data, ctl); return ctl.command; },
     authorize: async () => { ctl.authorized += 1; return over.deny ? { ok: false, reason: over.deny } : { ok: true }; },
     intervene: async (r) => { ctl.asked.push(r); return over.answer || "skip"; },
-    draft: over.draft,
+    draft: over.draft || theServer(over.own || [WORK]),
     limits: { submitMs: 3000, stateMs: 1000 },
   });
   return { done, events, ctl };
@@ -79,7 +99,7 @@ test("fills a Greenhouse-style form, uploads the exact CV and ends on the employ
 test("an Ashby-style form drawn by script: button choices, hidden file input", { skip: SKIP }, async () => {
   server.received.length = 0;
   const { driver, close } = await open("/ashby/jobs/1");
-  const r = run(driver, "/ashby/jobs/1", { job: { ats: "ashby", values: { name: "Ada Obi", email: "ada@example.com", phone: "+234 801", linkedin: "https://x", years_experience: "Yes", long1: "A hard problem." } } });
+  const r = run(driver, "/ashby/jobs/1", { own: [[/years/i, "Yes"]], job: { ats: "ashby", values: { name: "Ada Obi", email: "ada@example.com", phone: "+234 801", linkedin: "https://x", long1: "A hard problem." } } });
   const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
   const got = server.received.at(-1);
@@ -217,14 +237,13 @@ test("the page check finds the role by its own words", () => {
 // ------------------------------------------------------------- a modern Ashby form (from a real run)
 
 const ASHBY_VALUES = {
-  name: "Justus Oyinlola", email: "j@example.com", linkedin: "https://linkedin.com/in/j",
-  requires_sponsorship: "No",
+  name: "Ada Obi", email: "ada@example.com", linkedin: "https://linkedin.com/in/ada",
 };
 
 test("a modern Ashby form: custom radios, Yes/No buttons and EEO questions are all answered, then submitted", { skip: SKIP }, async () => {
   server.received.length = 0;
   const { driver, close } = await open("/ashby/modern");
-  const r = run(driver, "/ashby/modern", { job: { ats: "ashby", values: ASHBY_VALUES } });
+  const r = run(driver, "/ashby/modern", { own: [VISA], job: { ats: "ashby", values: ASHBY_VALUES } });
   const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
   const got = server.received.at(-1);
@@ -242,7 +261,7 @@ test("invisible reCAPTCHA (the corner badge) asks nothing: the form is filled an
   const { driver, close } = await open("/ashby/recaptcha");
   const scan = await driver.fnValue(require("node:fs").readFileSync(require.resolve("../src/auto/scan_form.js"), "utf8"));
   assert.equal(scan.captcha, false, "an invisible check is not a human check");
-  const r = run(driver, "/ashby/recaptcha", { job: { ats: "ashby", values: ASHBY_VALUES }, answer: "stop" });
+  const r = run(driver, "/ashby/recaptcha", { job: { ats: "ashby", values: ASHBY_VALUES }, own: [VISA], answer: "stop" });
   const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
   assert.deepEqual(r.ctl.asked, [], "the person was never asked for anything");
@@ -256,10 +275,11 @@ test("a picture puzzle that appears only on the press asks the person, then the 
   const events = [];
   const out = await runJob({
     page: driver,
-    job: { url: server.origin + "/ashby/puzzle", ats: "ashby", values: ASHBY_VALUES, documents: { resume: doc("CV.pdf") } },
+    job: { url: server.origin + "/ashby/puzzle", ats: "ashby", values: { ...ASHBY_VALUES }, documents: { resume: doc("CV.pdf") } },
     say: async (kind) => { events.push(kind); return null; },
     authorize: async () => ({ ok: true }),
     intervene: async (reason) => { events.push("asked:" + reason); await page.evaluate(() => window.passPuzzle()); return "continue"; },
+    draft: theServer([VISA]),
     limits: { submitMs: 3000 },
   });
   assert.equal(out.status, "confirmed", out.message);
@@ -272,7 +292,6 @@ test("a required question that only the candidate can answer is asked for before
   server.received.length = 0;
   const { driver, close } = await open("/ashby/modern");
   const values = { ...ASHBY_VALUES };
-  delete values.requires_sponsorship;
   const r = run(driver, "/ashby/modern", { job: { ats: "ashby", values } });
   const out = await r.done;
   assert.equal(out.status, "needs_input");
@@ -281,54 +300,38 @@ test("a required question that only the candidate can answer is asked for before
   await close();
 });
 
-test("a question nothing on file answers is written by the server, and the form goes through", { skip: SKIP }, async () => {
+test("what a question means is the server's to say: it gets the page's words, never an answer kept under a name", { skip: SKIP }, async () => {
   server.received.length = 0;
   const { driver, close } = await open("/ashby/modern");
-  const values = { ...ASHBY_VALUES };
-  delete values.requires_sponsorship;
   const asked = [];
-  const out = await runJob({
-    page: driver,
-    job: { url: server.origin + "/ashby/modern", ats: "ashby", values, documents: { resume: doc("CV.pdf") } },
-    say: async () => null,
-    authorize: async () => ({ ok: true }),
-    intervene: async () => "skip",
-    draft: async (qs) => { asked.push(...qs.map((q) => q.field)); return { requires_sponsorship: "No" }; },
-    limits: { submitMs: 3000 },
-  });
+  // an answer kept under a usual name is not put into whatever box looks like it
+  const values = { ...ASHBY_VALUES, requires_sponsorship: "Yes", work_authorization: "Yes" };
+  const r = run(driver, "/ashby/modern", { draft: theServer([VISA], asked), job: { ats: "ashby", values } });
+  const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
-  assert.equal(asked[0], "requires_sponsorship", "the required question is asked first");
+  const visa = asked.find((q) => /sponsorship/i.test(q.question));
+  assert.deepEqual(visa.options, ["Yes", "No"]);
+  assert.ok(visa.required && visa.key && !("reason" in visa));
+  assert.equal(asked[0].required, true, "the required questions are asked first");
   assert.equal(server.received.at(-1).visa, "No");
   await close();
 });
 
-test("a saved answer worded differently from the form's choices is put into its words, not guessed", { skip: SKIP }, async () => {
-  server.received.length = 0;
-  const { driver, close } = await open("/ashby/modern");
-  const values = { ...ASHBY_VALUES, requires_sponsorship: "Not needed" }; // not "Yes" or "No"
-  const asked = [];
-  const out = await runJob({
-    page: driver,
-    job: { url: server.origin + "/ashby/modern", ats: "ashby", values, documents: { resume: doc("CV.pdf") } },
-    say: async () => null,
-    authorize: async () => ({ ok: true }),
-    intervene: async () => "skip",
-    draft: async (qs) => { asked.push(...qs.map((q) => q.field)); return { requires_sponsorship: "No" }; },
-    limits: { submitMs: 3000 },
-  });
-  assert.equal(out.status, "confirmed", out.message);
-  assert.equal(asked[0], "requires_sponsorship", "the required question is asked first");
-  assert.equal(server.received.at(-1).visa, "No");
-  await close();
-});
-
-test("an agreement box is ticked without asking", () => {
+test("a question goes to the server with all the page says of it", async () => {
   const rules = require("../src/auto/rules");
-  const c = [{ name: "privacy", label: "I agree to the privacy policy", kind: "declaration", options: [], required: true },
-    { name: "auth", label: "I certify I am legally authorized to work", kind: "declaration", options: [], required: true }];
-  const got = rules.resolve(c, {});
-  assert.equal(got.privacy, "yes");
-  assert.equal(got.auth, undefined, "a legal statement is never ticked by itself");
+  const q = rules.question({ name: "k", label: "Why?", kind: "text", required: false, options: [], key: "k", section: "", help: "Briefly", itype: "text", maxlength: 200 });
+  assert.deepEqual(q, { kind: "answer", field: "k", question: "Why?", required: false, options: [], key: "k", help: "Briefly", itype: "text", maxlength: 200 });
+});
+
+test("with no answer from the server an agreement box is left to the person, never ticked on a guess", { skip: SKIP }, async () => {
+  server.received.length = 0;
+  const { driver, close } = await open("/jobs/1");
+  const values = { ...VALUES }; delete values.consent;
+  const r = run(driver, "/jobs/1", { job: { values }, draft: async () => { throw new Error("offline"); } });
+  const out = await r.done;
+  assert.equal(out.status, "needs_input");
+  assert.equal(server.received.length, 0);
+  await close();
 });
 
 test("when the page says something is missing after submit, it is reported as not sent, never as unknown", { skip: SKIP }, async () => {
@@ -401,7 +404,10 @@ test("optional fields are filled too, from what the CV and answers can honestly 
   const asked = [];
   const r = run(driver, "/jobs/1", {
     job: { values },
-    draft: async (qs) => { asked.push(...qs.map((q) => q.field)); return { linkedin: "https://linkedin.com/in/ada", phone: "+234 801 000" }; },
+    draft: async (qs) => {
+      asked.push(...qs.map((q) => q.field));
+      return { ...(await theServer([WORK])(qs)), linkedin: "https://linkedin.com/in/ada", phone: "+234 801 000" };
+    },
   });
   const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
@@ -417,7 +423,7 @@ test("an optional field nothing can answer is left empty, not invented", { skip:
   server.received.length = 0;
   const { driver, close } = await open("/jobs/1");
   const values = { ...VALUES }; delete values.linkedin; delete values.phone;
-  const r = run(driver, "/jobs/1", { job: { values }, draft: async () => ({}) });
+  const r = run(driver, "/jobs/1", { job: { values }, draft: theServer([WORK]) });
   const out = await r.done;
   assert.equal(out.status, "confirmed", out.message);
   const got = server.received.at(-1);

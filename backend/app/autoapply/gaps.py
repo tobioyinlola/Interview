@@ -6,9 +6,8 @@ frees the most jobs first, a handful at most. The answer is kept for every form,
 frees go back in the queue at once. A waiting job is left alone until an answer it needs is there,
 and it stops waiting when the job closes.
 
-Which questions are the same is decided by `meaning.question_key`. When it is not sure, only the
-same words count as the same question: an answer about somebody else, another country or the
-opposite of the question must never be reused."""
+Which questions are the same is decided by `planner.asked_key`: an answer about somebody else, for
+another country or to the opposite of the question is never reused."""
 
 import hashlib
 import re
@@ -16,16 +15,15 @@ import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.autoapply import answers as answers_mod
-from app.autoapply import matching
+from app.autoapply import planner
 from app.autoapply.browserform import pick
-from app.autoapply.meaning import Question, question_key, understand
+from app.autoapply.meaning import Question, fact_key, understand
 from app.models import Application, CandidateAnswer, JobPosting
 
 if TYPE_CHECKING:
@@ -36,14 +34,6 @@ KINDS = ("answer", "declaration")  # what a person can answer; anything else is 
 AT_ONCE = 5  # questions put to a person at one time
 MOST_JOBS = 5000  # waiting jobs looked at, the best matches first
 PREPARED_NOW = 50  # jobs prepared inside the request that answered; the rest follow in the queue
-SURE = 0.8  # how sure the meaning must be before other words count as the same question
-# Topics that mean the same however they are worded, when the question is about the person.
-PLAIN = {"notice_period", "salary_expectation", "relocate", "linkedin", "github", "website"}
-SOMEONE_ELSE = re.compile(
-    r"referee|reference|manager|supervisor|emergency|contact person|next of kin|spouse|recruiter"
-    r"|previous|former|last (job|role|position)|employment (start|end)",
-    re.I,
-)
 YES_NO = {"yes", "no"}
 
 
@@ -51,33 +41,18 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
-@lru_cache(maxsize=20_000)
-def same_question(label: str, kind: str, options: tuple[str, ...], region: str) -> tuple[str, str]:
-    """(one value for the same question on any form, the place it is about when the job decides
-    that). Exact words unless the meaning is certain."""
-    q = Question(label, kind, options)
+def _same(q: Question, region: str) -> tuple[str, str]:
     m = understand(q)
-    alone = not (m.negated or m.place or m.about) and m.subject == "applicant"
-    if m.topic and (
-        m.confidence >= SURE or (m.topic in PLAIN and alone and not SOMEONE_ELSE.search(label))
-    ):
-        key = question_key(q)
-    else:
-        key = "words|" + _norm(label)
-    if kind == "declaration":
-        key = "statement|" + key  # a box to tick is never answered by a yes to a question
-    topic = m.topic or answers_mod.field_for_label(label)
-    place = ""
-    if topic in answers_mod.LEGAL_FIELDS and not m.place and not matching._named(label):
-        # "Will you need a visa?" means the country of the job
-        place = ", ".join(sorted(matching._named(region))) or _norm(region)
-        key += "|" + place
-    return key, place
+    return planner.asked_key(q, m, region), planner.job_place(q, m, region)
 
 
-def _saved_as(key: str, options: tuple[str, ...] = ()) -> str:
-    shape = "|".join(sorted({_norm(o) for o in options}))
-    return "qk_" + hashlib.sha256(f"{key}#{shape}".encode()).hexdigest()[:20]
+def same_question(label: str, kind: str, options: tuple[str, ...], region: str) -> tuple[str, str]:
+    """(one value for the same question on any form, the place it is about when only the job says
+    that: "Will you need a visa?" means the country of the job)."""
+    return _same(answers_mod.ask_of({"label": label, "kind": kind, "options": options}), region)
+
+
+_saved_as = planner.kept_as
 
 
 def own_answer(
@@ -87,22 +62,10 @@ def own_answer(
     region: str | None,
     known: dict[str, dict[str, str]] | None,
 ) -> dict[str, str] | None:
-    """The person's own answer to this question, given here before, when the form can take it. An
-    answer given for exactly these choices comes first."""
-    if not known:
-        return None
-    opts = tuple(str(o) for o in options)
-    key, _ = same_question(label, kind, opts, region or "")
-    for name in (_saved_as(key, opts), _saved_as(key)):
-        have = known.get(name)
-        if have is None:
-            continue
-        if not opts:
-            return {"value": have["value"], "source": "your answer"}
-        i = pick(list(opts), have["value"])
-        if i is not None:
-            return {"value": opts[i], "source": "your answer"}
-    return None
+    """The person's own answer to this question, when the form can take it. An answer given for
+    exactly these choices comes first."""
+    asked = [{"field": "q", "question": label, "kind": kind, "options": options}]
+    return on_file(asked, facts={}, known=known or {}, region=region)[0].get("q")
 
 
 def is_no(value: str) -> bool:
@@ -119,14 +82,15 @@ def on_file(
     known: dict[str, dict[str, str]],
     region: str | None,
     given: dict[str, Any] | None = None,
+    job: dict[str, str] | None = None,
 ) -> tuple[dict[str, dict[str, str]], list[dict[str, Any]]]:
     """(answers by field, what is still open) for questions a form asks, written {field, question,
-    kind, options}. Everything that answers a live question goes through here, so there is one
-    place to change when answers are chosen by meaning."""
+    kind, options} with what else the page says of them. `planner.answer` decides, as everywhere."""
     from app.autoapply.package import resolve_answers
 
     questions = [
         {
+            **{k: v for k, v in q.items() if k in ("section", "help", "key", "itype", "maxlength")},
             "field": str(q.get("field") or ""),
             "label": str(q.get("question") or q.get("label") or q.get("field") or ""),
             "kind": "declaration"
@@ -137,21 +101,14 @@ def on_file(
         }
         for q in asked
     ]
-    return resolve_answers(questions, facts, given or {}, {}, known, region)
+    return resolve_answers(questions, facts, given or {}, {}, known, region, job=job)
 
 
 def for_model(asked: list[dict[str, Any]], known: dict[str, Any]) -> list[dict[str, Any]]:
-    """The questions a model may be asked. What only the person can say (the right to work, a visa,
-    a criminal record) is left out unless they said it: then the model only puts it into the form's
-    own words."""
-
-    def may(q: dict[str, Any]) -> bool:
-        name = str(q.get("field") or "")
-        if not answers_mod.is_legal(name, str(q.get("question") or "")):
-            return True
-        return name in known or answers_mod.canonical(name) in known
-
-    return [q for q in asked if may(q)]
+    """The questions a model may be asked: about their work and in their own words. What only the
+    person can say (`meaning.SENSITIVE`) never goes to one, whatever is on file."""
+    del known
+    return [q for q in asked if planner.may_write(ask := answers_mod.ask_of(q), understand(ask))]
 
 
 # --------------------------------------------------------------------------------- one job
@@ -210,6 +167,7 @@ class Gap:
     options: Counter[tuple[str, ...]] = field(default_factory=Counter)
     jobs: set[uuid.UUID] = field(default_factory=set)
     companies: list[str] = field(default_factory=list)
+    fact: str = ""  # the fact it asks for, when the answer is one ("notice_period")
     names: set[str] = field(default_factory=set)  # other names the answer is needed under
     unlocks: int = 0
 
@@ -302,14 +260,17 @@ async def find(
             options = tuple(str(o) for o in n.get("options") or [])
             kind = "declaration" if n["kind"] == "declaration" else "answer"
             mine = str(n.get("field")) in (given or {})
-            mark = (n.get("field"), label, options, kind, region)
+            mark = (n.get("field"), label, options, kind, region, n.get("section"), n.get("help"))
             if mark not in settled:
                 _, missing = on_file([n], facts=facts, known=known, region=region)
                 settled[mark] = not any(m["kind"] != "declined" for m in missing)
             if mine or settled[mark]:
                 continue
-            key, place = same_question(label, kind, options, region or "")
+            q = answers_mod.ask_of({**n, "label": label})
+            key, place = _same(q, region or "")
             gap = gaps.setdefault(key, Gap(key, kind, place))
+            if key == fact_key(understand(q)):
+                gap.fact = key
             gap.labels[label] += 1
             gap.options[options] += 1
             gap.jobs.add(app_id)
@@ -393,6 +354,13 @@ def checked(gap: Gap, value: str) -> str:
     return text[:1500]
 
 
+def _says(gap: Gap, value: str) -> bool:
+    """Does this answer, kept as a fact, answer the question by itself?"""
+    q = Question(gap.label)
+    me = planner.Person(known={gap.fact: {"value": value, "source": "your answer"}})
+    return planner.answer(q, understand(q), me, {}).ok
+
+
 async def save(
     db: AsyncSession, user_id: uuid.UUID, answers: list[tuple[str, str]], now: datetime
 ) -> int:
@@ -417,9 +385,10 @@ async def save(
                 names.add(general)  # a first answer, or a change of mind in the same words
         else:
             names.add(general)
-        topic = understand(Question(gap.label, gap.kind)).topic
-        if gap.kind == "answer" and topic in PLAIN and gap.key == question_key(Question(gap.label)):
-            names.add(topic)  # also among their quick answers, where they can change it
+        if gap.fact and not gap.choices and gap.kind == "answer" and _says(gap, value):
+            # a plain fact is kept once, as such: among their quick answers, where they can change
+            # it, and good for every question that comes down to it
+            names = {*gap.names, gap.fact}
         for name in names:
             row = saved.get(name)
             if row is None:
