@@ -1007,6 +1007,15 @@ async def settle(
         )
         await db.commit()
         return "cancelled"
+    if channel == "form" and (
+        error.code == "human_check"
+        or (error.code == "rejected" and "human check" in error.message.lower())
+    ):
+        # a check met on a later step, or on the press: nothing was sent, and the person passes it
+        mode = (await runlog.state_for(db, app.user_id)).execution_mode
+        return await _to_desktop(db, attempt, app, mode, now)
+    if error.code == "flagged":  # the site does not want this filled in by an app: theirs to send
+        return await _hand_over(db, attempt, app, error.message, now)
     if error.code == "ambiguous":
         attempt.state = "ambiguous"
         attempt.failure_class, attempt.failure_message = "ambiguous", error.message

@@ -21,6 +21,7 @@ import asyncio
 import contextlib
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -29,7 +30,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from app.autoapply import ats, cvfile
+from app.autoapply import ats, cvfile, judge
 from app.autoapply.adapters import (
     AdapterError,
     Ask,
@@ -41,6 +42,8 @@ from app.autoapply.adapters import (
     Watcher,
 )
 from app.services.url_guard import UrlRejected, validate_public_url, validate_url_syntax
+
+log = logging.getLogger("app.autoapply.browserform")
 
 # The sites whose forms are filled in. Greenhouse's own job boards were read in a real browser.
 # Ashby's (jobs.ashbyhq.com) are built from its public page structure and tested on a copy of it,
@@ -60,6 +63,7 @@ MAX_STEPS = 8  # screens a multi-step form may have
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024  # most forms refuse more; the CV is a page or two
 LOAD_MS = 45_000
 SUBMIT_MS = 40_000
+STATE_S = 10.0  # how long the page has to say how it looks
 MAX_OPTIONS = 80
 # What a script-drawn dropdown's choices look like: standard roles, or react-select's own classes.
 OPTIONS = "[role=option], [class*=select__option], [id*='-option-']"
@@ -72,29 +76,6 @@ CLOSED_TEXT = re.compile(
 )
 BLOCK_TITLE = re.compile(r"just a moment|access denied|attention required|are you a robot", re.I)
 LOGIN_TEXT = re.compile(r"\b(sign in|log in|create an account) to (apply|continue)\b", re.I)
-SPAM_TEXT = re.compile(
-    r"flagged|possible spam|suspicious|unusual activity|automated (request|submission)"
-    r"|are you a (human|robot)",
-    re.I,
-)
-COMPLAINT = re.compile(
-    r"(is|are) required|required field|missing entry|please (enter|select|choose|fill|provide|"
-    r"complete|answer)|must (be|select|choose)|invalid|cannot be (blank|empty)"
-    r"|can'?t be (blank|empty)|this field",
-    re.IGNORECASE,
-)
-# The page's own words for "this was not sent", read from what appeared after the press
-NOT_SENT = re.compile(
-    r"needs? corrections?|missing entry for required field"
-    r"|(could ?n[o']t|unable to|failed to) (be )?(submit|send|process)[^.\n]{0,40}"
-    r"|application (could not|was not|wasn'?t) (be )?(submitted|sent)"
-    r"|(fix|correct) the (errors?|following|highlighted)[^.\n]{0,40}",
-    re.I,
-)
-ERROR_TEXT = re.compile(
-    r"(is|are) required|required field|please (enter|select|choose|fill|provide)|invalid", re.I
-)
-
 # Names forms use for what the facts hold: (name we answer under, what the form's label looks like)
 CANON = (
     ("first_name", r"first.?name|given.?name"),
@@ -165,31 +146,8 @@ SYSTEM_FIELDS = {
     "_systemfield_location": "location",
 }
 
-STATE = """() => ({
-  url: location.href,
-  text: (document.body.innerText || '').slice(0, 60000),
-  bad: document.querySelectorAll('[aria-invalid=true]').length,
-  errors: [...new Set([...document.querySelectorAll(
-    '[role=alert], [class*=error i], [class*=invalid i]')]
-    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
-    .map(e => (e.innerText || '').trim().replace(/\\s+/g, ' '))
-    .filter(t => t && t.length < 220))].slice(0, 4),
-  // a picture puzzle that came up on the press (the same rule as scan_form.js)
-  challenge: [...document.querySelectorAll('iframe')].some(f => {
-    const src = f.getAttribute('src') || '';
-    const re = /recaptcha|hcaptcha|turnstile|challenges\\.cloudflare\\.com|arkoselabs|funcaptcha/i;
-    if (!re.test(src) && !re.test(f.getAttribute('title') || '')) return false;
-    if (/[?&#]size=invisible\\b/i.test(src)
-        || f.closest('[data-size=invisible], [data-badge], .grecaptcha-badge')) return false;
-    for (let e = f; e && e !== document.documentElement; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      if (s.display === 'none' || s.visibility === 'hidden') return false;
-      if (Number(s.opacity) === 0) return false;
-    }
-    const r = f.getBoundingClientRect();
-    return r.width >= 30 && r.height >= 30 && r.bottom > -50 && r.top > -2000 && r.left > -2000;
-  }),
-})"""
+# The page as it is now, for the judge (the same script the desktop app uses).
+STATE = (Path(__file__).with_name("page_state.js")).read_text()
 # Required controls on screen that are still empty (checked before the submit button is pressed).
 VALIDATE = (Path(__file__).with_name("validate_form.js")).read_text()
 
@@ -642,9 +600,11 @@ class BrowserForm:
         async with self._busy:
             page, scan, close, system = await self._session(application_url)
             showing = asyncio.create_task(_show(page, watcher)) if watcher else None
+            wire = Wire(page)
             try:
                 receipt = await self._complete(
                     page,
+                    wire,
                     scan,
                     system,
                     idempotency_key,
@@ -657,6 +617,17 @@ class BrowserForm:
                 )
                 self.receipts[idempotency_key] = receipt
                 return receipt
+            except AdapterError as exc:
+                if wire.pressed and exc.code not in ("ambiguous", "human_check"):
+                    raise AdapterError("ambiguous", UNSURE) from exc
+                raise
+            except Exception as exc:  # noqa: BLE001 - what it means depends on the button
+                log.warning("form stopped", extra={"fields": {"error": type(exc).__name__}})
+                if wire.pressed:  # it may have arrived: never sent again by itself
+                    raise AdapterError("ambiguous", UNSURE) from None
+                raise AdapterError(
+                    "unavailable", "The form stopped working before it was sent.", transient=True
+                ) from None
             finally:
                 if showing is not None:
                     showing.cancel()
@@ -667,6 +638,7 @@ class BrowserForm:
     async def _complete(
         self,
         page: Any,
+        wire: "Wire",
         scan: dict[str, Any],
         system: ats.Ats,
         key: str,
@@ -741,7 +713,7 @@ class BrowserForm:
             if step > 1 and await dismiss_banner(page, say):  # one may come up on any step
                 scan = await page.evaluate(SCAN)
             if scan["captcha"]:
-                raise AdapterError("rejected", "The form asks for a human check (CAPTCHA).")
+                raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
             controls = controls_from(scan)
             digest = schema_from(controls, False).version
             if digest in seen:
@@ -792,7 +764,7 @@ class BrowserForm:
         await dismiss_banner(page, say)  # one may have come up while the form was being filled
         for last in (False, False, True):
             try:
-                receipt = await self._press_and_wait(page, key, system, say)
+                receipt = await self._press_and_wait(page, wire, key, system, say)
                 break
             except AdapterError as exc:
                 # the page says what is wrong and is still there, so nothing was sent
@@ -868,87 +840,101 @@ class BrowserForm:
         return self.receipts.get(idempotency_key)
 
     async def _press_and_wait(
-        self, page: Any, key: str, system: ats.Ats, say: Callable[..., Awaitable[None]]
+        self,
+        page: Any,
+        wire: "Wire",
+        key: str,
+        system: ats.Ats,
+        say: Callable[..., Awaitable[None]],
     ) -> FormReceipt:
-        before = page.url
-        try:
-            before_text = str((await page.evaluate(STATE))["text"])
-        except Exception:  # noqa: BLE001 - the page is busy: nothing to compare with
-            before_text = ""
+        """Press the button once and find out what became of it (judge.py). Raises `refused` only
+        when it is certain that nothing arrived; anything unclear is "ambiguous" and is never
+        pressed again."""
+        first = await _read_state(page)
+        if first is None:  # with nothing to compare with, no answer could be believed
+            raise AdapterError("unavailable", "The form stopped answering.", transient=True)
+        before, before_text = judge.page_from(first), str(first["text"])
         await say("submitting")  # from here on it can no longer be stopped: the page may have it
-        if not await self._press(page, system):
+        wire.start()
+        if not await self._press(page, wire, system):
             raise AdapterError("rejected", "The form's submit button could not be pressed.")
-        # from here on the employer may have the application: an unclear end is "ambiguous"
-        waited, state = 0, {"url": before, "text": before_text}
+        waited, state = 0, first
+        last = judge.Verdict(judge.UNKNOWN)
         while waited < SUBMIT_MS:
             await asyncio.sleep(0.5)
             waited += 500
             try:
-                state = await page.evaluate(STATE)
+                state = await asyncio.wait_for(page.evaluate(STATE), STATE_S)
+            except TimeoutError:  # the page has frozen
+                waited += int(STATE_S * 1000)
+                continue
             except Exception:  # noqa: BLE001, S112 - the page is navigating: look again
                 continue
-            proof = ats.confirmation(system, state["url"], state["text"], before, before_text)
-            if proof:
+            sent = wire.sent()
+            # nothing has left the browser for a while: what the page shows now is its answer
+            final = waited >= SUBMIT_MS or (waited >= QUIET_MS and not judge.writes(sent))
+            got = judge.judge(before, judge.page_from(state), sent, final=final)
+            if got.outcome == judge.CONFIRMED:
                 ref = hashlib.sha256(key.encode()).hexdigest()[:12]
                 return FormReceipt(
                     reference=f"browser-{ref}",
-                    evidence=proof,
+                    evidence=got.evidence,
                     page=await _picture(page, state, before_text),
                 )
-            if state.get("challenge"):
-                # the form stopped for a picture puzzle and has not sent anything
-                raise AdapterError(
-                    "rejected", "The form asks for a human check (CAPTCHA) before it sends."
-                )
-            if fresh(SPAM_TEXT, state["text"], before_text):
+            # a page still changing can look like a refusal for a moment: it has to say it twice
+            sure = (got.outcome == last.outcome and waited >= 1500) or waited >= SUBMIT_MS
+            last = got
+            if not sure:
+                continue
+            if got.outcome == judge.HUMAN_CHECK:
+                code, words = _human(got)
+                if got.clear:
+                    wire.pressed = False
+                raise await self._ended(page, state, before_text, code, words)
+            if got.outcome == judge.REFUSED:
+                wire.pressed = False
                 raise await self._ended(
                     page,
                     state,
                     before_text,
                     "rejected",
-                    "The employer's site flagged the submission as automated.",
-                )
-            complaint = next((e for e in state.get("errors", []) if COMPLAINT.search(e)), "")
-            if not complaint:
-                complaint = fresh(NOT_SENT, state["text"], before_text)
-            if (complaint or state["bad"]) and state["url"] == before and waited >= 1500:
-                # the page says something is missing or wrong and has not moved on: nothing was sent
-                raise await self._ended(
-                    page,
-                    state,
-                    before_text,
-                    "rejected",
-                    f"The form did not accept it: {complaint[:160]}"
-                    if complaint
+                    f"The form did not accept it: {got.evidence[:160]}"
+                    if got.evidence
                     else "The form refused the application as filled in.",
                     refused=True,
                 )
-        raise await self._ended(
-            page, state, before_text, "ambiguous", "The form did not show a confirmation in time."
-        )
+        words = "The form did not show a confirmation in time."
+        if last.why == "already":
+            words = f"The employer's page says: {last.evidence[:160]}"
+        raise await self._ended(page, state, before_text, "ambiguous", words)
 
-    async def _press(self, page: Any, system: ats.Ats) -> bool:
-        """Press the application's own submit button. False when the press never happened (a press
-        that timed out was not made), so nothing was sent."""
+    async def _press(self, page: Any, wire: "Wire", system: ats.Ats) -> bool:
+        """Press the application's own submit button, once. False only when the press certainly
+        never happened; when in doubt it did."""
         for _ in range(3):
             if not await _find_submit(page, system):
                 await page.wait_for_timeout(700)
                 continue
             try:  # waits for it to be on screen, still, uncovered and switched on
                 await page.locator(SUBMIT_AT).first.click(timeout=8000, no_wait_after=True)
+                wire.pressed = True
                 return True
-            except Exception:  # noqa: BLE001 - covered or replaced: clear the way, look again
-                await dismiss_banner(page)
+            except Exception as exc:  # noqa: BLE001 - covered or replaced, or pressed and gone?
+                if "performing click action" in str(exc) or judge.writes(wire.sent()):
+                    wire.pressed = True
+                    return True
+                await dismiss_banner(page)  # clear the way, look again
         try:  # something still lies over it: press the button itself, when it is switched on
-            return bool(
+            wire.pressed = bool(
                 await page.locator(SUBMIT_AT).first.evaluate(
                     "el => { if (el.disabled || el.getAttribute('aria-disabled') === 'true')"
                     " return false; el.click(); return true; }",
                     timeout=3000,
                 )
             )
-        except Exception:  # noqa: BLE001 - it is gone: nothing was sent
-            return False
+        except Exception as exc:  # noqa: BLE001 - not there in time, or the page left on the press
+            wire.pressed = "timeout" not in str(exc).lower() or bool(judge.writes(wire.sent()))
+        return bool(wire.pressed)
 
     async def _ended(
         self,
@@ -963,6 +949,64 @@ class BrowserForm:
         err.refused = refused  # the form itself said no and is still open: it can be corrected
         err.page = await _picture(page, state, before_text)
         return err
+
+
+UNSURE = "The page stopped answering after the button was pressed."
+QUIET_MS = 15_000  # no request for this long after the press: the form is not sending anything
+
+
+def _human(got: judge.Verdict) -> tuple[str, str]:
+    """(code, words) for a page that wants a person after the press."""
+    if got.why == "flagged":
+        words = "The employer's site took this for an automated application."
+    elif got.why == "code":
+        words = "The employer's site asks for a code it sent you."
+    else:
+        words = "The form asks for a human check (CAPTCHA) before it sends."
+    if not got.clear:
+        return "ambiguous", words
+    return ("flagged" if got.why == "flagged" else "human_check"), words
+
+
+class Wire:
+    """What the page sends, for the judge, and whether the button has been pressed."""
+
+    def __init__(self, page: Any) -> None:
+        self.pressed = False
+        self._seen: list[tuple[Any, dict[str, Any]]] = []
+        self._main = page.main_frame
+        page.on("request", self._out)
+        page.on("response", lambda r: self._answer(r.request, int(r.status)))
+        page.on("requestfailed", lambda r: self._answer(r, 0))
+
+    def start(self) -> None:
+        self._seen.clear()
+
+    def _out(self, req: Any) -> None:
+        kind = "ping" if req.resource_type in ("ping", "cspviolationreport") else "fetch"
+        with contextlib.suppress(Exception):  # a request from a service worker has no frame
+            if req.is_navigation_request() and req.frame == self._main:
+                kind = "document"
+        self._seen.append((req, {"method": req.method, "url": req.url, "kind": kind}))
+        del self._seen[:-400]
+
+    def _answer(self, req: Any, status: int) -> None:
+        for r, seen in self._seen:
+            if r == req and not seen.get("status"):
+                seen["status"] = status
+
+    def sent(self) -> list[judge.Request]:
+        return judge.requests_from([seen for _, seen in self._seen]) or []
+
+
+async def _read_state(page: Any) -> dict[str, Any] | None:
+    """The page before the press; None when it does not answer."""
+    for _ in range(5):
+        try:
+            return dict(await asyncio.wait_for(page.evaluate(STATE), STATE_S))
+        except Exception:  # noqa: BLE001 - the page is busy: look again
+            await asyncio.sleep(0.5)
+    return None
 
 
 async def _settle(page: Any) -> dict[str, Any]:
@@ -1004,16 +1048,6 @@ async def _show(page: Any, watcher: Watcher) -> None:
                     await page.screenshot(type="jpeg", quality=40, scale="css", timeout=5000)
                 )
         await asyncio.sleep(WATCH_EVERY)
-
-
-def fresh(rx: re.Pattern[str], text: str, before_text: str) -> str:
-    """What the pattern finds in the page that was not there before the press, or ""."""
-    low = before_text.lower()
-    for m in rx.finditer(text):
-        if m.group(0).lower() not in low:
-            line = text[m.start() : m.start() + 160].split("\n")[0]
-            return line.strip() or m.group(0)
-    return ""
 
 
 async def _picture(page: Any, state: dict[str, Any], before_text: str) -> PagePicture:

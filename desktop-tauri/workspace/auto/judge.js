@@ -70,7 +70,8 @@ function arrivedAt(before, after) {
 
 /** The requests that could have carried the application: not reading, not measuring visits. */
 function writes(requests) {
-  const out = requests.filter((r) => !["GET", "HEAD", "OPTIONS"].includes(String(r.method || "GET").toUpperCase()) && !has1("noise", fold(r.url)));
+  const out = requests.filter((r) => !["GET", "HEAD", "OPTIONS"].includes(String(r.method || "GET").toUpperCase())
+    && r.kind !== "ping" && !has1("noise", fold(r.url)));
   return out.length ? out : requests.filter((r) => r.kind === "document" && String(r.url).includes("?")); // an old-fashioned form
 }
 
@@ -133,10 +134,25 @@ function judge(before, after, requests = null, { final = false } = {}) {
   const redrawn = some && sent[sent.length - 1].kind === "document" && last !== null && last >= 200 && last < 400;
   if (here && complaint && (held || answeredNo || redrawn)) return verdict("refused", complaint, true);
   if (here && (after.bad || 0) > (before.bad || 0) && (held || answeredNo)) return verdict("refused", "", true);
-  if (final && here && turnedDown) return verdict("refused", "", true);
+  if (final && here && (turnedDown || (held && after.bad > 0))) return verdict("refused", "", true);
+  const stays = final && here && held ? has("complaint", after.errors || []) : "";
+  if (stays) return verdict("refused", stays, true); // the same message as after the press before
   const already = has("already", fresh);
   if (already) return verdict("unknown", already, false, "already");
   return verdict("unknown", "", false, took ? "accepted" : "");
 }
 
-module.exports = { judge, proof, fold, writes };
+/** The same two pages with only what the verdict needs, small enough to send to the server, which
+ *  judges them again: the words that are new, and every message about something being wrong. */
+function compact(before, after) {
+  const old = fold(before.text);
+  const errors = [...(after.errors || [])];
+  const page = (p, text, errs) => ({ url: String(p.url || "").slice(0, 2000), text, errors: errs.slice(0, 24),
+    bad: p.bad || 0, form: p.form === undefined ? null : p.form, challenge: Boolean(p.challenge) });
+  return {
+    before: page(before, "", [...(before.errors || []), ...errors.filter((e) => old.includes(fold(e)))]),
+    after: page(after, news(String(after.text || "").split(BREAK), old).join("\n").slice(0, 8000), errors),
+  };
+}
+
+module.exports = { judge, proof, fold, writes, compact };

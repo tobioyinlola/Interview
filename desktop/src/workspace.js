@@ -19,7 +19,7 @@ const LOAD_MS = 30_000;
 const PERSON_MS = 10 * 60_000; // how long a check waits for the person before being handed back
 
 function create({ electron, appVersion, log = () => {}, guardOpts = {} }) {
-  const { BrowserWindow, WebContentsView, session, ipcMain } = electron;
+  const { BrowserWindow, WebContentsView, Notification, session, ipcMain } = electron;
   let win = null;
   let view = null;
   let api = null;
@@ -82,6 +82,16 @@ function create({ electron, appVersion, log = () => {}, guardOpts = {} }) {
     await new Promise((r) => setTimeout(r, 1500));
   }
 
+  /** A system notification. Generic words only: it may come up on a shared screen. */
+  function tell() {
+    try {
+      if (!Notification || !Notification.isSupported()) return;
+      const n = new Notification({ title: "RoleQuiver", body: "An application needs you for a moment" });
+      n.on("click", () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
+      n.show();
+    } catch { /* the window came to the front all the same */ }
+  }
+
   const workspaceApi = {
     async open(job) {
       log("open requested");
@@ -96,24 +106,31 @@ function create({ electron, appVersion, log = () => {}, guardOpts = {} }) {
       log("debugger attached");
       await wc.debugger.sendCommand("Page.enable");
       log("page enabled");
-      drv = makeDriver((m, p) => wc.debugger.sendCommand(m, p));
+      let events = []; // what the page sends, for judging what became of the application
+      wc.debugger.on("message", (_e, method, params) => {
+        if (/^Network\.(requestWillBeSent|responseReceived|loadingFailed)$/.test(method)) events.push({ method, params });
+        if (events.length > 5000) events.splice(0, 1000);
+      });
+      drv = makeDriver((m, p) => wc.debugger.sendCommand(m, p), { events: () => { const got = events; events = []; return got; } });
       log("opening", job.url);
       await loadJob(job.url);
       drv.invalidate();
       log("opened");
     },
     async driver() { return drv; },
-    askPerson(reason, getCommand) {
+    askPerson(reason, getCommand, passed) {
       return new Promise((resolve) => {
         const done = (what) => { clearInterval(watch); clearTimeout(limit); person = null; resolve(what); };
         person = { reason, resolve: done };
         const watch = setInterval(() => { const c = getCommand(); if (c === "stop") done("stop"); else if (c === "skip") done("skip"); }, 1000);
-        const limit = setTimeout(() => done("skip"), PERSON_MS);
+        const limit = setTimeout(() => done("away"), PERSON_MS); // it keeps its place and comes back
+        if (passed) passed.then(() => { if (person && person.resolve === done) done("continue"); });
         if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+        tell();
       });
     },
     async finish() {
-      if (person) person.resolve("skip");
+      if (person) person.resolve("away");
       if (drv) { drv.close(); drv = null; }
       if (view) {
         const { v, ses } = view;

@@ -59,7 +59,7 @@ class Request:
     method: str = "GET"
     url: str = ""
     status: int | None = None  # None: no answer yet. 0: it ended without one
-    kind: str = "fetch"  # document: the page itself went there
+    kind: str = "fetch"  # document: the page itself went there. ping: a visit counter
 
 
 @dataclass(frozen=True)
@@ -214,8 +214,10 @@ def judge(
         return Verdict(REFUSED, complaint, True)
     if here and after.bad > before.bad and (held or answered_no):
         return Verdict(REFUSED, "", True)
-    if final and here and turned_down:
+    if final and here and (turned_down or (held and after.bad > 0)):
         return Verdict(REFUSED, "", True)
+    if final and here and held and (stays := _has("complaint", after.errors)):
+        return Verdict(REFUSED, stays, True)  # the same message as after the press before
     if already := _has("already", fresh):
         return Verdict(UNKNOWN, already, why="already")
     return Verdict(UNKNOWN, why="accepted" if took else "")

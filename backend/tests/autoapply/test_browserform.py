@@ -410,7 +410,7 @@ def test_a_captcha_is_handed_back_not_worked_around(form, site):
                 cv_filename="cv.pdf",
             )
         )
-    assert e.value.code == "rejected" and "CAPTCHA" in e.value.message and not RECEIVED
+    assert e.value.code == "human_check" and "CAPTCHA" in e.value.message and not RECEIVED
 
 
 def test_invisible_recaptcha_is_not_a_human_check(form, site):
