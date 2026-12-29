@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  keepPreviousData,
 } from "@tanstack/react-query";
 
 import { apiFetch } from "../../api/client";
@@ -11,6 +12,8 @@ import type {
   AdminSupportList,
   AdminActivity,
   AdminAutoApply,
+  AdminFormVersion,
+  AdminForms,
   AdminWorker,
   AdminJobSources,
   AdminJobSourceList,
@@ -188,6 +191,27 @@ export function useFlipSwitch() {
       }),
     onSuccess: () =>
       void qc.invalidateQueries({ queryKey: ["admin", "autoapply"] }),
+  });
+}
+
+export const useAdminForms = (system: string) =>
+  useQuery<AdminForms>({
+    queryKey: ["admin", "autoapply", "forms", system],
+    queryFn: () => apiFetch(`/api/admin/autoapply/forms${qs({ system })}`),
+    placeholderData: keepPreviousData,
+  });
+
+/** Stop sending to one version of a form, or let it go again. */
+export function useSwitchForm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; off: boolean; reason: string }) =>
+      apiFetch<AdminFormVersion>(`/api/admin/autoapply/forms/${v.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ off: v.off, reason: v.reason }),
+      }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["admin", "autoapply", "forms"] }),
   });
 }
 

@@ -63,7 +63,14 @@ async def _already_emailed(db: AsyncSession, user_id: uuid.UUID, recipient: str)
                     Application.user_id == user_id,
                     Application.channel == "email",
                     Application.status.in_(
-                        ("queued", "sending", "sent_email", "confirmation_pending", "needs_input", "needs_answer")
+                        (
+                            "queued",
+                            "sending",
+                            "sent_email",
+                            "confirmation_pending",
+                            "needs_input",
+                            "needs_answer",
+                        )
                     ),
                 )
             )

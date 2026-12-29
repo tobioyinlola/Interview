@@ -324,3 +324,43 @@ async def test_a_page_that_changed_is_a_new_version_and_its_question_waits_once(
         p = (await db.execute(select(JobPosting))).scalar_one()
         assert any(q["field"] == "visa" for q in p.questions), "the next person is asked in time"
         assert (await db.execute(select(PostingForm.source))).scalar_one() == "sent"
+
+
+# ---------------------------------------------------------------------------- the back office
+
+
+@pytest.fixture
+async def boss(new_client, staff_sign_in, settings):
+    settings.admin_emails = "boss@example.com"
+    async with new_client() as c:
+        await staff_sign_in(c, "boss@example.com")
+        yield c
+
+
+async def test_staff_see_how_each_form_does_and_can_stop_one_version(
+    ada, discovery_source, maker, outbox_adapters, clock, boss
+):
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    await run(ada)
+    await _store(maker, now=clock.now)
+    assert (await ada.get("/api/admin/autoapply/forms")).status_code in (401, 403)
+    staff = boss
+    got = (await staff.get("/api/admin/autoapply/forms")).json()
+    assert got["read_ahead"] == 1 and got["systems"][0]["seen"] == 1
+    (row,) = got["forms"]
+    assert (row["status"], row["off"], row["seen"], row["confirmed"]) == ("trial", False, 1, 0)
+    assert "ada" not in str(got).lower()
+    url = f"/api/admin/autoapply/forms/{row['id']}"
+    r = await staff.put(url, json={"off": True, "reason": "The form moved"})
+    assert r.status_code == 200 and r.json()["off"]
+    uid = await user_id(maker)
+    assert await outbox.claim_next(maker, uid, outbox_adapters, clock.now) is None
+    (row,) = (await staff.get("/api/admin/autoapply/forms")).json()["forms"]
+    assert row["waiting"] == 1 and row["reason"] == "The form moved"
+    async with maker() as db:
+        kinds = (await db.execute(text("SELECT kind FROM events"))).scalars().all()
+    assert "admin.form_switch" in kinds
+    await staff.put(url, json={"off": False})
+    assert await outbox.claim_next(maker, uid, outbox_adapters, clock.now) is not None
+    assert (await staff.put(f"{url[:-3]}000", json={"off": True})).status_code == 404
