@@ -41,6 +41,8 @@ async function main() {
       if (p === "/desktop/register") return res.end(JSON.stringify({ stopped: false, forms_here: true }));
       if (p === "/desktop/claim") return res.end(JSON.stringify({ job: served < jobs.length ? jobs[served++] : null }));
       if (p.endsWith("/events")) return res.end(JSON.stringify({ command: null }));
+      // what a question means is the server's to say: here, only the one about the right to work
+      if (p.endsWith("/answers")) return res.end(JSON.stringify({ answers: Object.fromEntries(body.questions.filter((q) => /authorized to work/.test(q.question)).map((q) => [q.field, "Yes"])) }));
       if (p.endsWith("/dispatch")) return res.end(JSON.stringify({ ok: true }));
       if (p.endsWith("/result")) return res.end(JSON.stringify({ state: "sent" }));
       res.statusCode = 404; res.end("{}");
@@ -78,6 +80,10 @@ async function main() {
       assert.equal(got.question_1, "I love the product.");
       assert.equal(got.resume.filename, "CV.pdf");
       assert.equal(got.resume.size, PDF.length);
+    });
+    check("the server was asked what the form's own question means", () => {
+      const asked = calls.filter((c) => c.p.includes("11111111") && c.p.endsWith("/answers")).flatMap((c) => c.body.questions);
+      assert.ok(asked.some((q) => q.required && q.question === "Are you legally authorized to work in the US?"));
     });
     check("the dispatch check came before the result", () => {
       const order = calls.map((c) => c.p.split("/").pop());
