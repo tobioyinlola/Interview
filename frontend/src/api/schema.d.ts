@@ -214,6 +214,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/autoapply/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Forms
+         * @description How each hiring system and each version of a form is doing. Counts only.
+         */
+        get: operations["list_forms_api_admin_autoapply_forms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/autoapply/forms/{form_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Form
+         * @description Stop sending to one version of a form, or let it go again. Ready applications wait.
+         */
+        put: operations["switch_form_api_admin_autoapply_forms__form_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/autoapply/switches/{name}": {
         parameters: {
             query?: never;
@@ -2463,6 +2503,31 @@ export interface paths {
          * @description Read the CV into a draft for the person to check. Nothing is confirmed by this call.
          */
         post: operations["extract_facts_api_autoapply_facts_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Gaps
+         * @description The few answers that free the most waiting jobs, best first. Empty when nothing waits.
+         */
+        get: operations["read_gaps_api_autoapply_gaps_get"];
+        put?: never;
+        /**
+         * Answer Gaps
+         * @description Answer some of them. Each answer is kept for every form, and the jobs that needed nothing
+         *     else go back in the queue now.
+         */
+        post: operations["answer_gaps_api_autoapply_gaps_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5950,6 +6015,93 @@ export interface components {
             /** Sent */
             sent: number;
         };
+        /** FormSwitchIn */
+        FormSwitchIn: {
+            /** Off */
+            off: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** FormSystemRow */
+        FormSystemRow: {
+            /** Confirmed */
+            confirmed: number;
+            /** Handed Over */
+            handed_over: number;
+            /** Human Check */
+            human_check: number;
+            /** Refused */
+            refused: number;
+            /** Seen */
+            seen: number;
+            /** Stopped */
+            stopped: number;
+            /** System */
+            system: string;
+            /** Unknown */
+            unknown: number;
+            /** Versions */
+            versions: number;
+        };
+        /** FormVersionRow */
+        FormVersionRow: {
+            /** Confirmed */
+            confirmed: number;
+            /** Handed Over */
+            handed_over: number;
+            /** Host */
+            host: string;
+            /** Human Check */
+            human_check: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Median Seconds */
+            median_seconds: number | null;
+            /** Off */
+            off: boolean;
+            /** Questions */
+            questions: number;
+            /** Reason */
+            reason: string;
+            /** Refused */
+            refused: number;
+            /** Seen */
+            seen: number;
+            /** Status */
+            status: string;
+            /** System */
+            system: string;
+            /** Unknown */
+            unknown: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** FormsOut */
+        FormsOut: {
+            /** Forms */
+            forms: components["schemas"]["FormVersionRow"][];
+            /** Read Ahead */
+            read_ahead: number;
+            /** Read Today */
+            read_today: number;
+            /** Systems */
+            systems: components["schemas"]["FormSystemRow"][];
+            /** Total */
+            total: number;
+        };
         /** FunnelOut */
         FunnelOut: {
             /** Approved */
@@ -6004,6 +6156,26 @@ export interface components {
             /** Users */
             users: number;
         };
+        /** GapAnswerIn */
+        GapAnswerIn: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+        };
+        /** GapAnswersIn */
+        GapAnswersIn: {
+            /** Answers */
+            answers: components["schemas"]["GapAnswerIn"][];
+        };
+        /** GapAnswersOut */
+        GapAnswersOut: {
+            gaps: components["schemas"]["GapsOut"];
+            /** Queued */
+            queued: number;
+            /** Saved */
+            saved: number;
+        };
         /** GapOut */
         GapOut: {
             /** Hint */
@@ -6014,6 +6186,54 @@ export interface components {
             questions: string[];
             /** Type */
             type: string;
+        };
+        /**
+         * GapQuestionOut
+         * @description A question that stops some of their applications, asked once for all of them.
+         */
+        GapQuestionOut: {
+            /** Companies */
+            companies: string[];
+            /**
+             * Control
+             * @enum {string}
+             */
+            control: "yesno" | "choice" | "number" | "country" | "text" | "long";
+            /** Help */
+            help: string;
+            /** Jobs */
+            jobs: number;
+            /** Key */
+            key: string;
+            /** Options */
+            options: string[];
+            /** Question */
+            question: string;
+            /** Unlocks */
+            unlocks: number;
+        };
+        /** GapsOut */
+        GapsOut: {
+            /**
+             * More
+             * @default 0
+             */
+            more: number;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["GapQuestionOut"][];
+            /**
+             * Unlocks
+             * @default 0
+             */
+            unlocks: number;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
         };
         /** GrantIn */
         GrantIn: {
@@ -9419,6 +9639,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutoApplyAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_forms_api_admin_autoapply_forms_get: {
+        parameters: {
+            query?: {
+                system?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_form_api_admin_autoapply_forms__form_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormVersionRow"];
                 };
             };
             /** @description Validation Error */
@@ -13311,6 +13597,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactsOut"];
+                };
+            };
+        };
+    };
+    read_gaps_api_autoapply_gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapsOut"];
+                };
+            };
+        };
+    };
+    answer_gaps_api_autoapply_gaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapAnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapAnswersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -212,7 +212,7 @@ async def test_a_question_found_while_filling_in_goes_to_the_candidate_not_to_fa
     form.submit = asks
     await run(ada)
     await tick()
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["field"] == "visa"
     assert "review_required" in await kinds(ada)
     assert await apps(ada, "failed") == []
@@ -487,7 +487,7 @@ async def test_a_question_the_desktop_found_goes_to_the_candidate(
         json={"executor_id": DESK, "status": "needs_input", "need": need},
     )
     assert done.json() == {"state": "cancelled"}
-    (a,) = await apps(ada, "needs_input")
+    (a,) = await apps(ada, "needs_answer")  # asked once for all jobs
     assert a["needs_input"][0]["question"] == "Do you need a visa?"
 
 

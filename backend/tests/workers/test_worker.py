@@ -4,6 +4,7 @@ database-backed scheduler."""
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -271,6 +272,24 @@ async def test_a_schedule_fires_once_however_many_workers_ask(maker, settings):
     assert await schedule.due(c, T0 + timedelta(seconds=30)) == []  # not due again yet
     again = await schedule.due(c, T0 + timedelta(seconds=61))
     assert sorted(again) == ["autoapply", "marketing.emails"]
+
+
+async def test_forms_are_read_ahead_in_the_background_only_when_real_ones_are_filled_in(
+    maker, settings
+):
+    settings.autoapply_enabled = True
+    form = SimpleNamespace(real=False)
+    c = WorkerContext(maker=maker, settings=settings, form=form)
+    assert "autoapply.forms" not in await schedule.due(c, T0)
+    form.real = True
+    assert "autoapply.forms" in await schedule.due(c, T0 + timedelta(seconds=1))
+    assert await schedule.fire(c, "autoapply.forms", T0) == 2
+    assert await schedule.fire(c, "autoapply.forms", T0) == 0  # one round waiting at a time
+    async with maker() as db:
+        tasks = {t.kind: t for t in (await db.execute(select(BgTask))).scalars()}
+    assert tasks["autoapply.forms"].resource == "http"
+    assert tasks["autoapply.pages"].resource == "browser"
+    assert all(t.priority == LOW for t in tasks.values()), "after anything ready to send"
 
 
 async def test_firing_queues_each_person_once_and_never_twice_while_waiting(maker, settings):

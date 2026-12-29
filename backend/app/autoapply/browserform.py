@@ -749,6 +749,8 @@ class BrowserForm:
             seen.add(digest)
             if step == 1:
                 await say("form_discovered", fields=len(controls), steps=1, provider=system.key)
+            if (saw := getattr(progress, "saw", None)) is not None:
+                await saw(step, schema_from(controls, False))  # the form as it really is
             await settle(controls)
             for c in controls:
                 await put(c)

@@ -24,6 +24,7 @@ from app.autoapply import (
     delivery,
     discovery,
     facts,
+    gaps,
     interviews,
     mailboxes,
     outbox,
@@ -62,6 +63,9 @@ from app.autoapply.schemas import (
     FactsIn,
     FactsOut,
     FinishConnectIn,
+    GapAnswersIn,
+    GapAnswersOut,
+    GapsOut,
     InterviewOut,
     JobUrlIn,
     LinkEventIn,
@@ -474,6 +478,50 @@ async def delete_answer(
         await db.delete(row)
         await db.commit()
     return Ok(status="ok")
+
+
+# ------------------------------------------------------ the questions that stop applications
+
+
+@router.get("/gaps")
+async def read_gaps(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+) -> GapsOut:
+    """The few answers that free the most waiting jobs, best first. Empty when nothing waits."""
+    c = await camp.current(db, user.id)
+    if c is None or c.status != "active" or c.ends_at <= now:
+        return GapsOut()
+    return GapsOut(**await gaps.listing(db, user.id, now))
+
+
+@router.post("/gaps")
+async def answer_gaps(
+    body: GapAnswersIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    llm: LlmProvider = Depends(get_llm),  # noqa: B008
+    form: FormAdapter = Depends(get_form),  # noqa: B008
+) -> GapAnswersOut:
+    """Answer some of them. Each answer is kept for every form, and the jobs that needed nothing
+    else go back in the queue now."""
+    c = await camp.current(db, user.id)
+    prof = await camp.get_profile(db, user.id)
+    if c is None or prof is None or c.status != "active" or c.ends_at <= now:
+        raise ApiError(409, "not_active", "Auto-Apply is not running.")
+    try:
+        saved = await gaps.save(db, user.id, [(a.key, a.value) for a in body.answers], now)
+    except gaps.BadAnswerError as exc:
+        raise ApiError(422, "invalid_answer", str(exc)) from None
+    await db.commit()
+    ctx = await pipeline.load_context(db, user.id, c, prof, llm=llm, form=form, now=now)
+    done = await gaps.release(db, ctx)
+    # the same answers may settle what a job asked about on its own
+    await pipeline.reevaluate_waiting(db, ctx)
+    left = GapsOut(**await gaps.listing(db, user.id, now))
+    return GapAnswersOut(saved=saved, queued=done["queued"], gaps=left)
 
 
 # --------------------------------------------------------- authorisation and the campaign
@@ -1041,7 +1089,7 @@ async def answer_question(
 ) -> ApplicationOut:
     """Answer the question the application is waiting on, then prepare it again."""
     a, p = await _owned(db, user.id, application_id)
-    if a.status != "needs_input":
+    if a.status not in ("needs_input", gaps.WAITING):
         raise ApiError(409, "not_waiting", "This application is not waiting for an answer.")
     value = body.value.strip()
     a.answers = {**(a.answers or {}), body.field: value}

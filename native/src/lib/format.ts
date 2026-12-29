@@ -18,3 +18,6 @@ export const when = (iso?: string | null) =>
       })
     : "";
 export const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+/** "1 job", "37 jobs". */
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

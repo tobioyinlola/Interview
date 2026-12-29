@@ -19,7 +19,8 @@ CV ready; it is never worked round."""
 
 import re
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 LIVE, FIXTURE, UNTESTED = "live", "fixture", "untested"
 
@@ -208,6 +209,36 @@ BOARD_SOURCES = (
 def is_board(url: str) -> bool:
     """Is this address a job board's page rather than the employer's own?"""
     return bool(BOARD_HOSTS.search((urlsplit(url or "").hostname or "").lower()))
+
+
+GREENHOUSE_BOARD = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def greenhouse_job(url: str) -> tuple[str, str] | None:
+    """(board, job id) of a Greenhouse address, either form of it, or None."""
+    parts = urlsplit(url or "")
+    host = (parts.hostname or "").lower()
+    if host != "greenhouse.io" and not host.endswith(".greenhouse.io"):
+        return None
+    query = parse_qs(parts.query)
+    if parts.path.startswith("/embed/job_app"):
+        board, job = query.get("for", [""])[0], query.get("token", [""])[0]
+    elif m := re.match(r"^/([\w-]+)/jobs/(\d+)", parts.path):
+        board, job = m[1], m[2]
+    else:
+        return None
+    return (board, job) if GREENHOUSE_BOARD.match(board) and job.isdigit() else None
+
+
+def greenhouse_form_url(url: str, board: str, job: Any) -> str:
+    """Where a job's Greenhouse form is. An employer can list its own page as the address: the
+    same form is then on Greenhouse's public address for that board and job."""
+    host = (urlsplit(url or "").hostname or "").lower()
+    if host.endswith(".greenhouse.io") or not (
+        GREENHOUSE_BOARD.match(board) and str(job or "").isdigit()
+    ):
+        return url
+    return f"https://boards.greenhouse.io/embed/job_app?for={board}&token={job}"
 
 
 def detect(url: str, page_html: str = "") -> Ats:

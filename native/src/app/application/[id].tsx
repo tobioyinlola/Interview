@@ -287,7 +287,7 @@ export default function Application() {
           {(a.needs_input as Need[]).map((n) => (
             <Question key={`${n.kind}-${n.field}`} need={n} act={act} busy={change.isPending} />
           ))}
-          {a.status === "needs_input" ? (
+          {a.status === "needs_input" || a.status === "needs_answer" ? (
             <Button kind="plain" label="Skip this role" onPress={skip} />
           ) : null}
         </Card>

@@ -430,11 +430,14 @@ def allowance(
     return allow
 
 
+HASHED = ("qa_", "qk_")  # answers kept under a question's hash: the name says nothing to a model
+
+
 def _on_file_for_prompt(saved: dict[str, dict[str, str]]) -> dict[str, str]:
     """The saved answers a model is shown: their own profile first, then what earlier forms asked,
     cut to a size that stays cheap however many forms someone has been through."""
-    names = sorted(saved, key=lambda k: k.startswith("qa_"))  # keeps their order otherwise
-    return {k: saved[k]["value"][:300] for k in names if not k.startswith("qa_")}
+    names = sorted(saved, key=lambda k: k.startswith(HASHED))  # keeps their order otherwise
+    return {k: saved[k]["value"][:300] for k in names if not k.startswith(HASHED)}
 
 
 async def draft(

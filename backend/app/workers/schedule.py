@@ -32,6 +32,8 @@ def schedules(ctx: WorkerContext) -> dict[str, int]:
     out = {"maintenance": 3600, "marketing.tags": 900, "marketing.emails": 60}
     if s.autoapply_enabled:
         out["autoapply"] = tick
+        if s.autoapply_readahead and getattr(ctx.form, "real", False):
+            out["autoapply.forms"] = 60
         if s.plans_enabled:
             out["billing"] = 300
     if s.startup_outreach_enabled:
@@ -206,6 +208,9 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
             added += await queue.enqueue_many(
                 db, [_new(ctx, "mailbox.sync", key=f"mail:{uid}", user=uid) for uid in readers], now
             )
+        elif name == "autoapply.forms":
+            for kind in ("autoapply.forms", "autoapply.pages"):
+                added += await _add(db, _new(ctx, kind, key=kind), now)
         elif name == "discovery.registry":
             added += await _add(db, _new(ctx, "discovery.registry", key="discovery.registry"), now)
         elif name == "discovery":

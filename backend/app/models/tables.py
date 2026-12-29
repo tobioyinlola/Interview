@@ -716,6 +716,91 @@ class JobPosting(Base):
     created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
 
 
+# What a stored form field may say. A key that is not here cannot be stored (the database refuses
+# it), so an answer, a name or a file has nowhere to go.
+FORM_FIELD_KEYS = (
+    "key", "name", "label", "kind", "options", "required", "step", "section", "limits",
+    "conditional",
+)  # fmt: skip
+
+
+def _structure_only(column: str) -> str:
+    """The rule the database keeps for a list of form fields: known keys only, and the limits of a
+    box are numbers."""
+    known = " && ".join(f'@.key != "{k}"' for k in FORM_FIELD_KEYS)
+    return (
+        f"NOT jsonb_path_exists({column}, '$[*].keyvalue() ? ({known})')"
+        f" AND NOT jsonb_path_exists({column},"
+        ' \'$[*].limits.keyvalue() ? (@.key != "max" || @.value.type() != "number")\')'
+    )
+
+
+class FormTemplate(Base):
+    """One version of an application form, shared by everyone: its lasting structure and how often
+    it worked. Structure and wording only, never an answer (see autoapply/formbook.py)."""
+
+    __tablename__ = "aa_form_templates"
+    __table_args__ = (
+        UniqueConstraint("system", "host", "signature", name="uq_aa_form_templates_shape"),
+        CheckConstraint(_structure_only("fields"), name="ck_aa_form_templates_structure"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    system: Mapped[str] = mapped_column(String(20))  # greenhouse, lever... (ats.py)
+    host: Mapped[str] = mapped_column(String(253))
+    signature: Mapped[str] = mapped_column(String(64))
+    version: Mapped[int] = mapped_column(Integer, default=1)  # the nth shape seen on this host
+    fields: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    source: Mapped[str] = mapped_column(String(8), default="read")  # public | read | sent
+    status: Mapped[str] = mapped_column(String(10), default="trial")  # trial | trusted | suspended
+    off: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # by staff
+    reason: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    seen: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    confirmed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    refused: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    unknown: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    handed_over: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    human_check: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # refusals since the last confirmed one, by this server's own browser
+    refused_in_a_row: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    seconds: Mapped[list[Any]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )  # how long the last ones took, for the median
+    held_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)  # suspended or off since
+    created_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now, onupdate=_now)
+
+
+class PostingForm(Base):
+    """The form of one job: which template it is, the questions only this job asks, and what stands
+    in the way. Read once for everyone."""
+
+    __tablename__ = "aa_posting_forms"
+    __table_args__ = (
+        CheckConstraint(_structure_only("questions"), name="ck_aa_posting_forms_structure"),
+        Index("ix_aa_posting_forms_host_read", "host", "read_at"),
+        Index("ix_aa_posting_forms_next_read", "next_read_at"),
+    )
+    posting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("aa_postings.id", ondelete="CASCADE"), primary_key=True
+    )
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("aa_form_templates.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    questions: Mapped[list[Any]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
+    source: Mapped[str] = mapped_column(String(8), default="")  # public | read | sent
+    # why it cannot be filled in here: login | human_check | closed | none
+    blocked: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    host: Mapped[str] = mapped_column(String(253), default="", server_default="")  # asked last
+    tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # failed looks
+    read_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    next_read_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
 class JobAlias(Base):
     """Another place the same posting was listed. A repeat sighting never makes a second posting."""
 
@@ -803,7 +888,8 @@ class Application(Base):
         nullable=True,
     )
     # discovered | eligible | queued | sending | submitted | sent_email | needs_input |
-    # confirmation_pending | failed | skipped
+    # confirmation_pending | failed | skipped | needs_answer (waits quietly for an answer that
+    # other jobs need too: autoapply/gaps.py)
     status: Mapped[str] = mapped_column(String(22), default="discovered")
     channel: Mapped[str | None] = mapped_column(String(8), nullable=True)  # form | email
     match: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # per-rule evidence

@@ -14,7 +14,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import metrics
 from app.adapters.interfaces import LlmProvider
-from app.autoapply import campaign, discovery, mailsync, outbox, outreach, pipeline
+from app.autoapply import (
+    campaign,
+    discovery,
+    formbook,
+    gaps,
+    mailsync,
+    outbox,
+    outreach,
+    pipeline,
+    readahead,
+)
 from app.autoapply.adapters import DiscoveryAdapter, FormAdapter, MailboxAdapter
 from app.autoapply.clock import utcnow
 from app.config import Settings
@@ -137,6 +147,8 @@ async def prepare_user(
                 db, user_id, camp, prof, llm=llm, form=adapters.form, now=now
             )
             await _recheck_stale(db, ctx)
+            await gaps.after_reading(db, ctx)  # forms read since: what they ask is prepared now
+            await gaps.release(db, ctx)  # what waited for an answer that is there now
             await pipeline.reevaluate_waiting(db, ctx)  # answers saved since let them go on
             await pipeline.prepare_waiting(db, ctx)  # the best waiting matches, as room frees
         await plan_outreach(db, user_id, now)
@@ -273,6 +285,12 @@ async def tick(
         from app.hunt import jobs
 
         await jobs.run(maker, now, settings=settings, adapter=mailbox_adapter, llm=llm)
+    try:  # last: looking at forms never keeps anyone's application waiting
+        await readahead.run(maker, settings, form)
+        async with maker() as db:
+            await formbook.hand_over_held(db, now)
+    except Exception:  # noqa: BLE001
+        log.exception("reading forms ahead failed")
     await observe(maker, now)
     metrics.autoapply_tick_timestamp.set(now.timestamp())
     return {

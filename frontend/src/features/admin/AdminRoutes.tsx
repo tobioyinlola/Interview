@@ -19,6 +19,7 @@ const AutoApplyAdminPage = lazyPage(
   () => import("./AutoApplyAdminPage"),
   "AutoApplyAdminPage",
 );
+const FormsPage = lazyPage(() => import("./FormsPage"), "FormsPage");
 const EngagementPage = lazyPage(
   () => import("./EngagementPage"),
   "EngagementPage",
@@ -87,6 +88,7 @@ export function AdminRoutes() {
         <Route path="quality" element={<QualityPage />} />
         <Route path="emails" element={<EmailsAdminPage />} />
         <Route path="auto-apply" element={<AutoApplyAdminPage />} />
+        <Route path="auto-apply/forms" element={<FormsPage />} />
         <Route path="startups" element={<StartupsAdminPage />} />
         <Route path="startups/list" element={<StartupListPage />} />
         <Route path="startups/roles" element={<OpenRolesPage />} />

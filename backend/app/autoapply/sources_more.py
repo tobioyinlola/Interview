@@ -12,11 +12,14 @@ import contextlib
 import re
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
+from html import unescape
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
 import httpx
 from defusedxml import ElementTree
 
+from app.autoapply import ats
 from app.autoapply.adapters import AdapterError, RawPosting
 from app.autoapply.sources import MAX_PER_SOURCE, UA, JsonSource, text_of, when
 
@@ -254,8 +257,9 @@ class MyJobMagSource(_XmlSource):
     """myjobmag.com: jobs in Nigeria, through the feed it publishes for other sites to use
     (myjobmag.com/feeds). The feed says what is new; each job's own page, which their robots.txt
     allows, says the pay in naira and how to apply, very often "send your CV to this address". A
-    page is read once, slowly, newest first. The way out to an employer's own site is not ours to
-    follow (robots.txt), so such a job keeps its MyJobMag address."""
+    page is read once, slowly, newest first. An advert that plainly gives the employer's own link
+    is applied to there. Their own redirect (/apply-now/) is not ours to follow (robots.txt), so
+    such a job keeps its MyJobMag address and the person applies with that link."""
 
     name = "myjobmag"
     FEED = "https://www.myjobmag.com/jobsxml.xml"
@@ -274,6 +278,21 @@ class MyJobMagSource(_XmlSource):
         r"(?:Deadline|Expires):?(?:\s|&nbsp;|<[^>]+>)*([A-Z][a-z]{2} \d{1,2}, \d{4})"
     )
     _PHONE = re.compile(r"\bor Whatsapp\b.*?(?=using|$)", re.I | re.S)
+    _LINK = re.compile(r"https?://[^\s\"'<>]+", re.I)
+    _SOCIAL = re.compile(
+        r"(^|\.)(facebook|instagram|twitter|x|youtube|tiktok|wa|whatsapp|t|telegram)\.(com|me)$"
+    )
+
+    @classmethod
+    def _employer_link(cls, how: str) -> str | None:
+        """The one address the advert says to apply at. None when it gives none or several."""
+        found = {}
+        for m in cls._LINK.findall(unescape(how)):
+            url = m.rstrip(".,;:)")
+            host = (urlsplit(url).hostname or "").lower()
+            if "." in host and not ats.is_board(url) and not cls._SOCIAL.search(host):
+                found[url.rstrip("/").split("://", 1)[1]] = url
+        return next(iter(found.values())) if len(found) == 1 else None
 
     @classmethod
     def parse(cls, item: Any, page: str) -> RawPosting | None:
@@ -284,6 +303,7 @@ class MyJobMagSource(_XmlSource):
             return None  # a page about several vacancies at once, or one we cannot read
         facts = {k.strip().lower(): text_of(v).strip() for k, v in cls._FACT.findall(page)}
         how = cls._HOW.search(page)
+        theirs = cls._employer_link(how.group(1)) if how else None
         apply = text_of(how.group(1)).strip() if how else ""
         apply = cls._PHONE.sub("", apply)
         posted = None
@@ -323,8 +343,12 @@ class MyJobMagSource(_XmlSource):
             industry=(item.findtext("industry") or "").strip() or None,
             posted_at=posted,
             expires_at=ends or ((posted or datetime.now(UTC)) + timedelta(days=cls.OPEN_DAYS)),
-            application_url=link,
-            evidence={"region": "MyJobMag's location", "listing": "myjobmag.com"},
+            application_url=theirs or link,
+            evidence={
+                "region": "MyJobMag's location",
+                "listing": "myjobmag.com",
+                **({"apply_link": "given in the advert"} if theirs else {}),
+            },
         )
 
     async def search(self, criteria: dict[str, Any], now: datetime) -> list[RawPosting]:

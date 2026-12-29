@@ -20,6 +20,8 @@ import type {
   AADashboard,
   AADisclosure,
   AAFacts,
+  AAGaps,
+  AAGapsAnswered,
   AAProfile,
   AAProfileIn,
   Billing,
@@ -154,6 +156,14 @@ export const useDashboard = (enabled = true) =>
     queryKey: ["aa", "dashboard"],
     queryFn: () => api<AADashboard>(`${P}/dashboard`),
     refetchInterval: 60_000,
+    enabled,
+  });
+/** The few answers that free the most waiting jobs. */
+export const useGaps = (enabled = true) =>
+  useQuery({
+    queryKey: ["aa", "gaps"],
+    queryFn: () => api<AAGaps>(`${P}/gaps`),
+    refetchInterval: 300_000,
     enabled,
   });
 /** What to narrow the jobs by. Several values are separated by commas. */
@@ -330,6 +340,8 @@ export const aa = {
       value: a.value,
       reusable: a.reusable,
     }),
+  answerGaps: (answers: { key: string; value: string }[]) =>
+    post<AAGapsAnswered>(`${P}/gaps`, { answers }),
   enable: (policy_version: string) =>
     post<AACampaign>(`${P}/campaign/enable`, { policy_version, accept: true }),
   campaign: (what: "pause" | "resume") => post<AACampaign>(`${P}/campaign/${what}`),

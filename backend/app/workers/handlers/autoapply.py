@@ -1,7 +1,7 @@
 """Auto-Apply in the worker. Each handler is a thin call into the existing Auto-Apply code: the
 worker decides when and how many at once; the business rules stay where they were."""
 
-from app.autoapply import campaign, mailsync, outbox
+from app.autoapply import campaign, formbook, mailsync, outbox, readahead
 from app.autoapply import scheduler as aa
 from app.autoapply.clock import utcnow
 from app.models import BgTask
@@ -63,6 +63,25 @@ async def send(ctx: WorkerContext, t: BgTask) -> None:
     """Send one person's approved applications and notes. Queued as a browser task when the form
     filler drives a real browser, so only as many run at once as there are browser slots."""
     await aa.send_user(ctx.maker, _user(t), utcnow(), adapters=adapters(ctx))
+
+
+@task("autoapply.forms", resource="http", priority=LOW, timeout_seconds=600, max_attempts=1)
+async def read_forms(ctx: WorkerContext, t: BgTask) -> dict[str, int]:
+    """Read published forms of the jobs people will apply to, before their turn. A form that has
+    been stopped for days stops being waited for."""
+    now = utcnow()
+    async with ctx.maker() as db:
+        given = await formbook.hand_over_held(db, now)
+    assert ctx.form is not None
+    return {**await readahead.read_published(ctx.maker, ctx.settings, ctx.form, now), "held": given}
+
+
+@task("autoapply.pages", resource="browser", priority=LOW, timeout_seconds=600, max_attempts=1)
+async def read_form_pages(ctx: WorkerContext, t: BgTask) -> dict[str, int]:
+    """Look at the forms that are only on their page. Read only, a few at a time, after anything
+    that is ready to be sent."""
+    assert ctx.form is not None
+    return await readahead.read_pages(ctx.maker, ctx.settings, ctx.form, utcnow())
 
 
 @task("mailbox.sync", resource="email", priority=HIGH, timeout_seconds=300)

@@ -391,3 +391,38 @@ class DashboardOut(BaseModel):
     review_count: int
     startups: dict[str, int] | None = None  # startup outreach, when it is switched on
     startup_recent: list[StartupSentOut] = []  # the latest pitches that went out
+
+
+class GapQuestionOut(BaseModel):
+    """A question that stops some of their applications, asked once for all of them."""
+
+    key: str
+    question: str
+    help: str
+    control: Literal["yesno", "choice", "number", "country", "text", "long"]
+    options: list[str]
+    jobs: int  # waiting jobs that ask it
+    unlocks: int  # jobs that can go once this and the questions before it are answered
+    companies: list[str]
+
+
+class GapsOut(BaseModel):
+    questions: list[GapQuestionOut] = []
+    unlocks: int = 0  # jobs that can go once all of these are answered
+    waiting: int = 0  # jobs waiting for an answer
+    more: int = 0  # questions left for later
+
+
+class GapAnswerIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40)
+    value: str = Field(min_length=1, max_length=1500)
+
+
+class GapAnswersIn(BaseModel):
+    answers: list[GapAnswerIn] = Field(min_length=1, max_length=20)
+
+
+class GapAnswersOut(BaseModel):
+    saved: int
+    queued: int  # jobs that went back in the queue
+    gaps: GapsOut

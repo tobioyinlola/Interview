@@ -418,7 +418,7 @@ export function ApplicationView({
               <NeedForm key={`${n.kind}-${n.field}`} need={n} id={id} />
             ))}
           </ul>
-          {a.status === "needs_input" && (
+          {(a.status === "needs_input" || a.status === "needs_answer") && (
             <button
               type="button"
               className="text-sm text-muted underline"
