@@ -830,6 +830,12 @@ class BrowserForm:
                     else {}
                 )
                 if not got.get(c.name):
+                    if c.required and options:  # only the person can say which one is meant
+                        raise AdapterError(
+                            "needs_input",
+                            f"None of the choices for '{c.label}' is your answer.",
+                            need=[_question(c, options, "None of its choices matches your answer")],
+                        ) from None
                     if c.required:
                         raise
                     return None

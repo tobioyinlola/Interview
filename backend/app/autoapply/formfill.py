@@ -274,8 +274,8 @@ CODES = {
     "250": "Rwanda", "251": "Ethiopia", "27": "South Africa", "20": "Egypt", "212": "Morocco",
     "237": "Cameroon", "221": "Senegal", "260": "Zambia", "263": "Zimbabwe", "44": "United Kingdom",
     "353": "Ireland", "351": "Portugal", "49": "Germany", "33": "France", "31": "Netherlands",
-    "34": "Spain", "39": "Italy", "46": "Sweden", "47": "Norway", "45": "Denmark", "43": "Austria", "32": "Belgium", "41": "Switzerland",
-    "48": "Poland", "61": "Australia", "91": "India",
+    "34": "Spain", "39": "Italy", "46": "Sweden", "47": "Norway", "45": "Denmark", "43": "Austria",
+    "32": "Belgium", "41": "Switzerland", "48": "Poland", "61": "Australia", "91": "India",
     "971": "United Arab Emirates", "55": "Brazil", "1": "United States",
 }  # fmt: skip
 
@@ -324,6 +324,8 @@ async def _wait_list(page: Any, c: bf.Control, most: float, match: Any = None) -
         if options != last:
             last, since = options, now
         waiting = got["busy"] or _busy(page, "xhr", "fetch", oldest=4.0)
+        if got.get("none") and not waiting and now - since > 0.6:
+            return options
         if options and not waiting and now - since > (0.35 if match is not None else 0.12):
             return options
         if now > end or (not options and not waiting and now - since > most * 0.6):
@@ -408,6 +410,16 @@ async def choose(page: Any, c: bf.Control, value: str, country: str = "", dial: 
         await _press_choice(page, i)
         return options[i]
 
+    # most lists show all they have when opened: nothing has to be typed to find the answer there
+    await box.click(timeout=5000)
+    options = await _wait_list(page, c, 0.5, lambda o: exact(o) is not None)
+    i = dial_choice(options, dial, country) if dial else exact(options)
+    if i is None and not dial and not place:
+        w = f" {bf.norm(value)} "
+        i = next((i for i, o in enumerate(options) if w.strip() and w in f" {bf.norm(o)} "), None)
+    if i is not None:
+        await _press_choice(page, i)
+        return options[i]
     tries = ["", CODES.get(dial_code(dial), country)] if dial else [value]
     if not dial and place and "," in value:
         tries.append(value.split(",", 1)[0])

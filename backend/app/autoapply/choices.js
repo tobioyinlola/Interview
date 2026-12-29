@@ -60,5 +60,6 @@
   });
   const around = list || up(up(el) || el) || el;
   return { options, open: got.length > 0, more: false,
+    none: !options.length && (texts.some(t => NONE.test(t)) || all(around, '*').some(e => !e.children.length && NONE.test(tidy(e.innerText)) && shown(e))),
     busy: texts.some(t => WAIT.test(t)) || /(^|\n)\s*(loading|searching)\b/i.test(around.innerText || '') };
 }
