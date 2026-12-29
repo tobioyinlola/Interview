@@ -448,7 +448,8 @@ class GapAnswerIn(BaseModel):
 
 
 class GapAnswersIn(BaseModel):
-    answers: list[GapAnswerIn] = Field(min_length=1, max_length=20)
+    # every question that waits can be answered in one go, and there is no cap on how many wait
+    answers: list[GapAnswerIn] = Field(min_length=1, max_length=500)
 
 
 class GapAnswersOut(BaseModel):

@@ -548,10 +548,20 @@ async def save(
     db: AsyncSession, user_id: uuid.UUID, answers: list[tuple[str, str]], now: datetime
 ) -> int:
     """Keep the person's answers for every form. Returns how many were kept: a question that is no
-    longer open is passed over. Raises BadAnswerError before anything is kept. Caller commits."""
+    longer open is passed over, and one whose answer does not fit is asked again, without losing the
+    others. Raises BadAnswerError when none of them fits. Caller commits."""
     gaps, _ = await find(db, user_id, now)
     by = {ident(g): g for g in gaps}
-    ready = [(by[k], checked(by[k], v)) for k, v in answers if k in by]
+    ready, bad = [], None
+    for k, v in answers:
+        if k not in by:
+            continue
+        try:
+            ready.append((by[k], checked(by[k], v)))
+        except BadAnswerError as exc:
+            bad = exc
+    if bad is not None and not ready:
+        raise bad
     saved = {
         a.field: a
         for a in (

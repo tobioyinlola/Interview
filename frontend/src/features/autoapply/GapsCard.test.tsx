@@ -82,6 +82,37 @@ describe("GapsCard", () => {
     await waitFor(() => expect(screen.queryByText(/unlock/)).toBeNull());
   });
 
+  it("does not lose the answers when they could not be saved", async () => {
+    const sent: { answers: unknown[] }[] = [];
+    mockApi({
+      "GET /api/autoapply/gaps": () => ({ json: three }),
+      "POST /api/autoapply/gaps": ({ body }) => {
+        sent.push(body as { answers: unknown[] });
+        return sent.length === 1
+          ? {
+              status: 500,
+              json: { error: { code: "oops", message: "Try again." } },
+            }
+          : { json: { saved: 3, queued: 3, gaps: none } };
+      },
+    });
+    const user = userEvent.setup();
+    renderApp(<GapsCard />);
+    await user.click(await screen.findByRole("button", { name: "Answer" }));
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await user.type(screen.getByRole("textbox"), "Two weeks");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    await screen.findByRole("alert");
+    await user.keyboard("{Escape}");
+    screen.getByRole("dialog").dispatchEvent(new Event("cancel"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Answer" }));
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    expect(await screen.findByText("3 jobs unlocked")).toBeInTheDocument();
+    expect(sent[1].answers).toHaveLength(3);
+  });
+
   it("keeps what was answered when it is closed early", async () => {
     const sent: unknown[] = [];
     mockApi({

@@ -16,6 +16,8 @@ export function GapsCard() {
   const [open, setOpen] = useState(false);
   // the sheet keeps the questions it was opened with, while the list behind it changes
   const [asked, setAsked] = useState<AAGap[]>([]);
+  // answers that could not be saved, kept for the next try
+  const [unsaved, setUnsaved] = useState<Record<string, string>>({});
   const n = d?.questions.length ?? 0;
   if (!d || (n === 0 && !open)) return null;
   return (
@@ -45,7 +47,16 @@ export function GapsCard() {
           </button>
         </section>
       )}
-      {open && <GapSheet questions={asked} onClose={() => setOpen(false)} />}
+      {open && (
+        <GapSheet
+          questions={asked}
+          before={unsaved}
+          onClose={(left = {}) => {
+            setUnsaved(left);
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -53,13 +64,19 @@ export function GapsCard() {
 /** One question at a time. Everything answered is kept, also when the sheet is closed early. */
 export function GapSheet({
   questions,
+  before = {},
   onClose,
 }: {
   questions: AAGap[];
-  onClose: () => void;
+  before?: Record<string, string>;
+  onClose: (unsaved?: Record<string, string>) => void;
 }) {
-  const [at, setAt] = useState(0);
-  const [given, setGiven] = useState<Record<string, string>>({});
+  const [at, setAt] = useState(() => {
+    if (!Object.keys(before).length) return 0;
+    const open = questions.findIndex((x) => !before[x.key]);
+    return open < 0 ? questions.length - 1 : open;
+  });
+  const [given, setGiven] = useState(before);
   const save = useAnswerGaps();
   const box = useRef<HTMLDialogElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
@@ -87,7 +104,11 @@ export function GapSheet({
     else setAt(at + 1);
   };
   const close = () =>
-    save.isSuccess || save.isError ? onClose() : finish(given, onClose);
+    save.isSuccess
+      ? onClose()
+      : save.isError
+        ? onClose(given)
+        : finish(given, () => onClose());
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (answered(q, value)) next(value);
@@ -126,7 +147,7 @@ export function GapSheet({
           <button
             type="button"
             className="btn-primary btn-lg w-full"
-            onClick={onClose}
+            onClick={() => onClose()}
           >
             Done
           </button>
