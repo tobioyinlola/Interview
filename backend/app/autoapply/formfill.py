@@ -386,12 +386,18 @@ async def _search_box(page: Any, box: Any) -> Any:
     return typed.first if await typed.count() else None
 
 
+class ShowedNothing(AdapterError):
+    """The list was opened and drew no choices."""
+
+
 async def choose(page: Any, c: bf.Control, value: str, country: str = "", dial: str = "") -> str:
     """Choose the answer in a list drawn by script and give the words of the choice. A list that
     closes or draws itself again under the pointer is opened again."""
     for _ in range(2):
         try:
             return await _choose(page, c, value, country, dial)
+        except ShowedNothing:
+            continue  # slow to draw: that says nothing about the answer
         except AdapterError:
             raise
         except Exception:  # noqa: BLE001, S112 - it moved away: once more
@@ -463,7 +469,8 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
             await _press_choice(page, i)
             return options[i]
     await page.keyboard.press("Escape")
-    raise AdapterError("rejected", f"'{c.label}' has no choice matching your answer.")
+    kind = AdapterError if options else ShowedNothing
+    raise kind("rejected", f"'{c.label}' has no choice matching your answer.")
 
 
 # ---------------------------------------------------------------------- one box at a time

@@ -234,7 +234,7 @@ async function openChoices(page, c) {
 async function choose(page, c, value, country = "", dial = "") {
   for (let i = 0; i < 2; i++) {
     try { return await chooseOnce(page, c, value, country, dial); }
-    catch (e) { if (e instanceof NoChoice) throw e; } // it moved away: once more
+    catch (e) { if (e instanceof NoChoice && !e.empty) throw e; } // it moved away, or showed nothing: once more
   }
   return chooseOnce(page, c, value, country, dial);
 }
@@ -274,7 +274,7 @@ async function chooseOnce(page, c, value, country, dial) {
     if (i != null) return take(options, i);
   }
   await page.press("Escape");
-  throw new NoChoice();
+  throw Object.assign(new NoChoice(), { empty: !options.length });
 }
 
 // ------------------------------------------------------------------ one box at a time
