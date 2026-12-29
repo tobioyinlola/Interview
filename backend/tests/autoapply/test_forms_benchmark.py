@@ -6,7 +6,6 @@ One line per form is printed at the end (pytest -s). To see one: pytest -k "form
 
 import asyncio
 import contextlib
-import importlib.util
 import json
 import os
 import re
@@ -40,7 +39,6 @@ VALUES = {
     "notice_period": "Two weeks",
 }
 DOCX = b"PK\x03\x04" + b"\x00" * 400
-HAS_JUDGE = importlib.util.find_spec("app.autoapply.judge") is not None
 AT_ONCE = int(os.environ.get("FORMS_AT_ONCE", "3"))
 
 
@@ -143,9 +141,9 @@ def judge(s: Score, spec: dict[str, Any], got: list[dict[str, list[Any]]]) -> No
         s.problems.append("called sent, but nothing arrived")
     if len(got) > 1:
         s.problems.append("sent twice")
-    if s.outcome != want_outcome:
+    if s.outcome not in want_outcome.split("|"):
         s.problems.append(f"ended {s.outcome} ({s.message}), not {want_outcome}")
-    if want_outcome == "not_sent" and got:
+    if "not_sent" in want_outcome and got:
         s.problems.append("it was sent")
     if spec.get("reason") and not re.search(spec["reason"], s.message, re.I):
         s.problems.append(f"said {s.message!r}")
@@ -227,7 +225,5 @@ def scores(request: pytest.FixtureRequest) -> dict[str, Score]:
 
 @pytest.mark.parametrize("name", forms_site.names())
 def test_forms(name: str, scores: dict[str, Score]) -> None:
-    s, spec = scores[name], forms_site.spec(name)
-    if spec.get("needs") == "judge" and not HAS_JUDGE and s.problems:
-        pytest.xfail(f"waits for the outcome judge: {s.problems}")
+    s = scores[name]
     assert not s.problems, " | ".join(s.problems)
