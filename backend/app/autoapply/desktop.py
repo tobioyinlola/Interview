@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.autoapply import answers as answers_mod
-from app.autoapply import ats, campaign, cvfile, gaps, judge, outbox, runlog, switches
+from app.autoapply import ats, campaign, cvfile, judge, outbox, runlog, switches
 from app.autoapply.adapters import AdapterError, FormReceipt, FormSchema
 from app.config import Settings
 from app.models import Application, Executor, JobPosting, SubmissionAttempt
@@ -170,17 +170,19 @@ async def claim(
         posting = await db.get(JobPosting, app.posting_id)
         assert posting is not None
         pkg = app.package or {}
-        values = {k: str(v["value"]) for k, v in (pkg.get("answers") or {}).items()}
-        # everything on file now (answers saved after this was prepared too), under every name
-        # forms use for it; what this application's package says comes first
+        # the contact details on file now, and what was answered for this very application. It asks
+        # for every other answer with the question's own words (draft_answers), since only they say
+        # which country, which skill or whose details are meant
+        prepared = pkg.get("answers") or {}
+        values = {
+            k: str(v["value"])
+            for k, v in prepared.items()
+            if answers_mod.general(k) or v.get("source") == "this application"
+        }
         on_file, _ = await answers_mod.on_file(db, app.user_id, now)
         for k, v in on_file.items():
-            values.setdefault(k, str(v["value"]))
-        if answers_mod.WORK_COUNTRIES in on_file:
-            # which country a form means is only known from its words: it asks for these answers
-            # (draft_answers) with the question, and is told Yes or No for that country
-            for k in answers_mod.LEGAL_FIELDS:
-                values.pop(k, None)
+            if answers_mod.general(k):
+                values.setdefault(k, str(v["value"]))
         cover = str(pkg.get("cover_text") or "").strip()
         if cover:
             values.setdefault("cover_letter", cover)  # for a cover-letter box that takes text
@@ -468,19 +470,6 @@ async def stale_leases(maker: async_sessionmaker[AsyncSession], now: datetime) -
         return len(rows)
 
 
-def _as_option(questions: list[dict[str, Any]], field: str, value: str) -> str:
-    """The answer in the form's own words, or "" when none of its choices says it."""
-    from app.autoapply.browserform import pick
-
-    options = next(
-        ([str(o) for o in q.get("options") or []] for q in questions if q.get("field") == field), []
-    )
-    if not options:
-        return value
-    i = pick(options, value)
-    return options[i] if i is not None else ""
-
-
 async def draft_answers(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -491,8 +480,9 @@ async def draft_answers(
     now: datetime,
     settings: Settings,
 ) -> dict[str, str] | None:
-    """Answers for required questions the live form asks that nothing on file answers, written from
-    the CV and the job (never a legal statement). None when the attempt is not this desktop's."""
+    """Answers for the questions the live form asks: what is the candidate's own, worked out for the
+    question, else written from the CV and the job. A question only they can answer is left out.
+    None when the attempt is not this desktop's."""
     async with maker() as db:
         held = await _mine(db, user_id, attempt_id, executor_id, ("claimed",))
         if held is None:
@@ -502,30 +492,23 @@ async def draft_answers(
         posting = await db.get(JobPosting, app.posting_id)
         known, facts = await answers_mod.on_file(db, user_id, now)
         cv_text = str(((app.package or {}).get("cv") or {}).get("submitted_text") or "")
-        job = (
-            {"title": posting.title, "company": posting.company, "description": posting.description}
-            if posting is not None
-            else {}
-        )
+        job, own = answers_mod.job_facts(posting), dict(app.answers or {})
         await db.commit()
     allow = answers_mod.allowance(maker, user_id, now, settings)
     try:
-        settled = answers_mod.apply_work_right(
-            [(str(q.get("field") or ""), str(q.get("question") or "")) for q in questions],
-            posting.region if posting is not None else None,
-            known,
+        done, _ = answers_mod.settle(
+            questions, answers_mod.person_of(known, facts, cv_text, now), job, own
         )
-        done = {k: _as_option(questions, k, v["value"]) for k, v in settled.items()}
-        done = {k: v for k, v in done.items() if v}
-        rest = [q for q in questions if str(q.get("field") or "") not in done]
-        # what they answered since, whatever the form calls the question
-        found, _ = gaps.on_file(
-            rest, facts=facts, known=known, region=posting.region if posting else None
-        )
-        done |= {k: v["value"] for k, v in found.items()}
-        rest = gaps.for_model([q for q in rest if str(q.get("field") or "") not in done], known)
         out = await answers_mod.draft(
-            llm, rest, facts=facts, cv_text=cv_text, saved=known, job=job, allow=allow
+            llm,
+            questions,
+            facts=facts,
+            cv_text=cv_text,
+            saved=known,
+            job=job,
+            allow=allow,
+            own=own,
+            now=now,
         )
     except answers_mod.AnswersPausedError:
         async with maker() as db:
@@ -533,7 +516,6 @@ async def draft_answers(
             if held is not None:
                 await outbox.hold_for_tomorrow(db, *held, now)
         return None  # no longer this computer's: it moves on to the next one
-    out = {**done, **out}
     if out:
         async with maker() as db:
             for field in out:
@@ -547,7 +529,7 @@ async def draft_answers(
                     now=now,
                     field=field,
                     label=field,
-                    source="written from your CV",
+                    source=done[field]["source"] if field in done else answers_mod.WRITTEN,
                 )
             await db.commit()
     return out

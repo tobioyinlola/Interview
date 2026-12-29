@@ -21,7 +21,8 @@
   "datenschutz": "yes"
  },
  "values": {
-  "t": "+234 801 234 5678"
+  "t": "+234 801 234 5678",
+  "notice_period": "4 March 2027"
  },
  "expect": {
   "first_name": "Ada",

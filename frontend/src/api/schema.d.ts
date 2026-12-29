@@ -5735,13 +5735,35 @@ export interface components {
         };
         /** DraftQuestion */
         DraftQuestion: {
+            /**
+             * Autocomplete
+             * @default
+             */
+            autocomplete: string;
             /** Field */
             field: string;
+            /**
+             * Help
+             * @default
+             */
+            help: string;
+            /**
+             * Itype
+             * @default
+             */
+            itype: string;
+            /**
+             * Key
+             * @default
+             */
+            key: string;
             /**
              * Kind
              * @default answer
              */
             kind: string;
+            /** Maxlength */
+            maxlength?: number | null;
             /** Options */
             options?: string[];
             /**
@@ -5749,6 +5771,16 @@ export interface components {
              * @default
              */
             question: string;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+            /**
+             * Section
+             * @default
+             */
+            section: string;
         };
         /** EditIn */
         EditIn: {
@@ -7636,6 +7668,10 @@ export interface components {
              */
             provider: string;
             seen?: components["schemas"]["SeenIn"] | null;
+            /** Sent */
+            sent?: {
+                [key: string]: unknown;
+            }[];
             /**
              * Status
              * @enum {string}

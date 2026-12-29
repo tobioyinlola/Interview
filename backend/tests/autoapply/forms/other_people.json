@@ -1,0 +1,9 @@
+{
+  "about": "Boxes that ask for somebody else's details, with the ids and hints of the person's own. They are optional, so they stay empty; so does a question nothing answers. The headline has a limit.",
+  "fields": ["Full name", "Headline", "bicycle"],
+  "answers": { "headline": "Site engineer with nine years on bridges and tunnels. Based in Lagos and ready to travel." },
+  "expect": {
+    "own_name": "Ada Okoye", "own_email": "ada@example.com", "own_phone": { "digits": "2348012345678" },
+    "headline": { "starts": "Site engineer with nine years on bridges", "max": 70 }, "cv": { "file": "pdf" }
+  }
+}

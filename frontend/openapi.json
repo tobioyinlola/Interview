@@ -3836,10 +3836,34 @@
       },
       "DraftQuestion": {
         "properties": {
+          "autocomplete": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Autocomplete",
+            "type": "string"
+          },
           "field": {
             "maxLength": 120,
             "minLength": 1,
             "title": "Field",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Help",
+            "type": "string"
+          },
+          "itype": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Itype",
+            "type": "string"
+          },
+          "key": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Key",
             "type": "string"
           },
           "kind": {
@@ -3848,11 +3872,23 @@
             "title": "Kind",
             "type": "string"
           },
+          "maxlength": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxlength"
+          },
           "options": {
             "items": {
               "type": "string"
             },
-            "maxItems": 200,
+            "maxItems": 400,
             "title": "Options",
             "type": "array"
           },
@@ -3860,6 +3896,17 @@
             "default": "",
             "maxLength": 400,
             "title": "Question",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "section": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Section",
             "type": "string"
           }
         },
@@ -9297,6 +9344,15 @@
                 "type": "null"
               }
             ]
+          },
+          "sent": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 300,
+            "title": "Sent",
+            "type": "array"
           },
           "status": {
             "enum": [

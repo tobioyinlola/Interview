@@ -29,10 +29,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.autoapply import answers as answers_mod
 from app.autoapply import ats
 from app.autoapply.adapters import FormField, FormSchema
-from app.autoapply.meaning import Question, question_key
+from app.autoapply.meaning import Question, is_consent, question_key
 from app.models import Application, FormTemplate, JobPosting, PostingForm
 from app.services.events import record_from
 
@@ -72,7 +71,16 @@ def field_of(f: FormField, step: int = 1, *, conditional: bool = False) -> dict[
     options = [" ".join(str(o).split())[:160] for o in f.options[:MAX_OPTIONS]]
     kind = f.kind if f.kind in KINDS else "text"
     out: dict[str, Any] = {
-        "key": question_key(Question(label, kind, tuple(options), bool(f.required), f.name))[:200],
+        "key": question_key(
+            Question(
+                label,
+                kind,
+                tuple(options),
+                bool(f.required),
+                f.name,
+                section=str(getattr(f, "section", "") or ""),
+            )
+        )[:200],
         "name": str(f.name)[:200],
         "label": label,
         "kind": kind,
@@ -95,7 +103,7 @@ def is_standard(f: dict[str, Any]) -> bool:
     return (
         name in STANDARD
         or name.startswith("eeo_")
-        or (f["kind"] == "declaration" and answers_mod.consent(str(f["label"])))
+        or (f["kind"] == "declaration" and is_consent(str(f["label"])))
     )
 
 
@@ -152,6 +160,8 @@ def as_questions(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "kind": f["kind"],
             "required": bool(f["required"]),
             **({"options": f["options"]} if f.get("options") else {}),
+            **({"section": f["section"]} if f.get("section") else {}),
+            **({"maxlength": f["limits"]["max"]} if f.get("limits") else {}),
         }
         for f in fields
         if f["kind"] in ("text", "choice", "declaration")
@@ -322,7 +332,13 @@ async def fresh(db: AsyncSession, posting_id: uuid.UUID, now: datetime) -> Store
         return None
     fields = [
         FormField(
-            f["name"], f["label"], bool(f["required"]), f["kind"], list(f.get("options") or [])
+            f["name"],
+            f["label"],
+            bool(f["required"]),
+            f["kind"],
+            list(f.get("options") or []),
+            section=f.get("section") or "",
+            maxlength=(f.get("limits") or {}).get("max"),
         )
         for f in [*template.fields, *row.questions]
         if not f.get("conditional")
@@ -410,6 +426,8 @@ async def asked_later(
                 if n.get("options")
                 else "text",
                 [str(o) for o in n.get("options") or []],
+                section=str(n.get("section") or ""),
+                maxlength=n.get("maxlength"),
             ),
             conditional=True,
         )

@@ -16,7 +16,8 @@
   "permis": "Oui"
  },
  "values": {
-  "l": "+234 801 234 5678"
+  "l": "+234 801 234 5678",
+  "notice_period": "4 March 2027"
  },
  "expect": {
   "prenom": "Ada",

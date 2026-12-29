@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from app.autoapply import ats, cvfile, judge
+from app.autoapply import ats, choose, cvfile, judge, planner
 from app.autoapply import formfill as ff
 from app.autoapply.adapters import (
     AdapterError,
@@ -42,6 +42,7 @@ from app.autoapply.adapters import (
     Progress,
     Watcher,
 )
+from app.autoapply.meaning import BOXES, VOLUNTARY, Question, understand
 from app.services.url_guard import UrlRejected, validate_public_url, validate_url_syntax
 
 log = logging.getLogger("app.autoapply.browserform")
@@ -64,9 +65,9 @@ MAX_STEPS = 8  # screens a multi-step form may have
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024  # most forms refuse more; the CV is a page or two
 LOAD_MS = 45_000
 SUBMIT_MS = 40_000
-MAX_OPTIONS = 400  # a longer list is still matched against whole (Control.every)
 MAX_BACK = 2  # times a form may send the reader back to an earlier screen
 STATE_S = 10.0  # how long the page has to say how it looks
+MAX_OPTIONS = 400  # a longer list is still matched against whole (Control.every)
 
 CLOSED_TEXT = re.compile(
     r"no longer (accepting|available|open)|position (has been |is )?(filled|closed)"
@@ -76,76 +77,6 @@ CLOSED_TEXT = re.compile(
 )
 BLOCK_TITLE = re.compile(r"just a moment|access denied|attention required|are you a robot", re.I)
 LOGIN_TEXT = re.compile(r"\b(sign in|log in|create an account) to (apply|continue)\b", re.I)
-# Names forms use for what the facts hold: (name we answer under, what the form's label looks like)
-CANON = (
-    ("first_name", r"first.?name|given.?name"),
-    ("last_name", r"last.?name|family.?name|surname"),
-    ("email", r"e-?mail"),
-    ("phone", r"phone|mobile|telephone"),
-    ("linkedin", r"linked.?in"),
-    ("github", r"github"),
-    ("website", r"website|portfolio|personal (site|url)"),
-    ("current_company", r"current (company|employer)|^org$|^employer"),
-    ("country", r"^country"),
-    ("location", r"location|^city\b|where are you (based|located)|^address"),
-    ("name", r"^(legal |full |your )?name$"),
-)
-# Ashby's own names for its built-in questions
-# Questions forms ask in their own words, under one name each, so one saved answer fits every form.
-# Kept identical to desktop/src/auto/rules.js (a parity test compares them).
-QUESTIONS = (
-    ("requires_sponsorship", r"sponsor"),
-    (
-        "work_authorization",
-        r"(legally|authori[sz]ed|eligible|right) .*work|work authori[sz]ation"
-        r"|work (in|within) the (us|u\.s\.|united states|uk|country)",
-    ),
-    ("citizenship", r"citizen|nationality|permanent resident|green card"),
-    ("security_clearance", r"clearance"),
-    ("criminal_record", r"criminal|convicted|conviction|felony|misdemeanou?r"),
-    ("relocate", r"relocat"),
-    (
-        "salary_expectation",
-        r"(salary|compensation|pay) (expectation|requirement|range)|expected (salary|compensation)"
-        r"|desired (salary|compensation)|salary (are you|do you|would you)"
-        r"|salary .*(target|looking)",
-    ),
-    (
-        "notice_period",
-        r"notice period|how soon can you start|available to start|earliest .*start|start date"
-        r"|when (can|could|would|are) you .*start",
-    ),
-    ("years_experience", r"years of .*experience|how many years"),
-    (
-        "how_heard",
-        r"how did you (hear|find|learn)|where did you (hear|find|learn)|how .*hear about",
-    ),
-    ("cover_letter", r"cover letter"),
-    ("eeo_gender", r"\bgender\b"),
-    ("eeo_race", r"\brace\b|ethnic|hispanic|latino"),
-    ("eeo_veteran", r"veteran"),
-    ("eeo_disability", r"disabilit"),
-    ("eeo_orientation", r"sexual orientation|lgbt"),
-    ("eeo_transgender", r"transgender"),
-    ("eeo_age", r"\byour (current )?age\b|\bage (range|group|bracket)"),
-)
-SHARED = {name for name, _ in QUESTIONS}
-DECLINE = re.compile(
-    r"decline|prefer not|do not wish|don'?t wish|do not want to (answer|say|disclose)|rather not"
-    r"|not to (say|answer|disclose|identify)|choose not|no answer"
-)
-HEARD = (
-    re.compile(r"job board"),
-    re.compile(r"\bother\b"),
-    re.compile(r"internet|online|search|website"),
-)
-
-SYSTEM_FIELDS = {
-    "_systemfield_name": "name",
-    "_systemfield_email": "email",
-    "_systemfield_location": "location",
-}
-
 # The page as it is now, for the judge (the same script the desktop app uses).
 STATE = (Path(__file__).with_name("page_state.js")).read_text()
 # Required controls on screen that are still empty (checked before the submit button is pressed).
@@ -236,212 +167,194 @@ class Control:
         """What finds this control again when the page has given it another id."""
         return (self.label, self.section, self.entry, self.ctl)
 
+    def question(self) -> Question:
+        """What it asks, for `meaning`."""
+        return Question(
+            self.label,
+            self.kind,
+            tuple(self.options),
+            self.required,
+            self.key,
+            self.help,
+            self.section,
+            self.itype if self.kind == "text" else "",
+            self.autocomplete,
+            self.maxlength,
+        )
+
+
+# What a control is called when its question is plainly one of the usual ones, asked the usual way.
+# The desktop app gives only the contact details a name (rules.js); it asks for the rest.
+NAMES = (
+    BOXES
+    | VOLUNTARY
+    | frozenset(
+        "requires_sponsorship work_authorization citizenship security_clearance criminal_record"
+        " relocate salary_expectation notice_period years_experience how_heard cover_letter".split()
+    )
+)
+ANOTHER_FILE = re.compile(
+    r"certificat|transcript|portfolio|photo|picture|passport|licen[cs]e|reference|sample|\bid\b"
+    r"|identity|diploma|degree|zeugnis|zertifikat|diplome",
+    re.I,
+)
+
 
 def canonical(label: str, key: str) -> str:
-    """The name the facts use for this question, when it plainly is one of the usual ones."""
-    low, k = label.lower().strip(), key.lower()
-    if k in SYSTEM_FIELDS:
-        return SYSTEM_FIELDS[k]
-    if len(low) <= 40:
-        for name, pattern in CANON:
-            if re.search(pattern, low):
-                return name
-    for name, pattern in CANON[:7]:  # first/last name, email, phone, linkedin, github, website
-        if re.fullmatch(pattern, k) or k == name:
-            return name
-    return key
+    """The name the facts use for this question when it is one of the contact details."""
+    m = understand(Question(label, key=key))
+    return m.topic if m.topic in BOXES and m.subject == "applicant" else key
 
 
 def semantic(label: str) -> str | None:
     """The name a question goes by, when it is one of the usual ones."""
-    low = (label or "").lower()
-    for name, pattern in QUESTIONS:
-        if re.search(pattern, low):
-            return name
-    return None
+    topic = understand(Question(label)).topic
+    return topic if topic in NAMES and topic not in BOXES else None
 
 
-def _consent(label: str) -> bool:
-    from app.autoapply.answers import consent
-
-    return consent(label)
-
-
-def decline_index(options: list[str]) -> int | None:
-    """The option that declines a voluntary question, if the form offers one."""
-    for i, o in enumerate(options):
-        if DECLINE.search(o.lower()):
-            return i
-    return None
-
-
-def heard_index(options: list[str]) -> int | None:
-    """How the candidate heard about the job: the app found it on a job board."""
-    for rx in HEARD:
-        for i, o in enumerate(options):
-            if rx.search(o.lower()):
-                return i
-    return None
+def name_of(q: Question) -> str:
+    """The usual name of a question, else the page's own. An answer kept under a usual name may go
+    in as it is, so a question about somebody else, about one skill or asked the other way round
+    never has one."""
+    m = understand(q)
+    odd = {"unread", "follow_up", "several", "statement", "twofold"} & set(m.tags)
+    plain = m.subject == "applicant" and not m.negated and not odd
+    if q.kind != "declaration" and m.topic in NAMES and plain and not m.about:
+        return m.topic
+    return f"q_{q.key}" if q.key in NAMES or q.key in ("resume", "cv") else q.key
 
 
 def resolve_values(controls: list["Control"], values: dict[str, str]) -> dict[str, str]:
-    """Answers the app can honestly give itself: declining a voluntary self-identification, and
-    where the job was found. Never overrides an answer the candidate has."""
-    out: dict[str, str] = {}
+    """Answers the app can honestly give itself: an agreement box the candidate gave by turning
+    Auto-Apply on, declining a voluntary self-identification, and where the job was found. Never
+    overrides an answer the candidate has."""
+    nobody, out = planner.Person(), {}
     for c in controls:
-        if not values.get(c.name) and c.kind == "declaration" and _consent(c.label):
-            out[c.name] = "yes"  # an agreement box the candidate gave by turning Auto-Apply on
+        if c.key not in NAMES and values.get(c.key) and not values.get(c.name):
+            # answered under the page's own name for it. Never when that name is one of ours: the
+            # box with the id "email" under "Emergency contact" does not ask for the person's own
+            out[c.name] = values[c.key]
+        if values.get(c.name) or c.name in out or c.kind not in ("declaration", "choice"):
             continue
-        if values.get(c.name) or not c.options or c.kind != "choice":
-            continue
-        i = None
-        if c.name.startswith("eeo_"):
-            i = decline_index(c.options)
-        elif c.name == "how_heard":
-            i = heard_index(c.options)
-        if i is not None:
-            out[c.name] = c.options[i]
+        q = c.question()
+        m = understand(q)
+        if m.topic in ("consent", "marketing", "how_heard") or m.voluntary:
+            got = planner.answer(q, m, nobody, {})
+            if got.ok:
+                out[c.name] = got.value
     return out
 
 
-def controls_from(raw: dict[str, Any]) -> list[Control]:
-    """The scan turned into controls: kind, canonical name, options. Two different questions on one
-    form never share a name ("authorized in the US?", "authorized in the UK?"): each keeps its own
-    answer."""
-    out = _controls_from(raw)
+def controls_from(raw: dict[str, Any], names: dict[str, str] | None = None) -> list[Control]:
+    """The scan turned into controls: kind, name, options. Two different questions on one form never
+    share a name ("authorized in the US?", "authorized in the UK?"): each keeps its own answer.
+    `names` carries the names already given on this form from one step to the next."""
+    out = [_control(c) for c in raw["controls"]]
     for c, r in zip(out, raw["controls"], strict=True):
         _details(c, r)
-    _name_files(out)
-    seen: dict[str, str] = {}
-    for c, r in zip(out, raw["controls"], strict=True):
-        shared = c.name in SHARED and c.name in seen and seen[c.name] != c.label
-        if shared and r["key"] != c.name:
-            # still a question that may be declined, when it is one
-            c.name = f"{c.name}__{r['key']}" if c.name.startswith("eeo_") else r["key"]
+    _halves_of_a_name(out)
+    _the_cv(out)
+    seen = names if names is not None else {}
+    for c in out:
+        if c.kind != "file" and c.name != c.key and seen.get(c.name, c.label) != c.label:
+            c.name = f"q_{c.key}" if c.key in NAMES else c.key
         seen.setdefault(c.name, c.label)
     return out
 
 
 def _details(c: Control, r: dict[str, Any]) -> None:
     """What else the scan said about a control."""
-    c.key, c.itype = str(r["key"]), str(r.get("type") or "")
-    c.help, c.section = str(r.get("help") or ""), str(r.get("section") or "")
-    c.entry, c.autocomplete = int(r.get("entry") or 0), str(r.get("autocomplete") or "")
-    c.accept = str(r.get("accept") or "")
-    c.maxlength, c.maxwords = r.get("maxlength"), r.get("maxwords")
+    c.itype, c.entry = str(r.get("type") or ""), int(r.get("entry") or 0)
+    c.accept, c.maxwords = str(r.get("accept") or ""), r.get("maxwords")
     c.minimum, c.maximum, c.step = r.get("min"), r.get("max"), r.get("step")
     c.pick_min, c.pick_max = r.get("pickMin"), r.get("pickMax")
     c.every = [o for o in r["options"] if o]
     c.order, c.sep = str(r.get("order") or ""), str(r.get("sep") or "")
     c.parts, c.hidden = list(r.get("parts") or []), bool(r.get("hidden"))
     if c.kind == "choice" and c.name in ("phone", "email", "first_name", "last_name", "name"):
-        c.name = c.key  # "Phone type": a list never holds the number itself
+        c.name = (
+            f"q_{c.key}" if c.key in NAMES else c.key
+        )  # "Phone type": a list never holds the number itself
     if r.get("dial"):
         c.dial, c.name = True, "phone_country"
     if c.ctl in ("group", "buttons"):
         c.multi = bool(r["multi"])
 
 
-OTHER_FILES = re.compile(
-    r"transcript|certificat|zertifikat|zeugnis|dipl[oô]m|photo|picture|image|\bfoto\b|portfolio"
-    r"|work sample|reference|passport|identity|\bid card|licen[cs]e|visa|\bvideo\b"
-    r"|additional|other",
-    re.I,
-)
-
-
-def _name_files(controls: list[Control]) -> None:
-    """A box for the CV under an unusual label ("Attach your document") is still the CV's, when no
-    other box is."""
-    files = [c for c in controls if c.kind == "file"]
-    if not files or any(c.name in ("resume", "cv") for c in files):
-        return
-    free = [c for c in files if c.name != "cover_letter" and not OTHER_FILES.search(c.label)]
-    best = next((c for c in free if c.required), free[0] if free else None)
-    if best is not None:
-        best.name = "resume"
-
-
-def _controls_from(raw: dict[str, Any]) -> list[Control]:
-    out: list[Control] = []
-    for c in raw["controls"]:
-        label, ctl = c["label"], c["ctl"]
-        options = [o for o in c["options"] if o][:MAX_OPTIONS] if len(c["options"]) <= 400 else []
-        if ctl == "file":
-            name = (
-                "cover_letter"
-                if re.search(
-                    r"cover|anschreiben|motivation|lettre|carta de present",
-                    f"{label} {c['key']}",
-                    re.I,
-                )
-                else "resume"
-                if re.search(
-                    r"resume|résumé|(?<![a-z])cv(?![a-z])|curr[ií]cul|lebenslauf|hoja de vida",
-                    f"{label} {c['key']}",
-                    re.I,
-                )
-                else c["key"]
-            )
-            out.append(Control(name, label or name, "file", c["required"], c["selector"], ctl))
-        elif ctl == "single":
-            out.append(
-                Control(
-                    c["key"], c["one"] or label, "declaration", c["required"], c["selector"], ctl
-                )
-            )
-        elif ctl == "buttons":
-            slug = "q_" + re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:50]
-            out.append(
-                Control(
-                    semantic(label) or slug,
-                    label or slug,
-                    "choice",
-                    c["required"],
-                    c["selector"],
-                    ctl,
-                    options,
-                )
-            )
-        elif ctl in ("group", "select", "combo"):
-            std = canonical(label, c["key"]) if ctl != "group" else c["key"]
-            name = (semantic(label) or std) if std == c["key"] else std
-            out.append(
-                Control(
-                    name,
-                    label or c["key"],
-                    "choice",
-                    c["required"],
-                    c["selector"],
-                    ctl,
-                    options,
-                    c["multi"],
-                )
-            )
-        else:
-            out.append(
-                Control(
-                    _text_name(label, c["key"]),
-                    label or c["key"],
-                    "text",
-                    c["required"],
-                    c["selector"],
-                    ctl,
-                    itype=str(c.get("type") or ""),
-                )
-            )
+def _control(c: dict[str, Any]) -> Control:
+    ctl, key = str(c["ctl"]), str(c["key"])
+    label = str((c["one"] if ctl == "single" else "") or c["label"])
+    kind = {"file": "file", "single": "declaration", "text": "text"}.get(
+        ctl, "choice" if ctl in ("buttons", "group", "select", "combo") else "text"
+    )
+    options = [o for o in c["options"] if o] if len(c["options"]) <= MAX_OPTIONS else []
+    limit = c.get("maxlength")
+    if ctl == "buttons":
+        key = "q_" + re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:50]
+    out = Control(
+        key,
+        label,
+        kind,
+        bool(c["required"]),
+        c["selector"],
+        ctl,
+        options if kind == "choice" else [],
+        bool(c.get("multi")) if ctl in ("group", "select", "combo") else False,
+        itype=str(c.get("type") or "") if kind == "text" else "",
+        key=key,
+        section=str(c.get("section") or ""),
+        help=str(c.get("help") or ""),
+        maxlength=limit if isinstance(limit, int) and limit > 0 else None,
+        autocomplete=str(c.get("autocomplete") or ""),
+    )
+    if kind == "file":
+        out.name = understand(out.question()).topic or key
+    else:
+        out.name = name_of(out.question())
+    out.label = label or out.name
     return out
 
 
-def _text_name(label: str, key: str) -> str:
-    std = canonical(label, key)
-    return (semantic(label) or std) if std == key else std
+def _halves_of_a_name(controls: list[Control]) -> None:
+    """ "Name" beside "Last name" is the first name, and "Nom" beside "Prénom" the last."""
+    by = {c.name: c for c in controls}
+    whole = by.get("name")
+    if whole is not None and ("last_name" in by) != ("first_name" in by):
+        whole.name = "first_name" if "last_name" in by else "last_name"
+
+
+def _the_cv(controls: list[Control]) -> None:
+    """The only file asked for ("Attach your document"), or the only one that must be, is the CV."""
+    files = [c for c in controls if c.kind == "file"]
+    if any(c.name == "resume" for c in files):
+        return
+    open_ = [
+        c
+        for c in files
+        if c.name != "cover_letter" and not ANOTHER_FILE.search(f"{c.label} {c.key} {c.section}")
+    ]
+    if len(open_) > 1:
+        open_ = [c for c in open_ if c.required]
+    if len(open_) == 1:
+        open_[0].name = "resume"
 
 
 def schema_from(controls: list[Control], captcha: bool) -> FormSchema:
-    # the country code beside the telephone number is answered by the number itself
     fields = [
-        FormField(c.name, c.label, c.required and not c.dial, c.kind, c.options) for c in controls
+        FormField(
+            c.name,
+            c.label,
+            c.required and not c.dial,  # that is answered by the number itself
+            c.kind,
+            c.options,
+            c.key,
+            c.section,
+            c.help,
+            c.itype if c.kind == "text" else "",
+            c.maxlength,
+            c.autocomplete,
+        )  # fmt: skip
+        for c in controls
     ]
     if captcha:
         fields.append(FormField("captcha", "Prove you are human", True, "captcha"))
@@ -455,19 +368,7 @@ def norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
-def pick(options: list[str], wanted: str) -> int | None:
-    """The option that is the answer: the same words, else one containing them (or the reverse)."""
-    w = norm(wanted)
-    if not w:
-        return None
-    for i, o in enumerate(options):
-        if norm(o) == w:
-            return i
-    for i, o in enumerate(options):
-        n = norm(o)
-        if n and min(len(n), len(w)) >= 2 and (f" {w} " in f" {n} " or f" {n} " in f" {w} "):
-            return i  # whole words only: "No" is not found inside "Nigeria"
-    return None
+pick = choose.choose
 
 
 class BrowserForm:
@@ -755,6 +656,7 @@ class BrowserForm:
                 await progress(kind, **data)
 
         cover = values.get("cover_letter", "")
+        names: dict[str, str] = {}  # the name each question on this form was given
         documents: list[dict[str, Any]] = []
         placed: dict[tuple[str, str, int, str], tuple[Control, dict[str, Any]]] = {}
         own: dict[tuple[str, str, int, str], str] = {}  # an answer reworded for one list only
@@ -770,7 +672,8 @@ class BrowserForm:
                     )
             for c in controls:  # what a list offers has to be seen before it can be answered
                 if c.ctl == "combo" and not c.options and not values.get(c.name) and not c.dial:
-                    if c.required or c.name.startswith("eeo_") or c.name == "how_heard":
+                    m = understand(c.question())
+                    if c.required or m.voluntary or m.topic == "how_heard":
                         c.options = await _open_choices(page, c)
             values.update(resolve_values(controls, values))  # what is ours to answer honestly
             need = _unanswered(controls, values)
@@ -843,7 +746,7 @@ class BrowserForm:
                 await ff.quiet(page, 60, 600)
                 later = [
                     c
-                    for c in controls_from(await page.evaluate(SCAN))
+                    for c in controls_from(await page.evaluate(SCAN), names)
                     if c.place not in met and (c.selector, c.ctl) not in met
                 ]
                 if not later:
@@ -860,7 +763,7 @@ class BrowserForm:
             and if the page still holds something else, the application is not sent."""
             for again in (False, True):
                 await ff.quiet(page, 150, 1200)
-                now = controls_from(await page.evaluate(SCAN))
+                now = controls_from(await page.evaluate(SCAN), names)
                 got = await ff.look(page, now, [d["name"] for d in documents])
                 wrong: list[tuple[Control, dict[str, Any]]] = []
                 for c, g in zip(now, got, strict=True):
@@ -898,11 +801,11 @@ class BrowserForm:
                 scan = await page.evaluate(SCAN)
             if scan["captcha"]:
                 raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
-            controls = controls_from(scan)
+            controls = controls_from(scan, names)
             screen = frozenset(c.place for c in controls)
             if screens and screen == screens[-1]:
                 # still here: the screen says what it will not take. Put that right once.
-                if corrected or not await self._correct(page, values, ask, fill, say):
+                if corrected or not await self._correct(page, values, ask, fill, say, names):
                     raise AdapterError("rejected", "The form did not move on to its next step.")
                 corrected = True
             else:
@@ -930,7 +833,7 @@ class BrowserForm:
                 controls = await answer(
                     [
                         c
-                        for c in controls_from(await page.evaluate(SCAN))
+                        for c in controls_from(await page.evaluate(SCAN), names)
                         if _planned(placed, c) is None and c.kind != "file"
                     ]
                 )
@@ -950,7 +853,7 @@ class BrowserForm:
         await dismiss_banner(page, say)  # one may have come up while the form was being filled
         late = [
             c
-            for c in controls_from(await page.evaluate(SCAN))
+            for c in controls_from(await page.evaluate(SCAN), names)
             if _planned(placed, c) is None and c.place not in screen and c.kind != "file"
         ]
         if any(c.required for c in late):  # a question that came up after the rest was done
@@ -962,7 +865,11 @@ class BrowserForm:
                 break
             except AdapterError as exc:
                 # the page says what is wrong and is still there, so nothing was sent
-                if last or not exc.refused or not await self._correct(page, values, ask, fill, say):
+                if (
+                    last
+                    or not exc.refused
+                    or not await self._correct(page, values, ask, fill, say, names)
+                ):
                     exc.sent = list(sent.values())
                     raise
                 await read_back(step)
@@ -977,11 +884,12 @@ class BrowserForm:
         ask: Ask | None,
         fill: Callable[..., Awaitable[dict[str, Any] | None]],
         say: Callable[..., Awaitable[None]],
+        names: dict[str, str] | None = None,
     ) -> bool:
         """Read what the form refused and why, and answer those boxes again. True when something
         changed, so that pressing the button again is worth it."""
         await ff.quiet(page, 150, 1000)
-        controls = [c for c in controls_from(await page.evaluate(SCAN)) if c.kind != "file"]
+        controls = [c for c in controls_from(await page.evaluate(SCAN), names) if c.kind != "file"]
         said = await page.evaluate(REFUSED, [c.selector for c in controls])
         wrong = [(c, str(m)) for c, m in zip(controls, said, strict=True) if m is not None]
         changed: list[Control] = []
@@ -1381,12 +1289,24 @@ async def _once_more(
     return await go()
 
 
+def _about(c: Control) -> dict[str, Any]:
+    """What else the page says of a question, for reading it right."""
+    more = {
+        k: getattr(c, k) for k in ("key", "section", "help", "itype", "maxlength", "autocomplete")
+    }
+    if c.kind != "text":
+        more["itype"] = ""  # how a list is drawn says nothing of what it asks
+    return {**{k: v for k, v in more.items() if v}, "required": c.required}
+
+
 def _question(c: Control, options: list[str], reason: str) -> dict[str, Any]:
     q: dict[str, Any] = {
         "kind": "declaration" if c.kind == "declaration" else "answer",
         "field": c.name,
         "question": f"{c.label} ({reason})",
+        "label": c.label,
         "reason": reason,
+        **_about(c),
     }
     if options:
         q["options"] = list(options)
@@ -1421,6 +1341,7 @@ def _unanswered(controls: list[Control], values: dict[str, str]) -> list[dict[st
             "field": c.name,
             "question": c.label,
             "reason": "The form asks this and you have not answered it yet.",
+            **_about(c),
         }
         if c.options:
             item["options"] = list(c.options)

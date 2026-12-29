@@ -133,7 +133,12 @@ async def test_a_page_that_says_thank_you_is_kept_too(
     ],
 )
 def test_the_right_to_work_is_answered_for_the_country_asked_about(question, region, mine, said):
-    assert answers.work_right(question, region, mine) == said
+    from app.autoapply import planner
+    from app.autoapply.meaning import Question, understand
+
+    q = Question(question, "choice", ("Yes", "No"))
+    own = planner.Person(known={"work_countries": {"value": mine, "source": "saved answer"}})
+    assert planner.answer(q, understand(q), own, {"region": region}).value == (said or "")
 
 
 async def test_the_basics_are_asked_before_it_can_start(ada, settings):

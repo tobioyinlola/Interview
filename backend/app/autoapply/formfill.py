@@ -454,7 +454,7 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
             if await search.input_value():
                 await search.fill("")
             if text:
-                await search.press_sequentially(text[:60], delay=4)
+                await search.press_sequentially(text[:60], delay=4, timeout=8000)
         options = await _wait_list(page, c, 5.0 if text else 2.5, lambda o: exact(o) is not None)
         i = match(options)
         if i is None and not text:
@@ -490,7 +490,7 @@ async def _type_text(page: Any, where: Any, value: str, slowly: bool) -> None:
     # the page changed what was put in at once: this time key by key, as a person would
     await where.click(timeout=5000)
     await where.fill("", timeout=5000)
-    await where.press_sequentially(value[:400], delay=8)
+    await where.press_sequentially(value[:400], delay=8, timeout=15000)
     if len(value) > 400:
         await page.keyboard.insert_text(value[400:])
     await where.evaluate("el => el.blur()")
@@ -557,13 +557,13 @@ async def _put_date(page: Any, c: bf.Control, value: str, lang: str) -> dict[str
     for order, sep in date_orders(c, lang):
         text = written(iso, order, sep)
         await where.click(timeout=5000)
-        await where.fill("")
-        await where.press_sequentially(text, delay=8)
+        await where.fill("", timeout=5000)
+        await where.press_sequentially(text, delay=8, timeout=8000)
         # moving on is what makes a calendar take the date. Never Enter: it can send the form
         await page.keyboard.press("Tab")
         await page.keyboard.press("Escape")
         await quiet(page, 80, 400)
-        kept = (await where.input_value()).strip()
+        kept = (await where.input_value(timeout=5000)).strip()
         if kept and (kept == text or read_date(kept, order) == iso):
             want["order"] = order
             return want
@@ -575,10 +575,10 @@ async def _put_slider(page: Any, where: Any, value: str) -> None:
     if not n:
         raise ValueError(value)
     target = float(n.group(0))
-    await where.focus()
+    await where.focus(timeout=5000)
     await page.keyboard.press("Home")
     for _ in range(200):
-        now = float(await where.get_attribute("aria-valuenow") or 0)
+        now = float(await where.get_attribute("aria-valuenow", timeout=5000) or 0)
         if now >= target:
             return
         await page.keyboard.press("ArrowRight")
@@ -591,8 +591,8 @@ async def _put_suggested(
     tries = [value] + ([value.split(",", 1)[0]] if "," in value else [])
     for text in tries:
         await where.click(timeout=5000)
-        await where.fill("")
-        await where.press_sequentially(text[:60], delay=4)
+        await where.fill("", timeout=5000)
+        await where.press_sequentially(text[:60], delay=4, timeout=8000)
         options = await _wait_list(page, c, 2.0)
         i = None
         if "," not in value and country:

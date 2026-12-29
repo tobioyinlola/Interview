@@ -18,7 +18,6 @@ const js = JSON.stringify;
 
 // Agreeing to be contacted about other things is the person's own choice: left unticked.
 const MARKETING = /(future|other|similar) (\w+ )?(job|role|opportunit|position|opening|vacanc|career)|newsletter|marketing|talent (pool|community|network)|job alerts?|promotion|(keep|retain|store|hold) (my|your) (\w+ )?(data|details|information|application|cv|resume)[^.]{0,60}(month|year|future|longer)/i;
-const OTHER_FILES = /transcript|certificat|zertifikat|zeugnis|dipl[oô]m|photo|picture|image|\bfoto\b|portfolio|work sample|reference|passport|identity|\bid card|licen[cs]e|visa|\bvideo\b|additional|other/i;
 
 /** The scan turned into controls (rules.js), with what else the scan said about each. */
 function controlsFrom(scan) {
@@ -29,19 +28,10 @@ function controlsFrom(scan) {
       entry: r.entry || 0, maxlength: r.maxlength || null, maxwords: r.maxwords || null, pickMin: r.pickMin || null, pickMax: r.pickMax || null,
       order: r.order || "", sep: r.sep || "", parts: r.parts || [], dial: !!r.dial });
     if (c.ctl === "group" || c.ctl === "buttons") c.multi = !!r.multi;
-    if (c.kind === "choice" && ["phone", "email", "first_name", "last_name", "name"].includes(c.name)) c.name = c.key;
+    if (c.kind === "choice" && ["phone", "email", "first_name", "last_name", "name"].includes(c.name)) c.name = ["phone", "email", "name"].includes(c.key) ? `q_${c.key}` : c.key;
     if (c.dial) c.name = "phone_country";
     c.place = js([c.label, c.section, c.entry, c.ctl]);
-    if (c.kind === "file" && c.name !== "cover_letter" && /anschreiben|motivation|lettre|carta de present/i.test(`${c.label} ${c.key}`)) c.name = "cover_letter";
-    if (c.kind === "file" && c.name !== "cover_letter" && /lebenslauf|hoja de vida|curr[ií]cul|résumé/i.test(`${c.label} ${c.key}`)) c.name = "resume";
   });
-  // a box for the CV under an unusual label is still the CV's, when no other box is
-  const files = list.filter((c) => c.kind === "file");
-  if (files.length && !files.some((c) => ["resume", "cv"].includes(c.name))) {
-    const free = files.filter((c) => c.name !== "cover_letter" && !OTHER_FILES.test(c.label));
-    const best = free.find((c) => c.required) || free[0];
-    if (best) best.name = "resume";
-  }
   return list;
 }
 
@@ -271,7 +261,6 @@ async function chooseOnce(page, c, value, country, dial) {
   await page.click(c.selector, "first");
   let options = await waitList(page, c, 500, (o) => exact(o) != null);
   let i = dial ? dialChoice(options, dial, country) : exact(options);
-  if (i == null && !dial && !place && w) { const k = options.findIndex((o) => ` ${rules.norm(o)} `.includes(` ${w} `)); i = k < 0 ? null : k; }
   if (i != null) return take(options, i);
   const tries = dial ? ["", CODES[dialCode(dial)] || country] : [value, ...(place && value.includes(",") ? [value.split(",")[0]] : []), ""];
   for (const text of tries) {

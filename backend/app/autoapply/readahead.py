@@ -231,12 +231,11 @@ def recruitee_form(offer: dict[str, Any]) -> FormSchema:
 
 
 def _schema(controls: list[dict[str, Any]], sections: list[str]) -> FormSchema:
-    named = controls_from({"controls": controls})
-    fields = []
-    for c, section in zip(named, sections, strict=True):
-        f = FormField(c.name, c.label, c.required, c.kind, c.options)
-        f.section = section  # type: ignore[attr-defined]  # kept by formbook.field_of
-        fields.append(f)
+    read = [{**c, "section": s} for c, s in zip(controls, sections, strict=True)]
+    fields = [
+        FormField(c.name, c.label, c.required, c.kind, c.options, key=c.key, section=c.section)
+        for c in controls_from({"controls": read})
+    ]
     return FormSchema(fields, "public")
 
 

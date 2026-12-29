@@ -1,7 +1,7 @@
 "use strict";
-// The workspace reads and answers forms with JavaScript ports of the server's Python rules. They
-// must never drift: this runs both on the same cases and compares. Skipped when the backend (and
-// Python) is not beside this folder, as in a desktop-only checkout.
+// The workspace reads a form as the server does, and leaves what a question means to the server. It
+// names the contact details only: each name it gives must be the server's own, and nothing else may
+// have one. Skipped when the backend (and Python) is not beside this folder.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -14,26 +14,27 @@ const have = fs.existsSync(path.join(backend, "app", "autoapply", "browserform.p
 // Python with the backend's own dependencies (CI's desktop job has neither): otherwise skipped
 const py3 = have && spawnSync("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import app.autoapply.browserform", backend], { cwd: backend }).status === 0;
 
-const LABELS = [["Email address", "x"], ["First Name*", "first_name"], ["Legal Name", "_systemfield_name"], ["Phone number", "p"],
-  ["LinkedIn Profile", "dc91"], ["Country", "c"], ["Current company", "c2"], ["Where are you based?", "w"], ["Why us?", "question_1"],
-  ["Website / portfolio", "w2"], ["GitHub", "gh"], ["Surname", "s"], ["", "first_name"], ["", "email"], ["Full name", "n"], ["Employer", "e"]];
 const PICKS = [[["Yes", "No"], "yes"], [["Yes", "No"], "N"], [["I am a veteran", "I am not a veteran"], "I am not a veteran"],
   [["United Kingdom", "United States", "Nigeria"], "Nigeria"], [["United Kingdom", "United States"], "United"], [["A"], "b"], [["Yes"], ""],
   [["Male", "Female"], "female"], [["Prefer not to say"], "prefer not to say"]];
+PICKS.push([["Yes, I need sponsorship", "Yes, I am a citizen", "No"], "Yes"], [["United States of America", "United Kingdom"], "United States"],
+  [["Niger", "Nigeria"], "Niger"], [["Congo", "Congo, Democratic Republic"], "Congo"], [["Nigeria (+234)", "Niger (+227)"], "Nigeria"],
+  [["Guinea-Bissau", "Papua New Guinea"], "Guinea"], [["Prefer not to say", "Male"], "male"]);
 const DATES = ["2026-03-05", "05/03/2026", "5-3-2026", "5 March 2026", "March 5, 2026", "5 Mar 2026", "Mar 5, 2026", "soon"];
-const QLABELS = ["Will you now or in the future require visa sponsorship?", "Are you legally authorized to work in the US?",
-  "Are you willing to relocate?", "What are your salary expectations?", "How soon can you start?", "Years of experience with SQL",
-  "How did you hear about this job opportunity?", "Cover Letter", "Gender", "Race / Ethnicity", "Veteran Status", "Disability Status",
-  "Sexual orientation", "Are you transgender?", "Why do you want to work here?", "Email", "",
-  "Are you a U.S. citizen or permanent resident?", "Do you hold an active security clearance?", "Have you ever been convicted of a felony?",
-  "When could you start?", "What base salary are you looking for Yearly?", "What is your current age?", "Do you manage people?"];
 const PLACES = [[["Paris, Texas, United States", "Paris, France"], "Paris, France"], [["Lagos, Lagos, Nigeria"], "Lagos, Nigeria"], [["Lagos, Algarve, Portugal"], "Lagos, Nigeria"], [["Berlin"], "Berlin"]];
 const SOON = ["Two weeks", "1 month", "Immediately", "It depends", "5 March 2027", "a week"];
-const OPTION_SETS = [["Male", "Female", "Decline to self-identify"], ["Yes", "No", "I do not want to answer"], ["LinkedIn", "Indeed", "Other"],
-  ["LinkedIn", "Employee Referral"], ["Job board", "Other"], ["Company website", "Friend"], ["Yes", "No"], ["Prefer not to say", "A"],
-  ["I identify as a protected veteran", "I am not a protected veteran", "I decline to self-identify for protected veteran status"]];
-const ASK = (key, label) => ({ key, label, ctl: "group", type: "radio", required: true, selector: "x", options: ["Yes", "No"], multi: false, one: "" });
-const RAW = { controls: [ASK("a1", "Are you authorized to work in the US?"), ASK("a2", "Are you authorized to work in the UK?"), ASK("a3", "What is your gender?")] };
+const FILE = (key, label) => ({ key, label, ctl: "file", type: "file", required: true, selector: "x", options: [], multi: false, one: "" });
+const BOX = (key, label, over = {}) => ({ key, label, ctl: "text", type: "text", required: true, selector: "x", options: [], multi: false, one: "", ...over });
+// whole forms: a name for a box can depend on the others
+const FORMS = [
+  [BOX("a", "Name"), BOX("b", "Last name"), BOX("c", "Email")], [BOX("a", "Prénom"), BOX("b", "Nom")], [BOX("a", "Name"), BOX("b", "E-mail *")],
+  [FILE("f1", "Attach your document")], [FILE("f1", "Attach your document"), FILE("f2", "Resume")], [FILE("f1", "Copy of your driving licence")],
+  [FILE("a", "Lebenslauf"), FILE("b", "Anschreiben")], [BOX("a", "Email"), BOX("b", "Referee's email"), BOX("phone", "Phone", { section: "Emergency contact" })],
+  [BOX("a", "Email"), BOX("email", "Your manager's email")], [BOX("_systemfield_name", "Legal Name")], [BOX("first_name", ""), BOX("x", "Surname")],
+  [BOX("a", "Email"), BOX("b", "Confirm email")], [BOX("a", "LinkedIn Profile URL"), BOX("b", "Website / portfolio"), BOX("c", "Other website")],
+];
+const LABELLED = path.join(backend, "tests", "autoapply", "questions.json");
+const QUESTIONS = fs.existsSync(LABELLED) ? JSON.parse(fs.readFileSync(LABELLED, "utf8")).questions : [];
 const URLS = ["https://jobs.lever.co/a/1", "https://boards.greenhouse.io/x/jobs/1", "https://jobs.ashbyhq.com/x/1", "https://acme.wd1.myworkdayjobs.com/en/x",
   "https://x.bamboohr.com/careers/1", "https://x.bamboohr.com/about", "https://apply.workable.com/x/j/1", "https://example.com/careers", "https://jobs.eu.lever.co/x"];
 const CONF = [["greenhouse", "https://x/confirmation", "", "https://x/apply"], ["generic", "https://x/apply", "Thank you for applying!", "https://x/apply"],
@@ -49,37 +50,44 @@ test("the JavaScript rules give the same answers as the Python ones", { skip: (!
   const py = `
 import json, sys
 sys.path.insert(0, ${JSON.stringify(backend)})
-from app.autoapply import browserform as b, ats
+from app.autoapply import browserform as b, ats, wording as w, meaning as m
 d = json.load(sys.stdin)
 print(json.dumps({
-  "canonical": [b.canonical(l, k) for l, k in d["labels"]],
+  "table": [w.CONTACT, sorted(w.FILLERS), sorted(w.LINK_WORDS), sorted(w.SITE_WORDS), sorted(m.VOLUNTARY)],
+  "forms": [[c.name for c in b.controls_from({"controls": f})] for f in d["forms"]],
+  "said": [b.name_of(m.Question(q["label"], q.get("kind", "text"), tuple(q.get("options") or []), key="page_key", section=q.get("section", ""), help=q.get("help", ""))) for q in d["questions"]],
   "pick": [b.pick(o, w) for o, w in d["picks"]],
   "places": [b.pick_place(o, w) for o, w in d["places"]],
   "soon": [b.a_date(x, __import__("datetime").date(2026, 12, 28)) for x in d["soon"]],
-  "names": [c.name for c in b.controls_from(d["raw"])],
   "date": [b._iso_date(x) for x in d["dates"]],
   "detect": [ats.detect(u).key for u in d["urls"]],
-  "semantic": [b.semantic(l) for l in d["qlabels"]],
-  "decline": [b.decline_index(o) for o in d["options"]],
-  "heard": [b.heard_index(o) for o in d["options"]],
   "conf": [ats.confirmation(ats.BY_KEY[c[0]], c[1], c[2], c[3], c[4] if len(c) > 4 else "") for c in d["conf"]],
   "enabled": sorted(ats.enabled("")),
   "submit": {k: b._submit_selector(ats.BY_KEY[k]) for k in ats.BY_KEY},
   "next": {k: b._next_selector(ats.BY_KEY[k]) for k in ats.BY_KEY},
   "support": {k: [p.support, p.default_on, p.needs_account] for k, p in ats.BY_KEY.items()},
 }))`;
-  const r = spawnSync("python3", ["-c", py], { input: JSON.stringify({ places: PLACES, soon: SOON, raw: RAW, qlabels: QLABELS, options: OPTION_SETS, labels: LABELS, picks: PICKS, dates: DATES, urls: URLS, conf: CONF }), encoding: "utf8", cwd: backend });
+  const r = spawnSync("python3", ["-c", py], { input: JSON.stringify({ places: PLACES, soon: SOON, forms: FORMS, questions: QUESTIONS, picks: PICKS, dates: DATES, urls: URLS, conf: CONF }), encoding: "utf8", cwd: backend, maxBuffer: 1 << 26 });
   assert.equal(r.status, 0, r.stderr);
   const want = JSON.parse(r.stdout);
-  assert.deepEqual(LABELS.map(([l, k]) => rules.canonical(l, k)), want.canonical);
-  assert.deepEqual(PICKS.map(([o, w]) => rules.pick(o, w)), want.pick);
+  const [table, ...words] = want.table;
+  assert.deepEqual(Object.fromEntries(Object.entries(rules.CONTACT).flatMap(([t, ls]) => ls.split(",").map((l) => [l, t]))), table);
+  assert.deepEqual([rules.FILLERS, rules.LINK_WORDS, rules.SITE_WORDS].map((x) => [...x].sort()), words.slice(0, 3));
+  assert.deepEqual(FORMS.map((f) => rules.controlsFrom({ controls: f }).map((c) => c.name)), want.forms);
+  // over every labelled question: a name given here is the one the server gives, never another
+  let named = 0, could = 0;
+  QUESTIONS.forEach((q, i) => {
+    const mine = rules.contact(q.label, "page_key", q.section || "");
+    const theirs = want.said[i];
+    if (mine && q.kind !== "declaration" && q.kind !== "file") assert.equal(mine, theirs, JSON.stringify(q));
+    if (theirs in rules.CONTACT) { could += 1; if (mine) named += 1; }
+  });
+  assert.ok(named / could > 0.6, `most contact boxes are named without asking: ${named} of ${could}`);
+  // the choice taken here is one the server would take; when unsure this side takes none and asks
+  PICKS.forEach(([o, w], i) => { const got = rules.pick(o, w); if (got != null) assert.equal(got, want.pick[i], `${w} in ${o}`); });
   assert.deepEqual(PLACES.map(([o, w]) => rules.pickPlace(o, w)), want.places);
   assert.deepEqual(SOON.map((x) => rules.aDate(x, "2026-12-28")), want.soon);
-  assert.deepEqual(rules.controlsFrom(RAW).map((c) => c.name), want.names);
   assert.deepEqual(DATES.map((x) => rules.isoDate(x)), want.date);
-  assert.deepEqual(QLABELS.map((l) => rules.semantic(l)), want.semantic);
-  assert.deepEqual(OPTION_SETS.map((o) => rules.declineIndex(o)), want.decline);
-  assert.deepEqual(OPTION_SETS.map((o) => rules.heardIndex(o)), want.heard);
   assert.deepEqual(URLS.map((u) => rules.detect(u).key), want.detect);
   assert.deepEqual(CONF.map(([k, u, t, bu, bt]) => rules.confirmation(rules.BY_KEY[k], u, t, bu, bt || "")), want.conf);
   assert.deepEqual(rules.PROVIDERS.filter((p) => p.defaultOn).map((p) => p.key).sort(), want.enabled);
@@ -125,4 +133,12 @@ test("the scan and validation scripts are the server's own, byte for byte", { sk
       `${f} drifted from the backend copy`,
     );
   }
+});
+
+test("only what is asked of the person is left to them: the brain is not written twice", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "src", "auto", "rules.js"), "utf8");
+  for (const word of ["sponsor", "citizen", "veteran", "clearance", "salary", "convicted"]) {
+    assert.ok(!src.toLowerCase().includes(word), `rules.js decides about "${word}"; the server does that`);
+  }
+  assert.equal(rules.controlsFrom({ controls: [{ key: "k", label: "Do you need sponsorship?", ctl: "text", type: "text", required: true, selector: "x", options: [], one: "" }] })[0].name, "k");
 });

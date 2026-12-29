@@ -158,7 +158,8 @@ async def test_a_question_about_the_right_to_work_is_never_left_to_a_model(
         "required": True,
     }
     got = await waiting(ada, discovery_source, [auth, NOTICE])
-    assert [q["question"] for q in got["questions"]] == [auth["label"]]
+    # nor is a notice period: only they know it, so what the model said of it is not used either
+    assert {q["question"] for q in got["questions"]} == {auth["label"], NOTICE["label"]}
 
 
 def test_only_the_same_question_shares_an_answer():

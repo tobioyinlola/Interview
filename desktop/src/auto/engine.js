@@ -182,7 +182,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
         }
       }
       if (left.length) {
-        throw out("needs_input", "The form still asks for something that has not been answered.", { need: left });
+        throw out("needs_input", "The form still asks for something that has not been answered.", { need: left.slice(0, 20) });
       }
       throw out("failed", got.evidence ? `The form did not accept it: ${got.evidence.slice(0, 160)}` : "The form refused the application as filled in.");
     }
@@ -222,7 +222,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       if (e.outcome.choices && !own.has(c.place)) {
         // the list says it in its own words: choose the one that means the same
         const options = hands.shortlist(c.every && c.every.length ? c.every : await hands.openChoices(page, c), String(values[c.name] || ""));
-        const q = { kind: "answer", field: c.name, question: c.label, options, reason: "None of its choices matches your answer" };
+        const q = { ...rules.question(c), options, reason: "None of its choices matches your answer" };
         const mine = {};
         const left = options.length ? await written([q], mine) : [q];
         if (!left.length) { own.set(c.place, mine[c.name]); return place(c, again); }
@@ -265,26 +265,28 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       const have = ["resume", "cv"].includes(c.name) || (c.name === "cover_letter" && job.documents && job.documents.cover_letter);
       if (c.kind === "file" && c.required && !have) throw out("handed_over", `The form asks for a file only you can add: '${c.label}'.`, { provider });
       // what a list offers has to be seen before it can be answered
-      if (c.ctl === "combo" && !c.options.length && !values[c.name] && !c.dial && (c.required || c.name.startsWith("eeo_") || c.name === "how_heard")) await hands.openChoices(page, c);
+      if (c.ctl === "combo" && !c.options.length && !values[c.name] && !c.dial) await hands.openChoices(page, c);
     }
-    Object.assign(values, rules.resolve(controls, values)); // what can honestly be answered for them
-    const ask = controls.filter((c) => !c.dial);
-    const q = (c) => ({ kind: "answer", field: c.name, question: c.label, options: hands.shortlist(c.every.length ? c.every : c.options, "") });
-    // an answer on file that is not one of the form's choices ("Nigerian citizen" for Yes/No):
-    // put into the form's own words by the server, from that answer only, or asked for
-    const odd = ask.filter((c) => c.kind === "choice" && c.every.length && values[c.name]
-      && (c.multi ? String(values[c.name]).split(";") : [String(values[c.name])]).some((v) => rules.pick(c.every, v) == null));
-    for (const c of odd) delete values[c.name];
-    const optional = odd.filter((c) => !c.required).map(q);
-    if (optional.length) await written(optional);
-    let need = rules.unanswered(ask, values);
+    const ask = controls.filter((c) => !c.dial && c.kind !== "captcha");
+    // a detail on file that is not plainly one of the form's choices: the server says which it is
+    for (const c of ask) {
+      if (c.kind === "choice" && c.every.length && values[c.name]
+        && (c.multi ? String(values[c.name]).split(";") : [String(values[c.name])]).some((v) => rules.pick(c.every, v) == null)) delete values[c.name];
+    }
+    let need = ask.filter((c) => c.required && c.kind !== "file" && !values[c.name]).map(question);
     if (need.length) need = await written(need);
-    if (need.length) throw out("needs_input", "The form asks something that has not been answered.", { need, provider });
-    // every field the candidate's CV and answers can honestly fill, the optional ones too (never a
-    // legal statement, never a box to tick); what nothing can answer stays empty
-    const open = ask.filter((c) => !c.required && !values[c.name] && c.name !== "cover_letter" && (c.kind === "text" || c.kind === "choice"));
-    if (open.length) await written(open.map(q));
+    if (need.length) {
+      throw out("needs_input", "The form asks something that has not been answered.",
+        { need: need.slice(0, 20).map((q) => ({ ...q, reason: "The form asks this and you have not answered it yet." })), provider });
+    }
+    // every field the candidate's CV and answers can honestly fill, the optional ones too; what
+    // nothing can answer stays empty
+    const open = ask.filter((c) => !c.required && !values[c.name] && c.name !== "cover_letter" && c.kind !== "file");
+    if (open.length) await written(open.map(question));
   }
+
+  /** A question for the server, with the choices worth showing of a very long list. */
+  function question(c) { return { ...rules.question(c), options: c.kind === "choice" ? hands.shortlist(c.every.length ? c.every : c.options, "", rules.MAX_OPTIONS) : [] }; }
 
   /** The page still wants something: ask again for those questions and fill them. False when nothing
    *  changed. */
@@ -294,7 +296,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     const want = controls.filter((c) => c.kind !== "file" && missing.some((m) => n(c.label).includes(n(m)) || n(m).includes(n(c.label))));
     if (!want.length) return false;
     for (const c of want) delete values[c.name];
-    const left = await written(want.map((c) => ({ kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label, options: hands.shortlist(c.every, "") })));
+    const left = await written(want.map(question));
     if (left.length) return false;
     for (const c of want) if (values[c.name] && (await place(c))) filled.add(c.name);
     return true;
@@ -387,13 +389,19 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     }
   }
 
-  /** Ask the server to write answers for these questions (from the CV and the job; never a legal
-   *  statement). Returns the questions still without an answer. */
+  /** Ask the server for the answers to these questions: the person's own, or written from the CV.
+   *  Returns the questions still without an answer. */
   async function written(need, into = values) {
     if (!draft) return need;
-    let got = {};
-    try { got = (await draft(need.map((n) => ({ field: n.field, question: n.question, kind: n.kind, options: n.options || [] })))) || {}; }
-    catch { got = {}; }
+    const got = {};
+    for (let i = 0; i < need.length; i += 20) { // what one call takes
+      const some = need.slice(i, i + 20).map(({ reason, ...q }) => ({
+        ...q, question: q.question.slice(0, 400), options: q.options || [],
+        ...(q.key ? { key: q.key.slice(0, 200) } : {}),
+        ...(q.section ? { section: q.section.slice(0, 300) } : {}), ...(q.help ? { help: q.help.slice(0, 600) } : {}),
+      }));
+      try { Object.assign(got, await draft(some)); } catch { /* these stay unanswered */ }
+    }
     for (const n of need) {
       const v = got[n.field];
       if (typeof v === "string" && v.trim()) into[n.field] = v;
@@ -490,8 +498,7 @@ async function missingNow(page, filled) {
   const controls = rules.controlsFrom(scan);
   return controls
     .filter((c) => c.required && c.kind !== "captcha" && !filled.has(c.name) && c.kind !== "file")
-    .map((c) => ({ kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label,
-      reason: "The form asked for this and it could not be filled in.", ...(c.options.length ? { options: c.options } : {}) }));
+    .map((c) => ({ ...rules.question(c), reason: "The form asked for this and it could not be filled in." }));
 }
 
 /** Mark the button that sends the application (submit_button.js). Its words, or null. */

@@ -8,6 +8,6 @@ function draw(){f.replaceChildren(...L.map(([l,k,t,o])=>{const id="field_:r"+(n+
  return w}),Kit.el("button",{type:"button",onclick:()=>Kit.post(v,{thanks:"Thank you for applying"})},"Submit Application"))}
 draw();
 // the page draws itself again: every id is new
-setTimeout(()=>f.querySelectorAll("[id]").forEach(e=>{if(e.id.includes(":r"))e.id=e.id.replace(":r",":r9");for(const a of["for","aria-labelledby"])if(e.hasAttribute(a))e.setAttribute(a,e.getAttribute(a).replace(":r",":r9"))}),900);
+setInterval(()=>f.querySelectorAll("[id]").forEach(e=>{if(e.id.includes(":r"))e.id=e.id.replace(":r",":r9");for(const a of["for","aria-labelledby"])if(e.hasAttribute(a))e.setAttribute(a,e.getAttribute(a).replace(":r",":r9"))}),300);
 </script>
 </body></html>

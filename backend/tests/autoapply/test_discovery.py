@@ -466,8 +466,13 @@ async def test_saved_answers_fill_later_questions_and_a_legal_one_only_from_the_
     a = (await apps(ada, "needs_input"))[0]
     # a legal statement is never written for them: without their own answer it is asked
     assert [n["field"] for n in a["needs_input"]] == ["right_to_work"]
-    # with their own saved answer it is used, and the application goes through
-    await ada.put("/api/autoapply/answers/right_to_work", json={"value": "Yes", "reusable": True})
+    # with their own answer to the same question, for the same country, the next one goes through
+    # (a "yes" kept under a bare name says no country, so it is not one)
+    await ada.post(
+        f"/api/autoapply/applications/{a['id']}/answer",
+        json={"field": "right_to_work", "value": "Yes", "save_for_reuse": True},
+    )
+    discovery_source.postings.append(job(2, questions=QUESTIONS))
     await run(ada)
     left = await apps(ada, "needs_input")
     assert not left, left[0]["needs_input"]

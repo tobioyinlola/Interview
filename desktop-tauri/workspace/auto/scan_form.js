@@ -147,7 +147,7 @@
     return `${kind}-${n}`;
   };
   const cssAttr = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  const MADE_UP = /^:r|^«|radix|headlessui|react-aria|^ember\d|^mui-/i; // an id drawn afresh each time
+  const MADE_UP = /^:r|:r[0-9a-z]+:|«|radix|headlessui|react-aria|^ember\d|^mui-/i; // an id drawn afresh each time
   const only = s => all(document, s).length === 1;
   const sel = (el, tag) => {
     if (el.id && !MADE_UP.test(el.id)) { const s = `[id="${cssAttr(el.id)}"]`; if (only(s)) return s; }
