@@ -38,6 +38,7 @@ from app.services.events import record_from
 TRUSTED_AFTER = 5  # confirmed applications, none refused since
 SUSPENDED_AFTER = 5  # refusals in a row, by this server's own browser
 KEPT_TIMES = 21  # how many durations the median is taken from
+READER = 1  # raise it when more is read from a form: forms people wait for are read again
 FRESH = timedelta(days=5)  # how long a stored form may be planned from
 FRESH_TRUSTED = timedelta(days=14)
 LOOK_AGAIN = {  # what stood in the way may be gone later
@@ -245,7 +246,7 @@ async def remember(
     row.template_id, row.source = template.id, source
     row.questions = [f for f in fields if not is_standard(f)]
     row.blocked = "human_check" if human_check else None
-    row.host, row.tries, row.read_at = host or site, 0, now
+    row.host, row.tries, row.read_at, row.reader = host or site, 0, now, READER
     row.next_read_at = now + (FRESH_TRUSTED if template.status == "trusted" else FRESH)
     posting.questions = as_questions(fields)
     await db.flush()

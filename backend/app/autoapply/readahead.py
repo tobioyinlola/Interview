@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -301,6 +301,15 @@ class Definitions(JsonSource):
 # --------------------------------------------------------------------------- whose turn is next
 
 
+def _outdated() -> ColumnElement[bool]:
+    """Read by an older reader, which kept less of it."""
+    return and_(
+        PostingForm.reader < formbook.READER,
+        PostingForm.read_at.is_not(None),
+        PostingForm.blocked.is_(None),
+    )
+
+
 async def _wanted(db: AsyncSession, now: datetime, limit: int) -> list[tuple[JobPosting, str, str]]:
     """Jobs somebody will apply to whose form is not known (or is due another look): those ready to
     go first, then those most people wait for. With where each listing was found."""
@@ -331,7 +340,11 @@ async def _wanted(db: AsyncSession, now: datetime, limit: int) -> list[tuple[Job
                 JobPosting.evidence.has_key("apply_link"),
             ),
             or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now),
-            or_(PostingForm.posting_id.is_(None), PostingForm.next_read_at <= now),
+            or_(
+                PostingForm.posting_id.is_(None),
+                PostingForm.next_read_at <= now,
+                and_(waiting.c.ready, _outdated()),
+            ),
         )
         .order_by(waiting.c.ready.desc(), waiting.c.people.desc(), JobPosting.created_at.desc())
         .limit(limit)
@@ -341,13 +354,14 @@ async def _wanted(db: AsyncSession, now: datetime, limit: int) -> list[tuple[Job
 
 async def _take(db: AsyncSession, posting_id: uuid.UUID, host: str, now: datetime) -> bool:
     """Claim one look, so that two workers never open the same form."""
+    look = {"host": host, "next_read_at": now + LOOKING, "reader": formbook.READER}
     got = await db.execute(
         pg_insert(PostingForm)
-        .values(posting_id=posting_id, host=host, next_read_at=now + LOOKING)
+        .values(posting_id=posting_id, **look)
         .on_conflict_do_update(
             index_elements=["posting_id"],
-            set_={"next_read_at": now + LOOKING, "host": host},
-            where=PostingForm.next_read_at <= now,
+            set_=look,
+            where=or_(PostingForm.next_read_at <= now, _outdated()),
         )
         .returning(PostingForm.posting_id)
     )

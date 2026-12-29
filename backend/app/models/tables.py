@@ -15,6 +15,7 @@ from sqlalchemy import (
     Index,
     Integer,
     LargeBinary,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -799,6 +800,7 @@ class PostingForm(Base):
     tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # failed looks
     read_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     next_read_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+    reader: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 
 
 class JobAlias(Base):
