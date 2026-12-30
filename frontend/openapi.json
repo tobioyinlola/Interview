@@ -6733,6 +6733,28 @@
         "title": "LinkEventIn",
         "type": "object"
       },
+      "LivePictureOut": {
+        "properties": {
+          "at": {
+            "default": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          }
+        },
+        "title": "LivePictureOut",
+        "type": "object"
+      },
       "LoadRow": {
         "properties": {
           "p50_ms": {
@@ -21771,10 +21793,10 @@
         ]
       }
     },
-    "/api/autoapply/run/live.jpg": {
+    "/api/autoapply/run/live": {
       "get": {
-        "description": "The employer's page as it is being filled in, for the candidate watching it. Nothing (204)\nuntil there is a picture newer than `after` (milliseconds). Asking also says they are watching:\nno picture is ever taken for nobody.",
-        "operationId": "run_live_api_autoapply_run_live_jpg_get",
+        "description": "The employer's page as it is being filled in, for the candidate watching it: a picture when\nthere is one newer than `after` (milliseconds). Asking also says they are watching: no picture\nis ever taken for nobody. An answer like any other, not a file: what stands between here and\nthe browser may keep files, and then neither the picture nor the asking gets through.",
+        "operationId": "run_live_view_api_autoapply_run_live_get",
         "parameters": [
           {
             "in": "query",
@@ -21789,6 +21811,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivePictureOut"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {
@@ -21802,7 +21831,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Run Live",
+        "summary": "Run Live View",
         "tags": [
           "autoapply-run"
         ]

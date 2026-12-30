@@ -13,11 +13,11 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models import LiveView
+from app.models import Application, LiveView
 
 WATCHING = timedelta(seconds=15)  # how long one look counts as still watching
 FRESH = timedelta(seconds=25)  # an older picture is not "now"
@@ -144,6 +144,26 @@ class DbWatcher:
                 select(LiveView.watching_until).where(LiveView.user_id == self.user_id)
             )
         return until is not None and until > datetime.now(UTC)
+
+    async def moved_on(self) -> bool:
+        """They pressed Start on another one since: this page is not what they look at any more."""
+        mine = (
+            select(Application.match["code_now"].as_string())
+            .where(Application.id == self.application_id)
+            .scalar_subquery()
+        )
+        async with self.maker() as db:
+            other = await db.scalar(
+                select(Application.id)
+                .where(
+                    Application.user_id == self.user_id,
+                    Application.id != self.application_id,
+                    Application.status == "queued",
+                    Application.match["code_now"].as_string() > func.coalesce(mine, ""),
+                )
+                .limit(1)
+            )
+        return other is not None
 
     async def show(self, image: bytes) -> int:
         """Show this picture. Returns its name, for the taps on it."""

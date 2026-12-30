@@ -1,6 +1,8 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 
-import { apiPicture } from "../../../api/client";
+import { apiFetch } from "../../../api/client";
+import type { AALivePicture } from "../../../api/types";
+import { livePath, WAIT_MS } from "./live";
 
 const EVERY_MS = 1500;
 
@@ -30,29 +32,30 @@ export function LiveView({
     setDot({ x, y });
     onTap?.({ x, y, at: at.current });
   };
-  const shown = useRef("");
   useEffect(() => {
     let stop = false;
     let after = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let asking: AbortController | undefined;
     const next = async () => {
       if (document.visibilityState === "visible") {
+        const ask = (asking = new AbortController());
+        const late = setTimeout(() => ask.abort(), WAIT_MS);
         try {
-          const got = await apiPicture(
-            `/api/autoapply/run/live.jpg?after=${after}`,
-          );
+          const got = await apiFetch<AALivePicture>(livePath(after), {
+            signal: ask.signal,
+          });
           if (stop) return;
-          if (got) {
+          if (got.image) {
             after = got.at;
             at.current = got.at;
             setDot(null);
-            const fresh = URL.createObjectURL(got.blob);
-            URL.revokeObjectURL(shown.current);
-            shown.current = fresh;
-            setUrl(fresh);
+            setUrl(got.image);
           }
         } catch {
           /* offline or restarting: try again */
+        } finally {
+          clearTimeout(late);
         }
       }
       if (!stop) timer = setTimeout(() => void next(), often.current);
@@ -61,8 +64,7 @@ export function LiveView({
     return () => {
       stop = true;
       clearTimeout(timer);
-      URL.revokeObjectURL(shown.current);
-      shown.current = "";
+      asking?.abort();
     };
   }, []);
   return (

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "../../../app/App";
@@ -8,6 +8,8 @@ import {
   renderApp,
   stubSupportedBrowser,
 } from "../../../test-utils";
+
+import { LiveView } from "./LiveView";
 
 beforeEach(() => stubSupportedBrowser());
 afterEach(() => vi.restoreAllMocks());
@@ -101,16 +103,40 @@ describe("the application run panel", () => {
   });
 
   it("shows the employer's page live while our servers fill it in", async () => {
-    URL.createObjectURL = vi.fn(() => "blob:live");
-    URL.revokeObjectURL = vi.fn();
     const calls = base({
-      "GET /api/autoapply/run/live.jpg": () => ({ json: "picture" }),
+      "GET /api/autoapply/run/live": () => ({
+        json: { image: "data:image/jpeg;base64,AA==", at: 77 },
+      }),
     });
     renderApp(<App />, "/auto-apply/run");
     expect(
       await screen.findByAltText("Acme's application form being filled in"),
-    ).toHaveAttribute("src", "blob:live");
-    expect(calls.some((c) => c.key.includes("live.jpg"))).toBe(true);
+    ).toHaveAttribute("src", "data:image/jpeg;base64,AA==");
+    expect(calls.some((c) => c.key.includes("/run/live"))).toBe(true);
+  });
+
+  it("keeps asking for the picture when one question is never answered", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 200 });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      asked.push(url);
+      if (asked.length > 1)
+        return Promise.resolve(
+          Response.json({ image: "data:image/jpeg;base64,AA==", at: 77 }),
+        );
+      return new Promise((_, no) =>
+        init.signal?.addEventListener("abort", () => no(new Error("late"))),
+      );
+    });
+    render(<LiveView company="Acme" />);
+    expect(screen.getByText("Opening the page…")).toBeVisible();
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(
+      screen.getByAltText("Acme's application form being filled in"),
+    ).toBeVisible();
+    expect(new Set(asked).size).toBe(asked.length); // never the same address twice
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("asks for no picture when nothing is being filled in", async () => {
@@ -119,7 +145,7 @@ describe("the application run panel", () => {
     });
     renderApp(<App />, "/auto-apply/run");
     await screen.findByRole("heading", { name: "Right now" });
-    expect(calls.some((c) => c.key.includes("live.jpg"))).toBe(false);
+    expect(calls.some((c) => c.key.includes("/run/live"))).toBe(false);
   });
 
   it("shows the totals and the activity history", async () => {

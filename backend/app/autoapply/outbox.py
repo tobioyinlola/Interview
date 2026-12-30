@@ -24,7 +24,7 @@ from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -324,6 +324,15 @@ async def _tired_of_waiting(db: AsyncSession, user_id: uuid.UUID, now: datetime)
     return bool(old)
 
 
+def _started_by_hand(user_id: uuid.UUID) -> Select[Application]:
+    """The ones their person pressed Start on, and that have not begun."""
+    return select(Application).where(
+        Application.user_id == user_id,
+        Application.status == "queued",
+        Application.match["code_now"].as_string().is_not(None),
+    )
+
+
 async def claim_next(
     maker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID,
@@ -361,15 +370,7 @@ async def claim_next(
         # the person said "I am here, send it now": first of all, and with no pause before it
         here = [
             a.id
-            for a in (
-                await db.execute(
-                    select(Application).where(
-                        Application.user_id == user_id,
-                        Application.status == "queued",
-                        Application.match["code_now"].as_string().is_not(None),
-                    )
-                )
-            ).scalars()
+            for a in (await db.execute(_started_by_hand(user_id))).scalars()
             if codes.person_is_here(a, now)
         ]
         day = await day_with_room(
@@ -1675,11 +1676,33 @@ async def dispatch_user(
 ) -> int:
     """Send everything that may go out now for one candidate, within their limits."""
     sent = 0
+    tried: set[str] = set()
+    began = time.monotonic()
     while True:
         claim = await claim_next(maker, user_id, adapters, now)
         if claim is None:
             return sent
         state = await execute(maker, claim, adapters, now)
         sent += state in ("confirmed", "ambiguous")
-        if state == "cancelled":
-            return sent  # something held it back; try again on the next pass
+        if state != "cancelled":
+            continue
+        # something held it back: the next pass tries again, unless its person pressed Start on
+        # another one meanwhile and is looking at the screen
+        at = now + timedelta(seconds=time.monotonic() - began)
+        press = await _pressed(maker, user_id, at)
+        if press is None or press in tried:
+            return sent
+        tried.add(press)
+        now, began = at, time.monotonic()
+
+
+async def _pressed(
+    maker: async_sessionmaker[AsyncSession], user_id: uuid.UUID, now: datetime
+) -> str | None:
+    """The latest press of Start that waits for its form to be opened, or None."""
+    async with maker() as db:
+        rows = await db.execute(_started_by_hand(user_id))
+        return max(
+            (str(a.match["code_now"]) for a in rows.scalars() if codes.person_is_here(a, now)),
+            default=None,
+        )

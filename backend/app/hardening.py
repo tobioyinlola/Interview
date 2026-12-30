@@ -193,6 +193,7 @@ class SecurityHeadersMiddleware:
                     headers["strict-transport-security"] = "max-age=31536000; includeSubDomains"
                 if path.startswith("/api/"):
                     headers["cache-control"] = "no-store"  # private data is never cached
+                    headers["cdn-cache-control"] = "no-store"  # nor on the way
                 existing = {k.lower() for k, _ in message.get("headers", [])}
                 message["headers"] = list(message.get("headers", [])) + [
                     (k.encode(), v.encode())
