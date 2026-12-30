@@ -14,6 +14,7 @@ import { freeLine } from "./money";
 beforeEach(() => stubSupportedBrowser());
 afterEach(() => {
   vi.restoreAllMocks();
+  sessionStorage.clear();
   delete window.Capacitor;
 });
 
@@ -121,6 +122,31 @@ describe("PlansPage", () => {
     });
     expect(await screen.findByText(/Your credits are in/)).toBeInTheDocument();
     expect(await screen.findByText("53")).toBeInTheDocument();
+  });
+
+  it("asks about the last payment after our own payment page", async () => {
+    sessionStorage.setItem("topup", "im-9");
+    open(BILLING, "/plans?paid=1", {
+      "POST /api/billing/topup/im-9/check": () => ({
+        json: { status: "paid", billing: TOPPED_UP },
+      }),
+    });
+    expect(await screen.findByText(/Your credits are in/)).toBeInTheDocument();
+  });
+
+  it("says nothing about a payment that was left unpaid", async () => {
+    sessionStorage.setItem("topup", "im-9");
+    const calls = open(BILLING, "/plans", {
+      "POST /api/billing/topup/im-9/check": () => ({
+        json: { status: "pending", billing: BILLING },
+      }),
+    });
+    await waitFor(() =>
+      expect(calls.map((c) => c.key)).toContain(
+        "POST /api/billing/topup/im-9/check",
+      ),
+    );
+    expect(screen.queryByText(/Waiting for your payment/)).toBeNull();
   });
 
   it("says a failed payment added nothing", async () => {
