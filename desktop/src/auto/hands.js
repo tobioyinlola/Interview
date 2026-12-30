@@ -412,7 +412,8 @@ async function put(page, c, value, values, { lang = "", again = false, dialled =
     if (again && c.multi) for (let i = 0; i < options.length; i++) if (!picked.includes(i)) await tick(page, c, i, true);
   } else {
     const on = (await look(page, [c]))[0].chosen || [];
-    for (const i of picked) if (!on.includes(i)) await page.click(c.selector, i);
+    // the page took no notice of the mouse: the second time its own script presses it
+    for (const i of picked) if (!on.includes(i)) await (again ? page.clickScript(c.selector, i) : page.click(c.selector, i));
   }
   return { kind: "index", on: picked.sort((a, b) => a - b), texts };
 }

@@ -244,4 +244,33 @@ describe("GapsCard", () => {
       },
     ]);
   });
+
+  it("takes a date from a calendar, a month, or how soon they can start", async () => {
+    const sent: unknown[] = [];
+    const user = await open(
+      [
+        q("a", "When did you graduate?", { date: "month" }),
+        q("b", "When can you start?", { date: "day", soon: true }),
+        q("c", "What day is your visa until?", { date: "day" }),
+      ],
+      sent,
+    );
+    await user.selectOptions(screen.getByLabelText("Month"), "July");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText("Year"), "2019");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "In 2 weeks" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.type(screen.getByLabelText("Pick a date"), "2027-01-15");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sent).toEqual([
+      {
+        answers: [
+          { key: "a", value: "July 2019" },
+          { key: "b", value: "In 2 weeks" },
+          { key: "c", value: "15 January 2027" },
+        ],
+      },
+    ]);
+  });
 });

@@ -20,6 +20,7 @@ import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -33,9 +34,11 @@ from app.autoapply import (
     ats,
     campaign,
     clock,
+    codes,
     cvfile,
     formbook,
     gaps,
+    lessons,
     live,
     mailbox,
     pipeline,
@@ -345,8 +348,23 @@ async def claim_next(
                 )
             )
         ).scalar_one()
+        # the person said "I am here, send it now": first of all, and with no pause before it
+        here = [
+            a.id
+            for a in (
+                await db.execute(
+                    select(Application).where(
+                        Application.user_id == user_id,
+                        Application.status == "queued",
+                        Application.match["code_now"].as_string().is_not(None),
+                    )
+                )
+            ).scalars()
+            if codes.person_is_here(a, now)
+        ]
         too_soon = (
-            (executor == "desktop" or adapters.form.real)
+            not here
+            and (executor == "desktop" or adapters.form.real)
             and last_form is not None
             and now - last_form < timedelta(seconds=runlog.gap_seconds(state))
         )
@@ -376,6 +394,8 @@ async def claim_next(
                 Application.posting_id.not_in(formbook.held_clause()),
             ),
         ]
+        if here:
+            may_go.append(Application.id.in_(here))
         if executor == "desktop" or email_too_soon:
             may_go.append(func.coalesce(Application.channel, "form") == "form")
         if too_soon:
@@ -388,6 +408,8 @@ async def claim_next(
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer
             wants = runner
+            if here and state.execution_mode != "desktop":
+                wants = "cloud"  # they wait for it on this screen
             if is_form and state.execution_mode != "cloud":
                 # a human check was met (or this system nearly always has one): only a person at
                 # their own computer can pass it, so it waits for the desktop, which carries it out
@@ -747,6 +769,13 @@ async def execute(
                 screens.append((step, schema))
 
             progress.saw = saw  # type: ignore[attr-defined]
+            url = posting.application_url or ""
+            async with maker() as db:
+                ways = await lessons.ways_for(db, url)
+            progress.ways = ways  # type: ignore[attr-defined]
+            progress.code = codes.Desk(  # type: ignore[attr-defined]
+                maker, settings, adapters.mailbox, app, posting, partial(progress, "waiting")
+            )
             for name, a in (pkg.get("answers") or {}).items():
                 await progress("answer_resolved", field=name, label=name, source=a.get("source"))
             plan: dict[str, str] = {}
@@ -771,6 +800,7 @@ async def execute(
             finally:
                 with contextlib.suppress(Exception):  # the picture must never decide the outcome
                     await watcher.end()
+                await lessons.keep_ways(maker, url, ways, now)
         else:
             result = await adapters.mailbox.send(
                 token,
@@ -867,7 +897,12 @@ def _asker(
             have = decided.get(" ".join(str(q["question"]).lower().split()), "")
             options = [str(o) for o in q.get("options") or []]
             refused = "refused" in str(q.get("reason") or "")
-            if have and not refused and (not options or pick(options, have) is not None):
+            several = have.split(";") if q.get("many") else [have]
+            if (
+                have
+                and not refused
+                and (not options or all(pick(options, v) is not None for v in several if v.strip()))
+            ):
                 out[str(q["field"])] = have
             else:
                 new.append(q)
@@ -889,6 +924,18 @@ def _asker(
             return out | exc.done
 
     return ask
+
+
+def takes(f: Any, value: str) -> bool:
+    """Are these the form's own choices? One where one is asked, each of them where several are
+    ("Culture;Benefits;PTO")."""
+    if not f.options:
+        return True
+    options = list(f.options)
+    if pick(options, value) is not None:
+        return True
+    several = [v.strip() for v in value.split(";") if v.strip()] if f.many else []
+    return bool(several) and all(pick(options, v) is not None for v in several)
 
 
 def form_problem(
@@ -914,10 +961,7 @@ def form_problem(
             f.kind != "file"
             and f.required
             and f.name != "cover_letter"
-            and (
-                f.name not in answers
-                or (f.options and pick(list(f.options), str(answers[f.name]["value"])) is None)
-            )
+            and (f.name not in answers or not takes(f, str(answers[f.name]["value"])))
         ):
             need: dict[str, Any] = {
                 "kind": "declaration" if f.kind == "declaration" else "answer",
@@ -945,7 +989,7 @@ def optional_open(
         if f.required or f.kind not in ("text", "choice") or f.name == "cover_letter":
             continue
         have = answers.get(f.name)
-        if have and (not f.options or pick(list(f.options), str(have["value"])) is not None):
+        if have and takes(f, str(have["value"])):
             continue
         item: dict[str, Any] = {"kind": "answer", "field": f.name, "question": f.label}
         item |= answers_mod.about_field(f)
@@ -1096,6 +1140,11 @@ async def _transient(
             return "failed"
         metrics.autoapply_dispatch.labels(attempt.channel, "failed").inc()
         app.status = "failed"
+        if attempt.channel == "form":  # why, so that the next ones do better (lessons.py)
+            posting = await db.get(JobPosting, app.posting_id)
+            await lessons.failed(
+                db, app, posting.application_url if posting else "", exc.message, now
+            )
         await pipeline.log(db, app, "failed", reason=exc.message)
         await _event(db, attempt, app, "application_failed", now, reason=exc.message, code=exc.code)
         await db.commit()
@@ -1204,6 +1253,7 @@ async def settle(
                 "verified_at": now.isoformat(),
             }
             app.status = "submitted"
+            await lessons.worked(db, app, now)
         else:
             attempt.provider_ref, attempt.thread_ref = result.message_id, result.thread_id
             app.status = "sent_email"
@@ -1233,6 +1283,10 @@ async def settle(
             app.status = "queued"  # stopped: it waits for the candidate to start again
             await pipeline.log(db, app, "held_back", reason="you stopped the run")
             await _event(db, attempt, app, "application_cancelled", now, reason="you stopped it")
+        await db.commit()
+        return "cancelled"
+    if error.code == "code_needed":  # the page still waits for it: nothing was accepted
+        await _ask_for_code(db, attempt, app, now)
         await db.commit()
         return "cancelled"
     if error.code == "needs_input":
@@ -1299,6 +1353,18 @@ async def settle(
         await db.commit()
         return "cancelled"
     return await _transient(db, attempt, app, error, now)
+
+
+async def _ask_for_code(
+    db: AsyncSession, attempt: SubmissionAttempt, app: Application, now: datetime
+) -> None:
+    attempt.state, attempt.finished_at = "cancelled", now
+    await plans.give_back(db, attempt, now)
+    attempt.failure_class, attempt.failure_message = "code_needed", codes.ON_PAGE
+    app.status, app.needs_input = "needs_input", [codes.ask()]
+    app.match = {k: v for k, v in (app.match or {}).items() if k not in ("code_now", "code_told")}
+    await pipeline.log(db, app, "needs_input", reason="the employer emailed you a code")
+    await _event(db, attempt, app, "review_required", now, reason="the employer emailed you a code")
 
 
 async def reconcile(
@@ -1373,6 +1439,10 @@ async def reconcile(
             assert app is not None
             posting = await db.get(JobPosting, app.posting_id)
             assert posting is not None
+            if a.channel == "form" and a.failure_message == codes.ON_PAGE:
+                await _ask_for_code(db, a, app, now)  # not unclear: the page waited for the code
+                stats["asked"] += 1
+                continue
             if now - (a.dispatched_at or a.claimed_at) < RECONCILE_DELAY:
                 stats["still_unknown"] += 1
                 continue
@@ -1389,6 +1459,7 @@ async def reconcile(
                         {"reference": found["ref"], "found_later": True},
                     )
                     app.status = "submitted"
+                    await lessons.worked(db, app, now)
                 else:
                     a.provider_ref, a.thread_ref = found["ref"], found.get("thread")
                     app.status = "sent_email"
@@ -1469,6 +1540,7 @@ async def confirmed_by_employer(
     }
     if attempt.channel == "form":
         await formbook.learn(db, app.posting_id, "confirmed", now=now, was_unknown=True)
+        await lessons.worked(db, app, now)
     app.status = "sent_email" if attempt.channel == "email" else "submitted"
     app.needs_input = []
     await pipeline.log(db, app, "confirmed_later", channel=attempt.channel, by="employer's email")

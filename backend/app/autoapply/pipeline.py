@@ -216,6 +216,13 @@ def send_order(now: datetime) -> tuple[Any, ...]:
     return soon.asc().nulls_last(), Application.score.desc(), Application.created_at
 
 
+# what has happened to an application, kept when it is judged again
+KEPT = {
+    "needs_desktop", "needs_desktop_at", "repair_tried", "repair_reason", "lesson", "chances",
+    "code_now", "code_told",
+}  # fmt: skip
+
+
 def overrides(app: Application) -> set[str]:
     return {k[len("approve:") :] for k in (app.answers or {}) if k.startswith("approve:")}
 
@@ -238,6 +245,7 @@ async def retry_failed(
     ).first()
     if went is not None:
         return False
+    app.match = {k: v for k, v in (app.match or {}).items() if not k.startswith("repair_")}
     app.status, app.skip_reason, app.needs_input, app.not_before = "discovered", None, [], None
     await log(db, app, "retry", reason="you asked to try again")
     await process(db, ctx, posting)
@@ -373,9 +381,7 @@ async def process(
         overrides=approved,
         manual=manual,
     )
-    kept = {
-        k: v for k, v in (app.match or {}).items() if k in ("needs_desktop", "needs_desktop_at")
-    }
+    kept = {k: v for k, v in (app.match or {}).items() if k in KEPT}
     app.match = {**result.as_dict(), **kept}  # a job waiting for the desktop keeps waiting
     app.score = result.score
     app.profile_version = ctx.profile.version

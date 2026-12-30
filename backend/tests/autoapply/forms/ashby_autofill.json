@@ -1,0 +1,25 @@
+{
+ "like": "Ashby: a second box for the CV that only guesses, and a page that draws its lists and buttons again once it has read the CV",
+ "fields": [
+  "Name",
+  "Email",
+  "Location",
+  "Resume",
+  "require sponsorship",
+  "have you built",
+  "proud of"
+ ],
+ "answers": {
+  "proud of": "A payments ledger."
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "place": "Lagos, Lagos, Nigeria",
+  "spon": "No",
+  "resume": {
+   "file": "pdf"
+  },
+  "long": "A payments ledger."
+ }
+}

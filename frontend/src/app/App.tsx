@@ -165,6 +165,7 @@ const FounderPage = lazyPage(
   () => import("../features/founder/FounderPage"),
   "FounderPage",
 );
+const PayPage = lazyPage(() => import("../features/plans/PayPage"), "PayPage");
 const PlansPage = lazyPage(
   () => import("../features/plans/PlansPage"),
   "PlansPage",
@@ -265,6 +266,7 @@ function AppRoutes() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/cookies" element={<CookiesPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/pay" element={<PayPage />} />
         {doorIsOpen() && <Route path="/admin/*" element={<AdminRoutes />} />}
         <Route path="/login" element={<SignInForm />} />
         <Route path="/signup" element={<SignUpForm />} />

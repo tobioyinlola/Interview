@@ -186,6 +186,24 @@ class Notifier:
             return False
         return True
 
+    async def code_needed(
+        self, user_id: uuid.UUID, application_id: str, title: str, company: str
+    ) -> bool:
+        """An employer takes one application only with a code it emailed. True when we said so."""
+        user = await self._user(user_id)
+        if user is None:
+            return False
+        try:
+            await self.sender.send(
+                emails.code_needed(
+                    self.brand, user.email, user.full_name, application_id, title, company
+                )
+            )
+        except Exception as exc:
+            log.warning("code email failed", extra={"fields": {"error": type(exc).__name__}})
+            return False
+        return True
+
     async def free_days_over(self, user_id: uuid.UUID, credits: int) -> bool:
         """The free days have ended. True when the email went out."""
         user = await self._user(user_id)

@@ -309,6 +309,86 @@ it("pays in the currency and pack that were chosen, and shows the credits", asyn
   Platform.OS = old;
 });
 
+it("sends an application that needs the code from an email", async () => {
+  mockParams = { id: "a1" };
+  let code: object | null = null;
+  const calls = server({
+    "GET /api/autoapply/applications/a1": () => ({
+      json: {
+        id: "a1",
+        status: "needs_input",
+        posting: { title: "Designer", company: "Acme", region: null, application_url: null },
+        needs_input: [{ kind: "code", field: "code", question: "A code", reason: "" }],
+        code,
+        match: {},
+        package: null,
+        proof: null,
+        skip_reason: null,
+        recruiting_stage: null,
+        history: [],
+      },
+    }),
+    "POST /api/autoapply/applications/a1/send-with-code": () => {
+      code = { state: "found", code: "482913", length: 6, until: null };
+      return { json: {} };
+    },
+    "POST /api/autoapply/applications/a1/code": () => ({ json: {} }),
+  });
+  await show(<Application />);
+  await fireEvent.press(await screen.findByRole("button", { name: "I'm here. Send it now" }));
+  // the code we read is already in the box: they only send it
+  expect((await screen.findByLabelText("The code from your email")).props.value).toBe("482913");
+  await fireEvent.press(screen.getByRole("button", { name: "Send my application" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.key.endsWith("/code"))?.body).toEqual({ code: "482913" }),
+  );
+});
+
+it("takes a date from a calendar, a month, or how soon they can start", async () => {
+  const ask = (key: string, question: string, over: object) => ({
+    ...GAPS.questions[1],
+    key,
+    question,
+    help: "",
+    ...over,
+  });
+  const calls = server({
+    ...HOME,
+    "GET /api/autoapply/gaps": () => ({
+      json: {
+        ...GAPS,
+        questions: [
+          ask("a", "When did you graduate?", { date: "month" }),
+          ask("b", "When can you start?", { date: "day", soon: true }),
+          ask("c", "Until what day is your visa?", { date: "day" }),
+        ],
+      },
+    }),
+    "POST /api/autoapply/gaps": () => ({ json: { saved: 3, queued: 1, gaps: GAPS } }),
+  });
+  await show(<Questions />);
+  const year = new Date().getFullYear();
+  await fireEvent.press(await screen.findByRole("button", { name: "Earlier" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Jul" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "In 2 weeks" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Later" }));
+  const [first] = screen.getAllByRole("button", { name: /^15 \w+ \d{4}$/ });
+  const picked = first.props.accessibilityLabel;
+  await fireEvent.press(first);
+  await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.key === "POST /api/autoapply/gaps")?.body).toEqual({
+      answers: [
+        { key: "a", value: `July ${year - 1}` },
+        { key: "b", value: "In 2 weeks" },
+        { key: "c", value: picked },
+      ],
+    }),
+  );
+});
+
 it("answers a question that holds an application up", async () => {
   mockParams = { id: "a1" };
   const calls = server({

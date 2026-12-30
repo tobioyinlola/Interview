@@ -11,14 +11,15 @@ hundred characters of messages that arrived since are looked at, to match replie
 
 import asyncio
 import base64
+import html
 import imaplib
 import json
 import re
 import smtplib
 import ssl
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from email import message_from_bytes
+from datetime import UTC, datetime, timedelta
+from email import message_from_bytes, policy
 from email.message import EmailMessage as MimeMessage
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -265,6 +266,75 @@ def _read_blocking(
         _quiet_logout(box)
 
 
+HEAD = "(FROM SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES DATE)"
+RECENT_READ = 12
+
+
+def _body(raw: bytes) -> str:
+    """The words of an email, up to 4,000 characters."""
+    msg = message_from_bytes(raw, policy=policy.default)
+    part = msg.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return ""
+    try:
+        text = str(part.get_content())
+    except (LookupError, ValueError):
+        return ""
+    if part.get_content_subtype() == "html":
+        text = html.unescape(re.sub(r"(?is)<(style|script|head)\b.*?</\1>|<[^>]+>", " ", text))
+    return _SPACE.sub(" ", text).strip()[:4000]
+
+
+def _recent_blocking(
+    p: Provider, user: str, password: str, since: datetime
+) -> list[InboundMessage]:
+    """The last few emails that came in since then. The sender and subject are read first; the rest
+    only of one that talks about a code."""
+    box = _imap(p, user, password)
+    try:
+        if box.select("INBOX", readonly=True)[0] != "OK":
+            return []
+        typ, data = box.uid("SEARCH", f"SINCE {(since - timedelta(days=1)).strftime('%d-%b-%Y')}")
+        uids = sorted(int(u) for u in (data[0].split() if typ == "OK" and data[0] else []))
+        out: list[InboundMessage] = []
+        for uid in uids[-RECENT_READ:]:
+            typ, parts = box.uid("FETCH", str(uid), f"(BODY.PEEK[HEADER.FIELDS {HEAD}])")
+            chunks = [x[1] for x in (parts or []) if isinstance(x, tuple)]
+            if typ != "OK" or not chunks:
+                continue
+            head = message_from_bytes(chunks[0], policy=policy.default)
+            when, subject = _received(str(head.get("Date") or "")), str(head.get("Subject") or "")
+            if when < since or not CODE_MAIL.search(subject):
+                continue
+            typ, parts = box.uid("FETCH", str(uid), "(BODY.PEEK[]<0.60000>)")
+            whole = [x[1] for x in (parts or []) if isinstance(x, tuple)]
+            out.append(
+                InboundMessage(
+                    provider_id=str(uid),
+                    thread_id=None,
+                    message_id=str(head.get("Message-ID") or "").strip().strip("<>"),
+                    from_addr=str(head.get("From") or ""),
+                    subject=subject,
+                    snippet=_body(whole[0]) if typ == "OK" and whole else "",
+                    received_at=when,
+                    in_reply_to=None,
+                    references=[],
+                )
+            )
+        return out
+    except (imaplib.IMAP4.error, OSError):
+        raise AdapterError(
+            "unavailable", "The mailbox could not be read.", transient=True
+        ) from None
+    finally:
+        _quiet_logout(box)
+
+
+CODE_MAIL = re.compile(
+    r"\b(code|verif\w*|confirm\w*|security|application|apply\w*|c[oó]digo)\b", re.I
+)
+
+
 class SmtpAdapter:
     name = "smtp"
     real = True
@@ -306,6 +376,10 @@ class SmtpAdapter:
         p, user, password = parse_token(token)
         return await asyncio.to_thread(_read_blocking, p, user, password, cursor)
 
+    async def recent(self, token: str, since: datetime) -> list[InboundMessage]:
+        p, user, password = parse_token(token)
+        return await asyncio.to_thread(_recent_blocking, p, user, password, since)
+
     async def revoke(self, token: str) -> None:
         """An app password cannot be revoked from here; the person can delete it at their provider.
         Forgetting it on our side is what disconnecting does."""
@@ -338,6 +412,9 @@ class RoutedMailbox:
 
     async def read_since(self, token: str, cursor: str | None) -> tuple[list[InboundMessage], str]:
         return await self._pick(token).read_since(token, cursor)  # type: ignore[no-any-return]
+
+    async def recent(self, token: str, since: datetime) -> list[InboundMessage]:
+        return await self._pick(token).recent(token, since)  # type: ignore[no-any-return]
 
     async def revoke(self, token: str) -> None:
         await self._pick(token).revoke(token)

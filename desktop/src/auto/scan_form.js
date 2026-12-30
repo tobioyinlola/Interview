@@ -596,6 +596,28 @@
       required: run.some(r => r.c.required) || mark(label) || starred(lab), options: [], help: '', section: sectionOf(run[0].el, label), maxlength: null, maxwords: null,
       parts: run.map(r => ({ part: r.c.part.part, selector: r.c.selector, ctl: r.c.ctl, type: r.c.type, options: r.c.options })), order: run.map(r => r.c.part.part).join('') } });
   }
+  // A second place for the CV that only fills in the boxes ("Autofill from resume") is not a question.
+  // Used, it makes the page draw its form again while it is being filled in, with its own guesses.
+  const AUTOFILL = /auto-?\s?(fill|complete)|pre-?fill|fill (in |out )?(the|this|your) (form|application)|parse (my|your|the)? ?(resume|cv)|import (from )?(my |your |a )?(resume|cv)/i;
+  const files = list.filter(x => x.c.ctl === 'file'), filler = x => AUTOFILL.test(x.c.label) || !!x.el.closest('[class*="autofill" i]');
+  if (files.some(x => !filler(x) && /resume|r[ée]sum[ée]|\bcv\b|curriculum|lebenslauf/i.test(`${x.c.label} ${x.c.key}`)))
+    for (const x of files) if (filler(x)) list.splice(list.indexOf(x), 1);
+  // A job or a school asked for box by box ("Company name, Title, Start date, End date") under no
+  // heading of its own: the dates are the dates of that job, never the day the person can start.
+  const plainly = x => clean(x.c.label).replace(/[*:]+/g, '').trim();
+  const PART_OF = [['Work experience', /^((current|previous|last|most recent|latest) )?(company|employer|organi[sz]ation)( name)?$/i],
+    ['Education', /^(school|university|college|institution)( name)?$|^(school|university) or/i]];
+  list.forEach((x, i) => {
+    if (!/^(start|end)( date)?( month| year)?$/i.test(plainly(x))) return;
+    for (let j = i - 1; j >= 0 && j >= i - 6; j--) {
+      const kind = PART_OF.find(([, rx]) => rx.test(plainly(list[j])));
+      if (!kind) continue;
+      let end = i;
+      while (end + 1 < list.length && end < i + 6 && /^((start|end)( date)?( month| year)?|(this is my |my )?current (role|job|position)|(i )?(currently|still) work.*|present)$/i.test(plainly(list[end + 1]))) end++;
+      for (let k = j; k <= end; k++) list[k].c.section = kind[0];
+      return;
+    }
+  });
   // The country code beside a telephone box belongs to the number, not to where the person lives.
   list.forEach(({ c, el }, i) => {
     if (!['select', 'combo'].includes(c.ctl)) return;

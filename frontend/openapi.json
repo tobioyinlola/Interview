@@ -1436,6 +1436,16 @@
             ],
             "title": "Channel"
           },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2858,6 +2868,75 @@
         "title": "ClaimIn",
         "type": "object"
       },
+      "CodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 3,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "CodeIn",
+        "type": "object"
+      },
+      "CodeStep": {
+        "description": "Sending an application that needs a code from an email, while the person looks on.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          },
+          "state": {
+            "enum": [
+              "opening",
+              "waiting",
+              "found",
+              "sending"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "CodeStep",
+        "type": "object"
+      },
       "CompanyCreatedOut": {
         "properties": {
           "company": {
@@ -3903,6 +3982,12 @@
             "default": "",
             "maxLength": 100,
             "title": "Autocomplete",
+            "type": "string"
+          },
+          "date": {
+            "default": "",
+            "maxLength": 8,
+            "title": "Date",
             "type": "string"
           },
           "field": {
@@ -5332,6 +5417,21 @@
             "title": "Control",
             "type": "string"
           },
+          "date": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "month"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
           "details": {
             "default": false,
             "title": "Details",
@@ -5407,6 +5507,11 @@
           "question": {
             "title": "Question",
             "type": "string"
+          },
+          "soon": {
+            "default": false,
+            "title": "Soon",
+            "type": "boolean"
           },
           "typed": {
             "default": false,
@@ -6469,6 +6574,118 @@
           "p95_total_ms"
         ],
         "title": "LatencyOut",
+        "type": "object"
+      },
+      "LessonRow": {
+        "description": "One cause that stopped applications, and what became of it.",
+        "properties": {
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "released": {
+            "title": "Released",
+            "type": "integer"
+          },
+          "sample": {
+            "title": "Sample",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "times": {
+            "title": "Times",
+            "type": "integer"
+          },
+          "tries": {
+            "title": "Tries",
+            "type": "integer"
+          },
+          "try_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Try At"
+          }
+        },
+        "required": [
+          "system",
+          "sample",
+          "times",
+          "tries",
+          "released",
+          "state",
+          "last_at",
+          "try_at"
+        ],
+        "title": "LessonRow",
+        "type": "object"
+      },
+      "LessonsOut": {
+        "properties": {
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "failed_before": {
+            "title": "Failed Before",
+            "type": "integer"
+          },
+          "failed_week": {
+            "title": "Failed Week",
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonRow"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "sent_before": {
+            "title": "Sent Before",
+            "type": "integer"
+          },
+          "sent_week": {
+            "title": "Sent Week",
+            "type": "integer"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "integer"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/WayRow"
+            },
+            "title": "Ways",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine",
+          "sent_week",
+          "failed_week",
+          "sent_before",
+          "failed_before",
+          "solved",
+          "lessons",
+          "ways"
+        ],
+        "title": "LessonsOut",
         "type": "object"
       },
       "LinkEventIn": {
@@ -13562,6 +13779,39 @@
         "title": "WalletLine",
         "type": "object"
       },
+      "WayRow": {
+        "properties": {
+          "best": {
+            "title": "Best",
+            "type": "string"
+          },
+          "control": {
+            "title": "Control",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "worked": {
+            "title": "Worked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system",
+          "control",
+          "best",
+          "worked",
+          "failed"
+        ],
+        "title": "WayRow",
+        "type": "object"
+      },
       "WebsiteOut": {
         "description": "Totals for the website that count everyone, whatever they said about cookies.",
         "properties": {
@@ -14624,6 +14874,28 @@
           }
         },
         "summary": "Switch Form",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/autoapply/lessons": {
+      "get": {
+        "description": "What Auto-Apply has learned from its own failures. Causes and counts only.",
+        "operationId": "list_lessons_api_admin_autoapply_lessons_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Lessons",
         "tags": [
           "admin"
         ]
@@ -19253,6 +19525,59 @@
         ]
       }
     },
+    "/api/autoapply/applications/{application_id}/code": {
+      "post": {
+        "description": "The code the employer emailed, typed in or sent on by the person.",
+        "operationId": "give_code_api_autoapply_applications__application_id__code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Give Code",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
     "/api/autoapply/applications/{application_id}/cv.pdf": {
       "get": {
         "description": "The CV that goes with this application: the file the candidate uploaded, exactly as it is.",
@@ -19527,6 +19852,49 @@
           }
         },
         "summary": "Save Application",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/applications/{application_id}/send-with-code": {
+      "post": {
+        "description": "The person can check their email now: the form is filled in again, ahead of the others, the\nemployer emails a new code, and the page waits for it.",
+        "operationId": "send_with_code_api_autoapply_applications__application_id__send_with_code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send With Code",
         "tags": [
           "autoapply"
         ]

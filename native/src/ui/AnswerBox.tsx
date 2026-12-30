@@ -13,6 +13,7 @@ import {
 } from "@web/features/autoapply/ask";
 
 import { CountryPicker } from "./CountryPicker";
+import { DateAnswer } from "./DateAnswer";
 import { Check } from "./icons";
 import { Button, Field, T, s } from "./kit";
 import { c } from "./theme";
@@ -59,6 +60,7 @@ export function AnswerBox({
   disabled?: boolean;
 }) {
   const [find, setFind] = useState("");
+  const [write, setWrite] = useState(false);
   const choices = choicesOf(q);
   const [said, more] = q.details ? splitDetails(value) : [value, ""];
   const on = q.multi ? picksOf(value) : [said];
@@ -133,6 +135,23 @@ export function AnswerBox({
   }
 
   if (q.control === "country") return <CountryPicker value={value} onChange={onChange} />;
+  if (q.date && !write)
+    return (
+      <View style={{ gap: 12 }}>
+        <DateAnswer q={q} value={value} onChange={onChange} />
+        {q.soon ? (
+          <Button kind="plain" label="Write it instead" onPress={() => setWrite(true)} />
+        ) : null}
+        {q.may_not_apply ? (
+          <Button
+            kind="soft"
+            label="Does not apply to me"
+            disabled={disabled}
+            onPress={() => (onPick ?? onChange)("N/A")}
+          />
+        ) : null}
+      </View>
+    );
   return (
     <View style={{ gap: 12 }}>
       {q.typed ? (

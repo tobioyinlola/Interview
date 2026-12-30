@@ -142,7 +142,23 @@ class ApplicationDetail(ApplicationOut):
     package_frozen_at: datetime | None
     history: list[ApplicationEventOut]
     proof: dict[str, Any] | None = None  # see autoapply.delivery
+    code: "CodeStep | None" = None  # the employer emailed a code, and the page waits for it now
     page_picture: bool = False  # a picture of the employer's page after sending is kept
+
+
+class CodeStep(BaseModel):
+    """Sending an application that needs a code from an email, while the person looks on."""
+
+    # opening: the form is being filled in | waiting: for the code | found: in their mailbox, for
+    # them to send on | sending: it has been typed in
+    state: Literal["opening", "waiting", "found", "sending"]
+    code: str | None = None
+    length: int | None = None
+    until: datetime | None = None
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=3, max_length=20)
 
 
 class ChooseIn(BaseModel):
@@ -429,6 +445,8 @@ class GapQuestionOut(BaseModel):
     details: bool = False  # yes or no, and then a few words: "Yes. I built..."
     typed: bool = False  # the form has a list that could not be read: it has to be written
     may_not_apply: bool = False  # "If yes...": "N/A" is an answer
+    date: Literal["day", "month"] | None = None  # the answer is a date: a day, or a month and year
+    soon: bool = False  # when they can start: "in two weeks" is an answer too
     limit: int | None = None  # letters the box takes
     after: list[EarlierOut] = []  # the questions it leans on, with their answers
     asked_by: list[GapJobOut] = []  # the first is the one the note and the options are from

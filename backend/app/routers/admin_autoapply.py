@@ -18,6 +18,7 @@ from app.schemas.admin_autoapply import (
     FormsOut,
     FormSwitchIn,
     FormVersionRow,
+    LessonsOut,
     SwitchIn,
     SwitchOut,
 )
@@ -64,6 +65,16 @@ async def flip(
         reason=body.reason,
     )
     return SwitchOut(name=row.name, on=row.on, reason=row.reason, set_at=row.set_at)
+
+
+@router.get("/lessons")
+async def list_lessons(
+    _: User = Depends(require_admin),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+) -> LessonsOut:
+    """What Auto-Apply has learned from its own failures. Causes and counts only."""
+    return await admin_autoapply.lessons_out(db, now)
 
 
 @router.get("/forms")

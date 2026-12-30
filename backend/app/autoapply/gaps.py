@@ -97,7 +97,7 @@ def on_file(
             **{
                 k: v
                 for k, v in q.items()
-                if k in ("section", "help", "key", "itype", "maxlength", "autocomplete")
+                if k in ("section", "help", "key", "itype", "maxlength", "autocomplete", "date")
             },
             "field": str(q.get("field") or ""),
             "label": str(q.get("question") or q.get("label") or q.get("field") or ""),
@@ -246,6 +246,33 @@ def _details(label: str, kind: str, options: Sequence[str]) -> bool:
     return bool(MORE.search(label)) or not understand(Question(label)).topic
 
 
+ASKS_DATE = re.compile(
+    r"\b(start|end|from|completion|graduation|expiry|joining|available|availability|birth"
+    r"|earliest|issue|notice)\b[^?.]{0,25}\bdates?\b|\b(what|which|on what|the) date\b"
+    r"|\bdate (of|from|available|you)\b|^date\b"
+    r"|\bwhen (can|could|would|will|are|do) you (\w+ )?(start|join|begin|graduate|available)\b"
+    r"|\bhow soon can you (start|join|begin)\b",
+    re.I,
+)
+ASKS_MONTH = re.compile(r"\bmonth (and|&|/) year\b|\bmm ?/ ?yy(yy)?\b|graduat", re.I)
+
+
+def _date(n: Mapping[str, Any], label: str, options: Sequence[str]) -> str | None:
+    """ "day" or "month" when the answer is a date: the form's box takes nothing else, or the
+    question asks for one."""
+    if options or n.get("kind") == "declaration":
+        return None
+    if (forced := str(n.get("date") or "")) in ("day", "month"):
+        return forced
+    if str(n.get("itype") or "") in ("date", "datetext", "month", "dateparts"):
+        return "month" if n.get("itype") == "month" else "day"
+    if len(label) > 160 or _control(label, "answer", options) in ("yesno", "country", "number"):
+        return None
+    if not ASKS_DATE.search(label):
+        return None
+    return "month" if ASKS_MONTH.search(label) else "day"
+
+
 def view(n: Mapping[str, Any], label: str = "") -> dict[str, Any]:
     """How to put a question to the person: the control, all its choices, how many may be picked,
     and what the employer says beside it."""
@@ -257,6 +284,7 @@ def view(n: Mapping[str, Any], label: str = "") -> dict[str, Any]:
     most = n.get("pick_max") if several else None
     least = n.get("pick_min") if several else None
     limit = n.get("maxlength")
+    date = _date(n, label, options)
     return {
         "control": "choice" if several else _control(label, kind, options),
         "options": options,
@@ -267,6 +295,9 @@ def view(n: Mapping[str, Any], label: str = "") -> dict[str, Any]:
         "details": _details(label, kind, options),
         "typed": bool(n.get("typed")) and not options,
         "may_not_apply": not options and kind != "declaration" and bool(ONLY_IF.search(label)),
+        "date": date,
+        # when they can start is also "in two weeks", which stays true
+        "soon": date == "day" and understand(Question(label)).topic == "notice_period",
         "limit": limit if isinstance(limit, int) and limit > 0 and not options else None,
     }
 

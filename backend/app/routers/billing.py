@@ -244,7 +244,7 @@ async def start_topup(
             amount=amount,
             currency=body.currency,
             reference=ref,
-            back_to=f"{settings.web_origin}/plans",
+            back_to=f"{settings.web_origin}/pay",
         )
     except payments.PaymentError as exc:
         log.warning("payment not started", extra={"fields": {"error": str(exc)}})

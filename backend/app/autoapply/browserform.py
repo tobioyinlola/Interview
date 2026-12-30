@@ -25,13 +25,14 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from app.autoapply import ats, choose, cvfile, judge, planner
+from app.autoapply import ats, choose, codes, cvfile, judge, planner
 from app.autoapply import formfill as ff
+from app.autoapply import ways as ways_mod
 from app.autoapply.adapters import (
     AdapterError,
     Ask,
@@ -85,6 +86,7 @@ VALIDATE = (Path(__file__).with_name("validate_form.js")).read_text()
 # Reads every control of the application form. The form is the one with a file input (the CV), or
 # the whole page for forms drawn without a <form> tag.
 # Reads every control of the application form (the one with a file input, else the whole page).
+CODE_BOX = Path(__file__).with_name("code_box.js").read_text()
 SCAN = (Path(__file__).with_name("scan_form.js")).read_text()
 # For each box: what the form says is wrong with it, or null when nothing is.
 REFUSED = """sels => sels.map(s => {
@@ -167,6 +169,15 @@ class Control:
     def place(self) -> tuple[str, str, int, str]:
         """What finds this control again when the page has given it another id."""
         return (self.label, self.section, self.entry, self.ctl)
+
+    @property
+    def date(self) -> str:
+        """ "day" or "month" when the box takes only a date."""
+        if self.itype == "dateparts":
+            return "day" if any(p["part"] == "d" for p in self.parts) else "month"
+        if self.itype == "month" or self.itype == "datetext" and self.order in ("my", "ym"):
+            return "month"
+        return "day" if self.itype in ("date", "datetext") else ""
 
     def question(self) -> Question:
         """What it asks, for `meaning`."""
@@ -357,6 +368,7 @@ def schema_from(controls: list[Control], captcha: bool) -> FormSchema:
             c.multi and c.kind == "choice",
             c.pick_min,
             c.pick_max,
+            c.date,
         )  # fmt: skip
         for c in controls
     ]
@@ -620,7 +632,7 @@ class BrowserForm:
                 self.receipts[idempotency_key] = receipt
                 return receipt
             except AdapterError as exc:
-                if wire.pressed and exc.code not in ("ambiguous", "human_check"):
+                if wire.pressed and exc.code not in ("ambiguous", "human_check", "code_needed"):
                     raise AdapterError("ambiguous", UNSURE) from exc
                 raise
             except Exception as exc:  # noqa: BLE001 - what it means depends on the button
@@ -680,6 +692,7 @@ class BrowserForm:
                     if c.required or m.voluntary or m.topic == "how_heard":
                         c.options = await _open_choices(page, c)
             values.update(resolve_values(controls, values))  # what is ours to answer honestly
+            _still_there(controls, values)
             need = _unanswered(controls, values)
             if need and ask is not None:
                 values.update(await ask(need))
@@ -689,17 +702,68 @@ class BrowserForm:
                     "needs_input", "The form asks something that has not been answered.", need=need
                 )
 
+        used: dict[tuple[str, str, int, str], str] = {}  # how each box was worked
+        no_use: dict[tuple[str, str, int, str], set[str]] = {}  # what a box did not take
+        ways: ways_mod.Ways = getattr(progress, "ways", None) or ways_mod.Ways()
+
         async def fill(c: Control, again: bool = False) -> dict[str, Any] | None:
-            def go() -> Awaitable[dict[str, Any] | None]:
+            async def go() -> dict[str, Any] | None:
+                """Put it in, the way that works best on this system first. A page that drew its
+                form again has another box in its place: that one is found."""
                 dialled = any(p.dial for p, _ in placed.values())
                 mine = {**values, c.name: own[c.place]} if c.place in own else values
-                return _fill(
-                    page, c, mine, cv_text, cv_filename, cover, cv_file, lang, again, dialled
-                )
+                order = ["mouse"] if c.kind == "file" else ways.order(c.ctl)
+                order = [w for w in order if w not in no_use.get(c.place, ())] or order
+                if not c.required:
+                    order = order[:2]
+                stuck: AdapterError | None = None
+                for way in order:
+                    await _find_again(page, c, names)
+                    was = ways_mod.NOW.set(way)
+                    try:
+                        done = await _fill(
+                            page,
+                            c,
+                            mine,
+                            cv_text,
+                            cv_filename,
+                            cover,
+                            cv_file,
+                            lang,
+                            again or stuck is not None,
+                            dialled,
+                        )
+                    except AdapterError as exc:
+                        if NOT_FILLED not in exc.message:
+                            raise
+                        stuck = exc
+                        ways.note(c.ctl, way, False)
+                        await ff.quiet(page, 200, 1500)
+                        continue
+                    finally:
+                        ways_mod.NOW.reset(was)
+                    if done is not None and c.kind != "file":
+                        ways.note(c.ctl, way, True)
+                        used[c.place] = way
+                    return done
+                assert stuck is not None
+                raise stuck
 
             try:
                 done = await _once_more(page, go, say)
             except AdapterError as exc:
+                if "needs a date" in exc.message and values.get(c.name):
+                    # the answer on file is not one: a date is asked for, never made up
+                    asked = _question(c, [], f'"{values[c.name]}" is not a date')
+                    got = await ask([asked]) if ask is not None else {}
+                    if (new := got.get(c.name)) and new != values[c.name]:
+                        own[c.place] = new
+                        done = await go()
+                        placed[c.place] = (c, (done or {}).get("want") or {})
+                        return done
+                    if c.required:
+                        raise AdapterError("needs_input", exc.message, need=[asked]) from None
+                    return None
                 if "no choice matching" not in exc.message:
                     if c.required or c.kind == "file":
                         raise
@@ -795,8 +859,12 @@ class BrowserForm:
                         " so nothing was sent.",
                     )
                 for c, _ in wrong:
-                    if c.kind != "file":
-                        await fill(c, again=True)
+                    if c.kind == "file":
+                        continue
+                    if way := used.get(c.place):  # pressed, and the page took no notice
+                        ways.note(c.ctl, way, False)
+                        no_use.setdefault(c.place, set()).add(way)
+                    await fill(c, again=True)
 
         step, back, corrected = 1, 0, False
         screens: list[frozenset[Any]] = []
@@ -864,10 +932,20 @@ class BrowserForm:
             await answer(late)
         await read_back(step)  # the last thing before the press: what is really on the page
         for last in (False, False, True):
+            pressed = datetime.now().astimezone()
             try:
                 receipt = await self._press_and_wait(page, wire, key, system, say)
                 break
             except AdapterError as exc:
+                if exc.code in ("human_check", "ambiguous") and exc.message == codes.ON_PAGE:
+                    try:
+                        receipt = await self._with_code(
+                            page, wire, key, system, say, progress, pressed, exc
+                        )
+                        break
+                    except AdapterError as stopped:
+                        stopped.sent = list(sent.values())
+                        raise
                 # the page says what is wrong and is still there, so nothing was sent
                 if (
                     last
@@ -959,6 +1037,7 @@ class BrowserForm:
         key: str,
         system: ats.Ats,
         say: Callable[..., Awaitable[None]],
+        coded: bool = False,  # with the code the page asked for typed in
     ) -> FormReceipt:
         """Press the button once and find out what became of it (judge.py). Raises `refused` only
         when it is certain that nothing arrived; anything unclear is "ambiguous" and is never
@@ -994,6 +1073,12 @@ class BrowserForm:
                     evidence=got.evidence,
                     page=await _picture(page, state, before_text),
                 )
+            if coded and waited >= 2000 and got.outcome == judge.UNKNOWN:
+                gone = judge.writes(sent)
+                if gone and all(r.status and 400 <= r.status < 500 for r in gone):
+                    raise await self._ended(  # its server did not take the code
+                        page, state, before_text, "rejected", codes.ON_PAGE, refused=True
+                    )
             # a page still changing can look like a refusal for a moment: it has to say it twice
             sure = (got.outcome == last.outcome and waited >= 1500) or waited >= SUBMIT_MS
             last = got
@@ -1020,6 +1105,57 @@ class BrowserForm:
         if last.why == "already":
             words = f"The employer's page says: {last.evidence[:160]}"
         raise await self._ended(page, state, before_text, "ambiguous", words)
+
+    async def _with_code(
+        self,
+        page: Any,
+        wire: "Wire",
+        key: str,
+        system: ats.Ats,
+        say: Callable[..., Awaitable[None]],
+        progress: Progress | None,
+        pressed: datetime,
+        asked: AdapterError,
+    ) -> FormReceipt:
+        """The page takes the application only with a code it has just emailed: get it (codes.py),
+        type it in, press again. While the page still shows the box for it, nothing was accepted."""
+        desk = getattr(progress, "code", None)
+        for _ in range(2):
+            box = await page.evaluate(CODE_BOX)
+            if box is None:
+                raise asked
+            wire.pressed = False  # it says so itself: without the code there is no application
+            missing = AdapterError("code_needed", codes.ON_PAGE)
+            missing.page = asked.page
+            if desk is None:
+                raise missing
+            want = codes.Wanted(box["length"], bool(box["person"]), str(box["words"]))
+            self._busy.release()  # others go on while this page waits
+            try:
+                code = await desk(want, pressed)
+            finally:
+                await self._busy.acquire()
+            if not code:
+                raise missing
+            if not await _enter_code(page, code):
+                raise missing
+            pressed = datetime.now().astimezone()
+            try:
+                return await self._press_and_wait(page, wire, key, system, say, coded=True)
+            except AdapterError as exc:
+                if exc.code not in ("human_check", "rejected", "ambiguous"):
+                    raise
+                if exc.code == "ambiguous" and any(
+                    r.status is None or r.status < 400 for r in judge.writes(wire.sent())
+                ):
+                    raise  # it may have been taken: never pressed again
+                asked = exc  # it did not take that code: one more, then the person is asked
+        if await page.evaluate(CODE_BOX) is None:
+            raise asked
+        wire.pressed = False
+        missing = AdapterError("code_needed", codes.ON_PAGE)
+        missing.page = asked.page
+        raise missing
 
     async def _press(self, page: Any, wire: "Wire", system: ats.Ats) -> bool:
         """Press the application's own submit button, once. False only when the press certainly
@@ -1064,6 +1200,28 @@ class BrowserForm:
         return err
 
 
+async def _enter_code(page: Any, code: str) -> bool:
+    """Type it in: in one box, or a letter in each."""
+    boxes = page.locator("[data-im-code]")
+    n = await boxes.count()
+    try:
+        if n > 1:
+            if n != len(code):
+                return False
+            for i, ch in enumerate(code):
+                at = page.locator(f'[data-im-code="{i}"]')
+                await at.fill("", timeout=4000)
+                await at.press_sequentially(ch, timeout=4000)
+        else:
+            await boxes.first.fill("", timeout=4000)
+            await boxes.first.press_sequentially(code, delay=20, timeout=8000)
+        held = await boxes.evaluate_all("els => els.map(e => e.value).join('')")
+        return str(held).replace(" ", "").replace("-", "").lower() == code.lower()
+    except Exception as exc:  # noqa: BLE001 - the box went away
+        log.info("code not entered", extra={"fields": {"error": type(exc).__name__}})
+        return False
+
+
 UNSURE = "The page stopped answering after the button was pressed."
 QUIET_MS = 15_000  # no request for this long after the press: the form is not sending anything
 
@@ -1073,7 +1231,7 @@ def _human(got: judge.Verdict) -> tuple[str, str]:
     if got.why == "flagged":
         words = "The employer's site took this for an automated application."
     elif got.why == "code":
-        words = "The employer's site asks for a code it sent you."
+        words = codes.ON_PAGE
     else:
         words = "The form asks for a human check (CAPTCHA) before it sends."
     if not got.clear:
@@ -1287,6 +1445,26 @@ def _planned(
     return next((w for p, w in placed.values() if (p.selector, p.ctl) == (c.selector, c.ctl)), None)
 
 
+NOT_FILLED = "could not be filled in."
+
+
+def _short(exc: Exception) -> str:
+    """The first words of a browser's error, which never hold an answer."""
+    return f"{type(exc).__name__}: {str(exc).splitlines()[0][:120]}" if str(exc) else ""
+
+
+async def _find_again(page: Any, c: Control, names: dict[str, str]) -> None:
+    """A page that drew its form again (after reading the CV, or an answer) has new boxes: the one
+    in the same place takes the answer."""
+    with contextlib.suppress(Exception):
+        if c.ctl == "file" or await page.locator(c.selector).count():
+            return
+        for x in controls_from(await page.evaluate(SCAN), dict(names)):
+            if x.place == c.place:
+                c.selector, c.parts, c.itype = x.selector, x.parts, x.itype
+                return
+
+
 async def _once_more(
     page: Any,
     go: Callable[[], Awaitable[dict[str, Any] | None]],
@@ -1305,7 +1483,8 @@ async def _once_more(
 def _about(c: Control) -> dict[str, Any]:
     """What else the page says of a question, for reading it right."""
     more = {
-        k: getattr(c, k) for k in ("key", "section", "help", "itype", "maxlength", "autocomplete")
+        k: getattr(c, k)
+        for k in ("key", "section", "help", "itype", "maxlength", "autocomplete", "date")
     }
     if c.kind != "text":
         more["itype"] = ""  # how a list is drawn says nothing of what it asks
@@ -1343,6 +1522,19 @@ def other_phone(number: str) -> str:
             rest = digits[len(code) + 1 :].lstrip("0")
             return rest if code == "1" else "0" + rest
     return ""
+
+
+def _still_there(controls: list[Control], values: dict[str, str]) -> None:
+    """ "I currently work here" is ticked: the end date of that job is not asked for any more."""
+    read = [(c, understand(c.question())) for c in controls]
+    now = {
+        m.tag("entry") or "0"
+        for c, m in read
+        if m.topic == "history_current" and norm(values.get(c.name, "")) in ("yes", "true")
+    }
+    for c, m in read:
+        if m.topic == "history_end" and (m.tag("entry") or "0") in now:
+            c.required = False
 
 
 def _unanswered(controls: list[Control], values: dict[str, str]) -> list[dict[str, Any]]:
@@ -1463,8 +1655,9 @@ async def _fill(
         return {"want": await ff.put(page, c, value, values, lang, again, dialled)}
     except AdapterError:
         raise
-    except Exception:  # noqa: BLE001 - the page did not take the answer: nothing was sent
-        raise AdapterError("rejected", f"'{c.label}' could not be filled in.") from None
+    except Exception as exc:  # noqa: BLE001 - the page did not take the answer: nothing was sent
+        log.info("not filled", extra={"fields": {"control": c.ctl, "error": _short(exc)}})
+        raise AdapterError("rejected", f"'{c.label}' {NOT_FILLED}") from None
 
 
 def pick_place(options: list[str], wanted: str) -> int | None:

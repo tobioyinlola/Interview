@@ -175,9 +175,10 @@ export type Look = {
   paid?: boolean;
   q?: string;
   saved?: boolean;
+  limit?: number;
 };
 
-export type Filters = Required<Omit<Look, "q" | "saved">>;
+export type Filters = Required<Omit<Look, "q" | "saved" | "limit">>;
 export const NO_FILTERS: Filters = {
   status: "",
   arrangement: "",
@@ -306,6 +307,8 @@ export const useApplication = (id: string) =>
   useQuery({
     queryKey: ["aa", "application", id],
     queryFn: () => api<AAApplicationDetail>(`${P}/applications/${id}`),
+    // while the employer's page waits for a code, every second counts
+    refetchInterval: (q) => (q.state.data?.code ? 3000 : false),
   });
 export const useSearchProfile = (enabled = true) =>
   useQuery({

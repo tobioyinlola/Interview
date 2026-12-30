@@ -5,13 +5,16 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.autoapply import formbook
+from app.autoapply import formbook, lessons
+from app.autoapply.ways import WAYS, Count, Ways
 from app.config import Settings
 from app.models import (
     Application,
     Campaign,
     DiscoveryRun,
+    FormLesson,
     FormTemplate,
+    FormWay,
     InterviewLink,
     JobPosting,
     KillSwitch,
@@ -28,8 +31,11 @@ from app.schemas.admin_autoapply import (
     FormsOut,
     FormSystemRow,
     FormVersionRow,
+    LessonRow,
+    LessonsOut,
     SwitchOut,
     UnresolvedRow,
+    WayRow,
 )
 
 SENT = ("submitted", "sent_email")  # known to have arrived; the unclear ones are not
@@ -302,4 +308,61 @@ async def forms(db: AsyncSession, now: datetime, system: str = "", limit: int = 
         total=sum(s.versions for s in systems if not system or s.system == system),
         read_ahead=known,
         read_today=today,
+    )
+
+
+async def lessons_out(db: AsyncSession, now: datetime) -> LessonsOut:
+    """What stopped applications, what was done about it, and how forms go this week."""
+
+    async def ended(state: str, since: datetime, until: datetime) -> int:
+        rows = select(func.count(func.distinct(SubmissionAttempt.application_id))).where(
+            SubmissionAttempt.channel == "form",
+            SubmissionAttempt.state == state,
+            SubmissionAttempt.claimed_at >= since,
+            SubmissionAttempt.claimed_at < until,
+        )
+        return int((await db.execute(rows)).scalar_one())
+
+    week = timedelta(days=7)
+    rows = (
+        (await db.execute(select(FormLesson).order_by(FormLesson.last_at.desc()).limit(100)))
+        .scalars()
+        .all()
+    )
+    order = {"look": 0, "testing": 1, "waiting": 2, "solved": 3}
+    known: dict[str, dict[str, dict[str, Count]]] = {}
+    for w in (await db.execute(select(FormWay))).scalars():
+        by = known.setdefault(w.system, {}).setdefault(w.control, {})
+        by[w.way] = Count(w.worked, w.failed, w.in_a_row)
+    best = [
+        WayRow(system=s, control=c, best=top, worked=n.worked, failed=n.failed)
+        for s, controls in sorted(known.items())
+        for c, ways in sorted(controls.items())
+        if (top := Ways(controls).order(c)[0]) != WAYS[0]
+        for n in (ways.get(top) or Count(),)
+    ]
+    return LessonsOut(
+        engine=lessons.engine(),
+        sent_week=await ended("confirmed", now - week, now),
+        failed_week=await ended("failed", now - week, now),
+        sent_before=await ended("confirmed", now - 2 * week, now - week),
+        failed_before=await ended("failed", now - 2 * week, now - week),
+        solved=sum(r.solved_at is not None for r in rows),
+        lessons=sorted(
+            (
+                LessonRow(
+                    system=r.system,
+                    sample=r.sample,
+                    times=r.times,
+                    tries=r.tries,
+                    released=r.released,
+                    state=lessons.state_of(r),
+                    last_at=r.last_at,
+                    try_at=r.try_at,
+                )
+                for r in rows
+            ),
+            key=lambda r: (order[r.state], -r.times),
+        ),
+        ways=best,
     )

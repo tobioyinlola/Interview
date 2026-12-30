@@ -959,6 +959,42 @@ describe("admin console: Auto-Apply", () => {
     ...over,
   });
 
+  it("shows what it has learned from what went wrong", async () => {
+    base({
+      "GET /api/admin/autoapply": () => ({ json: data() }),
+      "GET /api/admin/autoapply/lessons": () => ({
+        json: {
+          engine: "e",
+          sent_week: 9,
+          failed_week: 1,
+          sent_before: 0,
+          failed_before: 0,
+          solved: 1,
+          ways: [],
+          lessons: [
+            {
+              system: "ashby",
+              sample: "'Location' could not be filled in.",
+              times: 20,
+              tries: 1,
+              released: 18,
+              state: "solved",
+              last_at: "2026-12-29T10:00:00Z",
+              try_at: null,
+            },
+          ],
+        },
+      }),
+    });
+    renderApp(<App />, "/admin/auto-apply");
+    const learned = within(
+      await screen.findByRole("region", { name: "What it has learned" }),
+    );
+    expect(learned.getByText("90%")).toBeInTheDocument();
+    expect(learned.getByText("None yet")).toBeInTheDocument();
+    expect(learned.getByText("Solved")).toBeInTheDocument();
+  });
+
   it("shows how it is going and what is stuck", async () => {
     base({ "GET /api/admin/autoapply": () => ({ json: data() }) });
     renderApp(<App />, "/admin/auto-apply");

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from app.autoapply import browserform as bf
-from app.autoapply import cvfile
+from app.autoapply import cvfile, ways
 from app.autoapply.adapters import AdapterError
 
 HERE = Path(__file__)
@@ -334,7 +334,16 @@ async def _wait_list(page: Any, c: bf.Control, most: float, match: Any = None) -
 
 
 async def _press_choice(page: Any, i: int) -> None:
-    await page.locator(f'[data-im-opt="{i}"]').first.click(timeout=1500)
+    one = page.locator(f'[data-im-opt="{i}"]').first
+    if ways.NOW.get() == "mouse":
+        await one.click(timeout=1500)
+        return
+    # a drawn choice seldom takes the keyboard: the page's own script is told instead
+    was = ways.NOW.set("script")
+    try:
+        await ways.press(one, 1500)
+    finally:
+        ways.NOW.reset(was)
 
 
 async def _whole_list(page: Any, c: bf.Control, match: Any = None) -> tuple[list[str], int | None]:
@@ -436,7 +445,7 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
         return options[i]
 
     # most lists show all they have when opened: nothing has to be typed to find the answer there
-    await box.click(timeout=4000)
+    await ways.press(box, 4000)
     options = await _wait_list(page, c, 0.5, lambda o: exact(o) is not None)
     i = dial_choice(options, dial, country) if dial else exact(options)
     if i is None and not dial and not place:
@@ -452,7 +461,7 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
         tries.append("")
     for text in tries:
         if not (await _look(page, c))["open"]:  # pressing an open one would close it
-            await box.click(timeout=5000)
+            await ways.press(box, 5000)
         search = await _search_box(page, box)
         if text and search is None:
             continue  # nothing to type in: the whole list is looked through below
@@ -507,7 +516,7 @@ async def _tick(page: Any, where: Any, off: bool = False) -> None:
     """Tick a box or a circle, also one drawn by the page over a hidden input."""
     if await where.evaluate("el => el.tagName !== 'INPUT'"):  # drawn: pressing it turns it over
         if await where.evaluate("el => el.getAttribute('aria-checked') === 'true'") == off:
-            await where.click(timeout=8000)
+            await ways.press(where)
         return
     if await where.is_checked() != off:
         return
@@ -707,7 +716,7 @@ async def put(
         now = (await look(page, [c]))[0].get("chosen") or []
         for i in picked:
             if i not in now:
-                await where.nth(i).click(timeout=8000)
+                await ways.press(where.nth(i))
     return {"kind": "index", "on": sorted(picked), "texts": texts}
 
 

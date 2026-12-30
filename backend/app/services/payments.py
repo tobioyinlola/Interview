@@ -104,15 +104,17 @@ class Bachs:
                 "billing_currency": currency,
                 "customer": {"email": email},
                 "reference": reference,
+                # paid on our own page: Bachs's page and its thanks carry the account's name
+                "ui_mode": "embedded",
                 "success_url": back_to,
-                "cancel_url": back_to,
             },
             once=reference,
         )
-        page = Page(str(out.get("checkout_url") or ""), str(out.get("checkout_id") or ""))
-        if not page.url.startswith("https://") or not _ID.fullmatch(page.checkout_id):
+        # the secret lets a browser pay this one checkout. After the "#" it stays in the browser.
+        secret, checkout_id = str(out.get("client_secret") or ""), str(out.get("checkout_id") or "")
+        if not _ID.fullmatch(secret) or not _ID.fullmatch(checkout_id):
             raise PaymentError("no payment page")
-        return page
+        return Page(f"{back_to}#{'live' if live(self._s) else 'test'}.{secret}", checkout_id)
 
     async def check(self, checkout_id: str) -> dict[str, Any]:
         """The amount here is our price in our currency, whatever currency the person paid in."""

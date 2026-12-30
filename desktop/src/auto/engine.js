@@ -206,8 +206,14 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
   /** Put the answer for one control on the form, and remember what it should now hold. A box that
    *  need not be filled and will not take its answer never stops the application. */
   async function place(c, again = false) {
-    const go = () => fill(page, c, job, own.has(c.place) ? { ...values, [c.name]: own.get(c.place) } : values,
-      { lang, again, dialled: [...placed.values()].some((p) => p.c.dial) });
+    // a page that drew its form again (after reading the CV) has another box in its place
+    const found = async () => {
+      if (c.kind === "file" || await page.call("count", c.selector).catch(() => 1)) return;
+      const same = (await onPage().catch(() => [])).find((x) => x.place === c.place);
+      if (same) Object.assign(c, { selector: same.selector, parts: same.parts, itype: same.itype });
+    };
+    const go = async () => (await found(), fill(page, c, job, own.has(c.place) ? { ...values, [c.name]: own.get(c.place) } : values,
+      { lang, again, dialled: [...placed.values()].some((p) => p.c.dial) }));
     let done;
     try {
       try { done = await go(); }
@@ -268,6 +274,12 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       if (c.ctl === "combo" && !c.options.length && !values[c.name] && !c.dial) await hands.openChoices(page, c);
     }
     const ask = controls.filter((c) => !c.dial && c.kind !== "captcha");
+    // "Current role" is ticked: the end date of that job is not asked for any more
+    const now = ask.filter((c) => /^(this is my |my )?current (role|job|position)$|^(i )?(currently|still) work/i.test(c.label));
+    const ends = ask.filter((c) => c.required && /^end( date)?( month| year)?$/i.test(c.label));
+    // it need not be ticked, so it is asked first: what follows depends on it
+    if (ends.length) await written(now.filter((c) => !values[c.name]).map(question));
+    if (now.some((c) => /^(yes|true)$/i.test(String(values[c.name] || "")))) for (const c of ends) c.required = false;
     // a detail on file that is not plainly one of the form's choices: the server says which it is
     for (const c of ask) {
       if (c.kind === "choice" && c.every.length && values[c.name]

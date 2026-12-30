@@ -75,6 +75,7 @@ export type AAOutreach = S["OutreachOut"];
 export type AAPrepared = S["PrepareOut"];
 export type AdminAutoApply = S["AutoApplyAdminOut"];
 export type AdminForms = S["FormsOut"];
+export type AdminLessons = S["LessonsOut"];
 export type AdminFormVersion = S["FormVersionRow"];
 export type AdminWorker = S["WorkerOut"];
 export type AdminJobSources = S["JobSourcesOut"];

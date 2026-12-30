@@ -453,19 +453,23 @@ def bachs(answers: dict, seen: list, key: str = KEY) -> payments.Bachs:
 
 async def test_what_bachs_is_asked_for() -> None:
     seen: list[httpx.Request] = []
-    page = {"checkout_id": "chk_1", "checkout_url": "https://checkout.bachs.io/c/x"}
+    page = {"checkout_id": "chk_1", "client_secret": "s3cret", "checkout_url": None}
     path = "/v1/checkout-sessions"
-    buy = {"email": "a@b.co", "reference": "im-1", "back_to": "https://x.co/plans"}
+    buy = {"email": "a@b.co", "reference": "im-1", "back_to": "https://x.co/pay"}
     g = bachs({path: (201, page)}, seen)
     got = await g.start(amount=2150, currency="USD", **buy)
-    assert got == payments.Page("https://checkout.bachs.io/c/x", "chk_1")
+    assert got == payments.Page("https://x.co/pay#test.s3cret", "chk_1")
     body = json.loads(seen[0].content)
+    assert body["ui_mode"] == "embedded"  # our own page, never one with the account's name
     assert body["pricing"] == {"currency": "USD", "amount": "21.50", "price_type": "fixed"}
     assert (body["reference"], body["customer"]) == ("im-1", {"email": "a@b.co"})
     assert body["billing_currency"] == "USD"  # wherever they are, it opens in what they picked
     assert seen[0].headers["idempotency-key"] == "im-1"
     assert seen[0].url.host == "sandbox-api.bachs.io"
-    await bachs({path: (201, page)}, seen, "sk_live_x").start(amount=1, currency="NGN", **buy)
+    paid = await bachs({path: (201, page)}, seen, "sk_live_x").start(
+        amount=1, currency="NGN", **buy
+    )
+    assert paid.url == "https://x.co/pay#live.s3cret"
     assert seen[1].url.host == "api.bachs.io"
     for bad in ((422, {"error_code": "ACCOUNT_NOT_ACTIVATED"}), (201, {}), (500, [])):
         with pytest.raises(payments.PaymentError):

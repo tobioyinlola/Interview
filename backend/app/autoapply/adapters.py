@@ -98,6 +98,7 @@ class FormField:
     many: bool = False  # more than one of the choices may be picked
     pick_min: int | None = None
     pick_max: int | None = None
+    date: str = ""  # it takes only a date: "day", or "month" for a month and a year
 
 
 @dataclass
@@ -224,6 +225,10 @@ class MailboxAdapter(Protocol):
 
     async def read_since(self, token: str, cursor: str | None) -> tuple[list[InboundMessage], str]:
         """New messages since `cursor` and the cursor to use next."""
+        ...
+
+    async def recent(self, token: str, since: datetime) -> list[InboundMessage]:
+        """What came in since then, for a code an employer just sent. Moves no cursor."""
         ...
 
     async def revoke(self, token: str) -> None: ...

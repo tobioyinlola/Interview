@@ -724,7 +724,7 @@ class JobPosting(Base):
 # it), so an answer, a name or a file has nowhere to go.
 FORM_FIELD_KEYS = (
     "key", "name", "label", "kind", "options", "required", "step", "section", "limits",
-    "conditional", "help", "many", "pick_min", "pick_max",
+    "conditional", "help", "many", "pick_min", "pick_max", "date",
 )  # fmt: skip
 
 
@@ -804,6 +804,59 @@ class PostingForm(Base):
     read_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
     next_read_at: Mapped[datetime] = mapped_column(_TS, default=_now)
     reader: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+
+
+class FormWay(Base):
+    """How often one way of working a kind of box (mouse, keyboard, script) has worked on one
+    hiring system (autoapply/ways.py). Counts only."""
+
+    __tablename__ = "aa_form_ways"
+    system: Mapped[str] = mapped_column(String(20), primary_key=True)
+    control: Mapped[str] = mapped_column(String(20), primary_key=True)
+    way: Mapped[str] = mapped_column(String(10), primary_key=True)
+    worked: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    failed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    in_a_row: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # failures
+    updated_at: Mapped[datetime] = mapped_column(_TS, default=_now)
+
+
+class FormLesson(Base):
+    """One cause that stopped applications on one hiring system: how often, which version of the
+    form filler met it, whether it has been tried again since, and when that went through."""
+
+    __tablename__ = "aa_form_lessons"
+    __table_args__ = (UniqueConstraint("system", "cause", name="uq_aa_form_lessons_cause"),)
+    id: Mapped[uuid.UUID] = _pk()
+    system: Mapped[str] = mapped_column(String(20))
+    cause: Mapped[str] = mapped_column(String(160))
+    sample: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    times: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    engine: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    released: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    first_at: Mapped[datetime] = mapped_column(_TS)
+    last_at: Mapped[datetime] = mapped_column(_TS)
+    try_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    solved_at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+
+
+class EmailedCode(Base):
+    """A code an employer emailed while an application was being sent. The page waits for it, for a
+    few minutes. The code itself is encrypted, and wiped as soon as the wait is over."""
+
+    __tablename__ = "aa_codes"
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
+    application_id: Mapped[uuid.UUID] = _fk("aa_applications.id", index=True)
+    asked_at: Mapped[datetime] = mapped_column(_TS)
+    until: Mapped[datetime] = mapped_column(_TS)
+    length: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    # the page asks for it to make sure a person is there: only the person may send it on
+    person: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    words: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # waiting | found (in the mailbox, for the person to send on) | given | done | missed
+    state: Mapped[str] = mapped_column(String(8), default="waiting", server_default="waiting")
 
 
 class JobAlias(Base):

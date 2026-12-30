@@ -113,8 +113,9 @@ def resolve_answers(
     answers, left = answers_mod.settle(asked, person, about, per_application)
     for a in answers.values():
         metrics.autoapply_answers.labels(_LAYER.get(a["source"], "profile")).inc()
+    spare = answers_mod.not_needed(asked, person)
     for q, gap in left:
-        if not q.get("required", True):
+        if not q.get("required", True) or str(q.get("field")) in spare:
             continue
         if gap.source == answers_mod.SAID_NO:  # a statement they told us is not true of them
             label = str(q.get("label") or q.get("field", ""))

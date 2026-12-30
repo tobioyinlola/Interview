@@ -12,6 +12,7 @@ import { aa, useApplication, useChange, useChoose, useDashboard, useSave } from 
 import { salary, when, words } from "@/lib/format";
 import { token } from "@/lib/session";
 import { AnswerBox, Beside } from "@/ui/AnswerBox";
+import { CodeCard } from "@/ui/CodeCard";
 import { Bookmark, Briefcase, Building, MapPin, Money } from "@/ui/icons";
 import { Status, Tile } from "@/ui/JobCard";
 import {
@@ -277,7 +278,9 @@ export default function Application() {
 
       {a.page_picture ? <PagePicture id={a.id} /> : null}
 
-      {a.needs_input.length > 0 ? (
+      <CodeCard a={a} act={act} busy={change.isPending} />
+
+      {a.needs_input.some((n) => n.kind !== "code") ? (
         <Card outline title="Needs you">
           {(a.needs_input as Need[]).map((n) => (
             <Question key={`${n.kind}-${n.field}`} need={n} act={act} busy={change.isPending} />
