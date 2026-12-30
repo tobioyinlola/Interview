@@ -19,6 +19,23 @@ import {
   sign,
 } from "./money";
 
+// The website leaves for the payment page and comes back anew: this is the payment to ask about.
+const LAST = "topup";
+function lastTopUp(): string | null {
+  try {
+    return sessionStorage.getItem(LAST);
+  } catch {
+    return null;
+  }
+}
+function remember(reference: string) {
+  try {
+    sessionStorage.setItem(LAST, reference);
+  } catch {
+    // no storage: Bachs's own notice still brings the credits
+  }
+}
+
 function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
   const [currency, setCurrency] = useState<Currency>(() => firstCurrency(b));
   const [size, setSize] = useState<number | null>(null);
@@ -121,7 +138,9 @@ export function PlansPage() {
   // the payment page sends people back here with its own number for the payment
   const [params] = useSearchParams();
   const [started, setStarted] = useState<string | null>(null);
-  const status = useTopUpStatus(started ?? params.get("checkout_id"));
+  const [last] = useState(lastTopUp);
+  const back = params.get("checkout_id");
+  const status = useTopUpStatus(started ?? back ?? last);
 
   if (billing.isPending) return <Loading />;
   if (billing.isError)
@@ -133,7 +152,10 @@ export function PlansPage() {
       </main>
     );
   const b = billing.data;
-  const said = status.data?.status;
+  // someone who left the payment page without paying is not told that we are waiting for it
+  const known = started || back || params.has("paid");
+  const said =
+    known || status.data?.status === "paid" ? status.data?.status : undefined;
 
   return (
     <main className="page-narrow">
@@ -179,7 +201,13 @@ export function PlansPage() {
           )}
           {/* Apple does not allow paying outside the App Store from an iPhone app */}
           {b.plans_enabled && b.prices.length > 0 && !isIosApp() && (
-            <Buy b={b} pay={setStarted} />
+            <Buy
+              b={b}
+              pay={(reference) => {
+                remember(reference);
+                setStarted(reference);
+              }}
+            />
           )}
           <Link
             to="/referrals"

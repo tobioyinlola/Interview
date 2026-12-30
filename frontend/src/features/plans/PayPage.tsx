@@ -119,7 +119,10 @@ export function PayPage() {
             Your credits are on their way. You can close this page and go back
             to RoleQuiver.
           </p>
-          <a href="/plans" className="btn-primary mt-4 w-full justify-center">
+          <a
+            href="/plans?paid=1"
+            className="btn-primary mt-4 w-full justify-center"
+          >
             Open my wallet
           </a>
         </div>
