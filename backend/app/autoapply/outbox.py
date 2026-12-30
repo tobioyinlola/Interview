@@ -18,7 +18,7 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -226,6 +226,27 @@ def cv_version(pkg: dict[str, Any]) -> str:
     return f"v{cv.get('facts_version', 0)}-{digest}"
 
 
+PUZZLED = timedelta(hours=1)
+REST = timedelta(minutes=10)
+
+
+async def _site_resting(db: AsyncSession, host: str, now: datetime) -> bool:
+    """A site that shows a person's check after the button was pressed is getting too much from us:
+    our servers leave it alone for ten minutes, longer for each more it showed in the last hour."""
+    n, last = (
+        await db.execute(
+            select(func.count(), func.max(SubmissionAttempt.finished_at)).where(
+                SubmissionAttempt.host == host,
+                SubmissionAttempt.claimed_at >= now - PUZZLED,
+                SubmissionAttempt.executor == "cloud",
+                SubmissionAttempt.dispatched_at.is_not(None),
+                SubmissionAttempt.failure_message.ilike("%human check%"),
+            )
+        )
+    ).one()
+    return bool(n) and last is not None and now - last < min(REST * n, PUZZLED)
+
+
 async def _site_busy(db: AsyncSession, host: str, now: datetime, per_minute: int) -> bool:
     """Has this employer site taken its share of applications from the whole platform in the last
     minute? Keeps any one site from being flooded, however many people apply there."""
@@ -403,14 +424,15 @@ async def claim_next(
         if executor != "desktop" and state.execution_mode != "cloud":
             # those waiting for the person's computer do not stand in front of the others
             may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
+        resting: dict[str, bool] = {}
         async for app, posting in _in_order(db, may_go, now):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer
             wants = runner
-            if here and state.execution_mode != "desktop":
+            if here:
                 wants = "cloud"  # they wait for it on this screen
-            if is_form and state.execution_mode != "cloud":
+            if is_form and not here and state.execution_mode != "cloud":
                 # a human check was met (or this system nearly always has one): only a person at
                 # their own computer can pass it, so it waits for the desktop, which carries it out
                 if waiting_for_desktop(app) or (
@@ -429,6 +451,11 @@ async def claim_next(
                 and await _site_busy(db, host, now, adapters.settings.autoapply_host_per_minute)
             ):
                 continue  # this employer site has had its share this minute, from everyone
+            if host and real and executor != "desktop" and app.id not in here:
+                if host not in resting:
+                    resting[host] = await _site_resting(db, host, now)
+                if resting[host]:
+                    continue
             blocked = await _precheck(
                 db, adapters.settings, app, posting, camp, prof, adapters, now, off
             )
@@ -671,12 +698,15 @@ async def execute(
         if not await _clear_to_send(db, adapters, attempt, app, posting, now):
             return "cancelled"
         pkg, user_id = app.package or {}, app.user_id
+        here = is_form and codes.person_is_here(app, now)  # looking on, and can pass a check
         stored = await formbook.fresh(db, posting.id, now) if is_form else None
         known, facts = await answers_mod.on_file(db, user_id, now) if is_form else ({}, {})
         await db.commit()
     extra: dict[str, Any] = {}
     prepared: dict[str, Any] = pkg.get("answers") or {}
     if is_form:
+        if stored is not None and stored.blocked == "human_check" and here:
+            stored = None  # read again: they pass it themselves
         if stored is not None and stored.blocked in OBSTACLES:
             why = AdapterError("rejected", OBSTACLES[stored.blocked])
             return await _obstructed(maker, claim, why, now)
@@ -692,6 +722,8 @@ async def execute(
                 assert mine is not None
                 await readahead.keep(db, mine, schema, now)
                 await db.commit()
+        if here:
+            schema = replace(schema, fields=[f for f in schema.fields if f.kind != "captcha"])
         if any(f.kind == "captcha" for f in schema.fields):
             why = AdapterError("rejected", OBSTACLES["human_check"])
             return await _obstructed(maker, claim, why, now)
@@ -784,7 +816,9 @@ async def execute(
                 said = str(every.get(f.name, {}).get("value", ""))
                 # two boxes with the same words and different answers: the words decide nothing
                 plan[f.label] = said if plan.get(f.label, said) == said else ""
-            watcher = live.DbWatcher(maker, user_id)
+            watcher = live.DbWatcher(maker, user_id, app.id, partial(progress, "waiting"))
+            if here:
+                progress.hands = watcher  # type: ignore[attr-defined]
             try:
                 result = await adapters.form.submit(
                     posting.application_url or "",
@@ -1015,10 +1049,22 @@ def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
 
-def _your_turn(app: Application, now: datetime) -> None:
+def can_finish_there(app: Application) -> bool:
+    """A person's check is all that stopped it, so their own computer can still send it."""
+    return app.status == "apply_yourself" and bool((app.match or {}).get("check"))
+
+
+def quick(app: Application) -> bool:
+    """One thing is left that takes the person a moment on a screen: a check, or an emailed code."""
+    if app.status == "needs_input":
+        return codes.waits(app)
+    return can_finish_there(app) or (app.status == "queued" and waiting_for_desktop(app))
+
+
+def _your_turn(app: Application, now: datetime, *, check: bool = False) -> None:
     """Only something on the employer's page stopped it, and only the person can do it: say so now
     (waiting.py), not when they next look through the list."""
-    app.match = {**(app.match or {}), "your_turn": now.isoformat()}
+    app.match = {**(app.match or {}), "your_turn": now.isoformat(), "check": check}
 
 
 async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
@@ -1057,8 +1103,8 @@ async def _to_desktop(
     own computer: the application goes back in the queue marked for the desktop, which fills the
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
-    if mode == "cloud":
-        _your_turn(app, now)
+    if mode == "cloud" or codes.person_is_here(app, now):  # they were here for it already
+        _your_turn(app, now, check=True)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
@@ -1082,7 +1128,7 @@ async def _to_desktop(
 
 
 async def _give_up_waiting(db: AsyncSession, app: Application, now: datetime) -> None:
-    _your_turn(app, now)
+    _your_turn(app, now, check=True)
     app.match = {**(app.match or {}), "needs_desktop": False}
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(
@@ -1095,6 +1141,7 @@ async def _hand_over(
 ) -> str:
     """The site's form cannot be completed by the app. Nothing was sent, so the attempt costs no
     quota; the prepared CV and note wait for the person to submit on the employer's own site."""
+    app.match = {k: v for k, v in (app.match or {}).items() if k != "code_now"}
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "handed_over", why[:300]

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { asksLine } from "@web/features/autoapply/ask";
+import { checksLine } from "@web/features/autoapply/checks";
 
 import {
   type Filters,
@@ -16,6 +17,7 @@ import {
   useDashboard,
   useDeck,
   useFilters,
+  useChecks,
   useGaps,
   useMe,
   useNotes,
@@ -151,6 +153,7 @@ function useNext() {
   const on = !!useMe().data?.autoapply;
   const d = useDashboard(on).data;
   const gaps = useGaps(on).data;
+  const checks = useChecks(on).data?.items.length ?? 0;
   const notes = useNotes();
   const camp = d?.campaign;
   const locked = useBilling().data?.share_locked;
@@ -162,6 +165,12 @@ function useNext() {
       to: "/share",
       title: "Unlock your free applications",
       line: "Share RoleQuiver in 3 places. It takes a minute.",
+    };
+  if (checks)
+    return {
+      to: "/checks",
+      title: `${checksLine(checks)} to send ${checks === 1 ? "it" : "them"}`,
+      line: "Employers want to see it's you. We do the rest.",
     };
   if (waiting > 0)
     return {

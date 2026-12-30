@@ -120,6 +120,9 @@ class ApplicationOut(BaseModel):
     recruiting_stage: str | None
     # everything is ready, and it waits for them to pass a human check at their own computer
     waits_for_check: bool = False
+    # only such a check stopped it on our servers: their computer can fill it in and wait for them
+    can_finish_there: bool = False
+    quick_check: bool = False  # a check or an emailed code is all that is left, for a screen
     in_queue: bool = False  # Auto-Apply sends it by itself, when its turn comes
     # why the way to the employer is kept back for now: share, tomorrow or credits
     locked: Literal["share", "tomorrow", "credits"] | None = None
@@ -143,6 +146,7 @@ class ApplicationDetail(ApplicationOut):
     history: list[ApplicationEventOut]
     proof: dict[str, Any] | None = None  # see autoapply.delivery
     code: "CodeStep | None" = None  # the employer emailed a code, and the page waits for it now
+    check_until: datetime | None = None  # the page waits for them to pass a check, until then
     page_picture: bool = False  # a picture of the employer's page after sending is kept
 
 
@@ -155,6 +159,21 @@ class CodeStep(BaseModel):
     code: str | None = None
     length: int | None = None
     until: datetime | None = None
+
+
+class QuickChecksOut(BaseModel):
+    """Applications a person finishes in a moment, one after another."""
+
+    items: list[ApplicationOut]
+    blocked: str | None = None  # why none can be started now
+
+
+class TapIn(BaseModel):
+    """A tap on the picture of the check, as a share of its width and height."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    at: int = Field(ge=0, lt=10**14)  # the picture they tapped (its x-taken-at)
 
 
 class CodeIn(BaseModel):

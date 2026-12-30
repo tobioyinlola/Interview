@@ -2059,6 +2059,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish On Computer
+         * @description Our server met a check only a person can pass. Their own computer fills the form in again
+         *     and waits for them there.
+         */
+        post: operations["finish_on_computer_api_autoapply_applications__application_id__computer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/cv.pdf": {
         parameters: {
             query?: never;
@@ -2190,8 +2211,8 @@ export interface paths {
         put?: never;
         /**
          * Send With Code
-         * @description The person can check their email now: the form is filled in again, ahead of the others, the
-         *     employer emails a new code, and the page waits for it.
+         * @description The person is at their screen now: the form is filled in again, ahead of the others, and
+         *     the page waits for them, for the code the employer emails or the check it shows.
          */
         post: operations["send_with_code_api_autoapply_applications__application_id__send_with_code_post"];
         delete?: never;
@@ -2211,6 +2232,26 @@ export interface paths {
         put?: never;
         /** Skip Application */
         post: operations["skip_application_api_autoapply_applications__application_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/applications/{application_id}/tap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tap Check
+         * @description Their own tap on the check the employer's page shows, passed on to that page.
+         */
+        post: operations["tap_check_api_autoapply_applications__application_id__tap_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2821,6 +2862,26 @@ export interface paths {
         get: operations["read_profile_api_autoapply_profile_get"];
         /** Write Profile */
         put: operations["write_profile_api_autoapply_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/quick-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quick Checks
+         * @description What only waits for a check or an emailed code, the best match first.
+         */
+        get: operations["quick_checks_api_autoapply_quick_checks_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4861,8 +4922,15 @@ export interface components {
              * @default []
              */
             attempts: components["schemas"]["AttemptOut"][];
+            /**
+             * Can Finish There
+             * @default false
+             */
+            can_finish_there: boolean;
             /** Channel */
             channel: string | null;
+            /** Check Until */
+            check_until?: string | null;
             code?: components["schemas"]["CodeStep"] | null;
             /**
              * Created At
@@ -4922,6 +4990,11 @@ export interface components {
             proof?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Quick Check
+             * @default false
+             */
+            quick_check: boolean;
             /** Recruiting Stage */
             recruiting_stage: string | null;
             /**
@@ -5021,6 +5094,11 @@ export interface components {
         };
         /** ApplicationOut */
         ApplicationOut: {
+            /**
+             * Can Finish There
+             * @default false
+             */
+            can_finish_there: boolean;
             /** Channel */
             channel: string | null;
             /**
@@ -5054,6 +5132,11 @@ export interface components {
              */
             picked: boolean;
             posting: components["schemas"]["PostingOut"];
+            /**
+             * Quick Check
+             * @default false
+             */
+            quick_check: boolean;
             /** Recruiting Stage */
             recruiting_stage: string | null;
             /**
@@ -7663,6 +7746,16 @@ export interface components {
             /** Scoring Runs */
             scoring_runs: number;
         };
+        /**
+         * QuickChecksOut
+         * @description Applications a person finishes in a moment, one after another.
+         */
+        QuickChecksOut: {
+            /** Blocked */
+            blocked?: string | null;
+            /** Items */
+            items: components["schemas"]["ApplicationOut"][];
+        };
         /** ReachOut */
         ReachOut: {
             /** Companies */
@@ -8838,6 +8931,18 @@ export interface components {
             people_tagged: number;
             /** Tags */
             tags: components["schemas"]["TagInfo"][];
+        };
+        /**
+         * TapIn
+         * @description A tap on the picture of the check, as a share of its width and height.
+         */
+        TapIn: {
+            /** At */
+            at: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** TargetOut */
         TargetOut: {
@@ -13181,6 +13286,37 @@ export interface operations {
             };
         };
     };
+    finish_on_computer_api_autoapply_applications__application_id__computer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tailored_cv_pdf_api_autoapply_applications__application_id__cv_pdf_get: {
         parameters: {
             query?: never;
@@ -13426,6 +13562,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tap_check_api_autoapply_applications__application_id__tap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
                 };
             };
             /** @description Validation Error */
@@ -14434,6 +14605,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quick_checks_api_autoapply_quick_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickChecksOut"];
                 };
             };
         };

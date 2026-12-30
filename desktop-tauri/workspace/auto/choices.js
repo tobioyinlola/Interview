@@ -19,7 +19,20 @@
   let el = null;
   try { el = all(document, selector)[0] || null; } catch (e) { /* not on this page */ }
   if (!el) return { options: [], busy: false, more: false, open: false, scrolls: false };
+  if (scroll === 'arrow') {                                   // the small button beside it that opens the list
+    const at = el.getBoundingClientRect();
+    for (let n = up(el), i = 0; n && i < 3; n = up(n), i++) {
+      if (all(n, 'input:not([type=hidden]), select, textarea').length > 1) break;
+      const b = all(n, 'button, [role=button], [class*=indicator i], [class*=arrow i]').find(x => { const r = x.getBoundingClientRect();
+        return x !== el && shown(x) && !holds(x, el) && !x.disabled && r.width <= 60 && r.top < at.bottom && r.bottom > at.top && r.left >= at.left
+          && !/clear|remove|delete|effacer|l[öo]schen|quitar/i.test(`${x.getAttribute('aria-label') || ''} ${x.className.baseVal ?? x.className}`)
+          && (!tidy(x.innerText) || /open|show|toggle|▼|▾|⌄/i.test(`${x.innerText} ${x.getAttribute('aria-label') || ''}`)); });
+      if (b) { b.setAttribute('data-im-arrow', ''); return { options: [], open: false, more: false, busy: false, scrolls: false, arrow: true }; }
+    }
+    return { options: [], open: false, more: false, busy: false, scrolls: false, arrow: false };
+  }
   const OPTION = "[role=option], [class*=select__option], [id*='-option-'], .pac-item, .select2-results__option, .select2-result-selectable, .chosen-results li, .ui-menu-item";
+  for (const o of all(document, '[data-im-arrow]')) o.removeAttribute('data-im-arrow');
   let list = null;                                            // the list this control says it opens
   for (let e = el, i = 0; e && i < 4 && !list; e = up(e), i++) {
     for (const id of `${e.getAttribute('aria-controls') || ''} ${e.getAttribute('aria-owns') || ''}`.split(/\s+/)) { const x = id && byId(e, id); if (x && x !== e && !holds(x, el) && (x.matches('[role=listbox], ul, ol, [role=menu], [role=dialog]') || all(x, OPTION).length)) list = x; }

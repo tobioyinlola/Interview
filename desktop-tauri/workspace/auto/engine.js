@@ -39,6 +39,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
   const stateMs = limits.stateMs || 10_000; // how long the page has to say how it looks
   const values = job.values || {};
   const documents = [];
+  let given = 0; // when the last document went in
   const filled = new Set(); // what was actually put on the form, by name
   const placed = new Map(); // where -> { c, want }: what each box should hold
   const own = new Map(); // an answer put into one list's own words
@@ -160,6 +161,8 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     // a question that came up after the rest was done; then what is really on the page, last of all
     const late = (await onPage()).filter((c) => !planned(c) && c.kind !== "file");
     if (late.some((c) => c.required && !filled.has(c.name))) await answer(late);
+    // many pages read the CV and write over the boxes about a second later
+    if (documents.length) await page.sleep(Math.max(0, given + 2500 - Date.now()));
     await readBack();
     for (let retried = false; ; retried = true) {
       const { got, st } = await pressAndWait(sys);
@@ -254,6 +257,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
         filled.add(c.name);
         if (done.document) {
           documents.push(done.document);
+          given = Date.now();
           await checkpoint("document_uploaded", { name: done.document.name, role: c.name });
         } else await checkpoint("field_completed", { field: c.name, label: c.label, field_kind: c.kind });
       }

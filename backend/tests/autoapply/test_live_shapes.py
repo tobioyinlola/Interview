@@ -219,3 +219,6 @@ def test_the_same_city_in_another_country_is_never_chosen():
     options = ["Paris, Texas, United States", "Paris, Île-de-France, France"]
     assert browserform.pick_place(options, "Paris, France") == 1
     assert browserform.pick_place(options[:1], "Paris, France") is None
+    # a country may be written by its code
+    assert browserform.pick_place(["Lagos, Faro, PRT", "Lagos, NGA"], "Lagos, Nigeria") == 1
+    assert browserform.pick_place(["Lagos, Faro, PRT"], "Lagos, Nigeria") is None

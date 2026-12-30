@@ -334,14 +334,46 @@ export function ApplicationView({
 
       <CodeCard a={a} />
 
+      {a.quick_check && !a.code && !a.locked && a.needs_input.length === 0 && (
+        <Section
+          id="check-h"
+          title="One quick check left"
+          hint="The employer's site wants to see a person. We fill in the form, you tap the check, and it goes."
+        >
+          <Link to={`/checks?job=${a.id}`} className="btn-primary w-fit">
+            Do it now
+          </Link>
+        </Section>
+      )}
+
       {a.locked && <LockedLink why={a.locked} />}
 
       {a.waits_for_check && !a.locked && (
         <p role="status" className="notice-info">
-          Your application is ready. The employer&apos;s site wants a person to
-          pass a quick check. Open the app on your computer: it fills in the
-          form, you pass the check, and it is done.
+          Open the app on your computer to finish it there: it fills in the form
+          and you pass the check.{" "}
+          <a href="/#download" className="underline">
+            Get the app
+          </a>
         </p>
+      )}
+
+      {a.can_finish_there && !a.locked && (
+        <Section
+          id="there-h"
+          title="Or finish it on your computer"
+          hint="Your computer fills in the form again and you only pass the check."
+        >
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={act.computer.isPending}
+            onClick={() => act.computer.mutate()}
+          >
+            Finish on my computer
+          </button>
+          <Fail error={act.computer.error} />
+        </Section>
       )}
 
       {(a.status === "apply_yourself" || a.waits_for_check) &&
@@ -350,12 +382,12 @@ export function ApplicationView({
           <Section
             id="own-h"
             title={
-              a.waits_for_check
+              a.waits_for_check || a.can_finish_there
                 ? "Or finish it on the employer's site"
                 : "Apply on the employer's site"
             }
             hint={
-              a.waits_for_check
+              a.waits_for_check || a.can_finish_there
                 ? "Everything is ready for you to paste. Nothing has been sent."
                 : "Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
             }
@@ -370,7 +402,7 @@ export function ApplicationView({
                 href={a.posting.application_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-primary"
+                className={a.quick_check ? "btn-secondary" : "btn-primary"}
               >
                 Open the application
               </a>

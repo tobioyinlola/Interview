@@ -1,0 +1,40 @@
+import type { AAApplicationDetail } from "../../api/types";
+
+/** Where an application being finished with its person stands. The phone app reads this too. */
+export type Step =
+  "opening" | "check" | "code" | "sending" | "sent" | "unsure" | "back";
+
+const SENT = ["submitted", "acknowledged"];
+
+export function stepOf(a: AAApplicationDetail): Step {
+  if (a.check_until) return "check";
+  if (a.code?.state === "waiting" || a.code?.state === "found") return "code";
+  if (a.code?.state === "sending") return "sending";
+  if (a.status === "queued" || a.status === "sending") return "opening";
+  if (SENT.includes(a.status)) return "sent";
+  return a.status === "confirmation_pending" ? "unsure" : "back";
+}
+
+export const SAYS: Record<Step, string> = {
+  opening: "Filling in the form. Stay on this screen.",
+  check: "Tap the picture to pass the check.",
+  code: "One code to finish.",
+  sending: "Sending your application…",
+  sent: "Sent",
+  unsure: "We pressed send and are waiting for the employer to confirm.",
+  back: "Not sent this time. Nothing reached the employer.",
+};
+
+export const checksLine = (n: number) =>
+  n === 1 ? "1 quick check" : `${n} quick checks`;
+
+/** The ones to go through, the one they came for first. */
+export function inOrder<T extends { id: string }>(
+  items: T[],
+  first?: string | null,
+): T[] {
+  return [
+    ...items.filter((i) => i.id === first),
+    ...items.filter((i) => i.id !== first),
+  ];
+}

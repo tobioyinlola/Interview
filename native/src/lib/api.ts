@@ -102,5 +102,29 @@ export async function api<T>(
   return (init.text ? await res.text() : await res.json()) as T;
 }
 
+/** The employer's page as it is now, as a picture the phone can show, and its name (`at`). Null when
+ *  there is none newer than `after`. */
+export async function livePicture(after: number): Promise<{ uri: string; at: number } | null> {
+  await loadToken();
+  const res = await fetch(`${API_URL}/api/autoapply/run/live.jpg?after=${after}`, {
+    headers: {
+      "x-client": "app",
+      "x-requested-with": "meet-practice",
+      ...(token() ? { authorization: `Bearer ${token()}` } : {}),
+    },
+    credentials: "omit",
+  });
+  if (res.status !== 200) return null;
+  const at = Number(res.headers.get("x-taken-at")) || 0;
+  const blob = await res.blob();
+  const uri = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error("picture"));
+    r.readAsDataURL(blob);
+  });
+  return { uri, at };
+}
+
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: "POST", body });
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: "PUT", body });

@@ -937,6 +937,32 @@ describe("one application", () => {
     );
   });
 
+  it("offers their own computer when only a check stopped our server", async () => {
+    let there = false;
+    const calls = base({
+      "GET /api/autoapply/applications/a1": () => ({
+        json: detail({
+          status: there ? "queued" : "apply_yourself",
+          can_finish_there: !there,
+          waits_for_check: there,
+          needs_input: [],
+        }),
+      }),
+      "POST /api/autoapply/applications/a1/computer": () => {
+        there = true;
+        return { json: app() };
+      },
+    });
+    renderApp(<App />, "/auto-apply/applications/a1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Finish on my computer" }),
+    );
+    expect(
+      await screen.findByText(/Open the app on your computer/),
+    ).toBeVisible();
+    expect(calls.some((c) => c.key.endsWith("/a1/computer"))).toBe(true);
+  });
+
   it("asks whether an unconfirmed application went through", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({

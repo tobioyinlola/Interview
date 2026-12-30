@@ -23,6 +23,7 @@ import type {
   AADisclosure,
   AAFacts,
   AAGaps,
+  AAQuickChecks,
   AAGapsAnswered,
   AAInterview,
   AAMailbox,
@@ -66,6 +67,29 @@ export const useGaps = (enabled = true) =>
     enabled,
     retry: false,
   });
+
+/** Applications that only wait for a check or an emailed code. */
+export const useChecks = (enabled = true) =>
+  useQuery<AAQuickChecks>({
+    queryKey: ["aa", "checks"],
+    queryFn: () => apiFetch(`${P}/quick-checks`),
+    refetchInterval: 300_000,
+    enabled,
+    retry: false,
+  });
+
+/** They are at the screen: fill in this one now, ahead of the others. */
+export function useStartCheck() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<AAApplication>(`/applications/${id}/send-with-code`),
+    onSuccess: refresh,
+  });
+}
+
+export const tapCheck = (id: string, t: { x: number; y: number; at: number }) =>
+  post(`/applications/${id}/tap`, t);
 
 export function useAnswerGaps() {
   const refresh = useRefresh();
@@ -511,7 +535,7 @@ export const useApplication = (id: string) =>
     queryKey: ["aa", "application", id],
     queryFn: () => apiFetch(`${P}/applications/${id}`),
     // while the employer's page waits for a code, every second counts
-    refetchInterval: (q) => (q.state.data?.code ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.code ? 2000 : false),
   });
 
 /** Sending an application that needs a code from an email. */
@@ -559,6 +583,11 @@ export function useApplicationActions(id: string) {
     }),
     retry: useMutation({
       mutationFn: () => post<AAApplication>(`/applications/${id}/retry`),
+      ...opts,
+    }),
+    /** A check stopped our server: their computer fills it in, and they pass the check there. */
+    computer: useMutation({
+      mutationFn: () => post<AAApplication>(`/applications/${id}/computer`),
       ...opts,
     }),
     applied: useMutation({

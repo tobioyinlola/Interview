@@ -37,6 +37,7 @@ import Plan from "@/app/plan";
 import ApplicationEmail from "@/app/application-email";
 import Password from "@/app/password";
 import Questions from "@/app/questions";
+import Checks from "@/app/checks";
 import Ticket from "@/app/support/[id]";
 import NewMessage from "@/app/support/new";
 import Support from "@/app/support/index";
@@ -342,6 +343,41 @@ it("sends an application that needs the code from an email", async () => {
   await waitFor(() =>
     expect(calls.find((c) => c.key.endsWith("/code"))?.body).toEqual({ code: "482913" }),
   );
+});
+
+it("offers their own computer when only a check stopped our server", async () => {
+  mockParams = { id: "a1" };
+  const calls = server({
+    "GET /api/autoapply/applications/a1": () => ({
+      json: {
+        id: "a1",
+        status: "apply_yourself",
+        can_finish_there: true,
+        posting: {
+          title: "Designer",
+          company: "Acme",
+          region: null,
+          application_url: "https://jobs.example.com/1",
+        },
+        needs_input: [],
+        match: {},
+        package: {
+          cv: { submitted_text: "Ada" },
+          cover_text: "Dear team",
+          answers: {},
+          destination: { channel: "form", url: "https://jobs.example.com/1" },
+        },
+        proof: null,
+        skip_reason: null,
+        recruiting_stage: null,
+        history: [],
+      },
+    }),
+    "POST /api/autoapply/applications/a1/computer": () => ({ json: {} }),
+  });
+  await show(<Application />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Finish on my computer" }));
+  await waitFor(() => expect(calls.some((c) => c.key.endsWith("/a1/computer"))).toBe(true));
 });
 
 it("takes a date from a calendar, a month, or how soon they can start", async () => {
@@ -1249,4 +1285,83 @@ it("needs the answers most forms ask before setup goes on, and says which", asyn
       value: "Nigeria",
     }),
   );
+});
+
+describe("quick checks", () => {
+  const job = (over = {}) => ({
+    id: "a1",
+    status: "apply_yourself",
+    quick_check: true,
+    posting: {
+      title: "Designer",
+      company: "Acme",
+      region: null,
+      application_url: "https://x.co/1",
+    },
+    needs_input: [],
+    ...over,
+  });
+  // the pretend server has no pictures: this is the one the phone is shown
+  const picture = () =>
+    jest
+      .spyOn(require("@/lib/api"), "livePicture")
+      .mockResolvedValue({ uri: "data:image/jpeg;base64,AA==", at: 77 });
+
+  it("fills in the form, takes the tap on the picture, and says it was sent", async () => {
+    let state: object = { status: "sending", quick_check: false, code: { state: "opening" } };
+    picture();
+    const calls = server({
+      "GET /api/autoapply/quick-checks": () => ({ json: { items: [job()], blocked: null } }),
+      "GET /api/autoapply/applications/a1": () => ({ json: job(state) }),
+      "POST /api/autoapply/applications/a1/send-with-code": () => {
+        state = {
+          status: "sending",
+          quick_check: false,
+          code: { state: "opening" },
+          check_until: "2099-01-01T00:00:00Z",
+        };
+        return { json: job(state) };
+      },
+      "POST /api/autoapply/applications/a1/tap": () => {
+        state = { status: "submitted", quick_check: false, code: null, check_until: null };
+        return { json: { status: "ok" } };
+      },
+    });
+    await show(<Checks />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+    const check = await screen.findByLabelText(/The check on Acme's page/);
+    await fireEvent(check, "layout", { nativeEvent: { layout: { width: 200, height: 100 } } });
+    await fireEvent.press(check, { nativeEvent: { locationX: 50, locationY: 75 } });
+    await waitFor(() =>
+      expect(calls.find((c) => c.key.endsWith("/a1/tap"))?.body).toEqual({
+        x: 0.25,
+        y: 0.75,
+        at: 77,
+      }),
+    );
+    expect(await screen.findByText("Sent", {}, { timeout: 4000 })).toBeTruthy();
+  });
+
+  it("offers another try when the check was not passed", async () => {
+    server({
+      "GET /api/autoapply/quick-checks": () => ({ json: { items: [job()], blocked: null } }),
+      "GET /api/autoapply/applications/a1": () => ({ json: job({ code: null }) }),
+      "POST /api/autoapply/applications/a1/send-with-code": () => ({ json: job() }),
+    });
+    picture();
+    await show(<Checks />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Start" }));
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("says why none can start today", async () => {
+    server({
+      "GET /api/autoapply/quick-checks": () => ({
+        json: { items: [job()], blocked: "Today's applications are used." },
+      }),
+    });
+    await show(<Checks />);
+    await screen.findByText("Today's applications are used.");
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+  });
 });

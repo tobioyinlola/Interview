@@ -38,7 +38,7 @@ from app.services.events import record_from
 TRUSTED_AFTER = 5  # confirmed applications, none refused since
 SUSPENDED_AFTER = 5  # refusals in a row, by this server's own browser
 KEPT_TIMES = 21  # how many durations the median is taken from
-READER = 1  # raise it when more is read from a form: forms people wait for are read again
+READER = 2  # raise it when more is read from a form: forms people wait for are read again
 FRESH = timedelta(days=5)  # how long a stored form may be planned from
 FRESH_TRUSTED = timedelta(days=14)
 LOOK_AGAIN = {  # what stood in the way may be gone later

@@ -183,13 +183,17 @@ function aDate(value, today) {
   return new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+// a country by its name or either of its codes: "Nigeria", "NG" and "NGA" are one
+const COUNTRY = require("./countries.json");
+
 /** The place in a list that is the one meant: the same city, and the same country when both say one. */
 function pickPlace(options, wanted) {
   const parts = String(wanted).split(",").map(norm).filter(Boolean);
   if (!parts.length) return null;
   for (let i = 0; i < options.length; i++) {
     const have = String(options[i]).split(",").map(norm).filter(Boolean);
-    if (have.length && have[0] === parts[0] && (parts.length === 1 || have.slice(1).includes(parts[parts.length - 1]))) return i;
+    const last = parts[parts.length - 1], land = have.length > 1 ? COUNTRY[have[have.length - 1]] : null;
+    if (have.length && have[0] === parts[0] && (parts.length === 1 || have.slice(1).includes(last) || (land && land === COUNTRY[last]))) return i;
   }
   return null;
 }

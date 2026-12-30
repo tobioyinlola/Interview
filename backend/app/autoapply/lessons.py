@@ -48,7 +48,7 @@ CHANCES = 2  # how often one application may be tried again because of what was 
 TESTS = 2  # applications sent out as the test of one cause
 MOST_TESTS = 4  # rounds of tests before a cause is left to staff
 PAUSE = timedelta(hours=12)  # before the first test of an unchanged form filler; doubles each time
-RECENT = timedelta(days=14)  # how far back a stopped application is still worth sending
+RECENT = timedelta(days=45)  # how far back a stopped application is still worth sending
 AT_ONCE = 100  # applications freed in one go
 OFTEN = 200  # above this the counts are halved, so that a page that changed is noticed soon
 
@@ -57,7 +57,7 @@ ENGINE_FILES = (
     "browserform.py", "formfill.py", "ways.py", "choose.py", "planner.py", "meaning.py",
     "answers.py", "judge.py", "judge_words.json", "scan_form.js", "choices.js", "verify_form.js",
     "validate_form.js", "settle_form.js", "submit_button.js", "next_button.js", "banner.js",
-    "page_state.js",
+    "page_state.js", "countries.json",
 )  # fmt: skip
 
 

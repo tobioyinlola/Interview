@@ -1425,6 +1425,11 @@
             "title": "Attempts",
             "type": "array"
           },
+          "can_finish_there": {
+            "default": false,
+            "title": "Can Finish There",
+            "type": "boolean"
+          },
           "channel": {
             "anyOf": [
               {
@@ -1435,6 +1440,18 @@
               }
             ],
             "title": "Channel"
+          },
+          "check_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Until"
           },
           "code": {
             "anyOf": [
@@ -1578,6 +1595,11 @@
               }
             ],
             "title": "Proof"
+          },
+          "quick_check": {
+            "default": false,
+            "title": "Quick Check",
+            "type": "boolean"
           },
           "recruiting_stage": {
             "anyOf": [
@@ -1788,6 +1810,11 @@
       },
       "ApplicationOut": {
         "properties": {
+          "can_finish_there": {
+            "default": false,
+            "title": "Can Finish There",
+            "type": "boolean"
+          },
           "channel": {
             "anyOf": [
               {
@@ -1863,6 +1890,11 @@
           },
           "posting": {
             "$ref": "#/components/schemas/PostingOut"
+          },
+          "quick_check": {
+            "default": false,
+            "title": "Quick Check",
+            "type": "boolean"
           },
           "recruiting_stage": {
             "anyOf": [
@@ -9196,6 +9228,34 @@
         "title": "QualityOut",
         "type": "object"
       },
+      "QuickChecksOut": {
+        "description": "Applications a person finishes in a moment, one after another.",
+        "properties": {
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "QuickChecksOut",
+        "type": "object"
+      },
       "ReachOut": {
         "properties": {
           "companies": {
@@ -12164,6 +12224,36 @@
           "people_tagged"
         ],
         "title": "TagsOut",
+        "type": "object"
+      },
+      "TapIn": {
+        "description": "A tap on the picture of the check, as a share of its width and height.",
+        "properties": {
+          "at": {
+            "exclusiveMaximum": 100000000000000.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "integer"
+          },
+          "x": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "at"
+        ],
+        "title": "TapIn",
         "type": "object"
       },
       "TargetOut": {
@@ -19578,6 +19668,49 @@
         ]
       }
     },
+    "/api/autoapply/applications/{application_id}/computer": {
+      "post": {
+        "description": "Our server met a check only a person can pass. Their own computer fills the form in again\nand waits for them there.",
+        "operationId": "finish_on_computer_api_autoapply_applications__application_id__computer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Finish On Computer",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
     "/api/autoapply/applications/{application_id}/cv.pdf": {
       "get": {
         "description": "The CV that goes with this application: the file the candidate uploaded, exactly as it is.",
@@ -19859,7 +19992,7 @@
     },
     "/api/autoapply/applications/{application_id}/send-with-code": {
       "post": {
-        "description": "The person can check their email now: the form is filled in again, ahead of the others, the\nemployer emails a new code, and the page waits for it.",
+        "description": "The person is at their screen now: the form is filled in again, ahead of the others, and\nthe page waits for them, for the code the employer emails or the check it shows.",
         "operationId": "send_with_code_api_autoapply_applications__application_id__send_with_code_post",
         "parameters": [
           {
@@ -19937,6 +20070,59 @@
           }
         },
         "summary": "Skip Application",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/applications/{application_id}/tap": {
+      "post": {
+        "description": "Their own tap on the check the employer's page shows, passed on to that page.",
+        "operationId": "tap_check_api_autoapply_applications__application_id__tap_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__api__StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tap Check",
         "tags": [
           "autoapply"
         ]
@@ -21277,6 +21463,28 @@
           }
         },
         "summary": "Write Profile",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/quick-checks": {
+      "get": {
+        "description": "What only waits for a check or an emailed code, the best match first.",
+        "operationId": "quick_checks_api_autoapply_quick_checks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickChecksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Quick Checks",
         "tags": [
           "autoapply"
         ]

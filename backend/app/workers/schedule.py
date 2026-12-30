@@ -98,6 +98,29 @@ def _new(ctx: WorkerContext, kind: str, *, key: str, user: uuid.UUID | None = No
     )
 
 
+async def send_now(db: AsyncSession, settings: Any, user_id: uuid.UUID, now: datetime) -> None:
+    """A send pass for someone waiting at their screen, without the wait for the next round. The
+    same key as the round's own, so never two at once. The caller commits."""
+    import app.workers.handlers.autoapply  # noqa: F401 - it registers the task
+
+    spec = registry.spec("autoapply.send")
+    assert spec is not None
+    browser = settings.autoapply_form_adapter == "browser"
+    await queue.enqueue(
+        db,
+        queue.NewTask(
+            kind="autoapply.send",
+            priority=queue.CRITICAL,
+            resource="browser" if browser else "email",
+            user_id=user_id,
+            key=f"aa.send:{user_id}",
+            max_attempts=spec.max_attempts,
+            timeout_seconds=spec.timeout_seconds,
+        ),
+        now,
+    )
+
+
 async def _rested(
     db: AsyncSession, people: Select[Any], kind: str, since: datetime, limit: int
 ) -> list[uuid.UUID]:

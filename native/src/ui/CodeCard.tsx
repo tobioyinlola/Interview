@@ -45,7 +45,7 @@ export function CodeCard({
       {step && !box ? (
         <T accessibilityLiveRegion="polite">
           {step.state === "opening"
-            ? "Filling in the form. The code comes in a minute or two. Stay on this page."
+            ? "Filling in the form. Stay on this page."
             : "Sending your application…"}
         </T>
       ) : null}

@@ -155,6 +155,10 @@ def test_how_many_to_pick():
     assert how_many("Select your top 3.") == (3, 3)
     assert how_many("Choose up to two") == (None, 2)
     assert how_many("Pick at least 2") == (2, None)
+    # an amount in the question is not a number of choices
+    for said in ("a minimum of 10-12 hours per week", "at least 5 years", "at least 3+ projects",
+                 "up to 25% travel", "at least 2 to 3 days on site"):  # fmt: skip
+        assert how_many(f"Can you commit to {said}?") == (None, None)
     assert how_many("Select all that apply") == (None, None)
 
 
