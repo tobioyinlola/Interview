@@ -304,20 +304,27 @@ export default function Application() {
         >
           <T kind="small">
             {a.waits_for_check
-              ? "The employer's site wants a person to pass a quick check. Open the app on your computer and it fills in the form for you, or finish it here. Nothing has been sent."
-              : a.can_finish_there
-                ? "The employer's site wants a person to pass a quick check. Your computer can fill in the form again, and you only pass the check. Nothing has been sent."
+              ? "The employer's site wants a person to pass a quick check. We fill in the form, you tap the check, and it goes. Nothing has been sent yet."
+              : a.quick_check
+                ? "The employer's site wants a person to pass a quick check. We fill in the form, you tap the check, and it goes. Nothing has been sent yet."
                 : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
           </T>
+          {a.quick_check ? (
+            <Button
+              label="Do the quick check"
+              onPress={() => router.push(`/checks?job=${a.id}` as never)}
+            />
+          ) : null}
           {a.can_finish_there ? (
             <Button
+              kind="soft"
               label="Finish on my computer"
               busy={change.isPending}
               onPress={() => act("computer")}
             />
           ) : null}
           <Button
-            kind={a.can_finish_there ? "soft" : undefined}
+            kind={a.quick_check ? "soft" : undefined}
             label="Open the application"
             onPress={() => void openPage(url)}
           />

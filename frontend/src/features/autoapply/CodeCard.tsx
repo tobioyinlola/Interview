@@ -47,7 +47,7 @@ export function CodeCard({ a }: { a: AAApplicationDetail }) {
       {(step?.state === "opening" || step?.state === "sending") && (
         <p role="status" className="text-sm">
           {step.state === "opening"
-            ? "Filling in the form. The code comes in a minute or two. Stay on this page."
+            ? "Filling in the form. Stay on this page."
             : "Sending your application…"}
         </p>
       )}

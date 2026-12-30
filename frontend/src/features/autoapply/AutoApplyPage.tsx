@@ -13,6 +13,7 @@ import {
   useRunDiscovery,
 } from "./api";
 import { isMobileApp } from "../../app/native";
+import { ChecksCard } from "./ChecksCard";
 import { DigestCard } from "./DigestCard";
 import { GapsCard } from "./GapsCard";
 import { TestimonialCard } from "./TestimonialCard";
@@ -384,6 +385,7 @@ export function AutoApplyPage() {
       <Hero d={d} />
 
       <FirstEmailPrompt />
+      <ChecksCard />
       <GapsCard />
       {d.campaign.state === "active" &&
         !asked &&

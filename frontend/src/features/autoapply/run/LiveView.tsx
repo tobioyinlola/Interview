@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 
 import { apiPicture } from "../../../api/client";
 
@@ -6,8 +6,30 @@ const EVERY_MS = 1500;
 
 /** The employer's page as the application is being filled in: a new picture every second or two.
  *  Asking for it is what makes the server take it, so nothing is taken while nobody looks. */
-export function LiveView({ company }: { company: string }) {
+export function LiveView({
+  company,
+  onTap,
+}: {
+  company: string;
+  /** The page shows a check: where they tapped the picture, and which picture it was. */
+  onTap?: (t: { x: number; y: number; at: number }) => void;
+}) {
   const [url, setUrl] = useState("");
+  const [dot, setDot] = useState<{ x: number; y: number } | null>(null);
+  const at = useRef(0);
+  const often = useRef(EVERY_MS);
+  useEffect(() => {
+    often.current = onTap ? 500 : EVERY_MS;
+  }, [onTap]);
+  const press = (e: MouseEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    // pressed with a key, there is no place on the picture
+    if (!e.detail || !box.width || !box.height || !at.current) return;
+    const x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
+    setDot({ x, y });
+    onTap?.({ x, y, at: at.current });
+  };
   const shown = useRef("");
   useEffect(() => {
     let stop = false;
@@ -22,6 +44,8 @@ export function LiveView({ company }: { company: string }) {
           if (stop) return;
           if (got) {
             after = got.at;
+            at.current = got.at;
+            setDot(null);
             const fresh = URL.createObjectURL(got.blob);
             URL.revokeObjectURL(shown.current);
             shown.current = fresh;
@@ -31,7 +55,7 @@ export function LiveView({ company }: { company: string }) {
           /* offline or restarting: try again */
         }
       }
-      if (!stop) timer = setTimeout(() => void next(), EVERY_MS);
+      if (!stop) timer = setTimeout(() => void next(), often.current);
     };
     void next();
     return () => {
@@ -52,7 +76,27 @@ export function LiveView({ company }: { company: string }) {
           Live: {company}'s application page
         </figcaption>
       </div>
-      {url ? (
+      {url && onTap ? (
+        <button
+          type="button"
+          onClick={press}
+          className="relative mx-auto block w-full max-w-md touch-manipulation"
+        >
+          <img
+            src={url}
+            alt={`The check on ${company}'s page. Tap the picture to pass it`}
+            className="block w-full"
+            draggable={false}
+          />
+          {dot && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-accent/30"
+              style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
+            />
+          )}
+        </button>
+      ) : url ? (
         <img
           src={url}
           alt={`${company}'s application form being filled in`}

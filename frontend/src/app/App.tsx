@@ -141,6 +141,10 @@ const SupportThreadPage = lazyPage(
   () => import("../features/support/SupportPage"),
   "SupportThreadPage",
 );
+const ChecksPage = lazyPage(
+  () => import("../features/autoapply/ChecksPage"),
+  "ChecksPage",
+);
 const QuestionsPage = lazyPage(
   () => import("../features/autoapply/QuestionsPage"),
   "QuestionsPage",
@@ -289,6 +293,7 @@ function AppRoutes() {
             />
             <Route path="/notifications" element={<BellPage />} />
             <Route path="/questions" element={<QuestionsPage />} />
+            <Route path="/checks" element={<ChecksPage />} />
             <Route
               path="/needs-you"
               element={<Navigate to="/notifications" replace />}

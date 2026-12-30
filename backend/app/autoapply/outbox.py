@@ -18,7 +18,7 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -430,9 +430,9 @@ async def claim_next(
             if executor == "desktop" and not is_form:
                 continue  # only browser forms are carried out on a computer
             wants = runner
-            if here and state.execution_mode != "desktop":
+            if here:
                 wants = "cloud"  # they wait for it on this screen
-            if is_form and state.execution_mode != "cloud":
+            if is_form and not here and state.execution_mode != "cloud":
                 # a human check was met (or this system nearly always has one): only a person at
                 # their own computer can pass it, so it waits for the desktop, which carries it out
                 if waiting_for_desktop(app) or (
@@ -698,12 +698,15 @@ async def execute(
         if not await _clear_to_send(db, adapters, attempt, app, posting, now):
             return "cancelled"
         pkg, user_id = app.package or {}, app.user_id
+        here = is_form and codes.person_is_here(app, now)  # looking on, and can pass a check
         stored = await formbook.fresh(db, posting.id, now) if is_form else None
         known, facts = await answers_mod.on_file(db, user_id, now) if is_form else ({}, {})
         await db.commit()
     extra: dict[str, Any] = {}
     prepared: dict[str, Any] = pkg.get("answers") or {}
     if is_form:
+        if stored is not None and stored.blocked == "human_check" and here:
+            stored = None  # read again: they pass it themselves
         if stored is not None and stored.blocked in OBSTACLES:
             why = AdapterError("rejected", OBSTACLES[stored.blocked])
             return await _obstructed(maker, claim, why, now)
@@ -719,6 +722,8 @@ async def execute(
                 assert mine is not None
                 await readahead.keep(db, mine, schema, now)
                 await db.commit()
+        if here:
+            schema = replace(schema, fields=[f for f in schema.fields if f.kind != "captcha"])
         if any(f.kind == "captcha" for f in schema.fields):
             why = AdapterError("rejected", OBSTACLES["human_check"])
             return await _obstructed(maker, claim, why, now)
@@ -811,7 +816,9 @@ async def execute(
                 said = str(every.get(f.name, {}).get("value", ""))
                 # two boxes with the same words and different answers: the words decide nothing
                 plan[f.label] = said if plan.get(f.label, said) == said else ""
-            watcher = live.DbWatcher(maker, user_id)
+            watcher = live.DbWatcher(maker, user_id, app.id, partial(progress, "waiting"))
+            if here:
+                progress.hands = watcher  # type: ignore[attr-defined]
             try:
                 result = await adapters.form.submit(
                     posting.application_url or "",
@@ -1047,6 +1054,13 @@ def can_finish_there(app: Application) -> bool:
     return app.status == "apply_yourself" and bool((app.match or {}).get("check"))
 
 
+def quick(app: Application) -> bool:
+    """One thing is left that takes the person a moment on a screen: a check, or an emailed code."""
+    if app.status == "needs_input":
+        return codes.waits(app)
+    return can_finish_there(app) or (app.status == "queued" and waiting_for_desktop(app))
+
+
 def _your_turn(app: Application, now: datetime, *, check: bool = False) -> None:
     """Only something on the employer's page stopped it, and only the person can do it: say so now
     (waiting.py), not when they next look through the list."""
@@ -1089,7 +1103,7 @@ async def _to_desktop(
     own computer: the application goes back in the queue marked for the desktop, which fills the
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
-    if mode == "cloud":
+    if mode == "cloud" or codes.person_is_here(app, now):  # they were here for it already
         _your_turn(app, now, check=True)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
@@ -1127,6 +1141,7 @@ async def _hand_over(
 ) -> str:
     """The site's form cannot be completed by the app. Nothing was sent, so the attempt costs no
     quota; the prepared CV and note wait for the person to submit on the employer's own site."""
+    app.match = {k: v for k, v in (app.match or {}).items() if k != "code_now"}
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
     attempt.failure_class, attempt.failure_message = "handed_over", why[:300]

@@ -685,7 +685,7 @@ def needs_you(brand: Brand, to: str, name: str | None, w: Waiting) -> EmailMessa
             (
                 "p",
                 f"{what} filled in and ready. The employer's site wants a person to pass a quick "
-                "check. Open the app on your computer and we do the rest.",
+                "check. We do the rest.",
             )
         )
     if w.decisions:

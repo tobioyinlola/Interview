@@ -27,6 +27,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -873,12 +874,14 @@ class BrowserForm:
                         no_use.setdefault(c.place, set()).add(way)
                     await fill(c, again=True)
 
+        hands = getattr(progress, "hands", None)
         step, back, corrected = 1, 0, False
         screens: list[frozenset[Any]] = []
         while True:
             if step > 1 and await dismiss_banner(page, say):  # one may come up on any step
                 scan = await page.evaluate(SCAN)
-            if scan["captcha"]:
+            # its own person is looking on: they pass it once the form is filled in
+            if scan["captcha"] and (hands is None or not scan["controls"]):
                 raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
             controls = controls_from(scan, names)
             screen = frozenset(c.place for c in controls)
@@ -943,7 +946,9 @@ class BrowserForm:
         for last in (False, False, True):
             pressed = datetime.now().astimezone()
             try:
-                receipt = await self._press_and_wait(page, wire, key, system, say)
+                if hands is not None and not await self._before_the_press(page, hands):
+                    raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+                receipt = await self._press_and_wait(page, wire, key, system, say, hands=hands)
                 break
             except AdapterError as exc:
                 if exc.code in ("human_check", "ambiguous") and exc.message == codes.ON_PAGE:
@@ -1047,6 +1052,7 @@ class BrowserForm:
         system: ats.Ats,
         say: Callable[..., Awaitable[None]],
         coded: bool = False,  # with the code the page asked for typed in
+        hands: Any = None,  # its person is looking on, and can pass a check (live.py)
     ) -> FormReceipt:
         """Press the button once and find out what became of it (judge.py). Raises `refused` only
         when it is certain that nothing arrived; anything unclear is "ambiguous" and is never
@@ -1061,6 +1067,7 @@ class BrowserForm:
             raise AdapterError("rejected", "The form's submit button could not be pressed.")
         waited, state = 0, first
         last = judge.Verdict(judge.UNKNOWN)
+        rounds, again = 0, False
         while waited < SUBMIT_MS:
             await asyncio.sleep(0.5)
             waited += 500
@@ -1072,6 +1079,18 @@ class BrowserForm:
             except Exception:  # noqa: BLE001, S112 - the page is navigating: look again
                 continue
             sent = wire.sent()
+            # the person passed the check, and the page left the button to be pressed once more
+            if (
+                rounds
+                and not again
+                and 6000 <= waited < QUIET_MS
+                and state.get("form")
+                and not state.get("challenge")
+                and not judge.writes(sent)
+            ):
+                again = True
+                await self._press(page, wire, system)
+                continue
             # nothing has left the browser for a while: what the page shows now is its answer
             final = waited >= SUBMIT_MS or (waited >= QUIET_MS and not judge.writes(sent))
             got = judge.judge(before, judge.page_from(state), sent, final=final)
@@ -1097,6 +1116,12 @@ class BrowserForm:
                 code, words = _human(got)
                 if got.clear:
                     wire.pressed = False
+                if hands is not None and got.why == "challenge" and rounds < 2:
+                    rounds += 1
+                    if await self._person_passes(page, hands, partial(_challenge_gone, page)):
+                        wire.pressed = True  # the page sends it by itself from here
+                        waited, last = 0, judge.Verdict(judge.UNKNOWN)
+                        continue
                 raise await self._ended(page, state, before_text, code, words)
             if got.outcome == judge.REFUSED:
                 wire.pressed = False
@@ -1114,6 +1139,62 @@ class BrowserForm:
         if last.why == "already":
             words = f"The employer's page says: {last.evidence[:160]}"
         raise await self._ended(page, state, before_text, "ambiguous", words)
+
+    async def _before_the_press(self, page: Any, hands: Any) -> bool:
+        """A check that stands on the form itself is passed by the person before the button is
+        pressed. True when there is none, or they did."""
+        if not (await page.evaluate(SCAN)).get("captcha") or await page.evaluate(PASSED):
+            return True
+        return await self._person_passes(page, hands, partial(page.evaluate, PASSED))
+
+    async def _person_passes(
+        self, page: Any, hands: Any, passed: Callable[[], Awaitable[Any]]
+    ) -> bool:
+        """Show the person the check on this page, and tap where they tap, until `passed` or their
+        time is up. Only they do it: nothing is worked out for them, and with nobody looking the
+        page is left as it is."""
+        pictures: dict[int, dict[str, float]] = {}  # what part of the page each one showed
+        shown, shown_at, sure = b"", 0.0, 0
+        self._busy.release()  # others go on while this page waits
+        try:
+            await hands.open()
+            began = seen = asked = time.monotonic()
+            while time.monotonic() - began < hands.wait:
+                now = time.monotonic()
+                if now - asked > 5:
+                    asked = now
+                    if hands.alive is not None:
+                        await hands.alive()
+                    if await hands.wanted():
+                        seen = now
+                    elif now - seen > GONE_S:
+                        return False  # they closed the screen
+                try:
+                    ok = bool(await asyncio.wait_for(passed(), STATE_S))
+                except Exception:  # noqa: BLE001 - the page is moving on: look again
+                    ok = False
+                sure = sure + 1 if ok else 0
+                if sure >= 2:  # between two pictures it can look gone for a moment
+                    return True
+                for t in await hands.taps():
+                    if (at := pictures.get(t.at)) and 0 <= t.x <= 1 and 0 <= t.y <= 1:
+                        await page.mouse.click(
+                            at["x"] + t.x * at["width"], at["y"] + t.y * at["height"]
+                        )
+                with contextlib.suppress(Exception):  # it may be redrawing itself
+                    if box := await _check_box(page):
+                        image = await page.screenshot(
+                            type="jpeg", quality=70, scale="css", timeout=5000, clip=box
+                        )
+                        if image != shown or now - shown_at > 8:
+                            pictures[await hands.show(image)] = box
+                            shown, shown_at = image, now
+                await asyncio.sleep(0.4)
+            return False
+        finally:
+            await self._busy.acquire()
+            with contextlib.suppress(Exception):
+                await hands.close()
 
     async def _with_code(
         self,
@@ -1150,7 +1231,9 @@ class BrowserForm:
                 raise missing
             pressed = datetime.now().astimezone()
             try:
-                return await self._press_and_wait(page, wire, key, system, say, coded=True)
+                return await self._press_and_wait(
+                    page, wire, key, system, say, coded=True, hands=getattr(progress, "hands", None)
+                )
             except AdapterError as exc:
                 if exc.code not in ("human_check", "rejected", "ambiguous"):
                     raise
@@ -1323,6 +1406,45 @@ async def _embedded_form(page: Any, scan: dict[str, Any]) -> Any:
     return best
 
 
+GONE_S = 40.0  # nobody has looked for this long: they left
+# a check on the form says it has been passed by filling in its own hidden answer
+PASSED = """() => [...document.querySelectorAll('[name=g-recaptcha-response], ' +
+  '[name=h-captcha-response], [name=cf-turnstile-response]')].some((e) => e.value)"""
+
+
+async def _challenge_gone(page: Any) -> bool:
+    return not (await page.evaluate(STATE)).get("challenge")
+
+
+async def _check_box(page: Any) -> dict[str, float] | None:
+    """Where the check is on the screen: the largest one showing, wherever the page keeps it."""
+    best: dict[str, float] | None = None
+    for frame in page.frames[1:]:
+        # the badge in the corner of a page asks nothing of anyone
+        if not CHECKS.search(frame.url) or re.search(r"size=invisible|google\.com/maps", frame.url):
+            continue
+        try:
+            el = await frame.frame_element()
+            if not await el.is_visible():
+                continue
+            box = await el.bounding_box()
+            if box and box["width"] >= 30 and box["height"] >= 30 and box["y"] > -2000:
+                if best is None or box["width"] * box["height"] > best["width"] * best["height"]:
+                    await el.scroll_into_view_if_needed(timeout=1000)
+                    best = await el.bounding_box()
+        except Exception:  # noqa: BLE001, S112 - it was just taken away
+            continue
+    if best is None:
+        return None
+    x, y = max(0.0, best["x"]), max(0.0, best["y"])
+    return {
+        "x": x,
+        "y": y,
+        "width": best["x"] + best["width"] - x,
+        "height": best["y"] + best["height"] - y,
+    }
+
+
 WATCH_EVERY = 1.5  # seconds between pictures while someone is looking on
 
 
@@ -1330,7 +1452,7 @@ async def _show(page: Any, watcher: Watcher) -> None:
     """Pictures of the page for the candidate watching it being filled in. Never disturbs it."""
     while True:
         with contextlib.suppress(Exception):
-            if await watcher.wanted():
+            if not getattr(watcher, "checking", False) and await watcher.wanted():
                 await watcher.show(
                     await page.screenshot(type="jpeg", quality=40, scale="css", timeout=5000)
                 )

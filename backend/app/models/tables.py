@@ -1065,6 +1065,10 @@ class LiveView(Base):
     watching_until: Mapped[datetime] = mapped_column(_TS)
     image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     at: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    # a check only a person can pass is on that page: this application's, open to their taps
+    application_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    check_until: Mapped[datetime | None] = mapped_column(_TS, nullable=True)
+    taps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
 
 
 class RunState(Base):

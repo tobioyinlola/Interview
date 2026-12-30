@@ -49,6 +49,34 @@ async def checks(
     return [(a, p) for a, p in rows.all()]
 
 
+async def quick(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, limit: int = 50
+) -> list[tuple[Application, JobPosting]]:
+    """What a person can finish at a screen now (outbox.quick), while the job is still open."""
+    rows = await db.execute(
+        select(Application, JobPosting)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(
+            Application.user_id == user_id,
+            or_(
+                and_(Application.status == "queued", NEEDS_DESKTOP == "true"),
+                and_(
+                    Application.status == "apply_yourself",
+                    Application.match["check"].as_string() == "true",
+                ),
+                and_(
+                    Application.status == "needs_input",
+                    Application.needs_input[0]["kind"].as_string() == codes.ASKED,
+                ),
+            ),
+            or_(JobPosting.expires_at.is_(None), JobPosting.expires_at > now),
+        )
+        .order_by(Application.score.desc(), Application.created_at)
+        .limit(limit)
+    )
+    return [(a, p) for a, p in rows.all()]
+
+
 async def _to_tell(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
     """People with a running search and something that began to wait since they were last told,
     who have not been written to in the last day."""

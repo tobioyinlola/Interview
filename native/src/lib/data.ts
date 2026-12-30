@@ -18,6 +18,7 @@ import type {
   AADeck,
   AACampaign,
   AADashboard,
+  AAQuickChecks,
   AADisclosure,
   AAFacts,
   AAGaps,
@@ -166,6 +167,14 @@ export const useGaps = (enabled = true) =>
     refetchInterval: 300_000,
     enabled,
   });
+/** Applications that only wait for a check or an emailed code. */
+export const useChecks = (enabled = true) =>
+  useQuery({
+    queryKey: ["aa", "checks"],
+    queryFn: () => api<AAQuickChecks>(`${P}/quick-checks`),
+    refetchInterval: 300_000,
+    enabled,
+  });
 /** What to narrow the jobs by. Several values are separated by commas. */
 export type Look = {
   status?: string;
@@ -308,7 +317,7 @@ export const useApplication = (id: string) =>
     queryKey: ["aa", "application", id],
     queryFn: () => api<AAApplicationDetail>(`${P}/applications/${id}`),
     // while the employer's page waits for a code, every second counts
-    refetchInterval: (q) => (q.state.data?.code ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.code ? 2000 : false),
   });
 export const useSearchProfile = (enabled = true) =>
   useQuery({

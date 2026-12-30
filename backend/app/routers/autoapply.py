@@ -29,6 +29,7 @@ from app.autoapply import (
     facts,
     gaps,
     interviews,
+    live,
     mailboxes,
     outbox,
     outreach,
@@ -85,6 +86,7 @@ from app.autoapply.schemas import (
     PrepareOut,
     PrimaryAction,
     ProfileOut,
+    QuickChecksOut,
     RecheckIn,
     RecheckOut,
     RecruitingOut,
@@ -97,6 +99,7 @@ from app.autoapply.schemas import (
     SmtpProviderOut,
     StartupSentOut,
     StatusOut,
+    TapIn,
     UsageOut,
 )
 from app.config import Settings, get_settings
@@ -130,6 +133,7 @@ from app.services.events import record_from
 from app.services.notify import Notifier
 from app.services.providers import build_answer_llm
 from app.workers.research_worker import ResearchRunner
+from app.workers.schedule import send_now
 
 
 def get_now() -> datetime:
@@ -757,6 +761,7 @@ def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
         recruiting_stage=a.recruiting_stage,
         waits_for_check=checking,
         can_finish_there=outbox.can_finish_there(a),
+        quick_check=outbox.quick(a) and bool(a.package),
         in_queue=a.status == "sending"
         or (a.status == "queued" and not checking)
         or (a.status == "eligible" and (not see.picks or pipeline.PICKED in (a.answers or {}))),
@@ -1126,6 +1131,7 @@ async def application_detail(
     return ApplicationDetail(
         **out.model_dump(),
         code=await _code_step(db, a, now, settings),
+        check_until=await live.open_check(db, user.id, a.id) if a.status == "sending" else None,
         description=hide(p.description or ""),
         attempts=[
             AttemptOut(
@@ -1773,6 +1779,38 @@ async def _code_step(
     )
 
 
+async def _why_not_now(
+    db: AsyncSession, user_id: uuid.UUID, now: datetime, settings: Settings
+) -> ApiError | None:
+    c = await camp.current(db, user_id)
+    prof = await camp.get_profile(db, user_id)
+    if c is None or prof is None or not camp.outbound_open(c, prof, now):
+        return ApiError(409, "not_active", "Auto-Apply is not running.")
+    if (await runlog.state_for(db, user_id)).stopped:
+        return ApiError(409, "not_active", "Auto-Apply is stopped. Start it again first.")
+    day = clock.local_day(now, c.timezone)
+    most = await plans.daily_limit(db, user_id, prof.daily_application_cap, day, settings)
+    if await outbox.used_today(db, user_id, ("form", "email"), day) >= most:
+        return ApiError(409, "limit", "Today's applications are used. Send this one tomorrow.")
+    return None
+
+
+@router.get("/quick-checks")
+async def quick_checks(
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> QuickChecksOut:
+    """What only waits for a check or an emailed code, the best match first."""
+    rows = [(a, p) for a, p in await waits.quick(db, user.id, now) if outbox.quick(a)]
+    why = await _why_not_now(db, user.id, now, settings) if rows else None
+    return QuickChecksOut(
+        items=[_app_out(a, p, see) for a, p in rows], blocked=why.message if why else None
+    )
+
+
 @router.post("/applications/{application_id}/send-with-code")
 async def send_with_code(
     application_id: str,
@@ -1782,24 +1820,35 @@ async def send_with_code(
     see: Sight = Depends(sight),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> ApplicationOut:
-    """The person can check their email now: the form is filled in again, ahead of the others, the
-    employer emails a new code, and the page waits for it."""
+    """The person is at their screen now: the form is filled in again, ahead of the others, and
+    the page waits for them, for the code the employer emails or the check it shows."""
     a, p = await _owned(db, user.id, application_id)
-    if a.status != "needs_input" or not codes.waits(a):
-        raise ApiError(409, "not_waiting", "This application is not waiting for a code.")
-    c = await camp.current(db, user.id)
-    prof = await camp.get_profile(db, user.id)
-    if c is None or prof is None or not camp.outbound_open(c, prof, now):
-        raise ApiError(409, "not_active", "Auto-Apply is not running.")
-    day = clock.local_day(now, c.timezone)
-    most = await plans.daily_limit(db, user.id, prof.daily_application_cap, day, settings)
-    if await outbox.used_today(db, user.id, ("form", "email"), day) >= most:
-        raise ApiError(409, "limit", "Today's applications are used. Send this one tomorrow.")
-    a.status, a.not_before, a.needs_input = "queued", None, []
-    a.match = {**(a.match or {}), "code_now": now.isoformat()}
-    await pipeline.log(db, a, "retry_allowed", reason="you asked for a new code")
+    await db.refresh(a, with_for_update=True)
+    if not outbox.quick(a) or not a.package or not p.application_url:
+        raise ApiError(409, "not_waiting", "This application is not waiting for you.")
+    if why := await _why_not_now(db, user.id, now, settings):
+        raise why
+    reason = "you asked for a new code" if codes.waits(a) else "you are here to pass the check"
+    a.status, a.channel, a.not_before, a.needs_input = "queued", "form", None, []
+    a.match = {**(a.match or {}), "code_now": now.isoformat(), "needs_desktop": False}
+    await pipeline.log(db, a, "retry_allowed", reason=reason)
+    await send_now(db, settings, user.id, now)  # they are waiting: not at the next round
     await db.commit()
     return _app_out(a, p, see)
+
+
+@router.post("/applications/{application_id}/tap")
+async def tap_check(
+    application_id: str,
+    body: TapIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> Ok:
+    """Their own tap on the check the employer's page shows, passed on to that page."""
+    a, _ = await _owned(db, user.id, application_id)
+    if not await live.tap(db, user.id, a.id, live.Tap(body.x, body.y, body.at)):
+        raise ApiError(409, "too_late", "That check is over.")
+    return Ok(status="ok")
 
 
 @router.post("/applications/{application_id}/code")
