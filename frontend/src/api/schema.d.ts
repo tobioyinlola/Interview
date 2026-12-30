@@ -7755,6 +7755,11 @@ export interface components {
             blocked?: string | null;
             /** Items */
             items: components["schemas"]["ApplicationOut"][];
+            /**
+             * Uses Tomorrow
+             * @default false
+             */
+            uses_tomorrow: boolean;
         };
         /** ReachOut */
         ReachOut: {

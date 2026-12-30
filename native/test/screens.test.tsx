@@ -1354,6 +1354,17 @@ describe("quick checks", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
+  it("can be started when today is full, and says it counts as tomorrow's", async () => {
+    server({
+      "GET /api/autoapply/quick-checks": () => ({
+        json: { items: [job()], blocked: null, uses_tomorrow: true },
+      }),
+    });
+    await show(<Checks />);
+    expect(await screen.findByText(/count as tomorrow's/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+  });
+
   it("says why none can start today", async () => {
     server({
       "GET /api/autoapply/quick-checks": () => ({

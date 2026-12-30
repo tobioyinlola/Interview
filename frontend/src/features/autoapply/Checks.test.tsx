@@ -136,4 +136,15 @@ describe("quick checks", () => {
     expect(await screen.findByText(blocked)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
   });
+
+  it("can be started when today is full, and says it counts as tomorrow's", async () => {
+    base({
+      "GET /api/autoapply/quick-checks": () => ({
+        json: { items: [job("a1")], blocked: null, uses_tomorrow: true },
+      }),
+    });
+    renderApp(<App />, "/checks");
+    expect(await screen.findByText(/count as tomorrow's/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
+  });
 });

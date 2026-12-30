@@ -1786,20 +1786,24 @@ async def _code_step(
     )
 
 
-async def _why_not_now(
+async def _day_for_check(
     db: AsyncSession, user_id: uuid.UUID, now: datetime, settings: Settings
-) -> ApiError | None:
+) -> tuple[date, date]:
+    """Today, and the day an application finished now counts against (tomorrow when today is full).
+    Raises why none can be finished now."""
     c = await camp.current(db, user_id)
     prof = await camp.get_profile(db, user_id)
     if c is None or prof is None or not camp.outbound_open(c, prof, now):
-        return ApiError(409, "not_active", "Auto-Apply is not running.")
+        raise ApiError(409, "not_active", "Auto-Apply is not running.")
     if (await runlog.state_for(db, user_id)).stopped:
-        return ApiError(409, "not_active", "Auto-Apply is stopped. Start it again first.")
-    day = clock.local_day(now, c.timezone)
-    most = await plans.daily_limit(db, user_id, prof.daily_application_cap, day, settings)
-    if await outbox.used_today(db, user_id, ("form", "email"), day) >= most:
-        return ApiError(409, "limit", "Today's applications are used. Send this one tomorrow.")
-    return None
+        raise ApiError(409, "not_active", "Auto-Apply is stopped. Start it again first.")
+    today = clock.local_day(now, c.timezone)
+    day = await outbox.day_with_room(
+        db, user_id, prof.daily_application_cap, today, settings, here=True
+    )
+    if day is None:
+        raise ApiError(409, "limit", "Today's and tomorrow's applications are used.")
+    return today, day
 
 
 @router.get("/quick-checks")
@@ -1812,9 +1816,15 @@ async def quick_checks(
 ) -> QuickChecksOut:
     """What only waits for a check or an emailed code, the best match first."""
     rows = [(a, p) for a, p in await waits.quick(db, user.id, now) if outbox.quick(a)]
-    why = await _why_not_now(db, user.id, now, settings) if rows else None
+    blocked, ahead = None, False
+    if rows:
+        try:
+            today, day = await _day_for_check(db, user.id, now, settings)
+            ahead = day > today
+        except ApiError as why:
+            blocked = why.message
     return QuickChecksOut(
-        items=[_app_out(a, p, see) for a, p in rows], blocked=why.message if why else None
+        items=[_app_out(a, p, see) for a, p in rows], blocked=blocked, uses_tomorrow=ahead
     )
 
 
@@ -1833,8 +1843,7 @@ async def send_with_code(
     await db.refresh(a, with_for_update=True)
     if not outbox.quick(a) or not a.package or not p.application_url:
         raise ApiError(409, "not_waiting", "This application is not waiting for you.")
-    if why := await _why_not_now(db, user.id, now, settings):
-        raise why
+    await _day_for_check(db, user.id, now, settings)
     reason = "you asked for a new code" if codes.waits(a) else "you are here to pass the check"
     a.status, a.channel, a.not_before, a.needs_input = "queued", "form", None, []
     a.match = {**(a.match or {}), "code_now": now.isoformat(), "needs_desktop": False}
@@ -2103,20 +2112,22 @@ async def confirm_time(
 
 
 async def _sent_by_day(
-    db: AsyncSession, user_id: uuid.UUID, today: date, days: int = 14
+    db: AsyncSession, user_id: uuid.UUID, today: date, tz: str, days: int = 14
 ) -> list[DaySentOut]:
-    """Applications that arrived on each of the last days, the quiet days included."""
+    """Applications that arrived on each of the last days, the quiet days included. By when they
+    went: one finished by hand may count against the next day (outbox.day_with_room)."""
     a = SubmissionAttempt
     first = today - timedelta(days=days - 1)
+    went = func.date(func.timezone(tz, a.claimed_at))
     rows = await db.execute(
-        select(a.local_day, func.count())
+        select(went, func.count())
         .where(
             a.user_id == user_id,
-            a.local_day >= first,
+            went >= first,
             a.channel.in_(("form", "email")),
             a.state == "confirmed",
         )
-        .group_by(a.local_day)
+        .group_by(went)
     )
     n = {d: int(c) for d, c in rows.all()}
     week = [first + timedelta(days=i) for i in range(days)]
@@ -2262,7 +2273,7 @@ async def read_dashboard(
     daily: list[DaySentOut] = []
     if c is not None and prof is not None:
         day = clock.local_day(now, c.timezone)
-        daily = await _sent_by_day(db, user.id, day)
+        daily = await _sent_by_day(db, user.id, day, c.timezone)
         usage = UsageOut(
             applications_used=await outbox.used_today(db, user.id, ("form", "email"), day),
             applications_cap=await plans.daily_limit(

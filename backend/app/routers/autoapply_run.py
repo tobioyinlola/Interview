@@ -120,7 +120,7 @@ def _event(e: Any) -> RunEventOut:
     )
 
 
-async def _counters(db: AsyncSession, user_id: uuid.UUID, today: Any) -> RunCountersOut:
+async def _counters(db: AsyncSession, user_id: uuid.UUID, today: Any, tz: str) -> RunCountersOut:
     rows = (
         await db.execute(
             select(Application.status, func.count())
@@ -136,7 +136,8 @@ async def _counters(db: AsyncSession, user_id: uuid.UUID, today: Any) -> RunCoun
             .where(
                 SubmissionAttempt.user_id == user_id,
                 SubmissionAttempt.state == "confirmed",
-                SubmissionAttempt.local_day == today,
+                # when it went: one finished by hand may count against tomorrow
+                func.date(func.timezone(tz, SubmissionAttempt.claimed_at)) == today,
             )
         )
     ).scalar_one()
@@ -210,7 +211,7 @@ async def _snapshot(
         .all()
     )
     events = await runlog.latest(db, user_id, 40)
-    counters = await _counters(db, user_id, today)
+    counters = await _counters(db, user_id, today, camp.timezone if camp is not None else "UTC")
     used = await outbox.used_today(db, user_id, ("form", "email"), today)
     chosen = prof.daily_application_cap if prof is not None else 0
     cap = await plans.daily_limit(db, user_id, chosen, today, settings)

@@ -171,6 +171,9 @@ operator's choice, because it submits to sites nobody has checked. What stays th
 - A human check (CAPTCHA), a sign-in wall, "access denied" pages or no form at all are **never worked
   round**. Nothing is sent, and the prepared application goes to the person as "Ready for you to
   apply" (a form that fails this way no longer ends as "failed").
+- The person passes those checks on the Quick checks page. When today's applications are used, one
+  finished there counts as one of tomorrow's (`outbox.day_with_room`), never further ahead; not
+  passed, that place is free again. "Sent today" goes by when it was sent, not the day it counts to.
 - Only public web addresses: never plain http, a private or local network address, a name that
   resolves to one, an unusual port, a link with a login in it, or a social profile. The check is
   repeated on every page the browser navigates to.

@@ -25,6 +25,10 @@ export const SAYS: Record<Step, string> = {
   back: "Not sent this time. Nothing reached the employer.",
 };
 
+/** Today is full, and they can still finish one now. */
+export const TOMORROW =
+  "Today's applications are used, so these count as tomorrow's.";
+
 export const checksLine = (n: number) =>
   n === 1 ? "1 quick check" : `${n} quick checks`;
 

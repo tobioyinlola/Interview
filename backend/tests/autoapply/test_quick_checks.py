@@ -14,7 +14,15 @@ from sqlalchemy import select, update
 from app.autoapply import codes, live
 from app.autoapply.adapters import AdapterError
 from app.autoapply.live import DbWatcher, Tap
-from app.models import Application, BgTask, LiveView, SubmissionAttempt, User
+from app.models import (
+    Application,
+    BgTask,
+    Campaign,
+    LiveView,
+    SearchProfile,
+    SubmissionAttempt,
+    User,
+)
 from tests.autoapply.conftest import apps, job, start
 
 FORM = """<html><body style="margin:0"><h1>PM</h1><form id="f"><label>Full name <input name="name" required></label>
@@ -230,6 +238,75 @@ async def test_not_passed_it_comes_back_and_costs_nothing(stopped, ada, maker, f
         states = (await db.execute(select(SubmissionAttempt.state))).scalars().all()
         app = (await db.execute(select(Application))).scalar_one()
     assert set(states) == {"cancelled"} and not codes.person_is_here(app, datetime.now(UTC))
+
+
+async def _full(maker, days=1, state="confirmed"):
+    """The one application a day is used, today (and tomorrow)."""
+    today = datetime.now(UTC).date()
+    async with maker() as db:
+        await db.execute(update(SearchProfile).values(daily_application_cap=1, timezone="UTC"))
+        await db.execute(update(Campaign).values(timezone="UTC"))
+        first = (await db.execute(select(SubmissionAttempt))).scalars().first()
+        for i in range(days):
+            db.add(
+                SubmissionAttempt(
+                    user_id=first.user_id, application_id=first.application_id, channel="form",
+                    idempotency_key=f"used-{i}", state=state, local_day=today + timedelta(days=i),
+                    claimed_at=datetime.now(UTC) - timedelta(hours=1),
+                )
+            )  # fmt: skip
+        await db.commit()
+
+
+async def test_when_today_is_full_it_is_one_of_tomorrows(stopped, ada, maker, tick):
+    await _full(maker)
+    before = (await ada.get("/api/autoapply/run")).json()["counters"]["verified_today"]
+    q = (await ada.get("/api/autoapply/quick-checks")).json()
+    assert q["blocked"] is None and q["uses_tomorrow"] is True
+    url = f"/api/autoapply/applications/{stopped['id']}"
+    assert (await ada.post(f"{url}/send-with-code")).status_code == 200
+    await tick()
+    assert (await ada.get(url)).json()["status"] == "submitted"
+    async with maker() as db:
+        days = select(SubmissionAttempt.local_day).where(SubmissionAttempt.state == "confirmed")
+        got = sorted((await db.execute(days)).scalars())
+    today = datetime.now(UTC).date()
+    assert got == [today, today + timedelta(days=1)]
+    # it is shown on the day it went
+    run = (await ada.get("/api/autoapply/run")).json()
+    assert run["counters"]["verified_today"] == before + 1 and run["used_today"] == 1
+    assert (await ada.get("/api/autoapply/dashboard")).json()["daily"][-1]["sent"] == before + 1
+
+
+async def test_not_passed_tomorrows_place_is_free_again(stopped, ada, maker, form, tick):
+    await _full(maker)
+
+    async def check(*a, **kw):
+        raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+
+    form.submit = check
+    await ada.post(f"/api/autoapply/applications/{stopped['id']}/send-with-code")
+    await tick()
+    q = (await ada.get("/api/autoapply/quick-checks")).json()
+    assert len(q["items"]) == 1 and q["blocked"] is None and q["uses_tomorrow"] is True
+
+
+async def test_tomorrow_full_too_waits(stopped, ada, maker):
+    await _full(maker, days=2)
+    q = (await ada.get("/api/autoapply/quick-checks")).json()
+    assert q["blocked"] == "Today's and tomorrow's applications are used."
+    r = await ada.post(f"/api/autoapply/applications/{stopped['id']}/send-with-code")
+    assert r.status_code == 409
+
+
+async def test_nobody_at_the_screen_waits_for_tomorrow(stopped, ada, maker, tick):
+    await _full(maker)
+    async with maker() as db:
+        await db.execute(update(Application).values(status="queued", channel="form"))
+        await db.commit()
+    await tick()
+    async with maker() as db:
+        assert (await db.execute(select(Application.status))).scalar_one() == "queued"
 
 
 async def test_only_its_owner_taps_and_only_while_it_is_open(stopped, ada, maker):

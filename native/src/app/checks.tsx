@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { SAYS, checksLine, inOrder, stepOf } from "@web/features/autoapply/checks";
+import { SAYS, TOMORROW, checksLine, inOrder, stepOf } from "@web/features/autoapply/checks";
 
 import { type AAApplication, aa, useApplication, useChange, useChecks } from "@/lib/data";
 import { CodeCard } from "@/ui/CodeCard";
@@ -54,6 +54,7 @@ export default function Checks() {
     >
       <T kind="title">{checksLine(list.length)}</T>
       <T>We fill in each form, you pass the check, and it goes.</T>
+      {checks.data?.uses_tomorrow ? <T kind="small">{TOMORROW}</T> : null}
       {checks.data?.blocked ? <Note>{checks.data.blocked}</Note> : null}
       <Card>
         {list.map((a) => (

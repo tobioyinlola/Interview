@@ -9248,6 +9248,11 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "uses_tomorrow": {
+            "default": false,
+            "title": "Uses Tomorrow",
+            "type": "boolean"
           }
         },
         "required": [
