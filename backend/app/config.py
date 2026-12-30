@@ -326,7 +326,7 @@ class Settings(BaseSettings):
     worker_max_document_tasks: int = 1
     worker_max_http_tasks: int = 5
     worker_max_email_tasks: int = 3
-    worker_poll_seconds: float = 2.0  # how often an idle worker looks for work (backs off to 15 s)
+    worker_poll_seconds: float = 2.0  # how often an idle worker looks for work (backs off to 3 s)
     worker_lease_seconds: int = 90  # a claim not renewed for this long was abandoned
     worker_aging_seconds: int = 300  # every 5 minutes of waiting moves a task one priority up
     # Heavy work (browser, documents, AI) waits while the worker is short of memory or CPU.

@@ -6,6 +6,7 @@ worker looks before it claims anything, and the desktop is told at every report,
 on the phone really does stop work on the desktop."""
 
 import asyncio
+import base64
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -93,6 +94,11 @@ class RunViewOut(BaseModel):
     used_today: int = 0
     events: list[RunEventOut]
     last_seq: int
+
+
+class LivePictureOut(BaseModel):
+    image: str | None = None  # a data: address; None when there is nothing newer
+    at: int = 0  # what to ask `after` next, and the name a tap on it gives
 
 
 class RunEventsOut(BaseModel):
@@ -286,7 +292,26 @@ async def run_view(
     return await _snapshot(db, user.id, now, settings)
 
 
-@router.get("/run/live.jpg", response_class=Response)
+@router.get("/run/live")
+async def run_live_view(
+    after: int = 0,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> LivePictureOut:
+    """The employer's page as it is being filled in, for the candidate watching it: a picture when
+    there is one newer than `after` (milliseconds). Asking also says they are watching: no picture
+    is ever taken for nobody. An answer like any other, not a file: what stands between here and
+    the browser may keep files, and then neither the picture nor the asking gets through."""
+    seen = datetime.fromtimestamp(after / 1000, UTC) if 0 < after < 10**14 else None
+    got = await live.look(db, user.id, seen)
+    if got is None:
+        return LivePictureOut()
+    image = "data:image/jpeg;base64," + base64.b64encode(got[0]).decode()
+    return LivePictureOut(image=image, at=live.stamp(got[1]))
+
+
+# the apps installed before /run/live
+@router.get("/run/live.jpg", response_class=Response, include_in_schema=False)
 async def run_live(
     after: int = 0,
     user: User = Depends(current_user),  # noqa: B008

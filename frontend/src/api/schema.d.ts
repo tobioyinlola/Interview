@@ -3001,7 +3001,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/autoapply/run/live.jpg": {
+    "/api/autoapply/run/live": {
         parameters: {
             query?: never;
             header?: never;
@@ -3009,12 +3009,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Run Live
-         * @description The employer's page as it is being filled in, for the candidate watching it. Nothing (204)
-         *     until there is a picture newer than `after` (milliseconds). Asking also says they are watching:
-         *     no picture is ever taken for nobody.
+         * Run Live View
+         * @description The employer's page as it is being filled in, for the candidate watching it: a picture when
+         *     there is one newer than `after` (milliseconds). Asking also says they are watching: no picture
+         *     is ever taken for nobody. An answer like any other, not a file: what stands between here and
+         *     the browser may keep files, and then neither the picture nor the asking gets through.
          */
-        get: operations["run_live_api_autoapply_run_live_jpg_get"];
+        get: operations["run_live_view_api_autoapply_run_live_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6920,6 +6921,16 @@ export interface components {
         LinkEventIn: {
             /** Application Id */
             application_id: string;
+        };
+        /** LivePictureOut */
+        LivePictureOut: {
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /** Image */
+            image?: string | null;
         };
         /** LoadRow */
         LoadRow: {
@@ -14818,7 +14829,7 @@ export interface operations {
             };
         };
     };
-    run_live_api_autoapply_run_live_jpg_get: {
+    run_live_view_api_autoapply_run_live_get: {
         parameters: {
             query?: {
                 after?: number;
@@ -14834,7 +14845,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LivePictureOut"];
+                };
             };
             /** @description Validation Error */
             422: {

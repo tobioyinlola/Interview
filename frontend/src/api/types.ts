@@ -58,6 +58,7 @@ export type AAProfileIn = S["SearchProfileIn"];
 export type AAFacts = S["FactsOut"];
 export type AAGap = S["GapQuestionOut"];
 export type AAGaps = S["GapsOut"];
+export type AALivePicture = S["LivePictureOut"];
 export type AAQuickChecks = S["QuickChecksOut"];
 export type AAGapsAnswered = S["GapAnswersOut"];
 export type AAAnswer = S["AnswerOut"];

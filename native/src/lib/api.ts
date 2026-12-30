@@ -3,6 +3,8 @@ import Constants from "expo-constants";
 import { getCalendars, getLocales } from "expo-localization";
 import { Dimensions, Platform } from "react-native";
 
+import { livePath, WAIT_MS } from "@web/features/autoapply/run/live";
+
 import { loadToken, saveToken, token } from "./session";
 
 export const API_URL: string = Constants.expoConfig?.extra?.apiUrl ?? "";
@@ -54,6 +56,7 @@ export async function api<T>(
     raw?: Uint8Array;
     text?: boolean; // the answer is plain text, not JSON
     headers?: Record<string, string>;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   await loadToken();
@@ -73,6 +76,7 @@ export async function api<T>(
       method: init.method ?? "GET",
       headers,
       credentials: "omit",
+      signal: init.signal,
       body: (init.raw ?? (init.body === undefined ? undefined : JSON.stringify(init.body))) as
         BodyInit | undefined,
     });
@@ -105,25 +109,16 @@ export async function api<T>(
 /** The employer's page as it is now, as a picture the phone can show, and its name (`at`). Null when
  *  there is none newer than `after`. */
 export async function livePicture(after: number): Promise<{ uri: string; at: number } | null> {
-  await loadToken();
-  const res = await fetch(`${API_URL}/api/autoapply/run/live.jpg?after=${after}`, {
-    headers: {
-      "x-client": "app",
-      "x-requested-with": "meet-practice",
-      ...(token() ? { authorization: `Bearer ${token()}` } : {}),
-    },
-    credentials: "omit",
-  });
-  if (res.status !== 200) return null;
-  const at = Number(res.headers.get("x-taken-at")) || 0;
-  const blob = await res.blob();
-  const uri = await new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error("picture"));
-    r.readAsDataURL(blob);
-  });
-  return { uri, at };
+  const ask = new AbortController();
+  const late = setTimeout(() => ask.abort(), WAIT_MS);
+  try {
+    const got = await api<{ image: string | null; at: number }>(livePath(after), {
+      signal: ask.signal,
+    });
+    return got.image ? { uri: got.image, at: got.at } : null;
+  } finally {
+    clearTimeout(late);
+  }
 }
 
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: "POST", body });

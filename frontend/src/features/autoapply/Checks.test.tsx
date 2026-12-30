@@ -14,8 +14,6 @@ const job = (id: string, over = {}) => ({
 });
 
 const base = (over: Record<string, () => object>) => {
-  URL.createObjectURL = vi.fn(() => "blob:check");
-  URL.revokeObjectURL = vi.fn();
   return mockApi({
     "GET /api/me": () => ({
       json: { ...ME, onboarded: true, tour_done: true, autoapply: true },
@@ -26,7 +24,9 @@ const base = (over: Record<string, () => object>) => {
     }),
     "GET /api/companies": () => ({ json: [] }),
     "GET /api/sessions": () => ({ json: { items: [], next_cursor: null } }),
-    "GET /api/autoapply/run/live.jpg": () => ({ json: "picture" }),
+    "GET /api/autoapply/run/live": () => ({
+      json: { image: "data:image/jpeg;base64,AA==", at: 77 },
+    }),
     ...over,
   });
 };
@@ -73,7 +73,7 @@ describe("quick checks", () => {
     fireEvent.click(check, { clientX: 60, clientY: 95, detail: 1 });
     await waitFor(() => {
       const tap = calls.find((c) => c.key.endsWith("/a1/tap"));
-      expect(tap?.body).toMatchObject({ x: 0.25, y: 0.75 });
+      expect(tap?.body).toMatchObject({ x: 0.25, y: 0.75, at: 77 });
     });
     expect(
       await screen.findByText("Sent", {}, { timeout: 4000 }),

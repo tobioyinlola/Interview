@@ -1165,6 +1165,8 @@ class BrowserForm:
                     asked = now
                     if hands.alive is not None:
                         await hands.alive()
+                    if await hands.moved_on():
+                        return False
                     if await hands.wanted():
                         seen = now
                     elif now - seen > GONE_S:

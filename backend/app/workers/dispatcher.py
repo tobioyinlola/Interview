@@ -30,6 +30,7 @@ log = logging.getLogger("app.workers.dispatcher")
 
 BREAKER_FAILURES = 5
 BREAKER_PAUSE = timedelta(minutes=5)
+MOST_IDLE = 3.0  # seconds between looks for work when there is none
 RECOVER_EVERY = 30.0  # seconds between sweeps for abandoned tasks
 
 
@@ -194,7 +195,8 @@ class Dispatcher:
                 log.exception("dispatcher pass failed")
                 started = 0
             idle = 0 if started or self.running else idle + 1
-            wait = min(15.0, self.s.worker_poll_seconds * (2 ** min(idle, 3)))
+            # never long: someone may just have pressed Start and be looking at the screen
+            wait = min(MOST_IDLE, self.s.worker_poll_seconds * (2 ** min(idle, 3)))
             self._freed.clear()
             try:  # wake early when a slot frees up or we are told to stop
                 stopper = asyncio.create_task(stop.wait())

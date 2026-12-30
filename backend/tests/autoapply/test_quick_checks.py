@@ -94,6 +94,9 @@ class Person:
     async def wanted(self):
         return True
 
+    async def moved_on(self):
+        return False
+
     async def open(self):
         self.opened += 1
 
@@ -337,6 +340,43 @@ async def test_only_its_owner_taps_and_only_while_it_is_open(stopped, ada, maker
     async with maker() as db:
         v = (await db.execute(select(LiveView))).scalar_one()
     assert not v.image and not v.taps and v.check_until is None
+
+
+async def test_the_next_one_starts_as_soon_as_the_last_ends(
+    ada, discovery_source, maker, form, tick
+):
+    """Start pressed while another is still being finished: no wait for the next round."""
+    discovery_source.postings = [job(1), job(2), job(3)]
+    await start(ada)
+    await ada.put("/api/autoapply/run/settings", json={"execution_mode": "cloud"})
+
+    async def check(*a, **kw):
+        raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+
+    real, form.submit = form.submit, check
+    for _ in range(3):
+        await tick()
+    ids = [i["id"] for i in (await ada.get("/api/autoapply/quick-checks")).json()["items"]]
+    assert len(ids) == 3
+    tried = []
+
+    async def submit(*a, progress=None, **kw):
+        hands = progress.hands
+        tried.append(str(hands.application_id))
+        if len(tried) == 1:
+            assert not await hands.moved_on()
+            r = await ada.post(f"/api/autoapply/applications/{ids[1]}/send-with-code")
+            assert r.status_code == 200
+            assert await hands.moved_on()
+            raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+        assert not await hands.moved_on()
+        return await real(*a, progress=progress, **kw)
+
+    form.submit = submit
+    await ada.post(f"/api/autoapply/applications/{ids[0]}/send-with-code")
+    await tick()
+    assert tried == ids[:2]
+    assert (await ada.get(f"/api/autoapply/applications/{ids[1]}")).json()["status"] == "submitted"
 
 
 async def test_a_closed_job_is_not_listed(stopped, ada, maker):
