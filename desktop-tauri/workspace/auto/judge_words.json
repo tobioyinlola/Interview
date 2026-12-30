@@ -55,6 +55,7 @@
     "^\\W*(merci|danke|vielen dank|herzlichen dank|gracias|muchas gracias|obrigad[oa]|muito obrigad[oa]|bedankt|hartelijk dank)\\b"
   ],
   "not_sent": [
+    "\\b(could not|couldn't|cannot|can't|unable to|failed to|(were|was) (not able|unable) to|(weren't|wasn't) able to) (submit|send|process|accept) (your|the|this) (\\w+ )?(application|submission|form)\\b",
     "\\b(application|submission|form|candidacy)\\b.{0,30}(\\bnot|n't) (\\w+ ){0,3}(submitted|sent|accepted|received|go through|gone through)\\b",
     "\\bneeds? corrections?\\b",
     "\\bmissing entry for required field\\b",

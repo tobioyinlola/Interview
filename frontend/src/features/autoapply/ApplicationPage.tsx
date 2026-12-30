@@ -6,6 +6,7 @@ import { Loading } from "../../ui/Loading";
 import { useApplication, useApplicationActions, useAAProfile } from "./api";
 import { AnswerBox, Beside } from "./AnswerBox";
 import { type Ask, answered } from "./ask";
+import { BY_HAND } from "./checks";
 import { CodeCard } from "./CodeCard";
 import { LockedLink } from "../home/Offer";
 import { statusOf } from "./status";
@@ -387,9 +388,11 @@ export function ApplicationView({
                 : "Apply on the employer's site"
             }
             hint={
-              a.waits_for_check || a.can_finish_there
-                ? "Everything is ready for you to paste. Nothing has been sent."
-                : "Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
+              a.by_hand
+                ? BY_HAND.one
+                : a.waits_for_check || a.can_finish_there
+                  ? "Everything is ready for you to paste. Nothing has been sent."
+                  : "Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
             }
           >
             <ol className="list-decimal space-y-1 pl-5 text-sm">

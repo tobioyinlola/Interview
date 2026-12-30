@@ -4924,6 +4924,11 @@ export interface components {
              */
             attempts: components["schemas"]["AttemptOut"][];
             /**
+             * By Hand
+             * @default false
+             */
+            by_hand: boolean;
+            /**
              * Can Finish There
              * @default false
              */
@@ -5095,6 +5100,11 @@ export interface components {
         };
         /** ApplicationOut */
         ApplicationOut: {
+            /**
+             * By Hand
+             * @default false
+             */
+            by_hand: boolean;
             /**
              * Can Finish There
              * @default false
@@ -7764,6 +7774,11 @@ export interface components {
         QuickChecksOut: {
             /** Blocked */
             blocked?: string | null;
+            /**
+             * By Hand
+             * @default []
+             */
+            by_hand: components["schemas"]["ApplicationOut"][];
             /** Items */
             items: components["schemas"]["ApplicationOut"][];
             /**

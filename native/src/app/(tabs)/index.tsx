@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { asksLine } from "@web/features/autoapply/ask";
-import { checksLine } from "@web/features/autoapply/checks";
+import { checksLine, BY_HAND } from "@web/features/autoapply/checks";
 
 import {
   type Filters,
@@ -153,7 +153,9 @@ function useNext() {
   const on = !!useMe().data?.autoapply;
   const d = useDashboard(on).data;
   const gaps = useGaps(on).data;
-  const checks = useChecks(on).data?.items.length ?? 0;
+  const toCheck = useChecks(on).data;
+  const checks = toCheck?.items.length ?? 0;
+  const byHand = toCheck?.by_hand?.length ?? 0;
   const notes = useNotes();
   const camp = d?.campaign;
   const locked = useBilling().data?.share_locked;
@@ -172,6 +174,7 @@ function useNext() {
       title: `${checksLine(checks)} to send ${checks === 1 ? "it" : "them"}`,
       line: "Employers want to see it's you. We do the rest.",
     };
+  if (byHand) return { to: "/checks", title: BY_HAND.card(byHand), line: BY_HAND.line };
   if (waiting > 0)
     return {
       to: "/notifications",

@@ -159,6 +159,12 @@ def proof(before: Page, after: Page) -> str:
     return after.url[:200] if not after.form and _arrived_at(before.url, after.url) else ""
 
 
+def turned_away(text: str) -> bool:
+    """A kept page that says both: it took us for a robot, and it did not take the application."""
+    said = _BREAK.split(text)
+    return bool(_has("flagged", said) and _has("not_sent", said)) and not _proof("confirmed", said)
+
+
 def judge(
     before: Page,
     after: Page,
@@ -182,20 +188,22 @@ def judge(
     here = after.form is True
 
     strong = _proof("confirmed", fresh)
+    no = _has("not_sent", said)
+    settled = not waiting and (not sent or (last is not None and 0 < last < 500))
     # --- the page wants a person
     if flagged := _has("flagged", said):
-        return Verdict(HUMAN_CHECK, flagged, clear and here, "flagged")
+        told = bool(no) and settled and not strong  # it says itself that it did not take it
+        return Verdict(HUMAN_CHECK, flagged, (clear and here) or told, "flagged")
     if code := _has("code", said):
         return Verdict(HUMAN_CHECK, code, clear, "code")
     if after.challenge and not before.challenge and not strong:
         return Verdict(HUMAN_CHECK, "", clear, "challenge")
     # --- it says no
-    no, broke = _has("not_sent", said), _has("went_wrong", said)
+    broke = _has("went_wrong", said)
     if no or broke:
         words = no or broke
         if strong:
             return Verdict(UNKNOWN, words, why="conflict")
-        settled = not waiting and (not sent or (last is not None and 0 < last < 500))
         if here and (held or answered_no or (bool(no) and settled)):
             return Verdict(REFUSED, words, True)
         return Verdict(UNKNOWN, words)

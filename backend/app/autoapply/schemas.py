@@ -122,6 +122,7 @@ class ApplicationOut(BaseModel):
     waits_for_check: bool = False
     # only such a check stopped it on our servers: their computer can fill it in and wait for them
     can_finish_there: bool = False
+    by_hand: bool = False  # the site turns our server away: their own browser only
     quick_check: bool = False  # a check or an emailed code is all that is left, for a screen
     in_queue: bool = False  # Auto-Apply sends it by itself, when its turn comes
     # why the way to the employer is kept back for now: share, tomorrow or credits
@@ -165,6 +166,7 @@ class QuickChecksOut(BaseModel):
     """Applications a person finishes in a moment, one after another."""
 
     items: list[ApplicationOut]
+    by_hand: list[ApplicationOut] = []  # prepared, to send from their own browser
     blocked: str | None = None  # why none can be started now
     uses_tomorrow: bool = False  # today is full: the next one is one of tomorrow's
 

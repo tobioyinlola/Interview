@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Text, View } from "react-native";
 
+import { BY_HAND } from "@web/features/autoapply/checks";
 import { type Ask, answered } from "@web/features/autoapply/ask";
 
 import { API_URL } from "@/lib/api";
@@ -305,9 +306,11 @@ export default function Application() {
           <T kind="small">
             {a.waits_for_check
               ? "The employer's site wants a person to pass a quick check. We fill in the form, you tap the check, and it goes. Nothing has been sent yet."
-              : a.quick_check
-                ? "The employer's site wants a person to pass a quick check. We fill in the form, you tap the check, and it goes. Nothing has been sent yet."
-                : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
+              : a.by_hand
+                ? BY_HAND.one
+                : a.quick_check
+                  ? "The employer's site wants a person to pass a quick check. We fill in the form, you tap the check, and it goes. Nothing has been sent yet."
+                  : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
           </T>
           {a.quick_check ? (
             <Button

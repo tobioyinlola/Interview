@@ -1425,6 +1425,11 @@
             "title": "Attempts",
             "type": "array"
           },
+          "by_hand": {
+            "default": false,
+            "title": "By Hand",
+            "type": "boolean"
+          },
           "can_finish_there": {
             "default": false,
             "title": "Can Finish There",
@@ -1810,6 +1815,11 @@
       },
       "ApplicationOut": {
         "properties": {
+          "by_hand": {
+            "default": false,
+            "title": "By Hand",
+            "type": "boolean"
+          },
           "can_finish_there": {
             "default": false,
             "title": "Can Finish There",
@@ -9263,6 +9273,14 @@
               }
             ],
             "title": "Blocked"
+          },
+          "by_hand": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicationOut"
+            },
+            "title": "By Hand",
+            "type": "array"
           },
           "items": {
             "items": {

@@ -32,6 +32,14 @@ export const TOMORROW =
 export const checksLine = (n: number) =>
   n === 1 ? "1 quick check" : `${n} quick checks`;
 
+/** Jobs whose site refuses our server: prepared, and sent from the person's own browser. */
+export const BY_HAND = {
+  title: "Send these yourself",
+  line: "These sites only accept it from your own browser. Your CV and note are ready.",
+  one: "This employer's site only accepts it from your own browser. Everything is ready to paste. Nothing has been sent.",
+  card: (n: number) => `${n} ready to send yourself`,
+};
+
 /** The ones to go through, the one they came for first. */
 export function inOrder<T extends { id: string }>(
   items: T[],

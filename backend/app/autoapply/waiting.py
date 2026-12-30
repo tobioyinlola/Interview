@@ -52,7 +52,8 @@ async def checks(
 async def quick(
     db: AsyncSession, user_id: uuid.UUID, now: datetime, limit: int = 50
 ) -> list[tuple[Application, JobPosting]]:
-    """What a person can finish at a screen now (outbox.quick), while the job is still open."""
+    """What a person can finish at a screen now (outbox.quick, outbox.by_hand), while the job is
+    still open."""
     rows = await db.execute(
         select(Application, JobPosting)
         .join(JobPosting, JobPosting.id == Application.posting_id)
@@ -62,7 +63,10 @@ async def quick(
                 and_(Application.status == "queued", NEEDS_DESKTOP == "true"),
                 and_(
                     Application.status == "apply_yourself",
-                    Application.match["check"].as_string() == "true",
+                    or_(
+                        Application.match["check"].as_string() == "true",
+                        Application.match["refused"].as_string() == "true",
+                    ),
                 ),
                 and_(
                     Application.status == "needs_input",

@@ -5,7 +5,7 @@ import type { AAApplication } from "../../api/types";
 import { Loading } from "../../ui/Loading";
 import { CodeCard } from "./CodeCard";
 import { tapCheck, useApplication, useChecks, useStartCheck } from "./api";
-import { SAYS, TOMORROW, checksLine, inOrder, stepOf } from "./checks";
+import { BY_HAND, SAYS, TOMORROW, checksLine, inOrder, stepOf } from "./checks";
 import { LiveView } from "./run/LiveView";
 import { Fail } from "./ui";
 
@@ -26,6 +26,7 @@ export function ChecksPage() {
     if (one) start.mutate(one.id, { onSuccess: () => setAt(i) });
   };
   const now = list[at];
+  const theirs = data?.by_hand ?? [];
   return (
     <main className="page-reading">
       <h1 className="text-3xl font-semibold tracking-tight">Quick checks</h1>
@@ -70,13 +71,41 @@ export function ChecksPage() {
             </button>
           )}
         </div>
-      ) : (
+      ) : theirs.length ? null : (
         <div className="card space-y-4">
           <p>Nothing is waiting for a check.</p>
           <Link to="/dashboard" className="btn-primary w-fit">
             Go to your jobs
           </Link>
         </div>
+      )}
+      {!now && theirs.length > 0 && (
+        <section className="card space-y-3" aria-labelledby="own-h">
+          <h2 id="own-h" className="text-lg font-semibold tracking-tight">
+            {BY_HAND.title}
+          </h2>
+          <p className="text-sm text-muted">{BY_HAND.line}</p>
+          <ul className="divide-y divide-line">
+            {theirs.map((a) => (
+              <li
+                key={a.id}
+                className="flex items-center justify-between gap-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">{a.posting.title}</p>
+                  <p className="text-sm text-muted">{a.posting.company}</p>
+                </div>
+                <Link
+                  to={`/auto-apply/applications/${a.id}`}
+                  aria-label={`Open ${a.posting.title} at ${a.posting.company}`}
+                  className="btn-secondary shrink-0"
+                >
+                  Open
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Fail error={start.error} />
     </main>
