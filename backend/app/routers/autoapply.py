@@ -1166,6 +1166,8 @@ async def _rerun(
     form: FormAdapter,
     now: datetime,
     see: Sight,
+    *,
+    alike: bool = False,
 ) -> ApplicationOut:
     c = await camp.current(db, user_id)
     prof = await camp.get_profile(db, user_id)
@@ -1174,7 +1176,12 @@ async def _rerun(
     ctx = await pipeline.load_context(db, user_id, c, prof, llm=llm, form=form, now=now)
     app, _ = await pipeline.process(db, ctx, p)
     await db.commit()
-    return _app_out(app, p, see)
+    out = _app_out(app, p, see)
+    if alike:
+        ctx.prepare_room = 0  # the others are only let go on here; the worker prepares them
+        await pipeline.settle_rules(db, ctx)
+        await db.commit()
+    return out
 
 
 @router.post("/applications/{application_id}/answer")
@@ -1241,7 +1248,7 @@ async def approve_rule(
     a.answers = {**(a.answers or {}), f"approve:{body.rule}": "yes", pipeline.PICKED: "yes"}
     await pipeline.log(db, a, "approved", rule=body.rule)
     await db.commit()
-    return await _rerun(db, user.id, a, p, llm, form, now, see)
+    return await _rerun(db, user.id, a, p, llm, form, now, see, alike=True)
 
 
 @router.post("/applications/{application_id}/save")

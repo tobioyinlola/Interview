@@ -24,7 +24,10 @@ the menu link is hidden.
 
 - It applies without asking only when **every** criterion marked as a must is clearly met. A fail
   skips the role; an unknown (for example "remote" with no region stated, a salary in another
-  currency or pay period, no word on sponsorship) goes to the candidate with the exact question.
+  currency, no word on sponsorship) goes to the candidate with the exact question. A yes to a title,
+  or to pay in one currency, is not asked for again: it covers their other jobs with the same title,
+  or with the same pay or more. A title turned round ("Manager, Product Management") is the same
+  role, and pay by the month is compared with pay by the year.
 - The CV is tailored only from facts the candidate confirmed. Titles, employers and dates are copied
   from those facts; reworded text that brings in a number, rank or qualification the CV never had is
   discarded and the candidate's own wording used.

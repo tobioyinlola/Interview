@@ -56,6 +56,8 @@ class Context:
     # counts a request to the model for form answers; None: not counted
     allow: answers_mod.Allow | None = None
     daily: int = 0  # how many may go out in a day
+    # the jobs whose title or pay they said yes to, read once when first needed
+    agreed: list[tuple[set[str], JobPosting]] | None = None
 
 
 async def load_context(
@@ -227,6 +229,90 @@ def overrides(app: Application) -> set[str]:
     return {k[len("approve:") :] for k in (app.answers or {}) if k.startswith("approve:")}
 
 
+async def _agreed(db: AsyncSession, ctx: Context, posting: JobPosting) -> set[str]:
+    """The doubts about this job they already settled on another: the same title, or pay in the same
+    currency and period that is no lower than what they said yes to. A question is asked once."""
+    if ctx.agreed is None:
+        yes = Application.answers
+        rows = await db.execute(
+            select(Application, JobPosting)
+            .join(JobPosting, JobPosting.id == Application.posting_id)
+            .where(
+                Application.user_id == ctx.user_id,
+                or_(yes.has_key("approve:role"), yes.has_key("approve:salary")),
+            )
+            .order_by(Application.updated_at.desc())
+            .limit(500)
+        )
+        ctx.agreed = [(overrides(a), p) for a, p in rows.all()]
+    pay = matching.top_pay(posting)
+    found = set()
+    for said, p in ctx.agreed:
+        if "role" in said and matching.same_title(p.title, posting.title):
+            found.add("role")
+        theirs = matching.top_pay(p)
+        if (
+            "salary" in said
+            and pay is not None
+            and theirs is not None
+            and pay >= theirs
+            and (p.salary_currency, p.salary_period)
+            == (posting.salary_currency, posting.salary_period)
+        ):
+            found.add("salary")
+    return found
+
+
+async def _judge(
+    db: AsyncSession, ctx: Context, app: Application, posting: JobPosting
+) -> matching.Match:
+    """The rules, with what they already said about this job, or about one just like it."""
+    routes = routes_for(posting, ctx.form)
+    channels = ctx.profile.channels or {}
+    # an application link on a site we cannot fill in is not a dead end: the job is kept and
+    # prepared, and the candidate submits it on the employer's own site
+    manual = not any(channels.get(r) for r in routes) and bool(posting.application_url)
+
+    def go(before: set[str]) -> matching.Match:
+        return matching.evaluate(
+            ctx.profile.criteria or {},
+            posting,
+            now=ctx.now,
+            routes=routes,
+            channels=channels,
+            overrides=overrides(app),
+            before=before,
+            manual=manual,
+        )
+
+    result = go(set())
+    if result.decision == "review" and (before := await _agreed(db, ctx, posting)):
+        result = go(before)
+    return result
+
+
+async def settle_rules(db: AsyncSession, ctx: Context) -> int:
+    """Go on with the jobs that wait for a yes nobody needs to give any more: they said it on
+    another job like it, or the rules now see that it fits. Returns how many went on."""
+    rows = await db.execute(
+        select(Application, JobPosting)
+        .join(JobPosting, JobPosting.id == Application.posting_id)
+        .where(
+            Application.user_id == ctx.user_id,
+            Application.status == "needs_input",
+            Application.needs_input[0]["kind"].as_string() == "rule",
+        )
+        .order_by(Application.score.desc())
+        .limit(50)
+    )
+    done = 0
+    for app, posting in rows.all():
+        if (await _judge(db, ctx, app, posting)).decision != "review":
+            await process(db, ctx, posting)
+            done += 1
+    return done
+
+
 async def retry_failed(
     db: AsyncSession, ctx: Context, app: Application, posting: JobPosting
 ) -> bool:
@@ -368,19 +454,7 @@ async def process(
             return await process(db, ctx, twin)
     approved = overrides(app)
     routes = routes_for(posting, ctx.form)
-    # an application link on a site we cannot fill in is not a dead end: the job is kept and
-    # prepared, and the candidate submits it on the employer's own site
-    usable = {r for r in routes if (ctx.profile.channels or {}).get(r)}
-    manual = not usable and bool(posting.application_url)
-    result = matching.evaluate(
-        ctx.profile.criteria or {},
-        posting,
-        now=ctx.now,
-        routes=routes,
-        channels=ctx.profile.channels or {},
-        overrides=approved,
-        manual=manual,
-    )
+    result = await _judge(db, ctx, app, posting)
     kept = {k: v for k, v in (app.match or {}).items() if k in KEPT}
     app.match = {**result.as_dict(), **kept}  # a job waiting for the desktop keeps waiting
     app.score = result.score

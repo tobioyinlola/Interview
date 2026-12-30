@@ -79,6 +79,13 @@ GENERIC = {
 }  # fmt: skip
 
 
+# "Manager, Product Management", "Director of Product": the kind of job first, then what it is over.
+_TURNED = re.compile(
+    r"^\W*(?P<head>.+?)(?:\s*[,:(]\s*|\s+[-\u2013\u2014|]\s+|\s+of\s+)(?P<over>.+)$", re.I
+)
+_NEXT = re.compile(r"\s*[,:()]\s*|\s+[-\u2013\u2014|]\s+")
+
+
 def words(text: str) -> list[str]:
     return [w for w in re.findall(r"[a-z0-9+#]+", text.lower()) if w not in STOP]
 
@@ -180,6 +187,23 @@ def _any_of(items: list[dict[str, Any]], judge: Any) -> tuple[str, str, bool]:
     return FAIL, results[0][0][1], required
 
 
+def _turned_round(title: str, want: list[str]) -> bool:
+    """Is it the wanted role written the other way round? 'Manager, Product' and 'Manager, Product
+    Management' are a Product Manager. One more word on either side makes it another job, or one
+    only the person can judge, like 'Manager of Product Partnerships'."""
+    m = _TURNED.match(title)
+    if m is None or len(want) < 2 or words(m["head"]) != want[-1:]:
+        return False
+    over = words(_NEXT.split(m["over"], maxsplit=1)[0])
+    rest = want[:-1]
+    return over == rest or (want[-1] == "manager" and over == [*rest, "management"])
+
+
+def same_title(a: str, b: str) -> bool:
+    """The same words in the same order, whatever the level or the punctuation."""
+    return bool(words(a)) and words(a) == words(b)
+
+
 def role_fit(title: str, target: str) -> tuple[str, str]:
     """Is this job title the role wanted? The wanted words must stand together in the title:
     'Senior Product Manager, Payments' is a Product Manager, but 'Product Marketing Manager' is a
@@ -191,6 +215,8 @@ def role_fit(title: str, target: str) -> tuple[str, str]:
     n = len(want)
     if any(have[i : i + n] == want for i in range(len(have) - n + 1)):
         return PASS, f"'{title}' matches '{target}'"
+    if _turned_round(title, want):
+        return PASS, f"'{title}' is '{target}' written another way"
     present = [w for w in want if w in have]
     if len(present) == n:
         # every word is there, but not together
@@ -333,13 +359,23 @@ def _industry(posting: JobPosting) -> Any:
     return judge
 
 
+PER_YEAR = {"year": 1, "month": 12}  # hours and days worked in a year differ too much to say
+
+
+def top_pay(posting: JobPosting) -> float | None:
+    return posting.salary_max if posting.salary_max is not None else posting.salary_min
+
+
 def _salary(floor: dict[str, Any], posting: JobPosting) -> tuple[str, str]:
-    """Compared only when the currency and the pay period are the same; otherwise unknown. A listing
-    that gives no pay at all is not held against it."""
-    top = posting.salary_max if posting.salary_max is not None else posting.salary_min
+    """Compared only in the same currency, and over the same period or between a month and a year;
+    otherwise unknown. A listing that gives no pay at all is not held against it."""
+    top = top_pay(posting)
     if top is None:
         return ABSENT, "the listing does not state the pay"
-    if posting.salary_currency != floor["currency"] or posting.salary_period != floor["period"]:
+    theirs, ours = PER_YEAR.get(posting.salary_period or ""), PER_YEAR.get(floor["period"])
+    if posting.salary_currency == floor["currency"] and theirs and ours:
+        top = top * theirs / ours
+    elif posting.salary_currency != floor["currency"] or posting.salary_period != floor["period"]:
         return UNKNOWN, (
             f"the listing pays in {posting.salary_currency or '?'} per "
             f"{posting.salary_period or '?'}, and your floor is {floor['currency']} per "
@@ -389,12 +425,14 @@ def evaluate(
     routes: set[str],
     channels: dict[str, bool],
     overrides: set[str] | None = None,
+    before: set[str] | None = None,
     manual: bool = False,
 ) -> Match:
     """Judge every criterion. `routes` is how this posting can be applied to (form, email);
-    `overrides` are rules the candidate has looked at and approved by hand. `manual` says the
-    listing has an application link we cannot fill in: the job is kept, and prepared for the
-    candidate to submit on the employer's own site."""
+    `overrides` are rules the candidate has looked at and approved by hand, and `before` those they
+    said yes to on another job just like it. `manual` says the listing has an application link we
+    cannot fill in: the job is kept, and prepared for the candidate to submit on the employer's own
+    site."""
     overrides = overrides or set()
     rules: list[Rule] = []
 
@@ -404,6 +442,8 @@ def evaluate(
             status, evidence = PASS, f"{evidence}, so it is not held against the job"
         if status == UNKNOWN and key in overrides:
             status, evidence = PASS, f"you confirmed this yourself ({evidence})"
+        elif status == UNKNOWN and key in (before or ()):
+            status, evidence = PASS, f"you said yes to the same thing before ({evidence})"
         rules.append(Rule(key, label, required, status, evidence, stated))
 
     if is_expired(posting, now):
