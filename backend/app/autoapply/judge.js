@@ -103,18 +103,21 @@ function judge(before, after, requests = null, { final = false } = {}) {
   const here = after.form === true;
 
   const strong = says("confirmed", fresh);
+  const nope = has("not_sent", said);
+  const settled = !waiting && (!some || (last !== null && last > 0 && last < 500));
   // --- the page wants a person
   const flagged = has("flagged", said);
-  if (flagged) return verdict("human_check", flagged, clear && here, "flagged");
+  if (flagged) {
+    const told = Boolean(nope) && settled && !strong; // it says itself that it did not take it
+    return verdict("human_check", flagged, (clear && here) || told, "flagged");
+  }
   const code = has("code", said);
   if (code) return verdict("human_check", code, clear, "code");
   if (after.challenge && !before.challenge && !strong) return verdict("human_check", "", clear, "challenge");
   // --- it says no
-  const nope = has("not_sent", said);
   const words = nope || has("went_wrong", said);
   if (words) {
     if (strong) return verdict("unknown", words, false, "conflict");
-    const settled = !waiting && (!some || (last !== null && last > 0 && last < 500));
     if (here && (held || answeredNo || (nope && settled))) return verdict("refused", words, true);
     return verdict("unknown", words);
   }

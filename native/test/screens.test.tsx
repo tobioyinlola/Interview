@@ -1365,6 +1365,16 @@ describe("quick checks", () => {
     expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
   });
 
+  it("lists what only their own browser can send", async () => {
+    server({
+      "GET /api/autoapply/quick-checks": () => ({ json: { items: [], by_hand: [job()] } }),
+    });
+    await show(<Checks />);
+    expect(await screen.findByText("Send these yourself")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Open / })).toBeTruthy();
+    expect(screen.queryByText("Nothing is waiting for a check.")).toBeNull();
+  });
+
   it("says why none can start today", async () => {
     server({
       "GET /api/autoapply/quick-checks": () => ({

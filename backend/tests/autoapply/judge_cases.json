@@ -2965,6 +2965,66 @@
   "why": "flagged"
  },
  {
+  "name": "taken for a robot after a 200, and it says it was not submitted",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We couldn't submit your application\nYour application submission was flagged as possible spam. If you believe this was a mistake, please submit your application again.\nTry these steps",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": true,
+  "why": "flagged"
+ },
+ {
+  "name": "the same while its request is still going",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We couldn't submit your application\nYour application submission was flagged as possible spam. If you believe this was a mistake, please submit your application again.\nTry these steps",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/api/apply",
+    "status": null,
+    "kind": "fetch"
+   }
+  ],
+  "want": "human_check",
+  "clear": false,
+  "why": "flagged"
+ },
+ {
   "name": "already applied",
   "before": {
    "url": "https://jobs.example.com/acme/apply",

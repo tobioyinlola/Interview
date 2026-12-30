@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.autoapply import codes, live
+from app.autoapply import codes, live, outbox
 from app.autoapply.adapters import AdapterError
 from app.autoapply.live import DbWatcher, Tap
 from app.models import (
@@ -377,6 +377,51 @@ async def test_the_next_one_starts_as_soon_as_the_last_ends(
     await tick()
     assert tried == ids[:2]
     assert (await ada.get(f"/api/autoapply/applications/{ids[1]}")).json()["status"] == "submitted"
+
+
+async def test_a_site_that_turns_us_away_is_left_to_their_own_browser(
+    ada, discovery_source, maker, form, tick
+):
+    from app.autoapply.browserform import PagePicture
+
+    discovery_source.postings = [job(1), job(2), job(3)]
+    await start(ada)
+    await ada.put("/api/autoapply/run/settings", json={"execution_mode": "cloud"})
+
+    async def check(*a, **kw):
+        raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+
+    form.submit = check
+    for _ in range(3):
+        await tick()
+    url = "/api/autoapply/quick-checks"
+    ids = [i["id"] for i in (await ada.get(url)).json()["items"]]
+    assert len(ids) == 3
+    said = "We couldn't submit your application\nIt was flagged as possible spam."
+
+    async def flagged(*a, **kw):  # read as unclear, as it once was
+        exc = AdapterError("ambiguous", outbox.FLAGGED)
+        exc.page = PagePicture("https://x.example/a", said, b"")
+        raise exc
+
+    form.submit = flagged
+    for i in ids[:2]:
+        r = await ada.post(f"/api/autoapply/applications/{i}/send-with-code")
+        assert r.status_code == 200, r.text
+        await tick()
+    await tick()  # what the page said is read again: not sent
+    q = (await ada.get(url)).json()
+    assert q["items"] == [] and {i["id"] for i in q["by_hand"]} == set(ids)
+    async with maker() as db:
+        states = (await db.execute(select(SubmissionAttempt.state))).scalars().all()
+    assert set(states) == {"cancelled"}  # it cost nothing
+    await _full(maker)  # and nothing is kept from them, today's all used or not
+    for i in ids:
+        got = (await ada.get(f"/api/autoapply/applications/{i}")).json()
+        assert got["status"] == "apply_yourself" and got["by_hand"] and not got["quick_check"]
+        assert got["locked"] is None and got["posting"]["application_url"]
+        r = await ada.post(f"/api/autoapply/applications/{i}/send-with-code")
+        assert r.status_code == 409
 
 
 async def test_a_closed_job_is_not_listed(stopped, ada, maker):

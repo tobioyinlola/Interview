@@ -147,4 +147,19 @@ describe("quick checks", () => {
     expect(await screen.findByText(/count as tomorrow's/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
   });
+
+  it("lists what only their own browser can send, with a way to each", async () => {
+    base({
+      "GET /api/autoapply/quick-checks": () => ({
+        json: { items: [], by_hand: [job("a1", { by_hand: true })] },
+      }),
+    });
+    renderApp(<App />, "/checks");
+    const open = await screen.findByRole("link", {
+      name: "Open Designer a1 at Acme a1",
+    });
+    expect(open).toHaveAttribute("href", "/auto-apply/applications/a1");
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(screen.queryByText(/Nothing is waiting/)).toBeNull();
+  });
 });

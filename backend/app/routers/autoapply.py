@@ -5,7 +5,7 @@ import re
 import textwrap
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -523,6 +523,7 @@ class Sight:
 
     locked: str | None  # why nothing more goes out today (plans.used_up)
     picks: bool  # they choose the jobs themselves
+    refusing: frozenset[str] = frozenset()  # sites that turn our server away, where it matters
 
 
 async def sight(
@@ -736,7 +737,9 @@ async def resume(
 def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
     match = a.match or {}
     fit = match.get("fit")
-    locked = see.locked if a.status not in GONE else None
+    by_hand = outbox.by_hand(a, p.application_url, see.refusing)
+    # what we cannot send for them is never kept from them
+    locked = see.locked if a.status not in GONE and not by_hand else None
     posting = _posting_out(p)
     if locked:
         posting.application_url, posting.summary = None, _keep_back(posting.summary)
@@ -761,7 +764,8 @@ def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
         recruiting_stage=a.recruiting_stage,
         waits_for_check=checking,
         can_finish_there=outbox.can_finish_there(a),
-        quick_check=outbox.quick(a) and bool(a.package),
+        by_hand=by_hand,
+        quick_check=outbox.quick(a) and bool(a.package) and not by_hand,
         in_queue=a.status == "sending"
         or (a.status == "queued" and not checking)
         or (a.status == "eligible" and (not see.picks or pipeline.PICKED in (a.answers or {}))),
@@ -1093,6 +1097,7 @@ async def application_detail(
     see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationDetail:
     a, p = await _owned(db, user.id, application_id)
+    see = replace(see, refusing=await outbox.refusing_hosts(db, now))
     history = (
         (
             await db.execute(
@@ -1815,7 +1820,11 @@ async def quick_checks(
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> QuickChecksOut:
     """What only waits for a check or an emailed code, the best match first."""
-    rows = [(a, p) for a, p in await waits.quick(db, user.id, now) if outbox.quick(a)]
+    see = replace(see, refusing=await outbox.refusing_hosts(db, now))
+    found = await waits.quick(db, user.id, now)
+    rows = [(a, p) for a, p in found if not outbox.by_hand(a, p.application_url, see.refusing)]
+    rows = [(a, p) for a, p in rows if outbox.quick(a)]
+    theirs = [(a, p) for a, p in found if outbox.by_hand(a, p.application_url, see.refusing)]
     blocked, ahead = None, False
     if rows:
         try:
@@ -1824,7 +1833,10 @@ async def quick_checks(
         except ApiError as why:
             blocked = why.message
     return QuickChecksOut(
-        items=[_app_out(a, p, see) for a, p in rows], blocked=blocked, uses_tomorrow=ahead
+        items=[_app_out(a, p, see) for a, p in rows],
+        by_hand=[_app_out(a, p, see) for a, p in theirs],
+        blocked=blocked,
+        uses_tomorrow=ahead,
     )
 
 
@@ -1843,6 +1855,8 @@ async def send_with_code(
     await db.refresh(a, with_for_update=True)
     if not outbox.quick(a) or not a.package or not p.application_url:
         raise ApiError(409, "not_waiting", "This application is not waiting for you.")
+    if outbox.by_hand(a, p.application_url, await outbox.refusing_hosts(db, now)):
+        raise ApiError(409, "by_hand", "This site only takes it from your own browser.")
     await _day_for_check(db, user.id, now, settings)
     reason = "you asked for a new code" if codes.waits(a) else "you are here to pass the check"
     a.status, a.channel, a.not_before, a.needs_input = "queued", "form", None, []

@@ -174,6 +174,11 @@ operator's choice, because it submits to sites nobody has checked. What stays th
 - The person passes those checks on the Quick checks page. When today's applications are used, one
   finished there counts as one of tomorrow's (`outbox.day_with_room`), never further ahead; not
   passed, that place is free again. "Sent today" goes by when it was sent, not the day it counts to.
+- A site can turn our server away even after the person passed its check ("flagged as possible
+  spam"). When the page also says it did not take the application, nothing was sent: it costs
+  nothing and is left to the person's own browser (`outbox.by_hand`). A site that did this twice in
+  two weeks is not offered as a quick check until then; its links are never locked. We do not
+  disguise the browser to get past it.
 - Only public web addresses: never plain http, a private or local network address, a name that
   resolves to one, an unusual port, a link with a login in it, or a social profile. The check is
   repeated on every page the browser navigates to.

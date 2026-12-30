@@ -38,6 +38,7 @@ from app.autoapply import (
     cvfile,
     formbook,
     gaps,
+    judge,
     lessons,
     live,
     mailbox,
@@ -1059,6 +1060,8 @@ def _fit_fraction(app: Application) -> float | None:
     )
 
 
+REFUSING_FOR = timedelta(days=14)  # then it is tried again
+FLAGGED = "The employer's site took this for an automated application."
 DESKTOP_WAIT = timedelta(hours=24)  # how long a job waits for the candidate's computer to be open
 
 
@@ -1082,6 +1085,35 @@ def _your_turn(app: Application, now: datetime, *, check: bool = False) -> None:
     """Only something on the employer's page stopped it, and only the person can do it: say so now
     (waiting.py), not when they next look through the list."""
     app.match = {**(app.match or {}), "your_turn": now.isoformat(), "check": check}
+
+
+def _refused(app: Application, now: datetime) -> None:
+    """The site turned our server away and did not take it: only their own browser will do."""
+    _your_turn(app, now)
+    app.match = {**(app.match or {}), "refused": True}
+
+
+async def refusing_hosts(db: AsyncSession, now: datetime) -> frozenset[str]:
+    """Sites that lately turned our server away more than once, a person's check passed or not.
+    Nobody is sent through a check there for nothing."""
+    rows = await db.execute(
+        select(SubmissionAttempt.host)
+        .where(
+            SubmissionAttempt.claimed_at > now - REFUSING_FOR,
+            SubmissionAttempt.failure_message == FLAGGED,
+            SubmissionAttempt.host.is_not(None),
+        )
+        .group_by(SubmissionAttempt.host)
+        .having(func.count() >= 2)
+    )
+    return frozenset(h for h in rows.scalars() if h)
+
+
+def by_hand(app: Application, url: str | None, refusing: frozenset[str]) -> bool:
+    """Prepared, and only the person's own browser can send it."""
+    if app.status == "apply_yourself" and (app.match or {}).get("refused"):
+        return True
+    return quick(app) and not codes.waits(app) and (urlsplit(url or "").hostname or "") in refusing
 
 
 async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
@@ -1394,7 +1426,7 @@ async def settle(
         mode = (await runlog.state_for(db, app.user_id)).execution_mode
         return await _to_desktop(db, attempt, app, mode, now)
     if error.code == "flagged":  # the site does not want this filled in by an app: theirs to send
-        _your_turn(app, now)
+        _refused(app, now)
         return await _hand_over(db, attempt, app, error.message, now)
     if error.code == "ambiguous":
         attempt.state = "ambiguous"
@@ -1431,6 +1463,33 @@ async def _ask_for_code(
     await _event(db, attempt, app, "review_required", now, reason="the employer emailed you a code")
 
 
+async def _turned_away(db: AsyncSession, now: datetime) -> int:
+    """Kept as unclear, though the page we kept says it was not taken: theirs to send themselves."""
+    rows = await db.execute(
+        select(SubmissionAttempt, Application, AttemptPage.text)
+        .join(Application, Application.id == SubmissionAttempt.application_id)
+        .join(AttemptPage, AttemptPage.attempt_id == SubmissionAttempt.id)
+        .where(
+            SubmissionAttempt.state == "ambiguous",
+            Application.status == "confirmation_pending",
+            SubmissionAttempt.failure_message == FLAGGED,
+        )
+        .limit(50)
+        .with_for_update(of=(SubmissionAttempt, Application), skip_locked=True)
+    )
+    n = 0
+    for attempt, app, text in rows.all():
+        if judge.turned_away(text or ""):
+            await db.refresh(attempt, with_for_update=True)  # each one is committed by itself
+            await db.refresh(app, with_for_update=True)
+            if attempt.state != "ambiguous" or app.status != "confirmation_pending":
+                continue
+            _refused(app, now)
+            await _hand_over(db, attempt, app, FLAGGED, now)
+            n += 1
+    return n
+
+
 async def reconcile(
     maker: async_sessionmaker[AsyncSession], adapters: Adapters, now: datetime
 ) -> dict[str, int]:
@@ -1464,6 +1523,7 @@ async def reconcile(
                 db, a, app, action="wait", reason="the worker stopped", now=now, transient=True
             )
             stats["released"] += 1
+        stats["released"] += await _turned_away(db, now)
         # dispatched, no result: the call may or may not have happened
         crashed = (
             (

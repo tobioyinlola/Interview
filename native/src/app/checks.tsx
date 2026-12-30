@@ -2,7 +2,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { SAYS, TOMORROW, checksLine, inOrder, stepOf } from "@web/features/autoapply/checks";
+import {
+  BY_HAND,
+  SAYS,
+  TOMORROW,
+  checksLine,
+  inOrder,
+  stepOf,
+} from "@web/features/autoapply/checks";
 
 import { type AAApplication, aa, useApplication, useChange, useChecks } from "@/lib/data";
 import { CodeCard } from "@/ui/CodeCard";
@@ -38,10 +45,28 @@ export default function Checks() {
         next={at + 1 < list.length ? () => go(at + 1) : undefined}
       />
     );
+  const theirs = checks.data?.by_hand ?? [];
+  const own = theirs.length ? (
+    <Card>
+      <T kind="strong">{BY_HAND.title}</T>
+      <T kind="small">{BY_HAND.line}</T>
+      {theirs.map((a) => (
+        <View key={a.id} style={{ paddingVertical: 6 }}>
+          <T kind="strong">{a.posting.title}</T>
+          <T kind="small">{a.posting.company}</T>
+          <Button
+            kind="soft"
+            label={`Open ${a.posting.company}`}
+            onPress={() => router.push(`/application/${a.id}` as never)}
+          />
+        </View>
+      ))}
+    </Card>
+  ) : null;
   if (!list.length)
     return (
       <Screen footer={<Button label="Done" onPress={() => router.back()} />}>
-        <T>Nothing is waiting for a check.</T>
+        {own ?? <T>Nothing is waiting for a check.</T>}
       </Screen>
     );
   return (
@@ -64,6 +89,7 @@ export default function Checks() {
           </View>
         ))}
       </Card>
+      {own}
       <Fail error={start.error} />
     </Screen>
   );
