@@ -24,7 +24,10 @@ the menu link is hidden.
 
 - It applies without asking only when **every** criterion marked as a must is clearly met. A fail
   skips the role; an unknown (for example "remote" with no region stated, a salary in another
-  currency or pay period, no word on sponsorship) goes to the candidate with the exact question.
+  currency, no word on sponsorship) goes to the candidate with the exact question. A yes to a title,
+  or to pay in one currency, is not asked for again: it covers their other jobs with the same title,
+  or with the same pay or more. A title turned round ("Manager, Product Management") is the same
+  role, and pay by the month is compared with pay by the year.
 - The CV is tailored only from facts the candidate confirmed. Titles, employers and dates are copied
   from those facts; reworded text that brings in a number, rank or qualification the CV never had is
   discarded and the candidate's own wording used.
@@ -168,6 +171,9 @@ operator's choice, because it submits to sites nobody has checked. What stays th
 - A human check (CAPTCHA), a sign-in wall, "access denied" pages or no form at all are **never worked
   round**. Nothing is sent, and the prepared application goes to the person as "Ready for you to
   apply" (a form that fails this way no longer ends as "failed").
+- The person passes those checks on the Quick checks page. When today's applications are used, one
+  finished there counts as one of tomorrow's (`outbox.day_with_room`), never further ahead; not
+  passed, that place is free again. "Sent today" goes by when it was sent, not the day it counts to.
 - Only public web addresses: never plain http, a private or local network address, a name that
   resolves to one, an unusual port, a link with a login in it, or a social profile. The check is
   repeated on every page the browser navigates to.

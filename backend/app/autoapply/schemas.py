@@ -166,6 +166,7 @@ class QuickChecksOut(BaseModel):
 
     items: list[ApplicationOut]
     blocked: str | None = None  # why none can be started now
+    uses_tomorrow: bool = False  # today is full: the next one is one of tomorrow's
 
 
 class TapIn(BaseModel):

@@ -5,7 +5,7 @@ import type { AAApplication } from "../../api/types";
 import { Loading } from "../../ui/Loading";
 import { CodeCard } from "./CodeCard";
 import { tapCheck, useApplication, useChecks, useStartCheck } from "./api";
-import { SAYS, checksLine, inOrder, stepOf } from "./checks";
+import { SAYS, TOMORROW, checksLine, inOrder, stepOf } from "./checks";
 import { LiveView } from "./run/LiveView";
 import { Fail } from "./ui";
 
@@ -44,6 +44,9 @@ export function ChecksPage() {
             {checksLine(list.length)}. We fill in each form, you pass the check,
             and it goes.
           </p>
+          {data?.uses_tomorrow && (
+            <p className="text-sm text-muted">{TOMORROW}</p>
+          )}
           <ul className="divide-y divide-line">
             {list.map((a) => (
               <li key={a.id} className="py-3">

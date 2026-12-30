@@ -11,7 +11,7 @@ from app.autoapply import matching, tailor
 from app.autoapply import postings as pst
 from app.autoapply.adapters import AdapterError
 from app.autoapply.package import FrozenError, freeze
-from app.models import Application, DiscoveryRun, JobAlias, JobPosting
+from app.models import Application, DiscoveryRun, JobAlias, JobPosting, Note
 from tests.autoapply.conftest import CV, FACTS, PROFILE, apps, job, run, start
 
 NOW = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -180,10 +180,34 @@ def test_salary_is_only_compared_on_the_same_currency_and_pay_period():
     none = decide(crit, posting())
     assert ok.decision == "eligible" and low.decision == "skip"
     assert other.decision == "review" and "cannot be compared" in other.reason
-    assert monthly.decision == "review"
+    assert monthly.decision == "eligible"  # 9,500 a month is 114,000 a year
+    hourly = decide(
+        crit, posting(salary_min=60, salary_max=70, salary_currency="USD", salary_period="hour")
+    )
+    assert hourly.decision == "review"  # nobody said how many hours
     # no pay stated at all is not held against the job, even for a required floor
     assert none.decision == "eligible"
     assert next(r for r in none.rules if r.key == "salary").stated is False
+
+
+@pytest.mark.parametrize(
+    ("title", "decision"),
+    [
+        ("Manager, Product Management", "eligible"),
+        ("Senior Manager, Product", "eligible"),
+        ("Manager - Product Management, Payments", "eligible"),
+        ("Manager of Product", "eligible"),
+        # another job, or one only the person can judge: still asked
+        ("Manager, Product Design", "review"),
+        ("Manager of Product Partnerships", "review"),
+        ("Engineering Manager - Product", "review"),
+        ("Talent Acquisition Manager, Engineering, Product & Delivery", "review"),
+        ("Product Marketing Manager", "skip"),
+    ],
+)
+def test_a_title_written_the_other_way_round_is_the_same_job(title, decision):
+    crit = {"roles": [{"value": "Product Manager", "required": True}]}
+    assert decide(crit, posting(title=title)).decision == decision
 
 
 def test_missing_salary_only_lowers_the_rank_when_it_is_a_preference():
@@ -530,6 +554,75 @@ async def test_the_candidate_can_approve_an_unknown_rule_or_skip(ada, discovery_
     assert back.json()["status"] == "needs_input"
 
 
+async def test_a_yes_to_a_title_is_not_asked_for_again(
+    ada, discovery_source, new_client, sign_in, maker
+):
+    title = "Engineering Manager - Product"
+    discovery_source.postings = [
+        job(1, title=title),
+        job(2, title="Senior Engineering Manager, Product"),
+        job(3, title="Manager of Product Partnerships"),
+    ]
+    await start(ada)
+    await run(ada)
+    waiting = {a["posting"]["title"]: a for a in await apps(ada, "needs_input")}
+    assert len(waiting) == 3
+    ok = await ada.post(
+        f"/api/autoapply/applications/{waiting[title]['id']}/approve", json={"rule": "role"}
+    )
+    assert ok.json()["status"] == "queued"
+    # the one like it went on at once; a different title is still theirs to judge
+    left = [a["posting"]["title"] for a in await apps(ada, "needs_input")]
+    assert left == ["Manager of Product Partnerships"]
+    discovery_source.postings = [job(4, title=title)]
+    await run(ada)
+    assert len(await apps(ada, "needs_input")) == 1
+    async with new_client() as eve:  # one person's yes is nobody else's
+        me = (await sign_in(eve, "eve@example.com")).json()
+        async with maker() as db:
+            db.add(Note(user_id=uuid.UUID(me["id"]), content=CV, role="PM"))
+            await db.commit()
+        await start(eve, email=False)
+        await run(eve)
+        assert title in [a["posting"]["title"] for a in await apps(eve, "needs_input")]
+
+
+async def test_a_job_already_waiting_goes_on_when_its_question_is_no_longer_needed(
+    ada, discovery_source, tick, monkeypatch
+):
+    discovery_source.postings = [
+        job(1, title="Manager, Product Management"),
+        job(2, title="Manager of Product Partnerships"),
+    ]
+    await start(ada)
+    with monkeypatch.context() as before:
+        before.setattr(matching, "_turned_round", lambda *_: False)
+        await run(ada)
+        assert len(await apps(ada, "needs_input")) == 2
+    await tick()
+    left = [a["posting"]["title"] for a in await apps(ada, "needs_input")]
+    assert left == ["Manager of Product Partnerships"]
+
+
+async def test_a_yes_to_pay_covers_the_same_pay_or_more(ada, discovery_source):
+    naira = {"salary_currency": "NGN", "salary_period": "month"}
+    discovery_source.postings = [
+        job(1, salary_max=800_000, **naira),
+        job(2, salary_max=900_000, **naira),
+        job(3, salary_max=300_000, **naira),
+    ]
+    floor = {"floor": 9000, "currency": "USD", "period": "year", "required": True}
+    await start(ada, criteria={**PROFILE["criteria"], "salary": floor})
+    await run(ada)
+    by_pay = {a["posting"]["salary_max"]: a for a in await apps(ada, "needs_input")}
+    assert len(by_pay) == 3
+    await ada.post(
+        f"/api/autoapply/applications/{by_pay[800_000]['id']}/approve", json={"rule": "salary"}
+    )
+    left = [a["posting"]["salary_max"] for a in await apps(ada, "needs_input")]
+    assert left == [300_000]  # less than they agreed to: asked
+
+
 async def test_many_skipped_roles_can_be_checked_again_at_once(ada, discovery_source, maker):
     discovery_source.postings = [job(1), job(2), job(3)]
     await start(ada, criteria=VISA_SEARCH)
@@ -556,7 +649,7 @@ async def test_many_skipped_roles_can_be_checked_again_at_once(ada, discovery_so
 
 
 async def test_checking_again_never_touches_another_candidates_roles(
-    ada, discovery_source, new_client, sign_in
+    ada, discovery_source, new_client, sign_in, maker
 ):
     discovery_source.postings = [job(1)]
     await start(ada, criteria=VISA_SEARCH)

@@ -19,7 +19,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
@@ -124,6 +124,18 @@ async def used_today(
         for st, d in rows
         if st in ("claimed", "dispatched") or (st in ("confirmed", "ambiguous") and d == day)
     )
+
+
+async def day_with_room(
+    db: AsyncSession, user_id: uuid.UUID, chosen: int, today: date, s: Settings, *, here: bool
+) -> date | None:
+    """The day one more application counts against, or None when it has to wait. Someone at their
+    screen to finish one need not wait for tomorrow: when today is full, it is one of tomorrow's."""
+    for day in (today, today + timedelta(days=1)) if here else (today,):
+        most = await plans.daily_limit(db, user_id, chosen, day, s)
+        if await used_today(db, user_id, ("form", "email"), day) < most:
+            return day
+    return None
 
 
 def listed_subject(posting: JobPosting) -> str:
@@ -346,11 +358,29 @@ async def claim_next(
         ):
             await db.rollback()
             return None
-        day = clock.local_day(now, camp.timezone)
-        limit = await plans.daily_limit(
-            db, user_id, prof.daily_application_cap, day, adapters.settings
+        # the person said "I am here, send it now": first of all, and with no pause before it
+        here = [
+            a.id
+            for a in (
+                await db.execute(
+                    select(Application).where(
+                        Application.user_id == user_id,
+                        Application.status == "queued",
+                        Application.match["code_now"].as_string().is_not(None),
+                    )
+                )
+            ).scalars()
+            if codes.person_is_here(a, now)
+        ]
+        day = await day_with_room(
+            db,
+            user_id,
+            prof.daily_application_cap,
+            clock.local_day(now, camp.timezone),
+            adapters.settings,
+            here=bool(here),
         )
-        if await used_today(db, user_id, ("form", "email"), day) >= limit:
+        if day is None:
             await db.rollback()
             return None
         state = await runlog.state_for(db, user_id, lock=True)
@@ -369,20 +399,6 @@ async def claim_next(
                 )
             )
         ).scalar_one()
-        # the person said "I am here, send it now": first of all, and with no pause before it
-        here = [
-            a.id
-            for a in (
-                await db.execute(
-                    select(Application).where(
-                        Application.user_id == user_id,
-                        Application.status == "queued",
-                        Application.match["code_now"].as_string().is_not(None),
-                    )
-                )
-            ).scalars()
-            if codes.person_is_here(a, now)
-        ]
         too_soon = (
             not here
             and (executor == "desktop" or adapters.form.real)

@@ -138,6 +138,7 @@ async def test_the_dashboard_counts_what_was_sent_each_day(ada, found, maker, cl
                     idempotency_key=f"d{i}",
                     state=state,
                     local_day=(clock.now - timedelta(days=back)).date(),
+                    claimed_at=clock.now - timedelta(days=back),
                 )
             )
         await db.commit()

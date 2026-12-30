@@ -162,6 +162,8 @@ async def prepare_user(
                 db, user_id, camp, prof, llm=llm, form=adapters.form, now=now
             )
             await _recheck_stale(db, ctx)
+            if await pipeline.settle_rules(db, ctx):  # a yes that is no longer needed
+                await db.commit()
             await gaps.after_reading(db, ctx)  # forms read since: what they ask is prepared now
             await gaps.release(db, ctx)  # what waited for an answer that is there now
             await pipeline.reevaluate_waiting(db, ctx)  # answers saved since let them go on
