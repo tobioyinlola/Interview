@@ -21,7 +21,8 @@ PICKS.push([["Yes, I need sponsorship", "Yes, I am a citizen", "No"], "Yes"], [[
   [["Niger", "Nigeria"], "Niger"], [["Congo", "Congo, Democratic Republic"], "Congo"], [["Nigeria (+234)", "Niger (+227)"], "Nigeria"],
   [["Guinea-Bissau", "Papua New Guinea"], "Guinea"], [["Prefer not to say", "Male"], "male"]);
 const DATES = ["2026-03-05", "05/03/2026", "5-3-2026", "5 March 2026", "March 5, 2026", "5 Mar 2026", "Mar 5, 2026", "soon"];
-const PLACES = [[["Paris, Texas, United States", "Paris, France"], "Paris, France"], [["Lagos, Lagos, Nigeria"], "Lagos, Nigeria"], [["Lagos, Algarve, Portugal"], "Lagos, Nigeria"], [["Berlin"], "Berlin"]];
+const PLACES = [
+  [["Lagos, Faro, PRT", "Lagos, NGA"], "Lagos, Nigeria"], [["London, England, GBR"], "London, UK"], [["Lagos, PRT"], "Lagos, Nigeria"],[["Paris, Texas, United States", "Paris, France"], "Paris, France"], [["Lagos, Lagos, Nigeria"], "Lagos, Nigeria"], [["Lagos, Algarve, Portugal"], "Lagos, Nigeria"], [["Berlin"], "Berlin"]];
 const SOON = ["Two weeks", "1 month", "Immediately", "It depends", "5 March 2027", "a week"];
 const FILE = (key, label) => ({ key, label, ctl: "file", type: "file", required: true, selector: "x", options: [], multi: false, one: "" });
 const BOX = (key, label, over = {}) => ({ key, label, ctl: "text", type: "text", required: true, selector: "x", options: [], multi: false, one: "", ...over });

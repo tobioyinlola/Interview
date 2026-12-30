@@ -2059,6 +2059,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish On Computer
+         * @description Our server met a check only a person can pass. Their own computer fills the form in again
+         *     and waits for them there.
+         */
+        post: operations["finish_on_computer_api_autoapply_applications__application_id__computer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/cv.pdf": {
         parameters: {
             query?: never;
@@ -4861,6 +4882,11 @@ export interface components {
              * @default []
              */
             attempts: components["schemas"]["AttemptOut"][];
+            /**
+             * Can Finish There
+             * @default false
+             */
+            can_finish_there: boolean;
             /** Channel */
             channel: string | null;
             code?: components["schemas"]["CodeStep"] | null;
@@ -5021,6 +5047,11 @@ export interface components {
         };
         /** ApplicationOut */
         ApplicationOut: {
+            /**
+             * Can Finish There
+             * @default false
+             */
+            can_finish_there: boolean;
             /** Channel */
             channel: string | null;
             /**
@@ -13168,6 +13199,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_on_computer_api_autoapply_applications__application_id__computer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
                 };
             };
             /** @description Validation Error */

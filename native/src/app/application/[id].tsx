@@ -296,14 +296,31 @@ export default function Application() {
       {(a.status === "apply_yourself" || a.waits_for_check) && pack && url ? (
         <Card
           outline
-          title={a.waits_for_check ? "Needs you for a moment" : "Apply on the employer's site"}
+          title={
+            a.waits_for_check || a.can_finish_there
+              ? "Needs you for a moment"
+              : "Apply on the employer's site"
+          }
         >
           <T kind="small">
             {a.waits_for_check
               ? "The employer's site wants a person to pass a quick check. Open the app on your computer and it fills in the form for you, or finish it here. Nothing has been sent."
-              : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
+              : a.can_finish_there
+                ? "The employer's site wants a person to pass a quick check. Your computer can fill in the form again, and you only pass the check. Nothing has been sent."
+                : "We cannot fill in this site's form, so nothing has been sent. Everything is ready for you to paste."}
           </T>
-          <Button label="Open the application" onPress={() => void openPage(url)} />
+          {a.can_finish_there ? (
+            <Button
+              label="Finish on my computer"
+              busy={change.isPending}
+              onPress={() => act("computer")}
+            />
+          ) : null}
+          <Button
+            kind={a.can_finish_there ? "soft" : undefined}
+            label="Open the application"
+            onPress={() => void openPage(url)}
+          />
           <Button
             kind="soft"
             label="Copy my CV text"

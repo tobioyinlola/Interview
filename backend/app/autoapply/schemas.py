@@ -120,6 +120,8 @@ class ApplicationOut(BaseModel):
     recruiting_stage: str | None
     # everything is ready, and it waits for them to pass a human check at their own computer
     waits_for_check: bool = False
+    # only such a check stopped it on our servers: their computer can fill it in and wait for them
+    can_finish_there: bool = False
     in_queue: bool = False  # Auto-Apply sends it by itself, when its turn comes
     # why the way to the employer is kept back for now: share, tomorrow or credits
     locked: Literal["share", "tomorrow", "credits"] | None = None

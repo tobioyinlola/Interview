@@ -1,0 +1,3 @@
+{"like": "Ashby: lists that open only by their small arrow", "fields": ["Name", "Email", "years of design", "notice period"],
+ "answers": {"years of design": "3-5 years", "notice period": "1 month"},
+ "expect": {"name": "Ada Okoye", "email": "ada@example.com", "years": "3-5 years", "notice": "1 month"}}

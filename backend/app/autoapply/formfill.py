@@ -333,6 +333,15 @@ async def _wait_list(page: Any, c: bf.Control, most: float, match: Any = None) -
         await asyncio.sleep(0.05)
 
 
+async def _by_arrow(page: Any, c: bf.Control, most: float, match: Any = None) -> list[str]:
+    """A box that shows its list only when typed in, or when the small arrow beside it is pressed:
+    press the arrow. [] when it has none."""
+    if c.itype == "listbox" or not (await _look(page, c, "arrow")).get("arrow"):
+        return []
+    await page.locator("[data-im-arrow]").first.click(timeout=2000)
+    return await _wait_list(page, c, most, match)
+
+
 async def _press_choice(page: Any, i: int) -> None:
     one = page.locator(f'[data-im-opt="{i}"]').first
     if ways.NOW.get() == "mouse":
@@ -375,7 +384,7 @@ async def open_choices(page: Any, c: bf.Control) -> list[str]:
         box = page.locator(c.selector).first
         if c.itype != "listbox":
             await box.click(timeout=3000)
-        options = await _wait_list(page, c, 1.5)
+        options = await _wait_list(page, c, 1.5) or await _by_arrow(page, c, 1.0)
         if options:
             more, _ = await _whole_list(page, c)
             options = more if len(more) > len(options) else options
@@ -447,6 +456,13 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
     # most lists show all they have when opened: nothing has to be typed to find the answer there
     await ways.press(box, 4000)
     options = await _wait_list(page, c, 0.5, lambda o: exact(o) is not None)
+    if not options and not place and not dial:
+        options = await _by_arrow(page, c, 0.8, lambda o: exact(o) is not None)
+        if options:  # all it has: nothing is typed to narrow it down
+            options, i = await _whole_list(page, c, match)
+            if i is not None:
+                await _press_choice(page, i)
+                return options[i]
     i = dial_choice(options, dial, country) if dial else exact(options)
     if i is None and not dial and not place:
         w = f" {bf.norm(value)} "
@@ -471,6 +487,8 @@ async def _choose(page: Any, c: bf.Control, value: str, country: str, dial: str)
             if text:
                 await search.press_sequentially(text[:60], delay=4, timeout=8000)
         options = await _wait_list(page, c, 5.0 if text else 2.5, lambda o: exact(o) is not None)
+        if not options and not text:
+            options = await _by_arrow(page, c, 1.0)
         i = match(options)
         if i is None and not text:
             options, i = await _whole_list(page, c, match)

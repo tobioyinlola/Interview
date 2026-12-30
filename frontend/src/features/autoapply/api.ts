@@ -561,6 +561,11 @@ export function useApplicationActions(id: string) {
       mutationFn: () => post<AAApplication>(`/applications/${id}/retry`),
       ...opts,
     }),
+    /** A check stopped our server: their computer fills it in, and they pass the check there. */
+    computer: useMutation({
+      mutationFn: () => post<AAApplication>(`/applications/${id}/computer`),
+      ...opts,
+    }),
     applied: useMutation({
       mutationFn: () => post<AAApplication>(`/applications/${id}/applied`),
       onSuccess: () => {

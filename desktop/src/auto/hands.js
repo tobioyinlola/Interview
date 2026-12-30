@@ -218,11 +218,20 @@ async function wholeList(page, c, match = null) {
   return { options: [...seen], i: null };
 }
 
+/** A box that shows its list only when typed in, or when the small arrow beside it is pressed: press
+ *  the arrow. [] when it has none. */
+async function byArrow(page, c, most, match = null) {
+  if (c.itype === "listbox" || !(await peek(page, c, "arrow")).arrow) return [];
+  await page.click("[data-im-arrow]", "first");
+  return waitList(page, c, most, match);
+}
+
 /** Open a list drawn by script, read all it offers, close it. */
 async function openChoices(page, c) {
   try {
     if (c.itype !== "listbox") await page.click(c.selector, "first");
     let options = await waitList(page, c, 1500);
+    if (!options.length) options = await byArrow(page, c, 1000);
     if (options.length) { const more = (await wholeList(page, c)).options; if (more.length > options.length) options = more; }
     if (c.itype !== "listbox") { await page.press("Escape"); await page.call("blur", c.selector); }
     c.every = options;
@@ -260,6 +269,13 @@ async function chooseOnce(page, c, value, country, dial) {
   }
   await page.click(c.selector, "first");
   let options = await waitList(page, c, 500, (o) => exact(o) != null);
+  if (!options.length && !place && !dial) {
+    options = await byArrow(page, c, 800, (o) => exact(o) != null);
+    if (options.length) { // all it has: nothing is typed to narrow it down
+      const all = await wholeList(page, c, match);
+      if (all.i != null) return take(all.options, all.i);
+    }
+  }
   let i = dial ? dialChoice(options, dial, country) : exact(options);
   if (i != null) return take(options, i);
   const tries = dial ? ["", CODES[dialCode(dial)] || country] : [value, ...(place && value.includes(",") ? [value.split(",")[0]] : []), ""];
@@ -269,6 +285,7 @@ async function chooseOnce(page, c, value, country, dial) {
     if (text && !typed) continue;
     if (typed) await page.typeHere(typed, text.slice(0, 60));
     options = await waitList(page, c, text ? 5000 : 2500, (o) => exact(o) != null);
+    if (!options.length && !text) options = await byArrow(page, c, 1000);
     i = match(options);
     if (i == null && !text) ({ options, i } = await wholeList(page, c, match));
     if (i != null) return take(options, i);

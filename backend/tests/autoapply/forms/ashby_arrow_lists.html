@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><title>Engineer</title><script src="/kit.js"></script></head><body><div class="ashby-application-form-container">
+<div><label for="n">Name</label><input id="n" name="_systemfield_name" required></div>
+<div><label for="e">Email</label><input id="e" type="email" required></div>
+<fieldset id="years"><label class="_heading">How many years of design experience do you have? *</label></fieldset>
+<fieldset id="notice"><label class="_heading">What is your current notice period? *</label></fieldset>
+<button type="submit" class="ashby-application-form-submit-button">Submit Application</button></div>
+<script>
+// the list opens only when the arrow is pressed: neither a click on the box nor typing shows it
+const said={};
+function auto(id,options){const host=document.getElementById(id),box=Kit.el?Kit.el("div"):document.createElement("div");box.style="position:relative;width:420px;display:flex";
+ const i=document.createElement("input");i.setAttribute("role","combobox");i.setAttribute("aria-autocomplete","list");i.setAttribute("aria-haspopup","listbox");i.setAttribute("aria-expanded","false");i.placeholder="Start typing...";i.style="width:100%;height:30px";
+ const b=document.createElement("button");b.type="button";b.innerHTML='<svg width="12" height="12"><path d="M0 0L6 6L12 0"/></svg>';b.style="position:absolute;right:4px;top:6px";box.append(i,b);host.append(box);
+ let pop=null;const shut=()=>{pop&&pop.remove();pop=null;i.setAttribute("aria-expanded","false")};
+ const show=list=>{shut();if(!list.length)return;pop=document.createElement("div");pop.setAttribute("role","listbox");pop.style="position:absolute;top:34px;background:#fff;border:1px solid;z-index:9;width:100%";
+  for(const o of list){const d=document.createElement("div");d.setAttribute("role","option");d.textContent=o;d.onclick=()=>{said[id]=o;i.value=o;shut()};pop.append(d)}box.append(pop);i.setAttribute("aria-expanded","true")};
+ i.oninput=()=>{delete said[id];shut()};
+ b.onclick=()=>pop?shut():show(options);i.onkeydown=e=>{if(e.key==="Escape")shut()};i.onblur=()=>setTimeout(()=>{shut();if(said[id]!==i.value)i.value=said[id]||""},200)}
+auto("years",["0-2 years","3-5 years","6 years or more"]);auto("notice",["Immediately","1 month","3 months"]);
+document.querySelector("[type=submit]").onclick=()=>Kit.post({name:n.value,email:e.value,years:said.years||"",notice:said.notice||""});
+</script></body></html>

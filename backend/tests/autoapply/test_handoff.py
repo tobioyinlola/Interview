@@ -261,6 +261,70 @@ async def test_a_check_met_on_the_press_goes_to_the_persons_computer(
     await set_settings(ada, execution_mode="cloud")
     await tick()
     assert [x["id"] for x in await apps(ada, "apply_yourself")] == [a["id"]]
+    # and it can still be finished on a computer, when they say so
+    (mine,) = await apps(ada, "apply_yourself")
+    assert mine["can_finish_there"] is True
+    r = await ada.post(f"{API}/applications/{a['id']}/computer")
+    assert r.status_code == 200, r.text
+    assert (r.json()["status"], r.json()["waits_for_check"]) == ("queued", True)
+    assert (await view(ada))["execution_mode"] == "auto"
+    assert (await ada.post(f"{API}/applications/{a['id']}/computer")).status_code == 409
+
+
+async def test_a_site_that_shows_a_check_is_left_alone_for_a_while(maker):
+    from datetime import UTC, datetime, timedelta
+
+    from app.autoapply import outbox
+    from app.models import SubmissionAttempt
+
+    now = datetime(2026, 12, 30, 12, tzinfo=UTC)
+    async with maker() as db:
+        u, app = await _one(db, now)
+
+        def met(minutes: int, key: str, **k):
+            at = now - timedelta(minutes=minutes)
+            row = {"dispatched_at": at, "failure_message": "The form asks for a human check."} | k
+            db.add(SubmissionAttempt(user_id=u, application_id=app, channel="form", state="cancelled",
+                                     idempotency_key=key, local_day=now.date(), claimed_at=at,
+                                     finished_at=at, host="jobs.ashbyhq.com", **row))  # fmt: skip
+
+        met(5, "a", dispatched_at=None)  # a check on the page itself says nothing about our pace
+        met(5, "b", executor="desktop")
+        await db.flush()
+        assert not await outbox._site_resting(db, "jobs.ashbyhq.com", now)
+        met(8, "c")
+        await db.flush()
+        assert await outbox._site_resting(db, "jobs.ashbyhq.com", now)
+        assert not await outbox._site_resting(db, "jobs.lever.co", now)
+        assert not await outbox._site_resting(db, "jobs.ashbyhq.com", now + timedelta(minutes=3))
+        met(9, "d")  # twice in an hour: twice as long
+        await db.flush()
+        assert await outbox._site_resting(db, "jobs.ashbyhq.com", now + timedelta(minutes=3))
+        await db.rollback()
+
+
+async def _one(db, now):
+    from datetime import timedelta
+
+    from app.models import Campaign, JobPosting, SearchProfile, User
+
+    u = User(email="rest@example.com")
+    p = JobPosting(canonical_key="rest", company="Acme", title="PM", source="t")
+    db.add_all([u, p])
+    await db.flush()
+    prof = SearchProfile(user_id=u.id)
+    db.add(prof)
+    await db.flush()
+    camp = Campaign(user_id=u.id, profile_id=prof.id, timezone="UTC", activated_at=now,
+                    ends_at=now + timedelta(days=30), daily_application_cap=10,
+                    daily_outreach_cap=1, policy_version="t")  # fmt: skip
+    db.add(camp)
+    await db.flush()
+    app = Application(user_id=u.id, posting_id=p.id, campaign_id=camp.id, status="sending",
+                      match={}, score=1.0, needs_input=[], answers={}, profile_version=1)  # fmt: skip
+    db.add(app)
+    await db.flush()
+    return u.id, app.id
 
 
 async def test_a_site_that_wants_no_app_is_left_to_the_person_and_not_tried_again(

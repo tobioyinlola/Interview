@@ -226,6 +226,27 @@ def cv_version(pkg: dict[str, Any]) -> str:
     return f"v{cv.get('facts_version', 0)}-{digest}"
 
 
+PUZZLED = timedelta(hours=1)
+REST = timedelta(minutes=10)
+
+
+async def _site_resting(db: AsyncSession, host: str, now: datetime) -> bool:
+    """A site that shows a person's check after the button was pressed is getting too much from us:
+    our servers leave it alone for ten minutes, longer for each more it showed in the last hour."""
+    n, last = (
+        await db.execute(
+            select(func.count(), func.max(SubmissionAttempt.finished_at)).where(
+                SubmissionAttempt.host == host,
+                SubmissionAttempt.claimed_at >= now - PUZZLED,
+                SubmissionAttempt.executor == "cloud",
+                SubmissionAttempt.dispatched_at.is_not(None),
+                SubmissionAttempt.failure_message.ilike("%human check%"),
+            )
+        )
+    ).one()
+    return bool(n) and last is not None and now - last < min(REST * n, PUZZLED)
+
+
 async def _site_busy(db: AsyncSession, host: str, now: datetime, per_minute: int) -> bool:
     """Has this employer site taken its share of applications from the whole platform in the last
     minute? Keeps any one site from being flooded, however many people apply there."""
@@ -403,6 +424,7 @@ async def claim_next(
         if executor != "desktop" and state.execution_mode != "cloud":
             # those waiting for the person's computer do not stand in front of the others
             may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
+        resting: dict[str, bool] = {}
         async for app, posting in _in_order(db, may_go, now):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
@@ -429,6 +451,11 @@ async def claim_next(
                 and await _site_busy(db, host, now, adapters.settings.autoapply_host_per_minute)
             ):
                 continue  # this employer site has had its share this minute, from everyone
+            if host and real and executor != "desktop" and app.id not in here:
+                if host not in resting:
+                    resting[host] = await _site_resting(db, host, now)
+                if resting[host]:
+                    continue
             blocked = await _precheck(
                 db, adapters.settings, app, posting, camp, prof, adapters, now, off
             )
@@ -1015,10 +1042,15 @@ def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
 
-def _your_turn(app: Application, now: datetime) -> None:
+def can_finish_there(app: Application) -> bool:
+    """A person's check is all that stopped it, so their own computer can still send it."""
+    return app.status == "apply_yourself" and bool((app.match or {}).get("check"))
+
+
+def _your_turn(app: Application, now: datetime, *, check: bool = False) -> None:
     """Only something on the employer's page stopped it, and only the person can do it: say so now
     (waiting.py), not when they next look through the list."""
-    app.match = {**(app.match or {}), "your_turn": now.isoformat()}
+    app.match = {**(app.match or {}), "your_turn": now.isoformat(), "check": check}
 
 
 async def checks_waiting(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
@@ -1058,7 +1090,7 @@ async def _to_desktop(
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
     who chose "our servers only" has no desktop to send it to: it goes to them as before."""
     if mode == "cloud":
-        _your_turn(app, now)
+        _your_turn(app, now, check=True)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
     await plans.give_back(db, attempt, now)
@@ -1082,7 +1114,7 @@ async def _to_desktop(
 
 
 async def _give_up_waiting(db: AsyncSession, app: Application, now: datetime) -> None:
-    _your_turn(app, now)
+    _your_turn(app, now, check=True)
     app.match = {**(app.match or {}), "needs_desktop": False}
     app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
     await pipeline.log(

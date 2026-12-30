@@ -344,6 +344,41 @@ it("sends an application that needs the code from an email", async () => {
   );
 });
 
+it("offers their own computer when only a check stopped our server", async () => {
+  mockParams = { id: "a1" };
+  const calls = server({
+    "GET /api/autoapply/applications/a1": () => ({
+      json: {
+        id: "a1",
+        status: "apply_yourself",
+        can_finish_there: true,
+        posting: {
+          title: "Designer",
+          company: "Acme",
+          region: null,
+          application_url: "https://jobs.example.com/1",
+        },
+        needs_input: [],
+        match: {},
+        package: {
+          cv: { submitted_text: "Ada" },
+          cover_text: "Dear team",
+          answers: {},
+          destination: { channel: "form", url: "https://jobs.example.com/1" },
+        },
+        proof: null,
+        skip_reason: null,
+        recruiting_stage: null,
+        history: [],
+      },
+    }),
+    "POST /api/autoapply/applications/a1/computer": () => ({ json: {} }),
+  });
+  await show(<Application />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Finish on my computer" }));
+  await waitFor(() => expect(calls.some((c) => c.key.endsWith("/a1/computer"))).toBe(true));
+});
+
 it("takes a date from a calendar, a month, or how soon they can start", async () => {
   const ask = (key: string, question: string, over: object) => ({
     ...GAPS.questions[1],

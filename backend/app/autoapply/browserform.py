@@ -23,6 +23,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -118,6 +119,7 @@ CHECKS = re.compile(
     r"|youtube|doubleclick|googletagmanager",
     re.I,
 )
+CV_READ_S = 2.5  # many pages read the CV and write over the boxes about a second later
 CHECK_S = 3.0  # how long a human check may take to draw itself
 # Which button sends the application (the same script the desktop app uses).
 SUBMIT = (Path(__file__).with_name("submit_button.js")).read_text()
@@ -281,6 +283,8 @@ def _details(c: Control, r: dict[str, Any]) -> None:
     c.minimum, c.maximum, c.step = r.get("min"), r.get("max"), r.get("step")
     c.pick_min, c.pick_max = r.get("pickMin"), r.get("pickMax")
     c.every = [o for o in r["options"] if o]
+    if c.every and (c.pick_min or 0) > len(c.every):
+        c.pick_min = None  # more than there are: that number was not about the choices
     c.order, c.sep = str(r.get("order") or ""), str(r.get("sep") or "")
     c.parts, c.hidden = list(r.get("parts") or []), bool(r.get("hidden"))
     if c.kind == "choice" and c.name in ("phone", "email", "first_name", "last_name", "name"):
@@ -674,6 +678,7 @@ class BrowserForm:
         cover = values.get("cover_letter", "")
         names: dict[str, str] = {}  # the name each question on this form was given
         documents: list[dict[str, Any]] = []
+        given = 0.0  # when the last document went in
         placed: dict[tuple[str, str, int, str], tuple[Control, dict[str, Any]]] = {}
         own: dict[tuple[str, str, int, str], str] = {}  # an answer reworded for one list only
         sent: dict[tuple[Any, ...], dict[str, Any]] = {}  # what each screen held when it was left
@@ -794,11 +799,13 @@ class BrowserForm:
             return done
 
         async def put(c: Control) -> None:
+            nonlocal given
             done = await fill(c)
             if done is None:
                 return
             if done.get("document"):
                 documents.append(done["document"])
+                given = time.monotonic()
                 await say("document_uploaded", name=done["document"]["name"], role=c.name)
             else:
                 await say("field_completed", field=c.name, label=c.label, field_kind=c.kind)
@@ -930,6 +937,8 @@ class BrowserForm:
         ]
         if any(c.required for c in late):  # a question that came up after the rest was done
             await answer(late)
+        if documents and (wait := given + CV_READ_S - time.monotonic()) > 0:
+            await asyncio.sleep(wait)
         await read_back(step)  # the last thing before the press: what is really on the page
         for last in (False, False, True):
             pressed = datetime.now().astimezone()
@@ -1660,6 +1669,12 @@ async def _fill(
         raise AdapterError("rejected", f"'{c.label}' {NOT_FILLED}") from None
 
 
+# a country by its name or either of its codes: "Nigeria", "NG" and "NGA" are one
+_COUNTRY: dict[str, str] = json.loads(
+    Path(__file__).with_name("countries.json").read_text(encoding="utf-8")
+)
+
+
 def pick_place(options: list[str], wanted: str) -> int | None:
     """The place in a list that is the one meant: the same city, and the same country when both say
     one ("Lagos, Nigeria" is "Lagos, Lagos, Nigeria"; "Paris, France" is never "Paris, Texas")."""
@@ -1668,6 +1683,18 @@ def pick_place(options: list[str], wanted: str) -> int | None:
         return None
     for i, o in enumerate(options):
         have = [norm(p) for p in o.split(",") if norm(p)]
-        if have and have[0] == parts[0] and (len(parts) == 1 or parts[-1] in have[1:]):
+        if (
+            have
+            and have[0] == parts[0]
+            and (
+                len(parts) == 1
+                or parts[-1] in have[1:]
+                or (
+                    len(have) > 1
+                    and parts[-1] in _COUNTRY
+                    and _COUNTRY.get(have[-1]) == _COUNTRY[parts[-1]]
+                )
+            )
+        ):
             return i
     return None

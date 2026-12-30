@@ -1425,6 +1425,11 @@
             "title": "Attempts",
             "type": "array"
           },
+          "can_finish_there": {
+            "default": false,
+            "title": "Can Finish There",
+            "type": "boolean"
+          },
           "channel": {
             "anyOf": [
               {
@@ -1788,6 +1793,11 @@
       },
       "ApplicationOut": {
         "properties": {
+          "can_finish_there": {
+            "default": false,
+            "title": "Can Finish There",
+            "type": "boolean"
+          },
           "channel": {
             "anyOf": [
               {
@@ -19573,6 +19583,49 @@
           }
         },
         "summary": "Give Code",
+        "tags": [
+          "autoapply"
+        ]
+      }
+    },
+    "/api/autoapply/applications/{application_id}/computer": {
+      "post": {
+        "description": "Our server met a check only a person can pass. Their own computer fills the form in again\nand waits for them there.",
+        "operationId": "finish_on_computer_api_autoapply_applications__application_id__computer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Finish On Computer",
         "tags": [
           "autoapply"
         ]

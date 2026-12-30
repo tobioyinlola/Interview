@@ -445,7 +445,7 @@ async def finish(
             )
         elif status == "handed_over":
             if verdict is not None and verdict.outcome == judge.HUMAN_CHECK:
-                outbox._your_turn(app, now)
+                outbox._your_turn(app, now, check=True)
             return await outbox._hand_over(db, attempt, app, message or "Needs you.", now)
         else:  # failed
             error = AdapterError("rejected", message or "The form did not accept it.")

@@ -35,6 +35,7 @@ from app.autoapply import (
     pipeline,
     recruiting,
     rules,
+    runlog,
 )
 from app.autoapply import mailbox as mbx
 from app.autoapply import smtpmail as smtp
@@ -755,6 +756,7 @@ def _app_out(a: Application, p: JobPosting, see: Sight) -> ApplicationOut:
         skip_reason=a.skip_reason,
         recruiting_stage=a.recruiting_stage,
         waits_for_check=checking,
+        can_finish_there=outbox.can_finish_there(a),
         in_queue=a.status == "sending"
         or (a.status == "queued" and not checking)
         or (a.status == "eligible" and (not see.picks or pipeline.PICKED in (a.answers or {}))),
@@ -1397,6 +1399,31 @@ async def applied_by_you(
         raise ApiError(409, "not_waiting", "That is not waiting for you to apply.")
     a.status = "applied_by_you"
     await pipeline.log(db, a, "applied_by_you", url=p.application_url)
+    await db.commit()
+    return _app_out(a, p, see)
+
+
+@router.post("/applications/{application_id}/computer")
+async def finish_on_computer(
+    application_id: str,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
+) -> ApplicationOut:
+    """Our server met a check only a person can pass. Their own computer fills the form in again
+    and waits for them there."""
+    a, p = await _owned(db, user.id, application_id)
+    await db.refresh(a, with_for_update=True)
+    if not outbox.can_finish_there(a) or not a.package or not p.application_url:
+        raise ApiError(409, "not_waiting", "That is not waiting for you to apply.")
+    state = await runlog.state_for(db, user.id, lock=True)
+    if state.execution_mode == "cloud":  # they ask for their computer now
+        state.execution_mode = "auto"
+        await runlog.add(db, user.id, "run_settings", now=now, mode="auto")
+    a.status, a.channel, a.not_before = "queued", "form", None
+    a.match = {**(a.match or {}), "needs_desktop": True, "needs_desktop_at": now.isoformat()}
+    await pipeline.log(db, a, "waiting_for_desktop", reason="You chose to finish it there.")
     await db.commit()
     return _app_out(a, p, see)
 

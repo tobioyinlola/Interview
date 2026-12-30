@@ -340,8 +340,29 @@ export function ApplicationView({
         <p role="status" className="notice-info">
           Your application is ready. The employer&apos;s site wants a person to
           pass a quick check. Open the app on your computer: it fills in the
-          form, you pass the check, and it is done.
+          form, you pass the check, and it is done.{" "}
+          <a href="/#download" className="underline">
+            Get the app
+          </a>
         </p>
+      )}
+
+      {a.can_finish_there && !a.locked && (
+        <Section
+          id="there-h"
+          title="One quick check left"
+          hint="The employer's site wants to see a person. Your computer fills in the form again and you only pass the check."
+        >
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={act.computer.isPending}
+            onClick={() => act.computer.mutate()}
+          >
+            Finish on my computer
+          </button>
+          <Fail error={act.computer.error} />
+        </Section>
       )}
 
       {(a.status === "apply_yourself" || a.waits_for_check) &&
@@ -350,12 +371,12 @@ export function ApplicationView({
           <Section
             id="own-h"
             title={
-              a.waits_for_check
+              a.waits_for_check || a.can_finish_there
                 ? "Or finish it on the employer's site"
                 : "Apply on the employer's site"
             }
             hint={
-              a.waits_for_check
+              a.waits_for_check || a.can_finish_there
                 ? "Everything is ready for you to paste. Nothing has been sent."
                 : "Auto-Apply cannot fill in this site's form, so your application is ready for you to submit there. Nothing has been sent."
             }
@@ -370,7 +391,7 @@ export function ApplicationView({
                 href={a.posting.application_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-primary"
+                className={a.can_finish_there ? "btn-secondary" : "btn-primary"}
               >
                 Open the application
               </a>

@@ -281,8 +281,10 @@
     return mark(label) || saysReq(label) || starred(lab) || allNeeded;
   };
   const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, deux: 2, trois: 3, zwei: 2, drei: 3, dos: 2, tres: 3 };
+  // a count of choices, not an amount in the question ("at least 10-12 hours a week")
+  const AMOUNT = '(?!\\s*(?:[-–—]|to\\b)\\s*\\d|\\s*[+%]|\\s*(?:hours?|hrs?|days?|weeks?|months?|years?|yrs?|minutes?|mins?|characters?|words?|percent)\\b)';
   const howMany = (t, box) => {
-    const m = r => { const x = t.match(new RegExp(`${r}\\s*(\\d{1,2}|${Object.keys(NUM).join('|')})\\b`, 'i')); return x ? Number(x[1]) || NUM[x[1].toLowerCase()] : null; };
+    const m = r => { const x = t.match(new RegExp(`${r}\\s*(\\d{1,2}|${Object.keys(NUM).join('|')})\\b${AMOUNT}`, 'i')); return x ? Number(x[1]) || NUM[x[1].toLowerCase()] : null; };
     const most = m('(?:up to|at most|max(?:imum)?(?: of)?:?|no more than|jusqu.[àa]|maximal|bis zu|h[öo]chstens|hasta|m[áa]ximo(?: de)?)');
     const least = m('(?:at least|min(?:imum)?(?: of)?:?|au moins|mindestens|al menos|m[íi]nimo(?: de)?)');
     const just = m('(?:choose|select|pick|tick)(?: exactly| your top)?');
@@ -554,7 +556,8 @@
     const btns = kids.filter(b => (b.getAttribute('type') || 'button') !== 'submit' && shown(b) && !b.getAttribute('aria-haspopup')
       && text(b).length > 0 && text(b).length <= 60 && !NOT_CHOICE.test(text(b)));
     if (btns.length < 2 || btns.length > 12) continue;
-    const several = btns.every(b => b.hasAttribute('aria-pressed')) && /all that apply|select all|choose (up|any)|at least|mehrfach|plusieurs|varias/i.test(`${box.innerText} ${groupLabel(btns[0], btns.map(text), btns)}`);
+    const several = btns.every(b => b.hasAttribute('aria-pressed')) && !(btns.length === 2 && btns.some(b => /^(yes|oui|ja|s[íi]|sim)$/i.test(text(b))))
+      && /all that apply|select all|choose (up|any)|(choose|select|pick|tick) at least|mehrfach|plusieurs|varias/i.test(`${box.innerText} ${groupLabel(btns[0], btns.map(text), btns)}`);
     choice(box, btns, 'buttons', several);
   }
 

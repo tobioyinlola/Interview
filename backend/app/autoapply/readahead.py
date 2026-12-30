@@ -101,7 +101,9 @@ def _control(key: str, label: str, ctl: str, required: Any, **more: Any) -> dict
 
 
 COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
-_N = rf"(\d{{1,2}}|{'|'.join(COUNTS)})\b"
+# a count of choices, not an amount in the question ("at least 10-12 hours a week")
+AMOUNT = r"(?!\s*(?:[-–—]|to\b)\s*\d|\s*[+%]|\s*(?:hours?|hrs?|days?|weeks?|months?|years?|yrs?|minutes?|mins?|characters?|words?|percent)\b)"  # noqa: E501
+_N = rf"(\d{{1,2}}|{'|'.join(COUNTS)})\b{AMOUNT}"
 JUST = re.compile(rf"\b(?:choose|select|pick|tick)(?: exactly| your top)? {_N}(?! or more)", re.I)
 MOST = re.compile(rf"\b(?:up to|at most|max(?:imum)?(?: of)?|no more than) {_N}", re.I)
 LEAST = re.compile(rf"\b(?:at least|min(?:imum)?(?: of)?) {_N}", re.I)
