@@ -6,6 +6,7 @@ import { Loading } from "../../ui/Loading";
 import { useApplication, useApplicationActions, useAAProfile } from "./api";
 import { AnswerBox, Beside } from "./AnswerBox";
 import { type Ask, answered } from "./ask";
+import { CodeCard } from "./CodeCard";
 import { LockedLink } from "../home/Offer";
 import { statusOf } from "./status";
 import { Fail, Pill, STAGE, Section, when } from "./ui";
@@ -331,6 +332,8 @@ export function ApplicationView({
         {a.skip_reason && <p className="text-sm">{a.skip_reason}</p>}
       </header>
 
+      <CodeCard a={a} />
+
       {a.locked && <LockedLink why={a.locked} />}
 
       {a.waits_for_check && !a.locked && (
@@ -421,7 +424,7 @@ export function ApplicationView({
         </Section>
       )}
 
-      {a.needs_input.length > 0 && (
+      {a.needs_input.some((n) => n.kind !== "code") && (
         <Section id="in-h" title="Needs your input">
           <ul className="space-y-3">
             {(a.needs_input as Need[]).map((n) => (

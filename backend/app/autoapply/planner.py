@@ -1006,7 +1006,11 @@ def _month_or_year(a: _Ask, text: str) -> str:
         if not got:
             raise _Gap(a.q.label)
         return str(got[0])
-    if a.q.itype in ("date", "datetext", "month"):
+    if a.q.itype == "month":
+        if not got or not got[1]:
+            raise _Gap(a.q.label)
+        return f"{_MONTH_NAMES[got[1] - 1]} {got[0]}"
+    if a.q.itype in ("date", "datetext"):
         raise _Gap(a.q.label)  # the CV gives no day
     return text
 
@@ -1029,6 +1033,21 @@ def _history(a: _Ask) -> Said:
             raise _Gap(a.q.label)
         value = _month_or_year(a, value)
     return _offered(a, value), CV, 0.85
+
+
+def works_there_now(p: Person, entry: int = 0) -> bool:
+    """Does the CV say they still do this job?"""
+    jobs = p.history
+    return entry < len(jobs) and bool(_PRESENT.search(str(jobs[entry].get("end") or "")))
+
+
+def _history_now(a: _Ask) -> Said:
+    """ "I currently work here", beside the dates of a job."""
+    if works_there_now(a.p, int(a.m.tag("entry") or 0)):
+        return "Yes", CV, 0.9
+    if a.q.kind == "declaration" or not a.p.history:
+        raise _Gap(a.q.label)  # an empty box says no
+    return _offered(a, "No"), CV, 0.85
 
 
 def _school_part(a: _Ask) -> Said:
@@ -1384,6 +1403,7 @@ _HANDLERS: dict[str, Callable[[_Ask], Said]] = {
                          "middle_name", "preferred_name", "current_title")},
     **{t: _history for t in ("history_company", "history_title", "history_start", "history_end",
                              "history_location", "history_summary")},
+    "history_current": _history_now,
     **{t: _school_part for t in ("education_school", "graduation", "education_start",
                                  "field_of_study")},
     "compound": _compound, "citizenship": _citizenship, "located_in": _located_in,

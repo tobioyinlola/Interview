@@ -405,8 +405,8 @@ export const TERMS: Group[] = [
             currency shown when you pay. Nothing renews by itself.
           </li>
           <li>
-            Payments are handled by Paystack under its own terms. Credits are
-            added once it confirms the payment.
+            Payments are handled by Bachs under its own terms. Credits are added
+            once it confirms the payment.
           </li>
           <li>
             Your bank may add its own charges, for example for another currency.
@@ -490,7 +490,7 @@ export const TERMS: Group[] = [
         "Other companies' services",
         <p>
           The service works with others, such as job boards, employers&apos;
-          application systems, email providers and Paystack. They have their own
+          application systems, email providers and Bachs. They have their own
           terms and privacy rules. We do not control them, and a feature may
           change or stop if they do.
         </p>,

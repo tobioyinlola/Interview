@@ -308,6 +308,7 @@ export type ListOptions = Narrow & {
   q?: string;
   sort?: string;
   saved?: boolean;
+  limit?: number;
 };
 
 const DECK = ["aa", "deck"];
@@ -509,7 +510,25 @@ export const useApplication = (id: string) =>
   useQuery<AAApplicationDetail>({
     queryKey: ["aa", "application", id],
     queryFn: () => apiFetch(`${P}/applications/${id}`),
+    // while the employer's page waits for a code, every second counts
+    refetchInterval: (q) => (q.state.data?.code ? 3000 : false),
   });
+
+/** Sending an application that needs a code from an email. */
+export function useSendWithCode(id: string) {
+  const refresh = useRefresh();
+  return {
+    start: useMutation({
+      mutationFn: () =>
+        post<AAApplication>(`/applications/${id}/send-with-code`),
+      onSuccess: refresh,
+    }),
+    give: useMutation({
+      mutationFn: (code: string) => post(`/applications/${id}/code`, { code }),
+      onSuccess: refresh,
+    }),
+  };
+}
 
 export function useApplicationActions(id: string) {
   const refresh = useRefresh();

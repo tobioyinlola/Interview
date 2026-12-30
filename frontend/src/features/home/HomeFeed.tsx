@@ -472,7 +472,7 @@ export function HomeFeed({
         (q || view === "all" ? (
           <JobList
             status={filters.status}
-            look={{ ...narrow, q }}
+            look={{ ...narrow, q, limit: 10 }}
             empty={
               q
                 ? `Nothing we found mentions “${q}”.`

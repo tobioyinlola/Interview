@@ -107,6 +107,38 @@ class FormsOut(BaseModel):
     read_today: int
 
 
+class LessonRow(BaseModel):
+    """One cause that stopped applications, and what became of it."""
+
+    system: str
+    sample: str
+    times: int
+    tries: int
+    released: int  # applications sent out again once it was solved
+    state: str  # solved | testing | waiting | look
+    last_at: datetime
+    try_at: datetime | None
+
+
+class WayRow(BaseModel):
+    system: str
+    control: str
+    best: str  # mouse | keys | script
+    worked: int
+    failed: int
+
+
+class LessonsOut(BaseModel):
+    engine: str  # the version of the form filler that is running
+    sent_week: int  # forms confirmed in the last 7 days
+    failed_week: int
+    sent_before: int  # and in the 7 days before
+    failed_before: int
+    solved: int
+    lessons: list[LessonRow]
+    ways: list[WayRow]  # only where the usual way was not the best
+
+
 class FormSwitchIn(BaseModel):
     off: bool
     reason: str = Field(default="", max_length=300)

@@ -118,10 +118,10 @@ function Buy({ b, pay }: { b: Billing; pay: (ref: string) => void }) {
 export function PlansPage() {
   const billing = useBilling();
   const history = useWalletHistory();
-  // the payment page sends people back here with the payment's reference
+  // the payment page sends people back here with its own number for the payment
   const [params] = useSearchParams();
   const [started, setStarted] = useState<string | null>(null);
-  const status = useTopUpStatus(started ?? params.get("reference"));
+  const status = useTopUpStatus(started ?? params.get("checkout_id"));
 
   if (billing.isPending) return <Loading />;
   if (billing.isError)
@@ -165,6 +165,11 @@ export function PlansPage() {
           {said === "pending" && (
             <p role="status" className="notice-info">
               Waiting for your payment…
+            </p>
+          )}
+          {said === "refunded" && (
+            <p role="status" className="notice-info">
+              This payment was refunded.
             </p>
           )}
           {said === "failed" && (

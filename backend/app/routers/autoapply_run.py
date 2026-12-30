@@ -543,6 +543,7 @@ class DraftQuestion(BaseModel):
     section: str = Field(default="", max_length=300)
     help: str = Field(default="", max_length=600)
     itype: str = Field(default="", max_length=30)
+    date: str = Field(default="", max_length=8)
     maxlength: int | None = Field(default=None, ge=1)
     autocomplete: str = Field(default="", max_length=100)
 

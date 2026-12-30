@@ -118,8 +118,9 @@
     "\\b(verplicht|ongeldig|vul (dit|een|uw|je|jouw|het))\\b"
   ],
   "code": [
-    "\\b(enter|type|input|provide) (in )?(the |your |this )?((\\d+|\\w+)[- ]digit )?(one[- ]time )?(verification |security |confirmation |access )code\\b",
-    "\\b(enter|type|input) the ((\\d+|\\w+)[- ]digit )?code\\b",
+    "\\b(enter|type|input|provide) (in )?(the |your |this )?((\\d+|\\w+)[- ](digit|character|letter) )?(one[- ]time )?(verification |security |confirmation |access )code\\b",
+    "\\b(verification|security|confirmation) code (was|has been|is) (just )?(sent|emailed)\\b",
+    "\\b(enter|type|input) the ((\\d+|\\w+)[- ](digit|character|letter) )?code\\b",
     "\\bwe('ve| have)? (just )?(sent|emailed) (you )?an? (\\w+[- ]){0,3}code\\b",
     "\\b(verify|confirm|prove) (that )?you('re| are) (a |an? )?(actual )?(human|person|not a robot)\\b",
     "\\bcomplete the (captcha|security check|human check)\\b",

@@ -36,6 +36,6 @@ async def look_after_wallets(ctx: WorkerContext, t: BgTask) -> None:
             if u and await notifier.free_days_over(uid, await plans.balance(db, uid)):
                 u.free_end_told = True
                 await db.commit()
-    if s.paystack_secret_key.get_secret_value():
-        gateway = ctx.extra.get("gateway") or payments.Paystack(s)
+    if payments.payments_on(s):
+        gateway = ctx.extra.get("gateway") or payments.Bachs(s)
         await payments.recheck_open(ctx.maker, gateway, utcnow(), s)

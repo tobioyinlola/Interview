@@ -265,6 +265,7 @@ async def test_a_schedule_fires_once_however_many_workers_ask(maker, settings):
     fired = [n for names in first for n in names]
     assert sorted(fired) == [
         "autoapply",
+        "autoapply.improve",
         "autoapply.waiting",
         "maintenance",
         "marketing.emails",

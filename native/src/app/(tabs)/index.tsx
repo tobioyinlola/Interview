@@ -282,6 +282,7 @@ export default function Home() {
 
   return (
     <JobList
+      few
       look={filters}
       enabled={on && showing === "all"}
       empty={

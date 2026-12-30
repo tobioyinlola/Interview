@@ -125,10 +125,19 @@ function oneControl(c) {
   return out;
 }
 
+/** "day" or "month" when a box takes only a date. */
+function dateOf(c) {
+  if (c.itype === "dateparts") return c.parts.some((p) => p.part === "d") ? "day" : "month";
+  if (c.itype === "month" || (c.itype === "datetext" && ["my", "ym"].includes(c.order))) return "month";
+  return ["date", "datetext"].includes(c.itype) ? "day" : "";
+}
+
 /** A question as it is put to the server: the words, and all else the page says of it. */
 function question(c) {
   const q = { kind: c.kind === "declaration" ? "declaration" : "answer", field: c.name, question: c.label, required: c.required, options: [...c.options] };
   for (const k of ["key", "section", "help", "itype", "maxlength", "autocomplete"]) if (c[k]) q[k] = c[k];
+  const date = dateOf(c);
+  if (date) q.date = date;
   if (c.multi) Object.assign(q, { many: true }, c.pickMin > 0 && { pick_min: c.pickMin }, c.pickMax > 0 && { pick_max: c.pickMax });
   if (c.kind !== "text") delete q.itype; // how a list is drawn says nothing of what it asks
   return q;

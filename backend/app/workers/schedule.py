@@ -33,6 +33,7 @@ def schedules(ctx: WorkerContext) -> dict[str, int]:
     if s.autoapply_enabled:
         out["autoapply"] = tick
         out["autoapply.waiting"] = 900
+        out["autoapply.improve"] = 1800  # try again what was learned from (autoapply/lessons.py)
         if s.autoapply_readahead and getattr(ctx.form, "real", False):
             out["autoapply.forms"] = 60
         if s.plans_enabled:
@@ -160,6 +161,8 @@ async def fire(ctx: WorkerContext, name: str, now: datetime) -> int:
             added += await _add(db, _new(ctx, "billing.wallets", key="billing.wallets"), now)
         elif name == "autoapply.waiting":
             added += await _add(db, _new(ctx, "autoapply.remind", key="autoapply.remind"), now)
+        elif name == "autoapply.improve":
+            added += await _add(db, _new(ctx, "autoapply.improve", key="autoapply.improve"), now)
         elif name == "marketing.tags":
             added += await _add(db, _new(ctx, "marketing.tags", key="marketing.tags"), now)
         elif name == "marketing.emails":

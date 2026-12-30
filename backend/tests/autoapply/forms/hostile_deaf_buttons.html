@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply</title><script src="/kit.js"></script></head><body>
+<h1>Clerk</h1><form id="f"><label>Full name * <input name="name" required></label><label>Email * <input name="email" required></label><label>CV * <input type="file" name="cv" required></label>
+<fieldset id="q"><legend>Do you require visa sponsorship? *</legend><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button></fieldset><button type="submit">Submit</button></form>
+<script>let said="";document.querySelectorAll("#q button").forEach(b=>b.onclick=e=>{if(e.detail)return;said=b.textContent;document.querySelectorAll("#q button").forEach(x=>x.setAttribute("aria-pressed",x===b))});f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);d.append("visa",said);Kit.post(d)}</script>
+</body></html>

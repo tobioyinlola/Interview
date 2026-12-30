@@ -256,6 +256,21 @@ async def add_topup(db: AsyncSession, pay: Payment, now: datetime, s: Settings) 
     )  # fmt: skip
 
 
+async def take_topup_back(db: AsyncSession, pay: Payment, now: datetime) -> int:
+    """Take out what a returned payment bought, never more than is left. The caller commits."""
+    w = await get_wallet(db, pay.user_id, lock=True)
+    n = min(pay.credits, w.credits) if w else 0
+    if w and n > 0:
+        w.credits -= n
+        db.add(
+            WalletEntry(
+                user_id=pay.user_id, kind="refund", amount=pay.amount, currency=pay.currency,
+                credits=-n, reference=f"back:{pay.reference}", created_at=now,
+            )
+        )  # fmt: skip
+    return n
+
+
 @dataclass(frozen=True)
 class Invites:
     counted: int

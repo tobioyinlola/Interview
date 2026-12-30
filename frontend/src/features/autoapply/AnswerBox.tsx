@@ -12,6 +12,7 @@ import {
   splitDetails,
   togglePick,
 } from "./ask";
+import { DateAnswer } from "./DateAnswer";
 
 const SEARCH_FROM = 13; // a longer list gets a box to narrow it
 
@@ -59,6 +60,7 @@ export function AnswerBox({
   disabled?: boolean;
 }) {
   const [find, setFind] = useState("");
+  const [write, setWrite] = useState(false);
   const choices = choicesOf(q);
   const [said, more] = q.details ? splitDetails(value) : [value, ""];
   const on = q.multi ? picksOf(value) : [said];
@@ -142,6 +144,37 @@ export function AnswerBox({
         value={value}
         onChange={onChange}
       />
+    );
+  if (q.date && !write)
+    return (
+      <div className="space-y-2">
+        <DateAnswer
+          q={q}
+          id={id}
+          labelledBy={labelledBy}
+          value={value}
+          onChange={onChange}
+        />
+        {q.soon && (
+          <button
+            type="button"
+            className="text-sm text-muted underline"
+            onClick={() => setWrite(true)}
+          >
+            Write it instead
+          </button>
+        )}
+        {q.may_not_apply && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={disabled}
+            onClick={() => (onPick ?? onChange)("N/A")}
+          >
+            Does not apply to me
+          </button>
+        )}
+      </div>
     );
   const same = {
     id,

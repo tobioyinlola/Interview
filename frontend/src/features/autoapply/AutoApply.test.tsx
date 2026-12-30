@@ -858,6 +858,41 @@ describe("one application", () => {
     );
   });
 
+  it("sends an application that needs the code from an email", async () => {
+    let code: object | null = null;
+    const asked = {
+      kind: "code",
+      field: "code",
+      question: "They email you a code",
+      reason: "",
+    };
+    const calls = base({
+      "GET /api/autoapply/applications/a1": () => ({
+        json: detail({ needs_input: [asked], code }),
+      }),
+      "POST /api/autoapply/applications/a1/send-with-code": () => {
+        code = { state: "found", code: "", length: 6, until: null };
+        return { json: app() };
+      },
+      "POST /api/autoapply/applications/a1/code": () => {
+        code = { state: "sending", code: "", length: 6, until: null };
+        return { json: {} };
+      },
+    });
+    renderApp(<App />, "/auto-apply/applications/a1");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "I'm here. Send it now" }),
+    );
+    await userEvent.type(await screen.findByRole("textbox"), "482913");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Send my application" }),
+    );
+    expect(await screen.findByText("Sending your application…")).toBeVisible();
+    expect(calls.find((c) => c.key.endsWith("/code"))?.body).toEqual({
+      code: "482913",
+    });
+  });
+
   it("says when a person has to pass a check, and lets them finish it here", async () => {
     const calls = base({
       "GET /api/autoapply/applications/a1": () => ({

@@ -168,5 +168,10 @@ class FixtureMailbox:
         start = int(cursor or 0)
         return self.inbox[start:], str(len(self.inbox))
 
+    async def recent(self, token: str, since):  # type: ignore[no-untyped-def]
+        if self.mode == "reauth":
+            raise AdapterError("reauth", "The mailbox needs to be reconnected.")
+        return [m for m in self.inbox if m.received_at >= since]
+
     async def revoke(self, token: str) -> None:
         self.revoked += 1

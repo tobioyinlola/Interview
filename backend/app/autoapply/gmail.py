@@ -314,6 +314,13 @@ class GmailAdapter:
                 out.append(msg)
         return out, newest
 
+    async def recent(self, token: str, since: datetime) -> list[InboundMessage]:
+        access = await self._access(token)
+        q = urlencode({"q": f"after:{int(since.timestamp())}", "maxResults": 10})
+        data = await self._call("GET", f"{API}/messages?{q}", access)
+        got = [await self._inbound(access, m["id"]) for m in (data or {}).get("messages", [])]
+        return [m for m in got if m is not None]
+
     async def revoke(self, token: str) -> None:
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=10) as c:

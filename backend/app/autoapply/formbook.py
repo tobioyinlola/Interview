@@ -58,7 +58,7 @@ STANDARD = {
     "linkedin", "github", "website", "current_company", "resume", "cv", "cover_letter",
 }  # fmt: skip
 # what the employer says beside a question, needed to answer it
-EXTRAS = ("help", "many", "pick_min", "pick_max")
+EXTRAS = ("help", "many", "pick_min", "pick_max", "date")
 KINDS = ("text", "choice", "file", "declaration", "captcha")
 # page plumbing that is never a question
 PLUMBING = re.compile(r"csrf|authenticity|utm_|gclid|fbclid|honey_?pot|recaptcha|^_token$", re.I)
@@ -103,6 +103,8 @@ def field_of(f: FormField, step: int = 1, *, conditional: bool = False) -> dict[
         for side in ("pick_min", "pick_max"):
             if isinstance(n := getattr(f, side, None), int) and n > 0:
                 out[side] = n
+    if (day := str(getattr(f, "date", "") or "")) in ("day", "month"):
+        out["date"] = day
     if conditional:
         out["conditional"] = True  # only asked after certain answers
     return out

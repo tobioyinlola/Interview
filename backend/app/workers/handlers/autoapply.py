@@ -1,7 +1,7 @@
 """Auto-Apply in the worker. Each handler is a thin call into the existing Auto-Apply code: the
 worker decides when and how many at once; the business rules stay where they were."""
 
-from app.autoapply import campaign, formbook, mailsync, outbox, readahead, waiting
+from app.autoapply import campaign, formbook, lessons, mailsync, outbox, readahead, waiting
 from app.autoapply import scheduler as aa
 from app.autoapply.clock import utcnow
 from app.deps import build_email_sender
@@ -60,11 +60,23 @@ async def prepare(ctx: WorkerContext, t: BgTask) -> None:
     )
 
 
+def _notifier(ctx: WorkerContext) -> Notifier:
+    s = ctx.settings
+    return ctx.extra.get("notifier") or Notifier(ctx.maker, s, build_email_sender(s))
+
+
 @task("autoapply.send", resource="email", priority=HIGH, timeout_seconds=900)
 async def send(ctx: WorkerContext, t: BgTask) -> None:
     """Send one person's approved applications and notes. Queued as a browser task when the form
     filler drives a real browser, so only as many run at once as there are browser slots."""
     await aa.send_user(ctx.maker, _user(t), utcnow(), adapters=adapters(ctx))
+    await waiting.tell_of_codes(ctx.maker, _notifier(ctx), utcnow(), _user(t))
+
+
+@task("autoapply.improve", resource="light", priority=LOW, timeout_seconds=300, max_attempts=1)
+async def improve(ctx: WorkerContext, t: BgTask) -> dict[str, int]:
+    """Try again what failed, where something has been learned since (autoapply/lessons.py)."""
+    return await lessons.improve(ctx.maker, utcnow())
 
 
 @task("autoapply.forms", resource="http", priority=LOW, timeout_seconds=600, max_attempts=1)
@@ -100,6 +112,4 @@ async def observe(ctx: WorkerContext, t: BgTask) -> None:
 @task("autoapply.remind", resource="email", priority=LOW, timeout_seconds=600, max_attempts=2)
 async def remind(ctx: WorkerContext, t: BgTask) -> None:
     """The one email a day about applications that wait for their person."""
-    s = ctx.settings
-    notifier: Notifier = ctx.extra.get("notifier") or Notifier(ctx.maker, s, build_email_sender(s))
-    await waiting.remind(ctx.maker, notifier, utcnow())
+    await waiting.remind(ctx.maker, _notifier(ctx), utcnow())

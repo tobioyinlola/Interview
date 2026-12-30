@@ -50,7 +50,7 @@ describe("terms and privacy", () => {
       "Deepgram",
       "Google",
       "Resend",
-      "Paystack",
+      "Bachs",
       "Railway",
     ])
       expect(text).toContain(who);

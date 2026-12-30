@@ -112,7 +112,7 @@ describe("PlansPage", () => {
 
   it("checks the payment on the way back and shows the credits", async () => {
     let b: object = BILLING;
-    open(BILLING, "/plans?trxref=im-1&reference=im-1", {
+    open(BILLING, "/plans?checkout_id=im-1", {
       "GET /api/billing": () => ({ json: b }),
       "POST /api/billing/topup/im-1/check": () => {
         b = TOPPED_UP;
@@ -124,7 +124,7 @@ describe("PlansPage", () => {
   });
 
   it("says a failed payment added nothing", async () => {
-    open(BILLING, "/plans?reference=im-1", {
+    open(BILLING, "/plans?checkout_id=im-1", {
       "POST /api/billing/topup/im-1/check": () => ({
         json: { status: "failed", billing: BILLING },
       }),

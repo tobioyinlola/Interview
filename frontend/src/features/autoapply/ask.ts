@@ -16,6 +16,8 @@ export type Ask = Partial<
     | "may_not_apply"
     | "limit"
     | "after"
+    | "date"
+    | "soon"
   >
 >;
 

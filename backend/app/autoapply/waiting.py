@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.autoapply import gaps
+from app.autoapply import codes, gaps
 from app.autoapply.outbox import NEEDS_DESKTOP
 from app.models import Application, ApplicationEvent, Campaign, Event, JobPosting
 from app.services.email_templates import Waiting
@@ -104,6 +104,27 @@ async def _what(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Waiting:
         decisions=len(own),
         one=str(each[0]) if len(each) == 1 else None,
     )
+
+
+async def tell_of_codes(
+    maker: async_sessionmaker[AsyncSession], notifier: Notifier, now: datetime, user_id: uuid.UUID
+) -> int:
+    """An employer emailed a code: say so at once, about that one job, and only once."""
+    async with maker() as db:
+        rows = (
+            await db.execute(
+                select(Application, JobPosting)
+                .join(JobPosting, JobPosting.id == Application.posting_id)
+                .where(Application.user_id == user_id, Application.status == "needs_input")
+                .with_for_update(of=Application, skip_locked=True)
+            )
+        ).all()
+        tell = [(a, p) for a, p in rows if codes.waits(a) and not (a.match or {}).get("code_told")]
+        for a, _ in tell:  # noted first: never twice
+            a.match = {**(a.match or {}), "code_told": now.isoformat()}
+        found = [(str(a.id), p.title, p.company) for a, p in tell]
+        await db.commit()
+    return sum([await notifier.code_needed(user_id, *one) for one in found])
 
 
 async def remind(maker: async_sessionmaker[AsyncSession], notifier: Notifier, now: datetime) -> int:

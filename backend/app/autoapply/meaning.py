@@ -709,6 +709,11 @@ def _box(label: str) -> str:
 
 
 def _in_section(low: str, rules: tuple[tuple[str, str], ...]) -> str:
+    if rules is w.HISTORY and re.search(
+        r"^(this is my |my )?current (role|job|position)$|^(i )?(currently|still) work|^present$",
+        low,
+    ):
+        return "history_current"
     if re.search(
         r"phone|e-?mail|website|address|supervisor|manager|reason for|may we|contact|current(ly)? work"
         r"|present", low

@@ -11,6 +11,7 @@ import {
   Table,
   num,
 } from "./ui";
+import { LessonsPanel } from "./LessonsPanel";
 import { JobSourcesPanel } from "./JobSourcesPanel";
 import { WorkerPanel } from "./WorkerPanel";
 
@@ -252,6 +253,7 @@ export function AutoApplyAdminPage() {
           .
         </p>
       </section>
+      <LessonsPanel />
       <JobSourcesPanel />
       <WorkerPanel />
     </div>

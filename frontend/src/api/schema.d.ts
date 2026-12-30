@@ -254,6 +254,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/autoapply/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lessons
+         * @description What Auto-Apply has learned from its own failures. Causes and counts only.
+         */
+        get: operations["list_lessons_api_admin_autoapply_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/autoapply/switches/{name}": {
         parameters: {
             query?: never;
@@ -2019,6 +2039,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoapply/applications/{application_id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Code
+         * @description The code the employer emailed, typed in or sent on by the person.
+         */
+        post: operations["give_code_api_autoapply_applications__application_id__code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autoapply/applications/{application_id}/cv.pdf": {
         parameters: {
             query?: never;
@@ -2133,6 +2173,27 @@ export interface paths {
          * @description Bookmark a job to come back to. It changes nothing about whether we apply.
          */
         post: operations["save_application_api_autoapply_applications__application_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoapply/applications/{application_id}/send-with-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send With Code
+         * @description The person can check their email now: the form is filled in again, ahead of the others, the
+         *     employer emails a new code, and the page waits for it.
+         */
+        post: operations["send_with_code_api_autoapply_applications__application_id__send_with_code_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2987,6 +3048,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/bachs/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bachs Webhook
+         * @description Bachs saying a payment changed. Only a nudge: the payment is then looked up with them.
+         */
+        post: operations["bachs_webhook_api_billing_bachs_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/history": {
         parameters: {
             query?: never;
@@ -3002,26 +3083,6 @@ export interface paths {
         get: operations["wallet_history_api_billing_history_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/billing/paystack/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Paystack Webhook
-         * @description Paystack saying a payment changed. Only a nudge: the payment is then looked up with them.
-         */
-        post: operations["paystack_webhook_api_billing_paystack_webhook_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3079,7 +3140,8 @@ export interface paths {
         put?: never;
         /**
          * Check Topup
-         * @description Back from the payment page: ask the payment company whether it went through.
+         * @description Back from the payment page: ask the payment company whether it went through. The page brings
+         *     people back with its own number for the payment, so that is taken too.
          */
         post: operations["check_topup_api_billing_topup__reference__check_post"];
         delete?: never;
@@ -4801,6 +4863,7 @@ export interface components {
             attempts: components["schemas"]["AttemptOut"][];
             /** Channel */
             channel: string | null;
+            code?: components["schemas"]["CodeStep"] | null;
             /**
              * Created At
              * Format: date-time
@@ -5380,6 +5443,28 @@ export interface components {
             /** Executor Id */
             executor_id: string;
         };
+        /** CodeIn */
+        CodeIn: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * CodeStep
+         * @description Sending an application that needs a code from an email, while the person looks on.
+         */
+        CodeStep: {
+            /** Code */
+            code?: string | null;
+            /** Length */
+            length?: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "opening" | "waiting" | "found" | "sending";
+            /** Until */
+            until?: string | null;
+        };
         /** CompanyCreatedOut */
         CompanyCreatedOut: {
             company: components["schemas"]["CompanyOut"];
@@ -5761,6 +5846,11 @@ export interface components {
              * @default
              */
             autocomplete: string;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
             /** Field */
             field: string;
             /**
@@ -6295,6 +6385,8 @@ export interface components {
              * @enum {string}
              */
             control: "yesno" | "choice" | "number" | "country" | "text" | "long";
+            /** Date */
+            date?: ("day" | "month") | null;
             /**
              * Details
              * @default false
@@ -6331,6 +6423,11 @@ export interface components {
             pick_min?: number | null;
             /** Question */
             question: string;
+            /**
+             * Soon
+             * @default false
+             */
+            soon: boolean;
             /**
              * Typed
              * @default false
@@ -6691,6 +6788,50 @@ export interface components {
             p95_first_token_ms: number | null;
             /** P95 Total Ms */
             p95_total_ms: number | null;
+        };
+        /**
+         * LessonRow
+         * @description One cause that stopped applications, and what became of it.
+         */
+        LessonRow: {
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Released */
+            released: number;
+            /** Sample */
+            sample: string;
+            /** State */
+            state: string;
+            /** System */
+            system: string;
+            /** Times */
+            times: number;
+            /** Tries */
+            tries: number;
+            /** Try At */
+            try_at: string | null;
+        };
+        /** LessonsOut */
+        LessonsOut: {
+            /** Engine */
+            engine: string;
+            /** Failed Before */
+            failed_before: number;
+            /** Failed Week */
+            failed_week: number;
+            /** Lessons */
+            lessons: components["schemas"]["LessonRow"][];
+            /** Sent Before */
+            sent_before: number;
+            /** Sent Week */
+            sent_week: number;
+            /** Solved */
+            solved: number;
+            /** Ways */
+            ways: components["schemas"]["WayRow"][];
         };
         /** LinkEventIn */
         LinkEventIn: {
@@ -9374,6 +9515,19 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** WayRow */
+        WayRow: {
+            /** Best */
+            best: string;
+            /** Control */
+            control: string;
+            /** Failed */
+            failed: number;
+            /** System */
+            system: string;
+            /** Worked */
+            worked: number;
+        };
         /**
          * WebsiteOut
          * @description Totals for the website that count everyone, whatever they said about cookies.
@@ -9909,6 +10063,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lessons_api_admin_autoapply_lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonsOut"];
                 };
             };
         };
@@ -12972,6 +13146,41 @@ export interface operations {
             };
         };
     };
+    give_code_api_autoapply_applications__application_id__code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tailored_cv_pdf_api_autoapply_applications__application_id__cv_pdf_get: {
         parameters: {
             query?: never;
@@ -13147,6 +13356,37 @@ export interface operations {
                 "application/json": components["schemas"]["SaveIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_with_code_api_autoapply_applications__application_id__send_with_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -14568,6 +14808,26 @@ export interface operations {
             };
         };
     };
+    bachs_webhook_api_billing_bachs_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
+                };
+            };
+        };
+    };
     wallet_history_api_billing_history_get: {
         parameters: {
             query?: never;
@@ -14584,26 +14844,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletLine"][];
-                };
-            };
-        };
-    };
-    paystack_webhook_api_billing_paystack_webhook_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["app__schemas__api__StatusOut"];
                 };
             };
         };

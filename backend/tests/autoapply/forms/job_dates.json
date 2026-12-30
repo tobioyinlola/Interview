@@ -1,0 +1,31 @@
+{
+ "like": "the dates of a job under no heading, with a box for the present one",
+ "fields": [
+  "Company name",
+  "Title",
+  "Start date",
+  "End date",
+  "Current role"
+ ],
+ "values": {
+  "now": "Yes"
+ },
+ "answers": {
+  "company name": "Northwind",
+  "^title": "Product manager",
+  "start date month": "January",
+  "start date year": "2021"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "co": "Northwind",
+  "ti": "Product manager",
+  "sm": "1",
+  "sy": "2021",
+  "now": "yes"
+ }
+}

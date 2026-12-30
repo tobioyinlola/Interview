@@ -14,6 +14,7 @@ import type {
   AdminAutoApply,
   AdminFormVersion,
   AdminForms,
+  AdminLessons,
   AdminWorker,
   AdminJobSources,
   AdminJobSourceList,
@@ -199,6 +200,13 @@ export const useAdminForms = (system: string) =>
     queryKey: ["admin", "autoapply", "forms", system],
     queryFn: () => apiFetch(`/api/admin/autoapply/forms${qs({ system })}`),
     placeholderData: keepPreviousData,
+  });
+
+/** What Auto-Apply has learned from its own failures. */
+export const useLessons = () =>
+  useQuery<AdminLessons>({
+    queryKey: ["admin", "autoapply", "lessons"],
+    queryFn: () => apiFetch("/api/admin/autoapply/lessons"),
   });
 
 /** Stop sending to one version of a form, or let it go again. */

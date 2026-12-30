@@ -15,15 +15,17 @@ export function JobList({
   header,
   empty,
   tab = true,
+  few = false,
 }: {
   look: Look;
   enabled?: boolean;
   header?: ReactElement;
   empty: string | ReactElement; // words, or something of its own to show
   tab?: boolean;
+  few?: boolean; // ten at a time, and more when asked
 }) {
   const inset = useSafeAreaInsets();
-  const q = useJobs(look, enabled);
+  const q = useJobs(few ? { ...look, limit: 10 } : look, enabled);
   return (
     <FlatList
       style={{ backgroundColor: c.canvas }}
@@ -41,7 +43,7 @@ export function JobList({
       keyExtractor={(a) => a.id}
       renderItem={({ item }) => <JobCard a={item} />}
       onEndReached={() => {
-        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+        if (!few && q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
       }}
       refreshControl={
         <RefreshControl
@@ -71,6 +73,10 @@ export function JobList({
       ListFooterComponent={
         q.isFetchingNextPage ? (
           <ActivityIndicator style={{ padding: 20 }} color={c.brand} />
+        ) : few && enabled && q.hasNextPage ? (
+          <View style={{ padding: 20 }}>
+            <Button kind="white" label="View more" onPress={() => void q.fetchNextPage()} />
+          </View>
         ) : undefined
       }
     />

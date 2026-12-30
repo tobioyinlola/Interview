@@ -18,7 +18,7 @@ With no answer on file the person is asked once, and the answer is kept for ever
 import json
 import re
 import uuid
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -231,6 +231,8 @@ def ask_of(q: Mapping[str, Any]) -> Question:
     if kind not in ("choice", "file", "declaration"):
         kind = "choice" if options else "text"
     limit = q.get("maxlength")
+    drawn = str(q.get("itype") or "")  # a box for a date is one however it is drawn
+    itype = {"day": "date", "month": "month"}.get(str(q.get("date") or ""), drawn)
     return Question(
         label=str(q.get("label") or q.get("question") or ""),
         kind=kind,
@@ -239,7 +241,7 @@ def ask_of(q: Mapping[str, Any]) -> Question:
         key=str(q.get("key") or q.get("field") or ""),
         help=str(q.get("help") or ""),
         section=str(q.get("section") or ""),
-        itype=str(q.get("itype") or ""),
+        itype=itype,
         autocomplete=str(q.get("autocomplete") or ""),
         maxlength=limit if isinstance(limit, int) and limit > 0 else None,
     )
@@ -307,6 +309,20 @@ def settle(
     return done, left
 
 
+def not_needed(questions: Iterable[Mapping[str, Any]], person: Person) -> set[str]:
+    """The end date of a job they still do, on a form with a box that says so: ticking that box is
+    the answer, and no date is."""
+    read = [(str(q.get("field") or ""), understand(ask_of(q))) for q in questions]
+    now = {m.tag("entry") or "0" for _, m in read if m.topic == "history_current"}
+    return {
+        field
+        for field, m in read
+        if m.topic == "history_end"
+        and (n := m.tag("entry") or "0") in now
+        and planner.works_there_now(person, int(n))
+    }
+
+
 def general(field: str) -> bool:
     """A name whose answer holds on any form, whatever the words of the question: the contact
     details. Every other answer is worked out for the question it goes to."""
@@ -320,7 +336,7 @@ HANGS_ON = frozenset(
 
 
 def for_form(
-    fields: Iterable[Any],
+    fields: Sequence[Any],
     pkg: dict[str, Any],
     known_now: Mapping[str, Mapping[str, str]],
     facts: Mapping[str, Any],
@@ -337,6 +353,10 @@ def for_form(
     )
     asked = [ask_field(f) for f in fields if f.kind not in ("file", "captcha")]
     extra, left = settle(asked, person, job_facts(posting), own)
+    spare = not_needed(asked, person)
+    for f in fields:
+        if f.name in spare:
+            f.required = False
     for item, _ in left:
         have = kept.get(item["field"]) or {}
         if have.get("source") == WRITTEN and not understand(ask_of(item)).sensitive:
@@ -359,7 +379,7 @@ def about_field(f: Any) -> dict[str, Any]:
         k: getattr(f, k, None)
         for k in (
             "key", "section", "help", "itype", "maxlength", "autocomplete", "many", "pick_min",
-            "pick_max",
+            "pick_max", "date",
         )
     }  # fmt: skip
     return {**{k: v for k, v in more.items() if v}, "required": bool(f.required)}

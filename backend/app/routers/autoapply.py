@@ -20,6 +20,8 @@ from app.autoapply import answers as answers_mod
 from app.autoapply import campaign as camp
 from app.autoapply import (
     clock,
+    codes,
+    crypto,
     cvfile,
     dashboard,
     delivery,
@@ -53,6 +55,8 @@ from app.autoapply.schemas import (
     CampaignOut,
     CandidateApp,
     ChooseIn,
+    CodeIn,
+    CodeStep,
     ConfirmTimeIn,
     ConnectIn,
     ConnectOut,
@@ -1077,6 +1081,8 @@ async def application_detail(
     application_id: str,
     user: User = Depends(current_user),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
     see: Sight = Depends(sight),  # noqa: B008
 ) -> ApplicationDetail:
     a, p = await _owned(db, user.id, application_id)
@@ -1117,6 +1123,7 @@ async def application_detail(
         pack = {k: v if k in own else _keep_back(v) for k, v in pack.items()}
     return ApplicationDetail(
         **out.model_dump(),
+        code=await _code_step(db, a, now, settings),
         description=hide(p.description or ""),
         attempts=[
             AttemptOut(
@@ -1723,6 +1730,72 @@ async def request_outreach(
     except outreach.OutreachError as exc:
         raise ApiError(exc.status, exc.code, exc.message) from None
     return _outreach_out(row, p)
+
+
+async def _code_step(
+    db: AsyncSession, a: Application, now: datetime, settings: Settings
+) -> CodeStep | None:
+    row = await codes.open_for(db, a, now)
+    if row is None:
+        going = a.status in ("queued", "sending") and codes.person_is_here(a, now)
+        return CodeStep(state="opening") if going else None
+    state = {"given": "sending", "found": "found"}.get(row.state, "waiting")
+    shown = crypto.decrypt(settings, row.code) if row.state == "found" and row.code else None
+    return CodeStep.model_validate(
+        {"state": state, "code": shown, "length": row.length, "until": row.until}
+    )
+
+
+@router.post("/applications/{application_id}/send-with-code")
+async def send_with_code(
+    application_id: str,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    see: Sight = Depends(sight),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> ApplicationOut:
+    """The person can check their email now: the form is filled in again, ahead of the others, the
+    employer emails a new code, and the page waits for it."""
+    a, p = await _owned(db, user.id, application_id)
+    if a.status != "needs_input" or not codes.waits(a):
+        raise ApiError(409, "not_waiting", "This application is not waiting for a code.")
+    c = await camp.current(db, user.id)
+    prof = await camp.get_profile(db, user.id)
+    if c is None or prof is None or not camp.outbound_open(c, prof, now):
+        raise ApiError(409, "not_active", "Auto-Apply is not running.")
+    day = clock.local_day(now, c.timezone)
+    most = await plans.daily_limit(db, user.id, prof.daily_application_cap, day, settings)
+    if await outbox.used_today(db, user.id, ("form", "email"), day) >= most:
+        raise ApiError(409, "limit", "Today's applications are used. Send this one tomorrow.")
+    a.status, a.not_before, a.needs_input = "queued", None, []
+    a.match = {**(a.match or {}), "code_now": now.isoformat()}
+    await pipeline.log(db, a, "retry_allowed", reason="you asked for a new code")
+    await db.commit()
+    return _app_out(a, p, see)
+
+
+@router.post("/applications/{application_id}/code")
+async def give_code(
+    application_id: str,
+    body: CodeIn,
+    user: User = Depends(current_user),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+    now: datetime = Depends(get_now),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> Ok:
+    """The code the employer emailed, typed in or sent on by the person."""
+    a, _ = await _owned(db, user.id, application_id)
+    code = re.sub(r"[\s-]+", "", body.code)
+    row = await codes.open_for(db, a, now, lock=True)
+    if row is None:
+        raise ApiError(409, "too_late", "That code has run out. Get a new one.")
+    if not re.fullmatch(r"[A-Za-z0-9]{3,12}", code) or (row.length and len(code) != row.length):
+        n = f" It has {row.length} letters or numbers." if row.length else ""
+        raise ApiError(422, "bad_code", f"That is not the code.{n}")
+    row.code, row.state = crypto.encrypt(settings, code), "given"
+    await db.commit()
+    return Ok(status="ok")
 
 
 @router.post("/applications/{application_id}/resolve")

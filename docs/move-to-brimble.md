@@ -19,7 +19,7 @@ do: it deletes its database after 15 days.
    connected mailboxes and sign-ins stop working: `MAILBOX_ENCRYPTION_KEY`, `COOKIE_SECRET`.
    Change these to the new address: `WEB_ORIGIN`, `APP_ORIGINS` (keep its app entries), `API_PUBLIC_URL`.
 4. Add the new address in Google Cloud (the sign-in redirect and the Gmail one: `<address>/api/auth/google/callback`,
-   and the Gmail callback in `docs/auto-apply.md`), and in Paystack's webhook when payments are on.
+   and the Gmail callback in `docs/auto-apply.md`), and in Bachs's webhook when payments are on.
 5. Open the new address. It has its own empty database: make a test account, upload a CV, try an interview.
 
 A request may be 5 MB at most on Brimble, so a CV right at our 5 MB limit is refused there.

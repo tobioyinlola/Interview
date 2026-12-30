@@ -709,6 +709,27 @@ def needs_you(brand: Brand, to: str, name: str | None, w: Waiting) -> EmailMessa
     )
 
 
+def code_needed(
+    brand: Brand, to: str, name: str | None, application_id: str, title: str, company: str
+) -> EmailMessage:
+    subject = f"{company} needs a code from you"
+    return _message(
+        "code_needed",
+        brand,
+        to,
+        subject=subject,
+        preheader="Your application is ready. It takes two minutes.",
+        heading=subject,
+        blocks=[
+            ("p", _greeting(name)),
+            ("p", f"Your application for {title} is filled in. {company} emails a code to finish."),
+            ("p", "Open it when you can check your email. A new code comes, and we send it."),
+            ("button", "Finish it", f"{_origin(brand)}/auto-apply/applications/{application_id}"),
+        ],
+        why="You got this email because an application of yours is waiting for you.",
+    )
+
+
 def free_days_over(
     brand: Brand, to: str, name: str | None, days: int, credits: int, friends: int, reward: int
 ) -> EmailMessage:

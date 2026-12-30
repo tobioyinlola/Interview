@@ -48,7 +48,7 @@ export function JobList({
           disabled={q.isFetchingNextPage}
           onClick={() => void q.fetchNextPage()}
         >
-          {q.isFetchingNextPage ? "Loading…" : "Show more"}
+          {q.isFetchingNextPage ? "Loading…" : "View more"}
         </button>
       )}
     </>

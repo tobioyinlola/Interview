@@ -1,0 +1,17 @@
+{
+ "like": "buttons that take no notice of the mouse, only of the keyboard",
+ "fields": [
+  "Full name",
+  "Email",
+  "CV",
+  "visa sponsorship"
+ ],
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "visa": "No"
+ }
+}
