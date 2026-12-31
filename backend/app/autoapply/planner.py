@@ -1567,6 +1567,9 @@ def _fits(a: _Ask, said: Answer) -> Answer:
     limit = a.q.maxlength
     if a.q.options or not limit or len(said.value) <= limit:
         return said
+    if limit == 4 and (when := month_of(said.value)) and len(said.value) <= 20:
+        # a box for the year alone, and the whole date is on file
+        return Answer(str(when[0]), said.source, said.why, said.confidence, said.key)
     short = shorten(said.value, limit)
     if short:
         return Answer(short, said.source, said.why, said.confidence, said.key)

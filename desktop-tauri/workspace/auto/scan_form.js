@@ -39,6 +39,13 @@
   };
   // A box put where nobody can see or reach it (a trap for robots, or the hidden half of a drawn
   // control): off the page, see-through, squeezed to nothing, or kept from the keyboard and readers.
+  // A drawn list makes its own typing box see-through once something is chosen: the choice stands
+  // in the box around it, so the question is still there (the month beside a year).
+  const chosenIn = el => {
+    if (el.getAttribute('role') !== 'combobox' && !/select__input/.test(String(el.className))) return false;
+    for (let b = up(el), i = 0; b && i < 3; b = up(b), i++) if (shown(b) && Number(css(b).opacity) !== 0 && clean(b.innerText)) return true;
+    return false;
+  };
   const hiddenAway = el => {
     if (!shown(el)) return true;
     const r = el.getBoundingClientRect();
@@ -48,7 +55,7 @@
     if (away && (away === el || el.tabIndex < 0)) return true;
     for (let e = el, i = 0; e && i < 12; e = up(e), i++) {
       const s = css(e);
-      if (Number(s.opacity) === 0 && !(e === el && el.tagName === 'SELECT')) return true;
+      if (Number(s.opacity) === 0 && !(e === el && (el.tagName === 'SELECT' || chosenIn(el)))) return true;
       if (/inset\((50|100)%|circle\(0/.test(s.clipPath) || s.position === 'absolute' && /rect\([01]px,? [01]px,? [01]px,? [01]px\)/.test(s.clip)) return true;
       const b = e.getBoundingClientRect();
       if (e !== el && s.overflow === 'hidden' && (b.width < 3 || b.height < 3)) return true;
