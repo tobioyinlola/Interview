@@ -3,6 +3,8 @@ links and skills still come through, and a link is never listed twice."""
 
 import asyncio
 
+import pytest
+
 from app.adapters.interfaces import ProviderError
 from app.autoapply import facts
 
@@ -66,3 +68,24 @@ def test_a_model_reading_with_no_skills_gets_the_skills_heading_and_one_of_each_
     assert by_model is True
     assert "SQL" in d["skills"] and "Jira" in d["skills"]
     assert d["links"] == ["https://linkedin.com/in/justusoyinlola"]
+
+
+@pytest.mark.parametrize(
+    ("said", "place"),
+    [
+        ("Lagos, Nigeria", "Lagos, Nigeria"),
+        ("Available across timezones", ""),
+        ("Remote", ""),
+        ("Lagos, Nigeria (Remote)", "Lagos, Nigeria"),
+        ("Remote | Accra, Ghana", "Accra, Ghana"),
+        ("Lagos, Nigeria - open to relocation", "Lagos, Nigeria"),
+        ("Stoke-on-Trent, UK", "Stoke-on-Trent, UK"),
+        ("", ""),
+    ],
+)
+def test_what_is_no_place_is_never_given_as_one(said, place):
+    from app.autoapply.package import contact_values
+
+    data = {"contact": {"name": "Ada Okoye", "location": said}}
+    assert facts.place_of(data) == place
+    assert contact_values(data).get("location", "") == place

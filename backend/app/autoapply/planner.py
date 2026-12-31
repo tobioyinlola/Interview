@@ -20,6 +20,7 @@ from app.autoapply import choose as ch
 from app.autoapply import places
 from app.autoapply import wording as w
 from app.autoapply.choose import norm
+from app.autoapply.facts import place_of
 from app.autoapply.meaning import (
     BOXES,
     WORK_TOPICS,
@@ -63,7 +64,7 @@ class Person:
         value, source = self.own("location")
         if value:
             return value, source
-        return str((self.cv.get("contact") or {}).get("location") or "").strip(), CV
+        return place_of(self.cv), CV
 
 
 @dataclass(frozen=True)

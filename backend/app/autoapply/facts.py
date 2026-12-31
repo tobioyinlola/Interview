@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -65,6 +66,26 @@ def empty() -> dict[str, Any]:
         "history": [],
         "education": [],
     }
+
+
+NOT_A_PLACE = re.compile(
+    r"\b(available|availability|time ?-?zones?|anywhere|worldwide|flexible|relocat\w*|willing"
+    r"|open to|global(ly)?|remote(ly)?|hybrid|on-?site)\b",
+    re.I,
+)
+
+
+def place_of(data: Mapping[str, Any]) -> str:
+    """Where they live, from the CV facts. "Available across timezones" stands where the city goes
+    on some CVs: it is no place, so it is left out and asked for. "Lagos, Nigeria (Remote)" is
+    Lagos, Nigeria."""
+    said = str((data.get("contact") or {}).get("location") or "").strip()
+    kept = [
+        p.strip()
+        for p in re.split(r"\s*[|/;•·()]\s*|\s[-–—]\s", said)
+        if p.strip() and not NOT_A_PLACE.search(p)
+    ]
+    return kept[0] if NOT_A_PLACE.search(said) and kept else said if kept else ""
 
 
 def _s(value: Any, limit: int) -> str:
