@@ -150,12 +150,15 @@ export const Card = ({
 
 export function Button({
   label,
+  says,
   onPress,
   kind = "primary",
   busy = false,
   disabled = false,
 }: {
   label: string;
+  /** what a screen reader says, where the words alone do not tell buttons apart */
+  says?: string;
   onPress: () => void;
   kind?: "primary" | "soft" | "white" | "plain" | "danger";
   busy?: boolean;
@@ -167,6 +170,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={says}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       android_ripple={{ color: "rgba(28,27,46,0.12)" }}

@@ -23,6 +23,8 @@ import {
 import { STATES, words } from "../autoapply/jobs";
 import { Fail } from "../autoapply/ui";
 import { useSlash } from "../search/useSlash";
+import { StartHere } from "../referral/StartHere";
+import { useMustShare } from "../referral/shares";
 import { Deck } from "./Deck";
 import { FilterSheet } from "./Filters";
 import { JobList } from "./JobList";
@@ -71,7 +73,9 @@ function applied(v: Filters): { label: string; off: Partial<Filters> }[] {
 function useNext(d?: AADashboard) {
   const notes = useNotes();
   const locked = useBilling().data?.share_locked;
+  const must = useMustShare();
   const waiting = waitingOf(d);
+  if (must) return null; // Start here, at the top, says it in full
   if (notes.isSuccess && !(notes.data.content ?? "").trim())
     return {
       to: "/settings/cv",
@@ -344,6 +348,8 @@ export function HomeFeed({
   return (
     <div className="space-y-4">
       {!bare && <HomeHeader profile={profile} />}
+
+      {!bare && on && <StartHere />}
 
       <Offer d={d} />
 

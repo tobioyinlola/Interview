@@ -180,6 +180,62 @@ it("sharing shows what is ticked, and copies the words where a network takes non
   await waitFor(() => expect(open).toHaveBeenCalledWith("https://post.example/linkedin"));
 });
 
+describe("sharing comes first for a new person", () => {
+  const first = (over: Record<string, () => { json: unknown }> = {}) =>
+    server({
+      "GET /api/me": () => ({ json: { id: "u", email: "a@example.com", autoapply: true } }),
+      "GET /api/billing": () => ({ json: { ...BILLING, share_locked: true } }),
+      "GET /api/autoapply/dashboard": () => ({
+        json: { campaign: { state: "none" }, needs_input: [], recent: [], counts: {} },
+      }),
+      "GET /api/shares": () => ({
+        json: {
+          locked: true,
+          needed: 3,
+          done: 0,
+          image: "x",
+          places: [
+            {
+              key: "linkedin",
+              label: "LinkedIn",
+              words: "Words",
+              link: "https://www.rolequiver.com/s/l",
+              compose: "https://post.example/l",
+              paste: true,
+              seen: false,
+              opens: 0,
+            },
+          ],
+        },
+      }),
+      ...over,
+    });
+  const os = Platform.OS;
+  afterEach(() => {
+    Platform.OS = os;
+    mockParams = {};
+  });
+
+  it("setup shows where to share, and waits", async () => {
+    Platform.OS = "android";
+    mockParams = { step: "details" };
+    first();
+    await show(<Setup />);
+    expect(await screen.findByRole("button", { name: "Share on LinkedIn" })).toBeTruthy();
+    expect(screen.getByText("Opens as soon as step 1 is done.")).toBeTruthy();
+    expect(screen.queryByText(/Step 1 of/)).toBeNull();
+  });
+
+  it("the iPhone app never asks for posts to open setup", async () => {
+    Platform.OS = "ios";
+    mockParams = { step: "details" };
+    first();
+    await show(<Setup />);
+    await waitFor(() => expect(client.getQueryData(["billing"])).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Share on LinkedIn" })).toBeNull();
+  });
+});
+
 describe("coming back", () => {
   const ME = { id: "u", email: "ada@example.com", full_name: "Ada Okoye", has_password: true };
   const KEY = "im-last-person";
@@ -1268,7 +1324,9 @@ it("needs the answers most forms ask before setup goes on, and says which", asyn
       },
     }),
     "GET /api/autoapply/answers": () => ({ json: [] }),
-    "GET /api/autoapply/dashboard": () => ({ json: { missing_answers: ["work_countries"] } }),
+    "GET /api/autoapply/dashboard": () => ({
+      json: { campaign: { state: "none" }, missing_answers: ["work_countries"] },
+    }),
     "PUT /api/autoapply/answers/work_countries": () => ({ json: {} }),
   });
   await show(<Setup />);

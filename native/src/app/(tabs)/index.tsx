@@ -27,9 +27,11 @@ import { words } from "@/lib/format";
 import { Deck } from "@/ui/Deck";
 import { STATES } from "@/ui/filters";
 import { Bell } from "@/ui/Bell";
+import { useMustShare } from "@/lib/shares";
 import { ArrowRight, Bookmark, Search, Sliders, Sparkles } from "@/ui/icons";
 import { JobList } from "@/ui/JobList";
 import { Offer } from "@/ui/Offer";
+import { StartHere } from "@/ui/StartHere";
 import { Button, Card, Chip, Fail, Round, T, s, tap } from "@/ui/kit";
 import { LogoLoader } from "@/ui/LogoLoader";
 import { c, f } from "@/ui/theme";
@@ -160,6 +162,8 @@ function useNext() {
   const camp = d?.campaign;
   const locked = useBilling().data?.share_locked;
   const waiting = d?.needs_input.length ?? 0;
+  const must = useMustShare();
+  if (must) return null; // Start here, at the top, says it in full
   if (notes.isSuccess && !notes.data.content.trim())
     return { to: "/cv", title: "Add your CV", line: "Everything starts from it." };
   if (locked)
@@ -334,6 +338,7 @@ export default function Home() {
             </View>
             <Bell />
           </View>
+          {on ? <StartHere /> : null}
           {on ? <Offer /> : null}
           {running ? null : (
             <T kind="hero">

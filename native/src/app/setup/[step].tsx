@@ -22,10 +22,12 @@ import {
 } from "@/lib/data";
 import { type Draft, saveDraft, useDraft } from "@/lib/draft";
 import { words } from "@/lib/format";
+import { useMustShare } from "@/lib/shares";
 import { useAppEmail, useMailbox } from "@/lib/outreach";
 import { CvCard } from "@/ui/CvCard";
 import { Facts } from "@/ui/Facts";
 import { PickMany } from "@/ui/PickMany";
+import { StartHere } from "@/ui/StartHere";
 import { Stepper, range } from "@/ui/Stepper";
 import { ZonePicker } from "@/ui/ZonePicker";
 import {
@@ -589,9 +591,18 @@ export default function Setup() {
   const { step } = useLocalSearchParams<{ step: string }>();
   const router = useRouter();
   const { d, error, retry, set } = useDraft();
+  // sharing comes before a first search; one already set up can always be changed
+  const must = useMustShare();
+  const first = useDashboard().data?.campaign.state === "none";
   const at = Math.max(0, STEPS.indexOf(step as Step));
   const id = STEPS[at];
   const Body = BODY[id];
+  if (must && first)
+    return (
+      <Screen>
+        <StartHere />
+      </Screen>
+    );
   return (
     <>
       <Stack.Screen options={{ title: TITLE[id] }} />

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PrivateScreen } from "../../../app/usePrivateScreen";
 
-import { useMe, useNotes } from "../../../api/hooks";
+import { useBilling, useMe, useNotes } from "../../../api/hooks";
 import { Loading } from "../../../ui/Loading";
 import {
   useAAProfile,
@@ -31,6 +31,9 @@ import {
 } from "./draft";
 import { StepAnswers, type AnswerDraft } from "./StepAnswers";
 import { QUICK, stillMissing } from "./quick";
+import { StartHere } from "../../referral/StartHere";
+import { useMustShare } from "../../referral/shares";
+import { passed, remember, seenBefore } from "./seen";
 import { StepApply } from "./StepApply";
 import { StepDetails } from "./StepDetails";
 import { StepPreferences } from "./StepPreferences";
@@ -137,6 +140,24 @@ function SetupWizardInner() {
     if (ready)
       setVisited((v) => (v.has(current) ? v : new Set(v).add(current)));
   }, [current, ready]);
+  // which steps they have been through outlives this page, so the ticks are there on coming back
+  const who = me.data?.id;
+  const reached = useMemo(
+    () =>
+      new Set([
+        ...visited,
+        ...(who ? seenBefore(who) : []),
+        ...passed(
+          profile.data,
+          answers.data?.length ?? 0,
+          dash.data?.campaign.state,
+        ),
+      ]),
+    [visited, who, profile.data, answers.data, dash.data],
+  );
+  useEffect(() => {
+    if (who && visited.size) remember(who, visited);
+  }, [who, visited]);
   useEffect(() => {
     top.current?.scrollIntoView?.({ block: "start" });
   }, [current]);
@@ -158,7 +179,7 @@ function SetupWizardInner() {
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
   const idx = stepIndex(current);
   const problem = stepProblem(current, d, ctx);
-  const done = doneSteps(d, ctx, visited);
+  const done = doneSteps(d, ctx, reached);
   const go = (s: StepId) => {
     setError(null);
     setParams({ step: s }, { replace: false });
@@ -388,11 +409,30 @@ function SetupWizardInner() {
   );
 }
 
+/** Sharing comes before a first search. One already set up can always be changed. */
+function Gate() {
+  const billing = useBilling();
+  const dash = useDashboard();
+  const must = useMustShare();
+  if (billing.isPending || dash.isPending)
+    return <Loading label="Loading your search" />;
+  if (must && dash.data?.campaign.state === "none")
+    return (
+      <main className="page-wide">
+        <h1 className="mb-6 text-3xl font-semibold tracking-tight">
+          Set up Auto-Apply
+        </h1>
+        <StartHere />
+      </main>
+    );
+  return <SetupWizardInner />;
+}
+
 /** A private screen: see app/privacy.ts. */
-export function SetupWizard(props: Record<string, never>) {
+export function SetupWizard() {
   return (
     <PrivateScreen>
-      <SetupWizardInner {...props} />
+      <Gate />
     </PrivateScreen>
   );
 }

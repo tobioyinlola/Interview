@@ -3,15 +3,17 @@ import { Link } from "react-router-dom";
 import { useBilling } from "../../api/hooks";
 import type { AADashboard } from "../../api/types";
 import { ArrowIcon } from "../../app/icons";
+import { useMustShare } from "../referral/shares";
 import { DailyChart } from "./DailyChart";
 
 /** What Auto-Apply is doing today, with the last two weeks beside it. */
 export function Today({ d }: { d: AADashboard }) {
   const locked = useBilling().data?.share_locked;
+  const must = useMustShare(); // the card above already says what to do
   const days = d.daily ?? [];
   const running = d.campaign.state === "active" && !!d.usage;
   const chart = days.some((x) => x.sent > 0) && <DailyChart days={days} />;
-  if (!running) return chart || null;
+  if (!running || must) return chart || null;
   const used = d.usage?.applications_used ?? 0;
   const cap = d.usage?.applications_cap ?? 0;
   const left = Math.max(0, cap - used);

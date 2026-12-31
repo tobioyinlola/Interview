@@ -23,6 +23,7 @@ import {
   Numbers,
   Replies,
 } from "./Overview";
+import { StartHere } from "../referral/StartHere";
 import { Today } from "./Today";
 import { RecentActivity } from "./shared";
 
@@ -132,6 +133,7 @@ export function DashboardPage() {
     <main className="page-wide overflow-x-clip">
       <div className="mb-6 space-y-5">
         <HomeHeader profile={<ProfileMenu start />} />
+        {me?.autoapply && <StartHere />}
         {d && <Today d={d} />}
         {d && <ChecksCard />}
         {d && <GapsCard />}
