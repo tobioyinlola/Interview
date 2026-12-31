@@ -1,78 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Image, Linking, View } from "react-native";
+import { Image } from "react-native";
 
-import type { components } from "@web/api/schema";
-
-import { api } from "@/lib/api";
-import { client } from "@/lib/data";
-import { Check } from "@/ui/icons";
-import { Button, Card, Screen, T, Waiting } from "@/ui/kit";
-import { c, f } from "@/ui/theme";
-
-type Shares = components["schemas"]["SharesOut"];
-type Place = components["schemas"]["SharePlaceOut"];
-
-function PlaceCard({ p }: { p: Place }) {
-  const [pressed, setPressed] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copy = () => Clipboard.setStringAsync(`${p.words} ${p.link}`).then(() => setCopied(true));
-  const share = async () => {
-    setPressed(true);
-    if (p.paste) await copy().catch(() => {});
-    // straight into its app, or its page when the app is not on this phone
-    await Linking.openURL(p.app ?? p.compose).catch(() =>
-      p.app ? Linking.openURL(p.compose).catch(() => {}) : undefined,
-    );
-  };
-  return (
-    <Card title={p.label}>
-      <T kind="small">{p.words}</T>
-      <T kind="small" style={{ color: c.ink }}>
-        {p.link}
-      </T>
-      {p.seen ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}>
-          <Check color={c.good} size={20} />
-          <T style={{ fontFamily: f.medium }}>Shared</T>
-        </View>
-      ) : (
-        <Button label={`Share on ${p.label}`} onPress={() => void share()} />
-      )}
-      <Button
-        kind="plain"
-        label={copied ? "Copied" : "Copy words"}
-        onPress={() => void copy().catch(() => {})}
-      />
-      {pressed && !p.seen ? (
-        <T kind="small" accessibilityLiveRegion="polite">
-          {p.paste && copied ? "Words copied: paste them in your post. " : ""}
-          {p.key === "whatsapp" ? "Choose My status, then send. " : ""}
-          Waiting for your post…
-        </T>
-      ) : null}
-    </Card>
-  );
-}
+import { useShares } from "@/lib/shares";
+import { Button, Screen, T, Waiting } from "@/ui/kit";
+import { PlaceCard, SharedBar } from "@/ui/Places";
+import { c } from "@/ui/theme";
 
 /** New people share RoleQuiver in a few places, and their free applications start. */
 export default function Share() {
   const router = useRouter();
-  const q = useQuery({
-    queryKey: ["shares"],
-    queryFn: () => api<Shares>("/api/shares"),
-    // each share shows up a few seconds after it is posted
-    refetchInterval: (x) => (x.state.data?.locked === false ? false : 4000),
-  });
-  const locked = q.data?.locked;
-  useEffect(() => {
-    if (locked === false) void client.invalidateQueries({ queryKey: ["billing"] });
-  }, [locked]);
+  const q = useShares();
   if (!q.data) return <Waiting error={q.error} retry={() => void q.refetch()} />;
   const d = q.data;
-  const done = Math.min(d.done, d.needed);
   return (
     <Screen>
       <T kind="hero">
@@ -86,25 +25,7 @@ export default function Share() {
           : "Thank you. You can still share: friends join with your code."}
       </T>
       {d.locked ? (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Places shared"
-          accessibilityValue={{ min: 0, max: d.needed, now: done }}
-          style={{ flexDirection: "row", gap: 8 }}
-        >
-          {Array.from({ length: d.needed }, (_, i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: i < done ? c.brand : c.press,
-              }}
-            />
-          ))}
-        </View>
+        <SharedBar d={d} />
       ) : (
         <Button label="Go to jobs" onPress={() => router.replace("/jobs")} />
       )}

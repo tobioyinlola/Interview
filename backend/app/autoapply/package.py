@@ -8,6 +8,7 @@ from app import metrics
 from app.adapters.interfaces import LlmProvider
 from app.autoapply import answers as answers_mod
 from app.autoapply import tailor
+from app.autoapply.facts import place_of
 from app.autoapply.postings import apply_to
 from app.hunt import template
 from app.models import Application, CandidateAnswer, CandidateFacts, JobPosting
@@ -23,7 +24,7 @@ def contact_values(facts: dict[str, Any]) -> dict[str, str]:
     c = facts.get("contact") or {}
     name = str(c.get("name") or "").strip()
     parts = name.split()
-    location = str(c.get("location") or "").strip()
+    location = place_of(facts)
     links = [str(x) for x in facts.get("links") or [] if isinstance(x, str)]
     linkedin = next((x for x in links if "linkedin.com" in x.lower()), "")
     github = next((x for x in links if "github.com" in x.lower()), "")

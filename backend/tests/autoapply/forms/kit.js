@@ -47,6 +47,7 @@ window.Kit = (() => {
       if (required && !chosen.length) box.append(el("input", { required: true, tabindex: "-1", "aria-hidden": "true", "data-guard": "1",
         style: "opacity:0;pointer-events:none;position:absolute;bottom:0;left:0;right:0;width:100%" }));
       values[id] = multi ? [...chosen] : chosen[0] || "";
+      input.style.opacity = !multi && chosen.length ? "0" : "1"; // react-select does this once one is chosen
     };
     const close = () => { if (menu) menu.remove(); menu = null; input.setAttribute("aria-expanded", "false"); };
     const list = (items) => {

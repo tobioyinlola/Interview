@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { passed } from "./setup/seen";
 import { App } from "../../app/App";
 import {
   BILLING,
@@ -1371,6 +1372,47 @@ describe("setting up: the guided flow", () => {
             daily_application_cap: number;
           },
       );
+
+  const done = async (name: RegExp) =>
+    within(
+      await screen.findByRole("navigation", { name: "Setup steps" }),
+    ).findByRole("button", { name });
+
+  it("keeps the ticks when they leave setup and come back", async () => {
+    setup();
+    localStorage.setItem(
+      "aa-setup-seen:u1",
+      JSON.stringify(["role", "preferences", "schedule"]),
+    );
+    renderApp(<App />, "/auto-apply/setup?step=role");
+    expect(await done(/Preferences.*\(done\)/)).toBeInTheDocument();
+    expect(await done(/Schedule.*\(done\)/)).toBeInTheDocument();
+  });
+
+  it("remembers the steps they open", async () => {
+    setup();
+    renderApp(<App />, "/auto-apply/setup?step=schedule");
+    await screen.findByRole("heading", { name: "When to apply" });
+    await waitFor(() =>
+      expect(localStorage.getItem("aa-setup-seen:u1") ?? "").toContain(
+        "schedule",
+      ),
+    );
+  });
+
+  it("ticks what is saved even on another device", () => {
+    const p = { criteria: {}, channels: { form: true } } as never;
+    expect(passed(p, 0, "none")).toEqual([
+      "details",
+      "role",
+      "preferences",
+      "schedule",
+      "apply",
+    ]);
+    expect(passed(undefined, 0, "none")).toEqual([]);
+    expect(passed(undefined, 2, "none")).toContain("answers");
+    expect(passed(undefined, 0, "active")).toContain("answers");
+  });
 
   it("shows seven steps with a progress bar, and starts where something is still needed", async () => {
     setup({ "GET /api/autoapply/profile": () => ({ json: empty() }) });

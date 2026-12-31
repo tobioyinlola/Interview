@@ -28,6 +28,8 @@ import {
   Waiting,
   s,
 } from "@/ui/kit";
+import { useMustShare } from "@/lib/shares";
+import { StartHere } from "@/ui/StartHere";
 import { Offer } from "@/ui/Offer";
 
 const STATE = {
@@ -38,6 +40,7 @@ const STATE = {
 } as const;
 
 export default function Jobs() {
+  const must = useMustShare();
   const router = useRouter();
   const me = useMe().data;
   const q = useDashboard(!!me?.autoapply);
@@ -69,51 +72,58 @@ export default function Jobs() {
           Demo mode: these are sample jobs and nothing is sent to a real employer.
         </Note>
       ) : null}
-      <Card>
-        <Pill tone={st.tone}>{st.label}</Pill>
-        {live ? (
-          <>
-            <T kind="head">
-              Day {camp.day} of {camp.days_total}
-            </T>
-            <Bar label="Days gone" value={(camp.day ?? 0) / (camp.days_total ?? 30)} />
-            <T kind="small">
-              {d.usage
-                ? `${d.usage.applications_used} of ${d.usage.applications_cap} applications today. `
-                : ""}
-              Ends {day(camp.ends_at)}.
-            </T>
-            <View style={s.wrap}>
+      {must && camp.state === "none" ? null : (
+        <Card>
+          <Pill tone={st.tone}>{st.label}</Pill>
+          {live ? (
+            <>
+              <T kind="head">
+                Day {camp.day} of {camp.days_total}
+              </T>
+              <Bar label="Days gone" value={(camp.day ?? 0) / (camp.days_total ?? 30)} />
+              <T kind="small">
+                {d.usage
+                  ? `${d.usage.applications_used} of ${d.usage.applications_cap} applications today. `
+                  : ""}
+                Ends {day(camp.ends_at)}.
+              </T>
+              <View style={s.wrap}>
+                <Button
+                  kind="soft"
+                  label={camp.state === "active" ? "Pause" : "Resume"}
+                  busy={campaign.isPending}
+                  onPress={() => campaign.mutate(camp.state === "active" ? "pause" : "resume")}
+                />
+                <Button
+                  kind="soft"
+                  label="Search now"
+                  busy={search.isPending}
+                  onPress={() => search.mutate(undefined)}
+                />
+                <Button
+                  kind="plain"
+                  label="Edit search"
+                  onPress={() => router.push("/setup/role")}
+                />
+              </View>
+            </>
+          ) : (
+            <>
+              <T kind="head">We find roles and apply for you</T>
+              <T kind="small">
+                Tell us once what you want. We search and apply every day for 30 days, and show you
+                proof of each one.
+              </T>
               <Button
-                kind="soft"
-                label={camp.state === "active" ? "Pause" : "Resume"}
-                busy={campaign.isPending}
-                onPress={() => campaign.mutate(camp.state === "active" ? "pause" : "resume")}
+                label={camp.state === "ended" ? "Start another 30 days" : "Set up Auto-Apply"}
+                onPress={() => router.push("/setup/details")}
               />
-              <Button
-                kind="soft"
-                label="Search now"
-                busy={search.isPending}
-                onPress={() => search.mutate(undefined)}
-              />
-              <Button kind="plain" label="Edit search" onPress={() => router.push("/setup/role")} />
-            </View>
-          </>
-        ) : (
-          <>
-            <T kind="head">We find roles and apply for you</T>
-            <T kind="small">
-              Tell us once what you want. We search and apply every day for 30 days, and show you
-              proof of each one.
-            </T>
-            <Button
-              label={camp.state === "ended" ? "Start another 30 days" : "Set up Auto-Apply"}
-              onPress={() => router.push("/setup/details")}
-            />
-          </>
-        )}
-        <Fail error={campaign.error ?? search.error} />
-      </Card>
+            </>
+          )}
+          <Fail error={campaign.error ?? search.error} />
+        </Card>
+      )}
+      <StartHere />
 
       {camp.state === "active" && d.missing_answers?.length ? (
         <Card title="A few answers are missing">

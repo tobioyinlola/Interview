@@ -29,6 +29,7 @@ import {
   type Help,
   type Search,
 } from "./content";
+import { useMustShare } from "../referral/shares";
 
 const DONE = STEPS.length;
 
@@ -88,7 +89,7 @@ function Option({
 }
 
 /** What to do first, for what the person asked for. A CV helps all of it. */
-function nextSteps(help: Help[]): [string, string, string][] {
+function nextSteps(help: Help[], share: boolean): [string, string, string][] {
   const out: [string, string, string][] = [
     [
       "/settings/cv",
@@ -96,6 +97,12 @@ function nextSteps(help: Help[]): [string, string, string][] {
       "Your stories and your applications come from it.",
     ],
   ];
+  if (help.includes("auto_apply") && share)
+    out.push([
+      "/share",
+      "Share RoleQuiver",
+      "This opens Auto-Apply. It takes a minute.",
+    ]);
   if (help.includes("auto_apply"))
     out.push([
       "/auto-apply/setup",
@@ -183,6 +190,7 @@ export function OnboardingPage() {
     full_name: needsName && name.trim() ? name.trim() : undefined,
   };
 
+  const mustShare = useMustShare();
   const finish = () =>
     save.mutate(
       { ...answers, skipped: false },
@@ -227,7 +235,7 @@ export function OnboardingPage() {
           </p>
         )}
         <ul className="mt-6 space-y-3">
-          {nextSteps(help).map(([to, title, text], i) => (
+          {nextSteps(help, mustShare).map(([to, title, text], i) => (
             <li key={to}>
               <Link
                 to={to}

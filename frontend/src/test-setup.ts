@@ -29,6 +29,7 @@ globalThis.IntersectionObserver ??= class {
 configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
+  localStorage.removeItem("aa-setup-seen:u1");
   localStorage.removeItem("im-last-person"); // nobody signed in here before, unless a test says so
   delete (window as unknown as { interviewMeetDesktop?: unknown })
     .interviewMeetDesktop;

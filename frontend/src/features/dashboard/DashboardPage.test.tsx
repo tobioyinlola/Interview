@@ -177,10 +177,15 @@ describe("DashboardPage (FR-33)", () => {
       },
     );
     renderApp(<App />, "/dashboard");
-    expect(await screen.findByRole("link", { name: "Unlock" })).toHaveAttribute(
-      "href",
-      "/share",
+    const start = within(
+      await screen.findByRole("region", { name: "Start here" }),
     );
+    expect(start.getByText(/One step left/)).toBeInTheDocument();
+    // said once, not again further down
+    expect(screen.queryByRole("link", { name: "Unlock" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Unlock your free applications" }),
+    ).toBeNull();
     expect(screen.queryByText(/No free applications left/)).toBeNull();
   });
 

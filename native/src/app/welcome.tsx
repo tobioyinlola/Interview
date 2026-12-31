@@ -31,6 +31,7 @@ import {
 } from "@web/features/onboarding/content";
 
 import { useMe, useOnboard } from "@/lib/data";
+import { useMustShare } from "@/lib/shares";
 import * as I from "@/ui/icons";
 import { Bar, Button, Card, Fail, Field, Round, Screen, T, s, tap } from "@/ui/kit";
 import { c, f } from "@/ui/theme";
@@ -208,11 +209,13 @@ export default function Welcome() {
     role: role.trim() || undefined,
     full_name: needsName && name.trim().length >= 2 ? name.trim() : undefined,
   });
+  const must = useMustShare();
   const home = () => router.dismissTo("/");
 
   if (done) {
     const first = me?.full_name?.split(" ")[0];
-    const setUp = !!me?.autoapply && help.includes("auto_apply");
+    // sharing comes first where it is asked for, and Home shows how
+    const setUp = !!me?.autoapply && help.includes("auto_apply") && !must;
     return (
       <Screen
         tab

@@ -1,0 +1,29 @@
+{
+ "like": "Greenhouse's work history: the month is a drawn list whose own box goes see-through once a month is chosen, with the year in a box beside it",
+ "fields": [
+  "Company name",
+  "Title",
+  "Start date",
+  "End date"
+ ],
+ "values": {},
+ "answers": {
+  "company name": "Northwind",
+  "^title": "Product manager",
+  "start date": "2021-01-01",
+  "end date": "2023-06-01"
+ },
+ "expect": {
+  "name": "Ada Okoye",
+  "email": "ada@example.com",
+  "cv": {
+   "file": "pdf"
+  },
+  "company-name-0": "Northwind",
+  "title-0": "Product manager",
+  "start-date-month-0": "January",
+  "start-date-year-0": "2021",
+  "end-date-month-0": "June",
+  "end-date-year-0": "2023"
+ }
+}

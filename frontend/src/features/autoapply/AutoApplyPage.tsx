@@ -12,6 +12,8 @@ import {
   useReviewQueue,
   useRunDiscovery,
 } from "./api";
+import { StartHere } from "../referral/StartHere";
+import { useMustShare } from "../referral/shares";
 import { isMobileApp } from "../../app/native";
 import { ChecksCard } from "./ChecksCard";
 import { DigestCard } from "./DigestCard";
@@ -347,6 +349,7 @@ export function AutoApplyPage() {
   const asked = (useGaps().data?.questions.length ?? 0) > 0;
   const { pause, resume } = useCampaignActions();
   const run = useRunDiscovery();
+  const must = useMustShare();
   const add = useAddJob();
   const recruit = useRecruitingActions();
   const [url, setUrl] = useState("");
@@ -382,7 +385,12 @@ export function AutoApplyPage() {
     <main className="page-narrow">
       {d.demo && <DemoNotice />}
 
-      <Hero d={d} />
+      {must && c.state === "none" ? (
+        <h1 className="text-3xl font-semibold tracking-tight">Auto-Apply</h1>
+      ) : (
+        <Hero d={d} />
+      )}
+      <StartHere />
 
       <FirstEmailPrompt />
       <ChecksCard />
