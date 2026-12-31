@@ -1393,7 +1393,11 @@ describe("setting up: the guided flow", () => {
     setup();
     renderApp(<App />, "/auto-apply/setup?step=schedule");
     await screen.findByRole("heading", { name: "When to apply" });
-    expect(localStorage.getItem("aa-setup-seen:u1")).toContain("schedule");
+    await waitFor(() =>
+      expect(localStorage.getItem("aa-setup-seen:u1") ?? "").toContain(
+        "schedule",
+      ),
+    );
   });
 
   it("ticks what is saved even on another device", () => {
