@@ -22,42 +22,32 @@ const api = (me: object, extra: Record<string, () => object> = {}) =>
 
 const fresh = { ...ME, onboarded: true, tour_done: false };
 
-describe("the first-time tour", () => {
-  it("starts by itself on the dashboard for someone who has not had it", async () => {
-    api(fresh);
-    renderApp(<App />, "/dashboard");
-    expect(
-      await screen.findByRole("dialog", { name: "Welcome to RoleQuiver" }),
-    ).toBeInTheDocument();
-  });
+const open = async () => {
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Account menu/ }),
+  );
+  await userEvent.click(
+    screen.getByRole("menuitem", { name: "Take the tour" }),
+  );
+  await screen.findByRole("dialog");
+};
 
-  it("does not start for someone who has had it", async () => {
-    api({ ...fresh, tour_done: true });
-    renderApp(<App />, "/dashboard");
-    await screen.findByRole("combobox");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("does not start when the account does not say (an older answer without the field)", async () => {
-    api({ ...ME, onboarded: true });
-    renderApp(<App />, "/dashboard");
-    await screen.findByRole("combobox");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("never interrupts another page", async () => {
-    api(fresh);
-    renderApp(<App />, "/notes");
-    await screen.findByRole("combobox");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
+describe("the tour", () => {
+  it.each(["/dashboard", "/notes"])(
+    "never starts by itself, even for someone new (%s)",
+    async (page) => {
+      api(fresh);
+      renderApp(<App />, page);
+      await screen.findByRole("combobox");
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
 
   it("remembers that it was skipped, and does not come back", async () => {
     const calls = api(fresh);
     renderApp(<App />, "/dashboard");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Skip tour" }),
-    );
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Skip tour" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls.find((c) => c.key === "PUT /api/tour")!.body).toEqual({
       done: true,
@@ -69,7 +59,7 @@ describe("the first-time tour", () => {
   it("remembers that it was finished", async () => {
     const calls = api(fresh);
     renderApp(<App />, "/dashboard");
-    await screen.findByRole("dialog");
+    await open();
     await userEvent.click(screen.getByRole("button", { name: "Start" }));
     for (let i = 0; i < 6; i++)
       await userEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -119,7 +109,7 @@ describe("the first-time tour", () => {
     api(fresh);
     renderApp(<App />, "/dashboard");
     const seen: string[] = [];
-    await screen.findByRole("dialog");
+    await open();
     for (let i = 0; i < 8; i++) {
       seen.push(
         within(screen.getByRole("dialog")).getByRole("heading").textContent ??

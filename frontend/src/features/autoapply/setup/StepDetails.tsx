@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useNotes } from "../../../api/hooks";
 import type { AAFacts } from "../../../api/types";
@@ -16,7 +16,7 @@ type FactsData = {
 };
 
 /** Step 1: the CV, and the facts read from it, checked by the person. */
-export function StepDetails() {
+export function StepDetails({ onConfirmed }: { onConfirmed?: () => void }) {
   const notes = useNotes();
   const facts = useFacts();
   const extract = useExtractFacts();
@@ -24,6 +24,21 @@ export function StepDetails() {
   const [editing, setEditing] = useState(false);
 
   const hasCv = (notes.data?.content ?? "").trim().length > 0;
+  const read = () =>
+    extract.mutate(undefined, {
+      onSuccess: (r) => {
+        setDraft(r);
+        setEditing(false);
+      },
+    });
+  // a CV just added here is read straight away: that is what it was added for
+  const had = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (notes.isPending || facts.isPending) return;
+    if (had.current === false && hasCv) read();
+    had.current = hasCv;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasCv, notes.isPending, facts.isPending]);
   if (notes.isPending || facts.isPending) return null;
 
   if (!hasCv)
@@ -104,14 +119,7 @@ export function StepDetails() {
           type="button"
           className="btn-primary"
           disabled={extract.isPending}
-          onClick={() =>
-            extract.mutate(undefined, {
-              onSuccess: (r) => {
-                setDraft(r);
-                setEditing(false);
-              },
-            })
-          }
+          onClick={read}
         >
           {extract.isPending
             ? "Reading your CV…"
@@ -128,6 +136,7 @@ export function StepDetails() {
           onSaved={() => {
             setDraft(null);
             setEditing(false);
+            onConfirmed?.();
           }}
         />
       )}

@@ -29,7 +29,6 @@ import {
   type Help,
   type Search,
 } from "./content";
-import { useMustShare } from "../referral/shares";
 
 const DONE = STEPS.length;
 
@@ -88,8 +87,9 @@ function Option({
   );
 }
 
-/** What to do first, for what the person asked for. A CV helps all of it. */
-function nextSteps(help: Help[], share: boolean): [string, string, string][] {
+/** What to do first, for what the person asked for. A CV helps all of it. Someone who wants
+ *  Auto-Apply goes straight to the dashboard instead, which shows their steps. */
+function nextSteps(help: Help[]): [string, string, string][] {
   const out: [string, string, string][] = [
     [
       "/settings/cv",
@@ -97,18 +97,6 @@ function nextSteps(help: Help[], share: boolean): [string, string, string][] {
       "Your stories and your applications come from it.",
     ],
   ];
-  if (help.includes("auto_apply") && share)
-    out.push([
-      "/share",
-      "Share RoleQuiver",
-      "This opens Auto-Apply. It takes a minute.",
-    ]);
-  if (help.includes("auto_apply"))
-    out.push([
-      "/auto-apply/setup",
-      "Set up Auto-Apply",
-      "Tell it the roles you want. It finds jobs and prepares each application.",
-    ]);
   if (help.includes("startups"))
     out.push([
       "/startups",
@@ -190,11 +178,16 @@ export function OnboardingPage() {
     full_name: needsName && name.trim() ? name.trim() : undefined,
   };
 
-  const mustShare = useMustShare();
   const finish = () =>
     save.mutate(
       { ...answers, skipped: false },
-      { onSuccess: () => setStep(DONE) },
+      {
+        onSuccess: () => {
+          if (!help.includes("auto_apply")) return setStep(DONE);
+          trackStep("onboarding", "done");
+          navigate("/dashboard", { replace: true });
+        },
+      },
     );
   const skip = () =>
     save.mutate(
@@ -235,7 +228,7 @@ export function OnboardingPage() {
           </p>
         )}
         <ul className="mt-6 space-y-3">
-          {nextSteps(help, mustShare).map(([to, title, text], i) => (
+          {nextSteps(help).map(([to, title, text], i) => (
             <li key={to}>
               <Link
                 to={to}

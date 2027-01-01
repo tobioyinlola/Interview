@@ -74,11 +74,16 @@ function useNext(d?: AADashboard) {
   const notes = useNotes();
   const locked = useBilling().data?.share_locked;
   const must = useMustShare();
+  const wants = useMe().data?.onboarding?.help?.includes("auto_apply");
   const waiting = waitingOf(d);
   if (must) return null; // Start here, at the top, says it in full
   if (notes.isSuccess && !(notes.data.content ?? "").trim())
     return {
-      to: "/settings/cv",
+      // the first step of setting up takes the CV too
+      to:
+        d?.campaign.state === "none" && wants
+          ? "/auto-apply/setup"
+          : "/settings/cv",
       title: "Add your CV",
       line: "Everything starts from it.",
     };

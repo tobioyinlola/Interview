@@ -565,6 +565,47 @@ it("saves what they want and keeps choices this app does not show", async () => 
   await act(async () => {});
 });
 
+it("a first search starts from what they said when they signed up", async () => {
+  mockParams = { step: "role" };
+  const calls = server({
+    "GET /api/autoapply/profile": () => ({
+      json: {
+        version: 0,
+        criteria: {},
+        timezone: "Africa/Lagos",
+        active_hours: {},
+        channels: {},
+        daily_application_cap: 3,
+        daily_outreach_cap: 3,
+      },
+    }),
+    "GET /api/me": () => ({
+      json: {
+        id: "1",
+        country: "Nigeria",
+        onboarding: { help: ["auto_apply"], level: "senior", arrangement: ["remote"] },
+      },
+    }),
+    "GET /api/notes": () => ({ json: { role: "Product Manager", content: "cv" } }),
+    "PUT /api/autoapply/profile": () => ({ json: {} }),
+  });
+  await show(<Setup />);
+  // nothing to type: the role, the place and the way of working are there
+  await fireEvent.press(await screen.findByRole("button", { name: "Next" }));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/setup/preferences"));
+  expect(calls.find((c) => c.key === "PUT /api/autoapply/profile")!.body).toMatchObject({
+    criteria: {
+      roles: [{ value: "Product Manager" }],
+      locations: [{ value: "Nigeria", required: true }],
+      arrangement: [{ value: "remote" }],
+      seniority: [{ value: "senior", required: false }],
+    },
+    channels: { form: true, email: false, outreach: false },
+    pick_first: true,
+  });
+  await act(async () => {});
+});
+
 it("signing out is noticed by the screen that is open, and forgets everything else", async () => {
   server({
     "GET /api/me": () => ({ json: { id: "1", full_name: "Ada" } }),

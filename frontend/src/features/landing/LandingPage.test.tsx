@@ -31,7 +31,7 @@ describe("landing page", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /wake up to jobs already applied for/i,
+        name: /we find the jobs and apply for you/i,
       }),
     ).toBeInTheDocument();
     expect(

@@ -24,6 +24,7 @@ import {
   doneSteps,
   firstOpen,
   fromProfile,
+  startingDraft,
   isStep,
   stepIndex,
   stepProblem,
@@ -75,21 +76,14 @@ function SetupWizardInner() {
   const lastSaved = useRef<string>("");
   const top = useRef<HTMLDivElement>(null);
 
-  // the draft starts from what is saved, once
-  // A first-time search starts from what they told us at sign-up: how they want to work, and the
-  // role from their CV page. It counts as a change, so it is saved with the first step.
+  // The draft starts from what is saved, once. What a first search takes from sign-up counts as a
+  // change, so it is saved with the first step.
   useEffect(() => {
     if (profile.data && !d && !me.isPending && !notes.isPending) {
-      const start = fromProfile(profile.data);
-      lastSaved.current = JSON.stringify(toProfileIn(start));
-      if (profile.data.version === 0) {
-        const told = me.data?.onboarding?.arrangement ?? [];
-        if (start.arrangement.length === 0 && told.length > 0)
-          start.arrangement = [...told];
-        const role = notes.data?.role?.trim();
-        if (start.roles.length === 0 && role) start.roles = [role];
-      }
-      setD(start);
+      lastSaved.current = JSON.stringify(
+        toProfileIn(fromProfile(profile.data)),
+      );
+      setD(startingDraft(profile.data, me.data, notes.data?.role));
     }
   }, [profile.data, d, me.isPending, me.data, notes.isPending, notes.data]);
 
@@ -333,7 +327,13 @@ function SetupWizardInner() {
             />
           </div>
 
-          {current === "details" && <StepDetails />}
+          {current === "details" && (
+            <StepDetails
+              onConfirmed={() =>
+                top.current?.scrollIntoView?.({ block: "start" })
+              }
+            />
+          )}
           {current === "role" && (
             <StepRole d={d} set={set} country={me.data?.country} />
           )}
