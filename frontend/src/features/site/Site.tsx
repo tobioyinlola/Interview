@@ -5,29 +5,28 @@ import { Link, useLocation } from "react-router-dom";
 import { askAboutCookies } from "../../analytics/consent";
 import { useMe } from "../../api/hooks";
 import { isNativeApp } from "../../app/native";
+import { useIntroPreview } from "../founder/api";
 import { PublicShell } from "../../ui/PublicShell";
 import { Wordmark } from "../landing/Logo";
-import { usePublicPlans } from "./plans";
 
 /** Places on the home page. Someone signed in has no home page to go to: "/" is their dashboard. */
-function useHomeLinks(): [string, string][] {
-  const plans = usePublicPlans();
-  return [
-    ["/#how", "How it works"],
-    ["/#features", "Features"],
-    ...(plans ? [["/#plans", "Plans"] as [string, string]] : []),
-    ["/#download", "Download"],
-  ];
-}
+const HOME: [string, string][] = [
+  ["/#try", "Try it"],
+  ["/#how", "How it works"],
+  ["/#features", "Features"],
+  ["/#download", "Download"],
+];
 
 /** The top of every page of the website. It stays in reach, and on a phone the links open below. */
 export function SiteHeader() {
   const { data: me } = useMe();
-  const home = useHomeLinks();
+  // in the menu only once people can use it: until then it leads to a page with nothing to do
+  const founders = useIntroPreview("", "").data?.open || me?.founder_intro;
   const links: [string, string][] = [
-    ...(me ? [] : home.slice(0, 2)),
-    ["/founders", "Reach a founder"],
-    ...(me ? [] : home.slice(2)),
+    ...(me ? [] : HOME),
+    ...(founders
+      ? ([["/founders", "Reach a founder"]] as [string, string][])
+      : []),
     ["/contact", "Contact"],
   ];
   const [open, setOpen] = useState(false);
@@ -139,9 +138,8 @@ export function SiteHeader() {
 /** The foot of every page of the website. */
 export function SiteFooter() {
   const { data: me } = useMe();
-  const home = useHomeLinks();
   const groups: [string, [string, string][]][] = [
-    ["Product", [...(me ? [] : home), ["/founders", "Reach a founder"]]],
+    ["Product", [...(me ? [] : HOME), ["/founders", "Reach a founder"]]],
     [
       "Help",
       [

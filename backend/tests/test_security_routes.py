@@ -15,6 +15,8 @@ PUBLIC = {
     ("POST", "/api/auth/app-exchange"),
     ("GET", "/api/auth/providers"),
     ("GET", "/api/plans"),
+    # the website's "try it": adverts employers publish themselves, and nothing about any person
+    ("GET", "/api/open-jobs"),
     ("GET", "/api/auth/google/start"),
     ("GET", "/api/auth/google/callback"),
     ("POST", "/api/auth/logout"),

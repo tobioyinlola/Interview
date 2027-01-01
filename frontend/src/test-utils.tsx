@@ -5,7 +5,11 @@ import { MemoryRouter } from "react-router-dom";
 
 import { setDoor } from "./app/door";
 
-type Handler = (req: { body: unknown; headers: Headers }) => {
+type Handler = (req: {
+  body: unknown;
+  headers: Headers;
+  query: URLSearchParams;
+}) => {
   status?: number;
   json?: unknown;
 };
@@ -16,7 +20,7 @@ export function mockApi(routes: Record<string, Handler>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
-      const path = new URL(url).pathname;
+      const { pathname: path, searchParams: query } = new URL(url);
       // usage statistics go out in the background; they are not part of what a screen test is about
       if (path === "/api/analytics/visit")
         return new Response(null, { status: 204 });
@@ -38,7 +42,7 @@ export function mockApi(routes: Record<string, Handler>) {
       calls.push({ key, body, headers });
       const h = routes[key];
       if (!h) throw new Error(`Unmocked request: ${key}`);
-      const { status = 200, json = {} } = h({ body, headers });
+      const { status = 200, json = {} } = h({ body, headers, query });
       return new Response(status === 204 ? null : JSON.stringify(json), {
         status,
       });

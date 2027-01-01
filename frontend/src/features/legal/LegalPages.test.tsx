@@ -84,7 +84,7 @@ describe("terms and privacy", () => {
     ).toHaveAttribute("href", "/privacy");
     expect(
       screen.getByText(
-        /Mock interviews only, with a partner who knows the assistant is on/,
+        /Interview help only with people who know the assistant is on/,
       ),
     ).toBeInTheDocument();
   });

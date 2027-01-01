@@ -6,6 +6,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../api/client";
 import { useLogin, useMe, useProviders, useSignUp } from "../../api/hooks";
 import { isWaiting } from "../founder/start";
+import { savedHunt } from "../site/hunt";
 import { Avatar } from "../phone/Avatar";
 import { emailOk } from "./emailRule";
 import { LiveEmail, LiveField, Progress } from "./signup";
@@ -88,7 +89,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [code, setCode] = useState(() => savedInvite() ?? "");
   // where they seem to be, until they choose
   const [chosen, setCountry] = useState<string | null>(null);
-  const country = chosen ?? providers.data?.country ?? "";
+  const hunt = useRef(signup ? savedHunt() : null).current; // what they tried on the website
+  const country = chosen ?? (hunt?.country || providers.data?.country) ?? "";
   const [agreed, setAgreed] = useState(false);
   const [news, setNews] = useState(false);
   const [asked, setAsked] = useState(false); // they pressed Create account
@@ -204,7 +206,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               isWaiting()
                 ? "Then we write your message to a founder."
                 : signup
-                  ? "Free to start. No card needed."
+                  ? hunt?.role
+                    ? `Next, we look for ${hunt.role} jobs for you. Free to start.`
+                    : "Free to start. No card needed."
                   : null
             }
           >
@@ -271,7 +275,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                     <Link to="/privacy" className="underline">
                       Privacy Policy
                     </Link>
-                    , and to practise only with a partner who knows the
+                    , and to use interview help only with people who know the
                     assistant is on.
                   </p>
                 )}
@@ -418,7 +422,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                       <Link to="/privacy" className="underline">
                         Privacy Policy
                       </Link>
-                      . I will only practise with a partner who knows the
+                      . I will use interview help only with people who know the
                       assistant is on.
                       {asked && !agreed && (
                         <span className="mt-1 block text-red-700">
@@ -500,8 +504,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Link to="/privacy" className="underline">
               privacy notice
             </Link>
-            . Mock interviews only, with a partner who knows the assistant is
-            on.
+            . Interview help only with people who know the assistant is on.
           </p>
         )}
       </div>

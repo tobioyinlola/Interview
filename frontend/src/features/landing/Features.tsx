@@ -1,10 +1,9 @@
 import { Building2, Check, Gift, Mail, Rocket, Smartphone } from "lucide-react";
 import { useInView } from "motion/react";
 import * as m from "motion/react-m";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { ExampleTag } from "./Mockups";
 import { BIG, EASE, Rise, useStill } from "./motion";
 
 /** Everything it does. Each of the big ones shows itself working when it comes into view. */
@@ -13,7 +12,7 @@ export function Features({
   invite,
 }: {
   founderOpen: boolean;
-  invite?: { friends: number; credits: number };
+  invite?: { friends: number; applications: number };
 }) {
   return (
     <section
@@ -47,19 +46,19 @@ export function Features({
           title="Reach a founder"
           line="One free introduction a week to a startup that suits you, written from your CV. You send it."
           tag={founderOpen ? undefined : "Opening soon"}
-          to="/founders"
+          to={founderOpen ? "/founders" : undefined}
           action="See who fits"
         >
           <Letter />
         </Tile>
         <Tile
           className="bg-surface md:col-span-3"
-          title="Interview practice"
-          line="Rehearse on a real call with a partner who knows the assistant is on. Get answers from your CV, then a score."
+          title="Interview support"
+          line="It hears the question and brings up ideas from your own CV while you talk, wherever AI help is allowed. Rehearse first, and get a score."
           to="/signup"
           action="Request an interview"
         >
-          <Practice />
+          <Support />
         </Tile>
         <Tile
           className="bg-surface md:col-span-4 md:!flex-row md:items-center md:gap-8 [&>*]:md:flex-1"
@@ -88,7 +87,7 @@ export function Features({
         </Also>
         <Also icon={<Gift />} title="Invite friends">
           {invite
-            ? `${invite.friends} friends who start applying earn you ${invite.credits} free credits.`
+            ? `${invite.friends} friends who start applying earn you ${invite.applications} more applications.`
             : "Bring friends along with your own code."}
         </Also>
       </ul>
@@ -133,8 +132,14 @@ function Tile({
   className: string;
   children: ReactNode;
 }) {
+  const still = useStill();
   return (
-    <article
+    <m.article
+      initial={still ? false : { opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      whileHover={still ? undefined : { y: -5 }}
+      transition={{ duration: 0.6, ease: EASE }}
       className={`flex flex-col justify-between gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-8 ${className}`}
     >
       <div>
@@ -163,7 +168,7 @@ function Tile({
         )}
       </div>
       {children}
-    </article>
+    </m.article>
   );
 }
 
@@ -175,24 +180,17 @@ function useSeen<T extends HTMLElement>() {
   return { ref, on: seen || still };
 }
 
-const Tag = ({ dark = false }: { dark?: boolean }) => (
-  <span className="flex justify-end">
-    <ExampleTag dark={dark} />
-  </span>
-);
-
 function Proof() {
   const { ref, on } = useSeen<HTMLDivElement>();
   const rows = [
-    "Role: Product Designer",
-    "Place: Remote",
-    "Pay: in your range",
-    "Delivered, 9:42",
+    "It is the job you asked for",
+    "You can work there",
+    "It pays enough",
+    "Sent, with proof",
   ];
   return (
     <div ref={ref} aria-hidden="true" className="relative">
       <div className="absolute -bottom-40 -right-10 h-64 w-[85%] rounded-[50%] bg-glow opacity-70 blur-[70px]" />
-      <Tag dark />
       <ul className="relative mt-3 grid gap-2.5 sm:grid-cols-2">
         {rows.map((r, i) => (
           <m.li
@@ -216,7 +214,6 @@ function Replies() {
   const start = ["Not moving forward", "Got your CV", "Invited to interview"];
   return (
     <div ref={ref} aria-hidden="true">
-      <Tag />
       <div className="relative mt-3 h-[10.5rem]">
         {start.map((r, i) => {
           const top = i === 2;
@@ -243,47 +240,50 @@ function Replies() {
   );
 }
 
-const NOTE =
-  "Hi Amara, your team makes payments simpler for small shops. I redesigned a checkout for shops like those, and I would love to help.";
-
+/** The three parts of the message, each written in turn. */
 function Letter() {
   const { ref, on } = useSeen<HTMLDivElement>();
-  const still = useStill();
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!on || still) return;
-    const t = setInterval(() => setN((x) => Math.min(x + 2, NOTE.length)), 36);
-    return () => clearInterval(t);
-  }, [on, still]);
-  const shown = still ? NOTE.length : n;
+  const parts = [
+    ["Why them", 92, 64],
+    ["Why you", 84, 76],
+    ["One clear ask", 58, 0],
+  ] as const;
   return (
     <div
       ref={ref}
       aria-hidden="true"
-      className="rounded-3xl bg-canvas p-5 leading-relaxed"
+      className="space-y-5 rounded-3xl bg-canvas p-5"
     >
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-semibold">To Amara, co-founder</span>
-        <ExampleTag />
-      </div>
-      {NOTE.slice(0, shown)}
-      {shown < NOTE.length && (
-        <span className="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] bg-accent" />
-      )}
-      <span className="opacity-0">{NOTE.slice(shown)}</span>
+      {parts.map(([name, a, b], i) => (
+        <div key={name}>
+          <p className="text-sm font-semibold">{name}</p>
+          {[a, b].filter(Boolean).map((w, k) => (
+            <m.span
+              key={k}
+              className={`mt-2 block h-2.5 origin-left rounded-full ${i === 2 ? "bg-accent" : "bg-line-strong"}`}
+              style={{ width: `${w}%` }}
+              initial={{ scaleX: 0 }}
+              animate={on ? { scaleX: 1 } : {}}
+              transition={{
+                duration: 0.7,
+                delay: i * 0.5 + k * 0.25,
+                ease: EASE,
+              }}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
 
-function Practice() {
+/** A question is heard, and what to say comes up. */
+function Support() {
   const { ref, on } = useSeen<HTMLDivElement>();
   const still = useStill();
   return (
     <div ref={ref} aria-hidden="true" className="rounded-3xl bg-canvas p-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-semibold">Tell me about a hard deadline.</span>
-        <ExampleTag />
-      </div>
+      <p className="font-semibold">Why are you right for this?</p>
       <div className="mt-4 flex h-12 items-center gap-1">
         {Array.from({ length: 36 }, (_, i) => (
           <span
@@ -297,31 +297,24 @@ function Practice() {
           />
         ))}
       </div>
-      <div className="mt-5 space-y-2.5 text-sm">
-        {(
-          [
-            ["Structure", 0.82],
-            ["Relevance", 0.88],
-            ["Pace", 0.74],
-          ] as const
-        ).map(([k, v], i) => (
-          <div key={k} className="flex items-center gap-3">
-            <span className="w-20">{k}</span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-line-strong/60">
-              <m.span
-                className="block h-full origin-left rounded-full bg-glow"
-                initial={{ scaleX: 0 }}
-                animate={on ? { scaleX: v } : {}}
-                transition={{
-                  duration: 1.1,
-                  delay: 0.3 + i * 0.15,
-                  ease: EASE,
-                }}
-              />
-            </span>
-          </div>
+      <ul className="mt-4 space-y-2 font-medium">
+        {[
+          "Open with your best result",
+          "Give the number behind it",
+          "Link it to this role",
+        ].map((k, i) => (
+          <m.li
+            key={k}
+            className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3"
+            initial={{ opacity: 0, x: 30 }}
+            animate={on ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.6, delay: 0.9 + i * 0.4, ease: EASE }}
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
+            {k}
+          </m.li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -344,9 +337,6 @@ function Code() {
       aria-hidden="true"
       className="rounded-3xl bg-ink p-5 font-mono text-[10.5px] leading-6 text-surface sm:text-[13px]"
     >
-      <span className="font-sans">
-        <Tag dark />
-      </span>
       {CODE.map((l, i) => (
         <m.div
           key={l}
@@ -368,7 +358,6 @@ function Brief() {
   const { ref, on } = useSeen<HTMLDivElement>();
   return (
     <div ref={ref} aria-hidden="true">
-      <Tag />
       <ul className="mt-3 space-y-2">
         {["What they sell", "Who leads it", "Recent news"].map((x, i) => (
           <m.li

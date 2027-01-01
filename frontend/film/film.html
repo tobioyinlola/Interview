@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>RoleQuiver film</title>
+<style>
+  @font-face { font-family: PJ; font-weight: 200 800; src: url(../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a1c; color: #fff; font: 600 26px/1.3 PJ; letter-spacing: -0.02em; }
+  .glow { position: absolute; left: 5%; bottom: -55%; width: 90%; height: 95%; border-radius: 50%; filter: blur(90px); background: radial-gradient(closest-side at 30% 50%, #ff4d1f, transparent), radial-gradient(closest-side at 72% 50%, #6d3bff, transparent); }
+  .scene { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.08fr; align-items: center; gap: 50px; padding: 0 70px; visibility: hidden; }
+  .scene.one { display: flex; justify-content: center; }
+  h1 { font-size: 78px; line-height: 1.04; letter-spacing: -0.05em; font-weight: 600; }
+  .one h1 { font-size: 118px; }
+  .ln { display: block; overflow: hidden; padding: 0 .06em .16em 0; margin-bottom: -.16em; white-space: nowrap; }
+  .ln > span { display: inline-block; }
+  .sub { margin-top: 22px; color: rgba(255,255,255,.78); font-size: 27px; font-weight: 500; line-height: 1.35; }
+  .vis { position: relative; display: flex; justify-content: center; }
+  .card { background: #fff; color: #1a1a1c; border-radius: 34px; padding: 34px; width: 540px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.6); }
+  .mut { color: #6a6a72; font-weight: 500; }
+  #dot { position: absolute; background: #ff4d1f; color: #1a1a1c; display: flex; align-items: center; justify-content: center; white-space: nowrap; z-index: 5; }
+  #dot b { position: absolute; font-weight: 700; }
+  .bar { height: 15px; border-radius: 9px; background: #e9e9ec; }
+  .chip { background: #1a1a1c; color: #fff; border-radius: 99px; padding: 13px 24px; font-size: 24px; }
+  .field { background: #f4f4f5; border-radius: 22px; padding: 20px 26px; margin-top: 12px; height: 78px; font-size: 30px; display: flex; align-items: center; white-space: pre; }
+  .caret { width: 4px; height: 38px; margin-left: 5px; }
+  .job { position: relative; background: rgba(255,255,255,.13); border-radius: 24px; padding: 24px; height: 128px; font-size: 24px; line-height: 1.2; }
+  .job i { display: block; height: 11px; width: 55%; border-radius: 8px; background: rgba(255,255,255,.2); margin-top: 15px; }
+  .job.pick::before { content: ""; position: absolute; inset: 0; border-radius: 24px; background: #fff; opacity: var(--on, 0); }
+  .job.pick > * { position: relative; }
+  .job .tick { position: absolute; right: 18px; bottom: 18px; width: 38px; height: 38px; }
+  .job .left { position: absolute; right: 18px; bottom: 18px; width: 38px; height: 38px; border-radius: 99px; background: #ff4d1f; color: #1a1a1c; display: flex; align-items: center; justify-content: center; font-size: 22px; opacity: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; height: 100%; }
+  #wall { position: absolute; right: 70px; top: 0; width: 560px; height: 100%; overflow: hidden; padding: 0 14px; -webkit-mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+  .col { display: grid; gap: 20px; align-content: start; }
+  .row { position: relative; overflow: hidden; background: #f4f4f5; border-radius: 22px; padding: 22px 26px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .row .fill { position: absolute; inset: 0; background: #ffe6de; transform-origin: 0 0; }
+  .row > span { position: relative; }
+  .ok { width: 36px; height: 36px; border-radius: 99px; background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .send { height: 82px; margin-top: 20px; }
+  .note { position: relative; display: flex; gap: 22px; align-items: center; background: #fff; color: #1a1a1c; border-radius: 28px; padding: 26px 28px; width: 540px; margin-bottom: 18px; box-shadow: 0 30px 70px -30px rgba(0,0,0,.6); }
+  .note .ic { width: 58px; height: 58px; border-radius: 18px; background: #1a1a1c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 27px; flex: none; }
+  .badge { position: absolute; right: -14px; top: -14px; width: 46px; height: 46px; }
+  .wave { display: flex; gap: 5px; align-items: center; height: 58px; margin: 22px 0 6px; }
+  .wave s { flex: 1; height: 100%; border-radius: 9px; background: #1a1a1c; }
+  .live { width: 20px; height: 20px; }
+  .cue { display: flex; gap: 16px; align-items: center; background: #f4f4f5; border-radius: 20px; padding: 19px 24px; margin-top: 12px; font-size: 25px; }
+  .cue::before { content: ""; width: 10px; height: 10px; border-radius: 9px; background: #1a1a1c; flex: none; }
+  .end { flex-direction: column; text-align: center; }
+  .end svg { width: 760px; display: block; }
+  body.tall .scene { grid-template-columns: 1fr; align-content: center; gap: 48px; padding: 0 56px; }
+  body.tall h1 { font-size: 88px; }
+  body.tall .one h1 { font-size: 104px; }
+  body.tall .sub { font-size: 33px; }
+  body.tall .vis { zoom: 1.2; }
+  body.tall #s3 { align-content: start; padding-top: 110px; }
+  body.tall #wall { left: 42px; right: 42px; width: auto; top: 400px; height: 600px; }
+  body.tall .job { font-size: 27px; }
+  body.tall .end svg { width: 660px; }
+</style>
+<body>
+<div class="glow" id="glow"></div>
+
+<section class="scene one" id="s0"><div><h1><span class="ln"><span>Job hunting</span></span><span class="ln"><span>is a job<u data-d="stop" data-r="6" style="display:inline-block;width:.2em;height:.2em;margin-left:.06em"></u></span></span><span class="ln" style="color:rgba(255,255,255,.55)"><span>Give it to us.</span></span></h1></div></section>
+
+<section class="scene" id="s1"><div><h1><span class="ln"><span>Add</span></span><span class="ln"><span>your CV.</span></span></h1><p class="sub">We read it. You check it.</p></div>
+  <div class="vis"><div class="card" id="cv" style="width:360px;height:430px"><div style="font-size:30px">Your CV</div>
+    <div class="bar" style="margin-top:28px;width:88%"></div><div class="bar" style="margin-top:17px;width:66%"></div><div class="bar" style="margin-top:17px;width:78%"></div><div class="bar" style="margin-top:36px;width:92%"></div><div class="bar" style="margin-top:17px;width:58%"></div><div class="bar" style="margin-top:17px;width:83%"></div><div class="bar" style="margin-top:17px;width:45%"></div></div>
+    <div data-d="scan" data-r="4" id="scan" style="position:absolute;top:0;width:400px;height:8px"></div>
+    <div class="chip" style="position:absolute;left:-6px;top:110px">Your roles</div><div class="chip" style="position:absolute;right:-10px;top:200px">Your skills</div><div class="chip" style="position:absolute;left:0;top:302px">Your experience</div></div></section>
+
+<section class="scene" id="s2"><div><h1><span class="ln"><span>Say what</span></span><span class="ln"><span>you want.</span></span></h1><p class="sub">Once. We remember.</p></div>
+  <div class="vis"><div class="card"><div class="mut">The job you want</div><div class="field"><span id="ty1"></span><span class="caret" data-d="c1" data-r="2"></span></div>
+    <div class="mut" style="margin-top:28px">Where</div><div class="field"><span id="ty2"></span><span class="caret" data-d="c2" data-r="2"></span></div></div></div></section>
+
+<section class="scene" id="s3"><div><h1><span class="ln"><span>We search</span></span><span class="ln"><span>every day.</span></span></h1><p class="sub">And keep only what fits.</p></div>
+  <div class="vis"></div><div id="wall"><div class="cols"></div></div></section>
+
+<section class="scene" id="s4"><div><h1><span class="ln"><span>We apply</span></span><span class="ln"><span>for you.</span></span></h1><p class="sub">Every form, every question.</p></div>
+  <div class="vis"><div class="card"><div style="font-size:30px;margin-bottom:22px">Application form</div>
+    <div class="row"><div class="fill"></div><span>Your details</span><span class="ok">✓</span></div><div class="row"><div class="fill"></div><span>Your CV</span><span class="ok">✓</span></div><div class="row"><div class="fill"></div><span>Their questions</span><span class="ok">✓</span></div>
+    <div class="send" data-d="send" data-r="41"></div></div></div></section>
+
+<section class="scene" id="s5"><div><h1><span class="ln"><span>You hear</span></span><span class="ln"><span>back.</span></span></h1><p class="sub">Every reply, in one place.</p></div>
+  <div class="vis"><div><div class="note"><span class="ic">↩</span><div>Invited to interview<div class="mut" style="font-size:22px">Top of your list</div></div><span class="badge" data-d="badge" data-r="23"></span></div><div class="note"><span class="ic">✓</span><div>A test to complete<div class="mut" style="font-size:22px">The link, ready to open</div></div></div><div class="note"><span class="ic">✆</span><div>They asked for a call<div class="mut" style="font-size:22px">Straight to your alerts</div></div></div></div></div></section>
+
+<section class="scene" id="s6"><div><h1><span class="ln"><span>Support in the</span></span><span class="ln"><span>interview.</span></span></h1><p class="sub">Ideas from your own CV,<br />wherever AI help is allowed.</p></div>
+  <div class="vis"><div class="card"><div style="display:flex;align-items:center;gap:16px"><span class="live" data-d="live" data-r="10"></span><span class="mut">They ask</span></div><div style="font-size:31px;margin-top:8px">Why are you right for this?</div>
+    <div class="wave"></div><div class="cue">Open with your best result</div><div class="cue">Give the number behind it</div><div class="cue">Link it to this role</div></div></div></section>
+
+<section class="scene one end" id="s7"><svg viewBox="0 0 1030.27 159.47"><path fill="#fff" d="M3 154.3V5.3H58.4Q73.6 5.3 85.3 10.8Q97 16.3 103.6 26.8Q110.2 37.3 110.2 52.3Q110.2 67.7 102.9 78.5Q95.6 89.3 83.2 94.5L117.4 154.3H86.6L55.8 99.3H30.2V154.3ZM30.2 75.3H58.8Q66.2 75.3 71.6 72.4Q77 69.5 80 64.3Q83 59.1 83 52.3Q83 45.3 80 40.2Q77 35.1 71.6 32.2Q66.2 29.3 58.8 29.3H30.2ZM175.1 156.7Q159.15 156.7 146.07 149.33Q133 141.95 125.25 129.1Q117.5 116.25 117.5 99.9Q117.5 83.45 125.23 70.7Q132.95 57.95 146 50.58Q159.05 43.2 175.1 43.2Q191.15 43.2 204.13 50.55Q217.1 57.9 224.8 70.65Q232.5 83.4 232.5 99.9Q232.5 116.3 224.73 129.15Q216.95 142 203.98 149.35Q191 156.7 175.1 156.7ZM175.1 132.7Q183.95 132.7 190.7 128.5Q197.45 124.3 201.35 116.85Q205.25 109.4 205.25 99.9Q205.25 90.4 201.35 83.08Q197.45 75.75 190.7 71.48Q183.95 67.2 175.1 67.2Q166.25 67.2 159.43 71.48Q152.6 75.75 148.68 83.08Q144.75 90.4 144.75 99.9Q144.75 109.4 148.68 116.85Q152.6 124.3 159.43 128.5Q166.25 132.7 175.1 132.7ZM247.3 154.3V2.9H273.55V154.3ZM344.4 156.7Q327.6 156.7 315 149.1Q302.4 141.5 295.4 128.5Q288.4 115.5 288.4 99.7Q288.4 83.3 295.5 70.6Q302.6 57.9 314.9 50.5Q327.2 43.1 342.4 43.1Q355.2 43.1 364.9 47.3Q374.6 51.5 381.4 58.9Q388.2 66.3 391.8 75.8Q395.4 85.3 395.4 96.3Q395.4 99.1 395.1 102.1Q394.8 105.1 394 107.3H315.6Q316 112.9 318.2 117.7Q321.8 125.3 328.7 129.5Q335.6 133.7 344.6 133.7Q353.6 133.7 359.9 129.9Q366.2 126.1 369.8 119.7L391 130.1Q387.8 137.9 381 143.9Q374.2 149.9 364.9 153.3Q355.6 156.7 344.4 156.7ZM316.2 87.3H367.4Q367.2 83.7 366 80.3Q363.2 73.1 357.1 68.9Q351 64.7 342.4 64.7Q334.2 64.7 327.8 68.8Q321.4 72.9 318.2 80.9Q316.8 83.9 316.2 87.3ZM488.13 3A76.73 76.73 0 0 0 488.13 156.47V122.71A42.97 42.97 0 1 1 531.11 79.74H564.87A76.73 76.73 0 0 0 488.13 3ZM623.07 156.7Q610.47 156.7 601.17 151.1Q591.87 145.5 586.97 135.5Q582.07 125.5 582.07 112.1V45.5H608.27V109.9Q608.27 116.7 610.97 121.8Q613.67 126.9 618.77 129.8Q623.87 132.7 630.27 132.7Q636.67 132.7 641.67 129.8Q646.67 126.9 649.47 121.7Q652.27 116.5 652.27 109.3V45.5H678.47V154.3H653.67V141.1Q649.87 147.9 643.27 151.7Q634.67 156.7 623.07 156.7ZM697.77 154.3V45.6H724.02V154.3ZM697.77 33.3V5.3H724.02V33.3ZM776.07 154.3 733.27 45.5H761.87L787.67 116.5L813.47 45.5H842.07L799.27 154.3ZM901.07 156.7Q884.27 156.7 871.67 149.1Q859.07 141.5 852.07 128.5Q845.07 115.5 845.07 99.7Q845.07 83.3 852.17 70.6Q859.27 57.9 871.57 50.5Q883.87 43.1 899.07 43.1Q911.87 43.1 921.57 47.3Q931.27 51.5 938.07 58.9Q944.87 66.3 948.47 75.8Q952.07 85.3 952.07 96.3Q952.07 99.1 951.77 102.1Q951.47 105.1 950.67 107.3H872.27Q872.67 112.9 874.87 117.7Q878.47 125.3 885.37 129.5Q892.27 133.7 901.27 133.7Q910.27 133.7 916.57 129.9Q922.87 126.1 926.47 119.7L947.67 130.1Q944.47 137.9 937.67 143.9Q930.87 149.9 921.57 153.3Q912.27 156.7 901.07 156.7ZM872.87 87.3H924.07Q923.87 83.7 922.67 80.3Q919.87 73.1 913.77 68.9Q907.67 64.7 899.07 64.7Q890.87 64.7 884.47 68.8Q878.07 72.9 874.87 80.9Q873.47 83.9 872.87 87.3ZM966.87 154.3V45.5H991.47V60.7Q995.07 52.7 1001.27 49.1Q1009.47 44.3 1020.87 44.3H1027.27V67.5H1017.87Q1006.67 67.5 999.87 74.4Q993.07 81.3 993.07 93.7V154.3Z"/><rect data-d="tail" data-svg x="503.48" y="95.08" width="61.39" height="61.39" fill="none"/></svg><div style="overflow:hidden;margin-top:44px"><p id="tag" style="font-size:44px;letter-spacing:-.035em">The job hunt, done for you.</p></div></section>
+
+<div id="dot"><b></b></div>
+<script>
+const W = innerWidth, H = innerHeight, tall = H > W;
+if (tall) document.body.classList.add("tall");
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// when each scene is on; the next one comes in while the last is still leaving
+const AT = [0, 3.1, 6.7, 10.2, 14.3, 17.9, 21.2, 25.6], LENGTH = 28.6;
+window.LENGTH = LENGTH;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const p = (t, a, d) => clamp((t - a) / d);
+const out = (x) => 1 - (1 - x) ** 4, io = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2);
+const pop = (x) => (x <= 0 ? 0 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2);
+const mix = (a, b, x) => a + (b - a) * x;
+// the wall of jobs
+const OTHERS = ["Nurse", "Data Analyst", "Teacher", "Accountant", "Backend Engineer", "Chef", "Sales Lead", "Recruiter", "Driver", "UX Researcher", "Pharmacist", "Copywriter", "Site Engineer", "Support Lead", "Civil Engineer", "Editor", "Lab Scientist"];
+const PICK = ["Product Manager", "Product Manager, Growth", "Senior Product Manager"];
+[0, 1].forEach((c) => {
+  const col = document.createElement("div"); col.className = "col";
+  Array.from({ length: 16 }, (_, i) => {
+    const k = c ? (i === 7 ? 1 : -1) : [6, 8].indexOf(i) * 2, r = k < 0 ? OTHERS[(i * 2 + c * 7) % OTHERS.length] : PICK[k];
+    col.insertAdjacentHTML("beforeend", `<div class="job ${k < 0 ? "" : "pick"}" ${k < 0 ? "" : `data-k="${k}"`}><div>${r}</div><i></i>${k < 0 ? "" : `<span class="left">✓</span><span class="tick" data-d="t${k}" data-r="19"></span>`}</div>`);
+  });
+  $(".cols").append(col);
+});
+$(".wave").innerHTML = "<s></s>".repeat(38);
+// where the orange square is, and when it sets off for the next place
+const DOT = [[0, "stop"], [3.15, "scan"], [6.75, "c1"], [8.45, "c2"], [10.5, "t0", "✓"], [11.7, "t1", "✓"], [12.7, "t2", "✓"], [14.5, "send", "✓  Applied"], [18.0, "badge", "1"], [21.35, "live"], [25.7, "tail"]];
+const box = (k) => { const e = $(`[data-d=${k}]`), r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: "svg" in e.dataset ? r.width * 0.2 : +e.dataset.r * (tall && e.closest(".vis") ? 1.2 : 1) }; };
+window.seek = (t) => {
+  AT.forEach((a, i) => {
+    const s = $("#s" + i), end = AT[i + 1] ?? 99;
+    const inn = i ? out(p(t, a - 0.1, 0.9)) : 1, off = io(p(t, end - 0.5, 0.55));
+    s.style.visibility = t >= a - 0.1 && off < 1 ? "visible" : "hidden";
+    s.style.opacity = Math.min(i ? p(t, a - 0.08, 0.28) : 1, 1 - off);
+    s.style.transform = `translateX(${(1 - inn) * W * 0.16 - off * W * 0.14}px) scale(${1 - off * 0.05})`;
+    $$(".ln > span", s).forEach((e, k) => (e.style.transform = `translateY(${120 * (1 - out(p(t, a + (i ? 0.08 : k === 2 ? 1.5 : 0.1) + k * 0.12, 0.8)))}%)`));
+    const sub = $(".sub", s); if (sub) { const x = out(p(t, a + 0.45, 0.8)); sub.style.opacity = x; sub.style.transform = `translateY(${18 * (1 - x)}px)`; }
+  });
+  $("#glow").style.opacity = mix(0.5, 1, io(p(t, 2, 24)));
+  $("#glow").style.transform = `translateX(${Math.sin(t / 3.2) * 70}px) scale(${1 + Math.sin(t / 2.3) * 0.05})`;
+  // 1: the CV is read from top to bottom, and what it says comes out
+  let a = AT[1];
+  const sc = io(p(t, a + 0.75, 1.9));
+  $("#scan").style.transform = `translateY(${sc * 422}px)`;
+  $("#cv").style.transform = `rotate(${-4 * (1 - out(p(t, a, 1)))}deg)`;
+  $$("#cv .bar").forEach((e, k) => (e.style.background = sc * 430 > 85 + k * 42 ? "#ffb8a4" : "#e9e9ec"));
+  $$("#s1 .chip").forEach((e, k) => { const x = pop(p(t, a + 1.35 + k * 0.42, 0.5)); e.style.transform = `scale(${x})`; e.style.opacity = clamp(x * 2); });
+  // 2: typed
+  a = AT[2];
+  const type = (s, from, d) => s.slice(0, Math.round(s.length * p(t, from, d)));
+  $("#ty1").textContent = type("Product manager", a + 0.75, 0.9);
+  $("#ty2").textContent = type("Lagos, or remote", a + 2.15, 0.8);
+  // 3: the wall runs past and slows down; three are kept
+  a = AT[3];
+  // row 7 stops in the middle of the wall
+  const rest = $("#wall").clientHeight / 2 - 64 - 7 * 148;
+  $$(".col").forEach((e, k) => (e.style.transform = `translateY(${rest + (k ? 24 : -24) + (1 - out(p(t, a - 0.1, 2.6))) * (k ? -560 : 620) + (t - a) * (k ? 7 : -7)}px)`));
+  $$(".job.pick").forEach((e) => { const at = [10.95, 12.15, 13.15][+e.dataset.k], on = out(p(t, at, 0.4)); e.style.setProperty("--on", on); e.firstElementChild.style.color = on > 0.4 ? "#1a1a1c" : ""; $("i", e).style.background = on > 0.4 ? "#e4e4e8" : ""; e.style.transform = `scale(${1 + 0.045 * on})`; $(".left", e).style.opacity = t > [11.75, 12.75, 14.55][+e.dataset.k] ? 1 : 0; });
+  $$(".job:not(.pick)").forEach((e) => (e.style.opacity = mix(1, 0.45, p(t, 11, 1))));
+  // 4: the form fills itself in
+  a = AT[4];
+  $$("#s4 .row").forEach((e, k) => { $(".fill", e).style.transform = `scaleX(${io(p(t, a + 0.45 + k * 0.42, 0.55))})`; $(".ok", e).style.transform = `scale(${pop(p(t, a + 0.85 + k * 0.42, 0.45))})`; });
+  // 5: replies land one after another
+  a = AT[5];
+  $$(".note").forEach((e, k) => { const x = out(p(t, a + 0.15 + (2 - k) * 0.28, 0.8)); e.style.opacity = x; e.style.transform = `translateY(${(1 - x) * -70}px) scale(${mix(0.9, k ? 1 : 1 + 0.03 * Math.sin(Math.PI * p(t, a + 1.3, 0.6)), x)})`; });
+  // 6: a question is heard, and what to say comes up
+  a = AT[6];
+  $$(".wave s").forEach((e, k) => { const loud = mix(1, 0.12, io(p(t, a + 1.5, 0.5))); e.style.transform = `scaleY(${0.08 + loud * 0.85 * Math.abs(Math.sin(k * 1.7 + t * 6) * Math.sin(k * 0.45 + t * 2.1))})`; });
+  $$(".cue").forEach((e, k) => { const x = out(p(t, a + 1.4 + k * 0.45, 0.6)); e.style.opacity = x; e.style.transform = `translateX(${(1 - x) * 50}px)`; });
+  // 7: the name
+  $("#tag").style.transform = `translateY(${110 * (1 - out(p(t, AT[7] + 0.55, 0.8)))}%)`;
+  // the square itself
+  let i = DOT.length - 1; while (i && t < DOT[i][0]) i--;
+  const to = box(DOT[i][1]), from = i ? box(DOT[i - 1][1]) : to, d = i >= 5 && i <= 6 ? 0.5 : 0.75;
+  const x = i ? io(p(t, DOT[i][0], d)) : 1, q = {};
+  for (const k of "xywhr") q[k] = mix(from[k], to[k], x);
+  // on its way it is a small square again
+  const mid = i ? Math.sin(Math.PI * x) * 0.55 : 0;
+  const small = tall ? 34 : 28, cx = q.x + q.w / 2, cy = q.y + q.h / 2 - Math.sin(Math.PI * x) * (i ? 46 : 0);
+  q.w = mix(q.w, small, mid); q.h = mix(q.h, small, mid); q.r = mix(q.r, small * 0.2, mid);
+  const live = DOT[i][1] === "live" && x === 1 ? 1 + 0.18 * Math.sin(t * 7) : 1;
+  const first = i ? 1 : pop(p(t, 0.75, 0.45));
+  const press = DOT[i][1] === "send" ? 1 - 0.05 * Math.sin(Math.PI * p(t, 16.35, 0.35)) : 1;
+  const wink = /^c/.test(DOT[i][1]) && x === 1 && p(t, 9.9, 1) === 0 && t > 9.75 && (t * 2) % 1 > 0.5 ? 0 : 1;
+  Object.assign($("#dot").style, { left: cx - q.w / 2 + "px", top: cy - q.h / 2 + "px", width: q.w + "px", height: q.h + "px", borderRadius: q.r + "px", transform: `scale(${live * first * press})`, opacity: wink });
+  const b = $("#dot b"), word = DOT[i][1] === "send" ? (t > 16.4 ? "✓  Applied" : "Send") : DOT[i][2] || "";
+  b.textContent = word; b.style.opacity = p(x, 0.8, 0.2); b.style.fontSize = (word.length > 2 ? 29 : 23) * (tall ? 1.2 : 1) + "px";
+};
+window.ready = document.fonts.load("600 20px PJ").then(() => document.fonts.ready).then(() => seek(0));
+</script>
+</body>
+</html>

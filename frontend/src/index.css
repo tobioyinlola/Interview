@@ -35,7 +35,7 @@
     @apply min-h-[52px] max-w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink transition-colors placeholder:text-muted/70 focus:border-accent-strong focus:outline-none focus:ring-1 focus:ring-accent-strong;
   }
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition motion-safe:active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-accent text-ink hover:bg-accent-light disabled:bg-[#E8E8EB] disabled:text-muted disabled:opacity-100;
