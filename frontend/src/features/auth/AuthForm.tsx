@@ -275,7 +275,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                     <Link to="/privacy" className="underline">
                       Privacy Policy
                     </Link>
-                    , and to practise only with a partner who knows the
+                    , and to use interview help only with people who know the
                     assistant is on.
                   </p>
                 )}
@@ -422,7 +422,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                       <Link to="/privacy" className="underline">
                         Privacy Policy
                       </Link>
-                      . I will only practise with a partner who knows the
+                      . I will use interview help only with people who know the
                       assistant is on.
                       {asked && !agreed && (
                         <span className="mt-1 block text-red-700">
@@ -504,8 +504,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Link to="/privacy" className="underline">
               privacy notice
             </Link>
-            . Mock interviews only, with a partner who knows the assistant is
-            on.
+            . Interview help only with people who know the assistant is on.
           </p>
         )}
       </div>

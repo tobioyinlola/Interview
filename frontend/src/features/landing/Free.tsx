@@ -16,7 +16,7 @@ export function Free({ plans }: { plans?: Plans }) {
       : "Applications sent for you",
     "A new search every day",
     "Proof of every application",
-    "Interview practice, on request",
+    "Interview support, on request",
   ];
   return (
     <section

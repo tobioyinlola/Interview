@@ -53,12 +53,12 @@ export function Features({
         </Tile>
         <Tile
           className="bg-surface md:col-span-3"
-          title="Interview practice"
-          line="Rehearse on a real call with a partner who knows the assistant is on. Get answers from your CV, then a score."
+          title="Interview support"
+          line="It hears the question and brings up ideas from your own CV while you talk, wherever AI help is allowed. Rehearse first, and get a score."
           to="/signup"
           action="Request an interview"
         >
-          <Practice />
+          <Support />
         </Tile>
         <Tile
           className="bg-surface md:col-span-4 md:!flex-row md:items-center md:gap-8 [&>*]:md:flex-1"
@@ -277,14 +277,13 @@ function Letter() {
   );
 }
 
-function Practice() {
+/** A question is heard, and what to say comes up. */
+function Support() {
   const { ref, on } = useSeen<HTMLDivElement>();
   const still = useStill();
   return (
     <div ref={ref} aria-hidden="true" className="rounded-3xl bg-canvas p-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-semibold">Tell me about a hard deadline.</span>
-      </div>
+      <p className="font-semibold">Why are you right for this?</p>
       <div className="mt-4 flex h-12 items-center gap-1">
         {Array.from({ length: 36 }, (_, i) => (
           <span
@@ -298,21 +297,20 @@ function Practice() {
           />
         ))}
       </div>
-      <ul className="mt-5 flex flex-wrap gap-2 text-sm font-medium">
-        {["Structure", "Relevance", "Pace", "Evidence"].map((k, i) => (
+      <ul className="mt-4 space-y-2 font-medium">
+        {[
+          "Open with your best result",
+          "Give the number behind it",
+          "Link it to this role",
+        ].map((k, i) => (
           <m.li
             key={k}
-            className="flex items-center gap-2 rounded-full bg-surface px-3.5 py-2"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={on ? { opacity: 1, scale: 1 } : {}}
-            transition={{
-              type: "spring",
-              stiffness: 260,
-              damping: 18,
-              delay: 0.3 + i * 0.14,
-            }}
+            className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3"
+            initial={{ opacity: 0, x: 30 }}
+            animate={on ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.6, delay: 0.9 + i * 0.4, ease: EASE }}
           >
-            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
             {k}
           </m.li>
         ))}

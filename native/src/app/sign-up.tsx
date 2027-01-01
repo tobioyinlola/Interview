@@ -76,7 +76,7 @@ export default function SignUp() {
       <GoogleButton mode="signup" code={code.trim()}>
         <T kind="small" style={{ textAlign: "center" }}>
           By continuing with Google you agree to our Terms and Privacy Policy, linked below, and to
-          practise only with a partner who knows the assistant is on.
+          use interview help only with people who know the assistant is on.
         </T>
       </GoogleButton>
       <View
@@ -151,7 +151,7 @@ export default function SignUp() {
       <Toggle label="Email me tips and news (optional)" value={news} onChange={setNews} />
       <Toggle
         label="I agree to the Terms and the Privacy Policy"
-        hint="Practice interviews are only with a partner who knows the assistant is on."
+        hint="Interview help is only with people who know the assistant is on."
         value={agreed}
         onChange={setAgreed}
       />

@@ -63,7 +63,7 @@ describe("HelpPage", () => {
     await userEvent.click(q);
     expect(details).toHaveAttribute("open");
     expect(
-      within(details).getByText(/No\. RoleQuiver is for mock interviews/),
+      within(details).getByText(/Only where the interviewer has allowed it/),
     ).toBeInTheDocument();
   });
 

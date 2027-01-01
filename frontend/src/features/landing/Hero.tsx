@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ANDROID_DOWNLOAD_URL } from "./downloadLinks";
+import { Film } from "./Film";
 import { EASE, Rise, useStill } from "./motion";
 import { useOpenJobs } from "./openJobs";
 import { Count, TryIt } from "./TryIt";
@@ -30,18 +31,9 @@ const LANES = [
   ["Support Lead", "Copywriter", "Mechanical Engineer", "Recruiter", "Driver"],
 ];
 
-export function Hero({
-  free,
-  days,
-  onStill,
-}: {
-  free?: number;
-  days?: number;
-  onStill: () => void;
-}) {
+export function Hero({ free, days }: { free?: number; days?: number }) {
   const still = useStill();
   const stage = useRef<HTMLDivElement>(null);
-  const [picks, setPicks] = useState(0);
   const all = useOpenJobs("", "").data;
   const { scrollYProgress } = useScroll({
     target: stage,
@@ -52,7 +44,7 @@ export function Hero({
   return (
     <section
       aria-label="Start here"
-      className="overflow-hidden pb-16 pt-8 sm:pb-24 sm:pt-12"
+      className="overflow-hidden pb-6 pt-8 sm:pb-8 sm:pt-12"
     >
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
         <p className="mb-5 flex min-h-9 justify-center sm:mb-7">
@@ -116,46 +108,64 @@ export function Hero({
 
       <div
         ref={stage}
-        id="try"
-        className="relative mx-auto mt-10 max-w-6xl scroll-mt-20 px-4 [perspective:1400px] sm:mt-12 sm:px-6"
+        id="film"
+        className="mx-auto mt-10 max-w-6xl scroll-mt-20 px-4 [perspective:1400px] sm:mt-12 sm:px-6"
       >
-        <m.section
-          aria-labelledby="try-h"
+        <m.div
           style={still ? undefined : { rotateX, scale }}
-          className="relative origin-bottom overflow-hidden rounded-[2rem] bg-ink text-surface sm:rounded-[2.75rem]"
+          className="origin-bottom overflow-hidden rounded-[2rem] bg-ink text-surface sm:rounded-[2.75rem]"
         >
-          <m.div
-            aria-hidden="true"
-            className="absolute -bottom-1/2 left-[5%] h-[85%] w-[90%] rounded-[50%] bg-glow blur-[90px]"
-            initial={{ opacity: 0.55 }}
-            // it glows brighter with every job they pick
-            animate={{ opacity: Math.min(0.55 + picks * 0.15, 1) }}
-            transition={{ duration: 0.7 }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-[8%] hidden space-y-8 sm:block"
-          >
-            {LANES.map((lane, i) => (
-              <Lane key={i} roles={lane} back={i % 2 === 1} />
-            ))}
-          </div>
-          <TryIt onPick={() => setPicks((n) => n + 1)} />
-          <button
-            type="button"
-            onClick={onStill}
-            className="absolute bottom-4 left-5 flex h-11 w-11 items-center justify-center rounded-full bg-surface/15 text-surface hover:bg-surface/25 lg:bottom-5"
-            aria-label={still ? "Play the animations" : "Pause the animations"}
-          >
-            {still ? (
-              <Play className="h-4 w-4" />
-            ) : (
-              <Pause className="h-4 w-4" />
-            )}
-          </button>
-        </m.section>
+          <Film />
+        </m.div>
       </div>
     </section>
+  );
+}
+
+/** Their turn, right after the film: real jobs to sort. */
+export function Turn({ onStill }: { onStill: () => void }) {
+  const still = useStill();
+  const [picks, setPicks] = useState(0);
+  return (
+    <div
+      id="try"
+      className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 sm:pb-24"
+    >
+      <m.section
+        aria-labelledby="try-h"
+        initial={still ? false : { opacity: 0, y: 60 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.8, ease: EASE }}
+        className="relative overflow-hidden rounded-[2rem] bg-ink text-surface sm:rounded-[2.75rem]"
+      >
+        <m.div
+          aria-hidden="true"
+          className="absolute -bottom-1/2 left-[5%] h-[85%] w-[90%] rounded-[50%] bg-glow blur-[90px]"
+          initial={{ opacity: 0.55 }}
+          // it glows brighter with every job they pick
+          animate={{ opacity: Math.min(0.55 + picks * 0.15, 1) }}
+          transition={{ duration: 0.7 }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-[8%] hidden space-y-8 sm:block"
+        >
+          {LANES.map((lane, i) => (
+            <Lane key={i} roles={lane} back={i % 2 === 1} />
+          ))}
+        </div>
+        <TryIt onPick={() => setPicks((n) => n + 1)} />
+        <button
+          type="button"
+          onClick={onStill}
+          className="absolute bottom-4 left-5 flex h-11 w-11 items-center justify-center rounded-full bg-surface/15 text-surface hover:bg-surface/25 lg:bottom-5"
+          aria-label={still ? "Play the animations" : "Pause the animations"}
+        >
+          {still ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+        </button>
+      </m.section>
+    </div>
   );
 }
 

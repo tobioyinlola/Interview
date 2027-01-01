@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
@@ -82,11 +82,11 @@ describe("landing page", () => {
     ]) {
       expect(text).not.toMatch(invented);
     }
-    expect(text).toMatch(/partner who knows/i); // the consent positioning is on the page
+    expect(text).toMatch(/wherever AI help is allowed/i); // the consent positioning is on the page
     expect(text).not.toMatch(/no feature to hide/i); // not true of the apps
   });
 
-  it("shows no made-up companies, people or examples, no film, and no prices", async () => {
+  it("shows no made-up companies, people or examples, and no prices", async () => {
     site();
     const { container } = renderApp(<App />, "/");
     await screen.findByRole("heading", { level: 1 });
@@ -100,7 +100,6 @@ describe("landing page", () => {
       /\bbuy\b|\bpay for\b/i,
     ])
       expect(text).not.toMatch(gone);
-    expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
   });
 });
@@ -228,6 +227,45 @@ describe("trying it before signing up", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/jobs open right now/)).toBeNull();
+  });
+});
+
+describe("the film", () => {
+  it("is at the top, says what it shows, and can be stopped", async () => {
+    site();
+    renderApp(<App />, "/");
+    const film = await screen.findByLabelText(/^A short film without sound/);
+    expect(film).toHaveAttribute("playsinline");
+    expect(
+      screen.getByRole("button", { name: /(Play|Pause) the film/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("ends on the way in, and can be seen again", async () => {
+    site();
+    renderApp(<App />, "/");
+    const top = within(
+      await screen.findByRole("region", { name: "Start here" }),
+    );
+    expect(top.getAllByRole("link", { name: /for free/ })).toHaveLength(1);
+    fireEvent.ended(screen.getByLabelText(/^A short film/));
+    expect(top.getAllByRole("link", { name: /for free/ })).toHaveLength(2);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Play the film again" }),
+    );
+    expect(top.getAllByRole("link", { name: /for free/ })).toHaveLength(1);
+  });
+
+  it("offers interview support only where it is allowed", async () => {
+    site();
+    const { container } = renderApp(<App />, "/");
+    expect(
+      await screen.findByRole("heading", { name: "Interview support" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/wherever AI help is allowed\./),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/interview practice/i);
   });
 });
 

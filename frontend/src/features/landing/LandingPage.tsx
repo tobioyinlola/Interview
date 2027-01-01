@@ -18,7 +18,7 @@ import { SiteFooter, SiteHeader, SkipLink } from "../site/Site";
 import { Downloads } from "./Downloads";
 import { Features } from "./Features";
 import { Free } from "./Free";
-import { Hero } from "./Hero";
+import { Hero, Turn } from "./Hero";
 import { BIG, EASE, Rise, Still, useStill } from "./motion";
 import { Story } from "./Story";
 import { Why } from "./Why";
@@ -60,8 +60,8 @@ export function LandingPage() {
               <Hero
                 free={plans?.free_daily_applications}
                 days={plans?.free_application_days}
-                onStill={() => setChosen(!still)}
               />
+              <Turn onStill={() => setChosen(!still)} />
               <Why />
               <Story />
               <Features
@@ -155,6 +155,10 @@ function Questions({ plans }: { plans?: Plans }) {
           ],
         ]
       : []),
+    [
+      "Can it help during an interview?",
+      "Yes, where the interviewer allows AI help. It listens, and brings up ideas from your own CV while you talk. You can rehearse with a friend first.",
+    ],
     [
       "Can I stop?",
       "Yes, at any time. You can also delete your account and everything in it from Settings.",

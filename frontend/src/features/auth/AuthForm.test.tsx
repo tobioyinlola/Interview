@@ -105,7 +105,9 @@ describe("sign up page", () => {
     api(false);
     renderApp(<App />, "/signup");
     await screen.findByLabelText("Email address");
-    expect(agree().closest("label")).toHaveTextContent(/partner who knows/i);
+    expect(agree().closest("label")).toHaveTextContent(
+      /people who know the assistant is on/i,
+    );
     expect(
       screen.getByRole("link", { name: "Terms and Conditions" }),
     ).toHaveAttribute("href", "/terms");
