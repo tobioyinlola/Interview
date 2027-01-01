@@ -134,6 +134,15 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
+/** The applications that are not known to have arrived, said beside the number that are. */
+export const alsoSent = (a: { unconfirmed?: number; by_hand?: number }) =>
+  [
+    a.unconfirmed ? `${num(a.unconfirmed)} not confirmed` : "",
+    a.by_hand ? `${num(a.by_hand)} by hand` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 export function Stat({
   label,
   value,

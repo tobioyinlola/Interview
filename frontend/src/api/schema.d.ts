@@ -4916,6 +4916,27 @@ export interface components {
             desktop?: components["schemas"]["DesktopRelease"] | null;
             ui?: components["schemas"]["UiRelease"] | null;
         };
+        /**
+         * ApplicationCounts
+         * @description Job applications since the start. Startup pitches are not applications.
+         */
+        ApplicationCounts: {
+            /**
+             * By Hand
+             * @default 0
+             */
+            by_hand: number;
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Unconfirmed
+             * @default 0
+             */
+            unconfirmed: number;
+        };
         /** ApplicationDetail */
         ApplicationDetail: {
             /**
@@ -7443,6 +7464,9 @@ export interface components {
         };
         /** OverviewOut */
         OverviewOut: {
+            /** Applicants */
+            applicants: number;
+            applications: components["schemas"]["ApplicationCounts"];
             /** Avg Questions Per Session */
             avg_questions_per_session: number | null;
             /** Avg Session Seconds */
@@ -9463,6 +9487,7 @@ export interface components {
         };
         /** UserDetailOut */
         UserDetailOut: {
+            applications: components["schemas"]["ApplicationCounts"];
             /** Attribution */
             attribution: {
                 [key: string]: unknown;
@@ -9502,6 +9527,8 @@ export interface components {
         };
         /** UserRow */
         UserRow: {
+            /** Applications */
+            applications: number;
             /** Companies */
             companies: number;
             /** Created At */

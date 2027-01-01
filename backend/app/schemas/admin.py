@@ -35,9 +35,19 @@ class HealthCounts(BaseModel):
     wrong_passwords_24h: int
 
 
+class ApplicationCounts(BaseModel):
+    """Job applications since the start. Startup pitches are not applications."""
+
+    sent: int = 0  # known to have arrived: the employer's site or mailbox showed it
+    unconfirmed: int = 0  # went out, but nothing has shown that it arrived
+    by_hand: int = 0  # the person sent it themselves and said so
+
+
 class OverviewOut(BaseModel):
     days: int
     total_users: int
+    applications: ApplicationCounts  # everyone, all time
+    applicants: int  # people with at least one sent
     new_users: int  # in the window
     new_users_prev: int  # in the window before it, for the trend
     dau: int
@@ -62,6 +72,7 @@ class UserRow(BaseModel):
     created_at: str
     last_active_at: str | None
     sessions: int
+    applications: int  # sent, all time
     companies: int
     has_cv: bool
     onboarded: bool
@@ -100,6 +111,7 @@ class CreditBreakdown(BaseModel):
 class UserDetailOut(BaseModel):
     user: UserRow
     credits: CreditBreakdown
+    applications: ApplicationCounts
     referral_code: str | None
     share_needed: bool = False  # their free applications wait until they have shared
     referred_by: str | None  # the inviter's email

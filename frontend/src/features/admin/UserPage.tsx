@@ -3,7 +3,7 @@ import { TagEditor } from "./marketing/TagChips";
 import { Link, useParams } from "react-router-dom";
 
 import { useAdminUser, useGrantCredits, useUnlockFree } from "./api";
-import { Empty, Failed, Loading, Stat, num, when } from "./ui";
+import { Empty, Failed, Loading, Stat, alsoSent, num, when } from "./ui";
 
 /** One account: who they are, what they have done, and a way to give them free interviews. */
 export function UserPage() {
@@ -58,9 +58,14 @@ export function UserPage() {
       <TagEditor userId={u.id} tags={u.tags ?? []} />
 
       <dl
-        className="grid grid-cols-2 gap-3 md:grid-cols-4"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3"
         aria-label="Account summary"
       >
+        <Stat
+          label="Applications sent"
+          value={num(d.applications.sent)}
+          hint={alsoSent(d.applications) || "all time"}
+        />
         <Stat label="Interviews" value={num(u.sessions)} />
         <Stat label="Companies" value={num(u.companies)} />
         <Stat label="CV uploaded" value={u.has_cv ? "Yes" : "No"} />

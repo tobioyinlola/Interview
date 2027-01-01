@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ClockIcon, MicIcon, PlusIcon, UsersIcon } from "../../app/icons";
+import {
+  ClockIcon,
+  MicIcon,
+  PlusIcon,
+  SendIcon,
+  UsersIcon,
+} from "../../app/icons";
 import { useOverview } from "./api";
 import {
   Bar,
@@ -13,6 +19,7 @@ import {
   Panel,
   Stat,
   Trend,
+  alsoSent,
   duration,
   num,
   pct,
@@ -64,6 +71,21 @@ export function OverviewPage() {
           </span>
         </div>
       )}
+
+      <dl aria-label="Applications">
+        <Stat
+          label="Applications sent"
+          value={num(d.applications.sent)}
+          to="/admin/users?sort=applications"
+          hint={[
+            `all time, for ${num(d.applicants)} ${d.applicants === 1 ? "person" : "people"}`,
+            alsoSent(d.applications),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          icon={<SendIcon className="h-4 w-4" />}
+        />
+      </dl>
 
       <dl
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
