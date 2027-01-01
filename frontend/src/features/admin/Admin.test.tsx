@@ -19,6 +19,8 @@ const base = (routes: Record<string, () => object> = {}) =>
 const overview = {
   days: 30,
   total_users: 120,
+  applications: { sent: 1234, unconfirmed: 58, by_hand: 0 },
+  applicants: 17,
   new_users: 40,
   new_users_prev: 20,
   dau: 9,
@@ -228,6 +230,7 @@ const row = (over: object = {}) => ({
   created_at: "2026-11-10T10:00:00Z",
   last_active_at: "2026-11-20T10:00:00Z",
   sessions: 2,
+  applications: 41,
   companies: 1,
   has_cv: true,
   onboarded: true,
@@ -349,6 +352,7 @@ const detail = {
     credits_available: 1,
   }),
   credits: { trial: 1, gifted: 0, referral: 0, paid: 0, used: 0 },
+  applications: { sent: 41, unconfirmed: 0, by_hand: 2 },
   referral_code: "abc23xyz",
   referred_by: "ann@example.com",
   invited: 0,
@@ -1115,5 +1119,35 @@ describe("admin console: jump to", () => {
     expect(await screen.findByLabelText(/Search by name or email/)).toHaveValue(
       "ada@x.com",
     );
+  });
+});
+
+describe("admin console: applications", () => {
+  it("says how many were sent by everyone since the start, and leads to who", async () => {
+    base({ "GET /api/admin/overview": () => ({ json: overview }) });
+    renderApp(<App />, "/admin");
+    expect(
+      await screen.findByRole("link", { name: /Applications sent: 1,234/ }),
+    ).toHaveAttribute("href", "/admin/users?sort=applications");
+    expect(
+      screen.getByText("all time, for 17 people · 58 not confirmed"),
+    ).toBeInTheDocument();
+  });
+
+  it("says how many each person has sent, in the list and on their page", async () => {
+    base({
+      "GET /api/admin/users": () => ({ json: { total: 1, items: [row()] } }),
+      "GET /api/admin/users/u9": () => ({ json: detail }),
+    });
+    renderApp(<App />, "/admin/users/u9");
+    const label = await screen.findByText("Applications sent");
+    expect(label.closest("div")?.parentElement).toHaveTextContent("41");
+    expect(screen.getByText("2 by hand")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "← All users" }));
+    const table = within(await screen.findByRole("table", { name: "People" }));
+    expect(
+      table.getByRole("columnheader", { name: "Applications" }),
+    ).toBeInTheDocument();
+    expect(table.getByText("41")).toBeInTheDocument();
   });
 });

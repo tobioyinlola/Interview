@@ -1415,6 +1415,28 @@
         "title": "AppReleasesOut",
         "type": "object"
       },
+      "ApplicationCounts": {
+        "description": "Job applications since the start. Startup pitches are not applications.",
+        "properties": {
+          "by_hand": {
+            "default": 0,
+            "title": "By Hand",
+            "type": "integer"
+          },
+          "sent": {
+            "default": 0,
+            "title": "Sent",
+            "type": "integer"
+          },
+          "unconfirmed": {
+            "default": 0,
+            "title": "Unconfirmed",
+            "type": "integer"
+          }
+        },
+        "title": "ApplicationCounts",
+        "type": "object"
+      },
       "ApplicationDetail": {
         "properties": {
           "attempts": {
@@ -8300,6 +8322,13 @@
       },
       "OverviewOut": {
         "properties": {
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "applications": {
+            "$ref": "#/components/schemas/ApplicationCounts"
+          },
           "avg_questions_per_session": {
             "anyOf": [
               {
@@ -8391,6 +8420,8 @@
         "required": [
           "days",
           "total_users",
+          "applications",
+          "applicants",
           "new_users",
           "new_users_prev",
           "dau",
@@ -13383,6 +13414,9 @@
       },
       "UserDetailOut": {
         "properties": {
+          "applications": {
+            "$ref": "#/components/schemas/ApplicationCounts"
+          },
           "attribution": {
             "anyOf": [
               {
@@ -13467,6 +13501,7 @@
         "required": [
           "user",
           "credits",
+          "applications",
           "referral_code",
           "referred_by",
           "invited",
@@ -13503,6 +13538,10 @@
       },
       "UserRow": {
         "properties": {
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
           "companies": {
             "title": "Companies",
             "type": "integer"
@@ -13611,6 +13650,7 @@
           "created_at",
           "last_active_at",
           "sessions",
+          "applications",
           "companies",
           "has_cv",
           "onboarded",
@@ -17859,7 +17899,7 @@
             "required": false,
             "schema": {
               "default": "newest",
-              "pattern": "^(newest|oldest|active|sessions)$",
+              "pattern": "^(newest|oldest|active|sessions|applications)$",
               "title": "Sort",
               "type": "string"
             }

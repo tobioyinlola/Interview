@@ -411,6 +411,7 @@ describe("marketing: tags on a person", () => {
       "GET /api/admin/users/u1": () => ({
         json: {
           user,
+          applications: { sent: 0, unconfirmed: 0, by_hand: 0 },
           credits: { trial: 1, gifted: 0, referral: 0, paid: 0, used: 0 },
           referral_code: "abc",
           referred_by: null,

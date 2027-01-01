@@ -9,9 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.models import (
+    Application,
     Campaign,
     Company,
     Event,
+    JobPosting,
     Note,
     PracticeSession,
     Referral,
@@ -818,3 +820,42 @@ async def test_deleting_an_account_takes_it_out_of_the_console(boss, world, new_
     log = (await boss.get("/api/admin/activity?limit=200")).json()["items"]
     assert not any(i["user_email"] == "bob@example.com" for i in log)
     assert any(i["kind"] == "user.deleted" for i in log)  # the fact remains, with no one attached
+
+
+# ------------------------------------------------------------------------------ applications
+
+
+async def test_applications_are_counted_for_everyone_and_for_each_person(boss, world, db):
+    async def add(who: str, *statuses: str) -> None:
+        for status in statuses:
+            job = JobPosting(
+                canonical_key=uuid.uuid4().hex,
+                company="Acme",
+                title="Analyst",
+                application_url="https://jobs.example/1",
+                source="test",
+            )
+            db.add(job)
+            await db.flush()
+            db.add(Application(user_id=world[who], posting_id=job.id, status=status))
+
+    await add("bob", "submitted", "sent_email", "confirmation_pending", "queued", "failed")
+    await add("ann", "submitted", "applied_by_you", "skipped")
+    await db.commit()
+
+    d = (await boss.get("/api/admin/overview?days=1")).json()
+    assert d["applications"] == {"sent": 3, "unconfirmed": 1, "by_hand": 1}
+    assert d["applicants"] == 2
+
+    bob = (await boss.get(f"/api/admin/users/{world['bob']}")).json()
+    assert bob["applications"] == {"sent": 2, "unconfirmed": 1, "by_hand": 0}
+    assert bob["user"]["applications"] == 2
+    dan = (await boss.get(f"/api/admin/users/{world['dan']}")).json()
+    assert dan["applications"] == {"sent": 0, "unconfirmed": 0, "by_hand": 0}
+
+    rows = (await boss.get("/api/admin/users?sort=applications")).json()["items"]
+    assert [(r["email"], r["applications"]) for r in rows[:2]] == [
+        ("bob@example.com", 2),
+        ("ann@example.com", 1),
+    ]
+    assert rows[0]["sessions"] == 0  # counting applications does not multiply anything else

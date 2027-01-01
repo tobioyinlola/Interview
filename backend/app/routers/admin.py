@@ -217,7 +217,7 @@ async def overview(
 @router.get("/users")
 async def users(
     q: str = Query(default="", max_length=100),
-    sort: str = Query(default="newest", pattern="^(newest|oldest|active|sessions)$"),
+    sort: str = Query(default="newest", pattern="^(newest|oldest|active|sessions|applications)$"),
     limit: int = Query(default=25, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     _: User = Depends(require_admin),  # noqa: B008

@@ -22,6 +22,7 @@ const PAGE = 25;
 const SORTS: [string, string][] = [
   ["newest", "Newest first"],
   ["active", "Most recently active"],
+  ["applications", "Most applications"],
   ["sessions", "Most interviews"],
   ["oldest", "Oldest first"],
 ];
@@ -113,6 +114,7 @@ export function UsersPage() {
               "Person",
               "Joined",
               "Last active",
+              "Applications",
               "Interviews",
               "CV",
               "Credits",
@@ -145,6 +147,7 @@ export function UsersPage() {
                 <td className="px-4 py-3 text-muted">
                   {when(u.last_active_at)}
                 </td>
+                <td className="px-4 py-3">{num(u.applications)}</td>
                 <td className="px-4 py-3">{num(u.sessions)}</td>
                 <td className="px-4 py-3">
                   {u.has_cv ? (

@@ -12,6 +12,7 @@ from sqlalchemy import Select, and_, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
+    Application,
     Company,
     Event,
     Note,
@@ -27,6 +28,7 @@ from app.models import (
 from app.schemas.admin import (
     ActivityItem,
     ActivityOut,
+    ApplicationCounts,
     ChannelRow,
     CreditBreakdown,
     EmailKindRow,
@@ -49,6 +51,7 @@ from app.schemas.admin import (
 )
 from app.schemas.marketing import TagOut
 from app.services import tags as tag_service
+from app.services.admin_autoapply import SENT
 from app.services.email_templates import CATALOG
 from app.services.events import EVENT_KINDS
 
@@ -116,6 +119,19 @@ async def _active_users(db: AsyncSession, within: timedelta) -> int:
             Event.created_at >= _now() - within,
         ),
     )
+
+
+async def _applications(db: AsyncSession, user_id: uuid.UUID | None = None) -> ApplicationCounts:
+    """How many applications went out since the start, for everyone or one person."""
+    q = select(
+        func.count().filter(Application.status.in_(SENT)),
+        func.count().filter(Application.status == "confirmation_pending"),
+        func.count().filter(Application.status == "applied_by_you"),
+    )
+    if user_id:
+        q = q.where(Application.user_id == user_id)
+    sent, unconfirmed, by_hand = (await db.execute(q)).one()
+    return ApplicationCounts(sent=sent, unconfirmed=unconfirmed, by_hand=by_hand)
 
 
 async def overview(db: AsyncSession, days: int) -> OverviewOut:
@@ -255,6 +271,11 @@ async def overview(db: AsyncSession, days: int) -> OverviewOut:
     return OverviewOut(
         days=days,
         total_users=total,
+        applications=await _applications(db),
+        applicants=await _count(
+            db,
+            select(func.count(distinct(Application.user_id))).where(Application.status.in_(SENT)),
+        ),
         new_users=new,
         new_users_prev=new_prev,
         dau=await _active_users(db, timedelta(days=1)),
@@ -338,6 +359,7 @@ def _row(
     u: User,
     *,
     sessions: int,
+    applications: int,
     companies: int,
     has_cv: bool,
     credits: int,
@@ -355,6 +377,7 @@ def _row(
         created_at=u.created_at.isoformat(),
         last_active_at=_iso(last_active),
         sessions=sessions,
+        applications=applications,
         companies=companies,
         has_cv=has_cv,
         onboarded=u.onboarded_at is not None,
@@ -375,6 +398,7 @@ def _user_query() -> tuple[Any, dict[str, Any]]:
         return (q.where(*where) if where else q).subquery()
 
     s_sub = grouped(PracticeSession.user_id)
+    a_sub = grouped(Application.user_id, Application.status.in_(SENT))
     c_sub = grouped(Company.user_id)
     cr_sub = grouped(SessionCredit.user_id, SessionCredit.used_at.is_(None))
     rc_sub = grouped(Referral.referrer_id, Referral.status == "counted")
@@ -390,6 +414,7 @@ def _user_query() -> tuple[Any, dict[str, Any]]:
         select(
             User,
             func.coalesce(s_sub.c.n, 0),
+            func.coalesce(a_sub.c.n, 0),
             func.coalesce(c_sub.c.n, 0),
             cv_sub.c.uid.is_not(None),
             func.coalesce(cr_sub.c.n, 0),
@@ -398,6 +423,7 @@ def _user_query() -> tuple[Any, dict[str, Any]]:
             la_sub.c.at,
         )
         .outerjoin(s_sub, s_sub.c.uid == User.id)
+        .outerjoin(a_sub, a_sub.c.uid == User.id)
         .outerjoin(c_sub, c_sub.c.uid == User.id)
         .outerjoin(cv_sub, cv_sub.c.uid == User.id)
         .outerjoin(cr_sub, cr_sub.c.uid == User.id)
@@ -405,7 +431,11 @@ def _user_query() -> tuple[Any, dict[str, Any]]:
         .outerjoin(rh_sub, rh_sub.c.uid == User.id)
         .outerjoin(la_sub, la_sub.c.uid == User.id)
     )
-    return query, {"sessions": s_sub.c.n, "last_active": la_sub.c.at}
+    return query, {
+        "sessions": s_sub.c.n,
+        "applications": a_sub.c.n,
+        "last_active": la_sub.c.at,
+    }
 
 
 async def list_users(
@@ -430,6 +460,7 @@ async def list_users(
     order = {
         "active": cols["last_active"].desc().nulls_last(),
         "sessions": func.coalesce(cols["sessions"], 0).desc(),
+        "applications": func.coalesce(cols["applications"], 0).desc(),
         "oldest": User.created_at.asc(),
     }.get(sort, User.created_at.desc())
     rows = (
@@ -442,6 +473,7 @@ async def list_users(
             _row(
                 u,
                 sessions=int(s),
+                applications=int(ap),
                 companies=int(c),
                 has_cv=bool(cv),
                 credits=int(cr),
@@ -451,7 +483,7 @@ async def list_users(
                 is_admin=u.email.lower() in admin_emails,
                 tags=labelled[u.id],
             )
-            for u, s, c, cv, cr, rc, rh, la in rows
+            for u, s, ap, c, cv, cr, rc, rh, la in rows
         ],
     )
 
@@ -463,10 +495,11 @@ async def user_detail(
     row = (await db.execute(query.where(User.id == user_id))).first()
     if row is None:
         return None
-    u, s, c, cv, cr, rc, rh, la = row
+    u, s, ap, c, cv, cr, rc, rh, la = row
     base = _row(
         u,
         sessions=int(s),
+        applications=int(ap),
         companies=int(c),
         has_cv=bool(cv),
         credits=int(cr),
@@ -541,6 +574,7 @@ async def user_detail(
             paid=kinds.get("paid", 0),
             used=used,
         ),
+        applications=await _applications(db, user_id),
         referral_code=u.referral_code,
         share_needed=u.share_needed,
         referred_by=inviter,
