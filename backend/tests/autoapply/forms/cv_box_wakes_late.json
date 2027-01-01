@@ -1,0 +1,12 @@
+{
+ "answers": {
+  "preferred office": "Lagos"
+ },
+ "expect": {
+  "first_name": "Ada",
+  "resume": {
+   "file": "pdf"
+  },
+  "hear": ""
+ }
+}

@@ -13,6 +13,7 @@ import base64
 import contextlib
 import re
 import time
+import unicodedata
 import weakref
 from datetime import date
 from pathlib import Path
@@ -873,12 +874,38 @@ def same_number(a: str, b: str) -> bool:
     return bool(bare(a)) and bare(a) == bare(b)
 
 
+_FILE_WORDS = r"(resume|cv|curriculum|lebenslauf|curriculo|hoja de vida|file|document|attachment)"
+_MISSING = (
+    r"(required|missing|must|need|upload|attach|provide|obligatoire|requis|erforderlich|pflicht"
+    r"|obligatori|requerid|verplicht)"
+)
+WANTS_FILE = re.compile(
+    rf"\b{_FILE_WORDS}\b.{{0,60}}{_MISSING}|{_MISSING}.{{0,60}}\b{_FILE_WORDS}\b", re.I
+)
+
+
+def wants_file(said: str, label: str) -> bool:
+    """Does what the form says is wrong mean this document ("Resume/CV is required")?"""
+    plain = "".join(
+        ch for ch in unicodedata.normalize("NFD", said) if not unicodedata.combining(ch)
+    )
+    name = re.sub(r"[^a-z ]+", " ", label.lower()).split()
+    cover = any(w in ("cover", "letter", "motivation") for w in name)
+    if cover != bool(re.search(r"cover|letter|motivation", plain, re.I)):
+        return False
+    return bool(WANTS_FILE.search(plain))
+
+
 async def clear(page: Any, c: bf.Control) -> bool:
     """Empty a box that need not be filled. False when it will not go."""
-    if c.ctl != "text":
+    if c.ctl not in ("text", "select"):
         return False
     try:
-        await page.locator(c.selector).first.fill("", timeout=3000)
+        where = page.locator(c.selector).first
+        if c.ctl == "select":  # back to its own "please choose"
+            await where.select_option(value="", timeout=3000)
+        else:
+            await where.fill("", timeout=3000)
         await quiet(page, 80, 600)
         return not held(c, (await look(page, [c]))[0])
     except Exception:  # noqa: BLE001 - it stays as it is, and the application stops

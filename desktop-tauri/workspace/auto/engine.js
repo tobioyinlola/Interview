@@ -173,7 +173,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       // the form is gone with it: there is nothing to correct
       if (got.why === "declined") throw out("failed", `The employer's site did not take it: ${got.evidence}`);
       // refused, and it is certain that nothing arrived: it can be put right and pressed again
-      if (!retried && (await lostFiles())) { await readBack(); continue; }
+      if (!retried && (await lostFiles(got.evidence))) { await readBack(); continue; }
       let left = await missingNow(page, filled);
       if (left.length && !retried) {
         // the page names questions it did not mark as required: answer them once and press again
@@ -335,7 +335,7 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       if (again) for (const c of [...wrong]) {
         if (c.required || c.kind === "file" || !(await hands.clear(page, c))) continue;
         wrong = wrong.filter((x) => x !== c);
-        got[now.indexOf(c)].value = "";
+        Object.assign(got[now.indexOf(c)], { value: "", chosen: [] });
         for (const [k, p] of placed) if (p.c === c || k === c.place) placed.set(k, { c, want: {} });
       }
       if (!wrong.length) {
@@ -350,11 +350,12 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
     }
   }
 
-  /** A document the page dropped along the way is given again. True when one was. */
-  async function lostFiles() {
+  /** A document the page dropped along the way, or says it has not got although its box looks
+   *  filled, is given again. True when one was. */
+  async function lostFiles(said) {
     const files = (await onPage()).filter((c) => c.kind === "file");
     const got = files.length ? await hands.look(page, files, documents.map((x) => x.name)) : [];
-    const gone = files.filter((c, i) => planned(c) && hands.agrees(c, planned(c), got[i]) === false);
+    const gone = files.filter((c, i) => planned(c) && (hands.agrees(c, planned(c), got[i]) === false || hands.wantsFile(said, c.label)));
     for (const c of gone) await place(c);
     return gone.length > 0;
   }

@@ -497,11 +497,23 @@ function sameNumber(a, b) {
   return bare(a) !== "" && bare(a) === bare(b);
 }
 
+const FILE_WORDS = "(resume|cv|curriculum|lebenslauf|curriculo|hoja de vida|file|document|attachment)";
+const MISSING = "(required|missing|must|need|upload|attach|provide|obligatoire|requis|erforderlich|pflicht|obligatori|requerid|verplicht)";
+const WANTS_FILE = new RegExp(`\\b${FILE_WORDS}\\b.{0,60}${MISSING}|${MISSING}.{0,60}\\b${FILE_WORDS}\\b`, "i");
+
+/** Does what the form says is wrong mean this document ("Resume/CV is required")? */
+function wantsFile(said, label) {
+  const text = String(said || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cover = /\b(cover|letter|motivation)\b/i.test(label);
+  return cover === /cover|letter|motivation/i.test(text) && WANTS_FILE.test(text);
+}
+
 /** Empty a box that need not be filled. False when it will not go. */
 async function clear(page, c) {
-  if (c.ctl !== "text") return false;
+  if (!["text", "select"].includes(c.ctl)) return false;
   try {
-    await page.type(c.selector, "");
+    if (c.ctl === "select") await page.call("setValue", c.selector, ""); // back to its own "please choose"
+    else await page.type(c.selector, "");
     await quiet(page, 80, 600);
     return !held(c, (await look(page, [c]))[0]);
   } catch { return false; }
@@ -556,5 +568,5 @@ function held(c, got) {
   return Array.isArray(got.value) ? got.value.filter(Boolean).join(" ") : String(got.value || "");
 }
 
-module.exports = { controlsFrom, quiet, ready, findNext, goNext, cut, monthYear, readDate, dateOrders, shortlist, dialCode, dialChoice, openChoices, put, attach, clear, look, agrees, held,
+module.exports = { controlsFrom, quiet, ready, findNext, goNext, cut, monthYear, readDate, dateOrders, shortlist, dialCode, dialChoice, openChoices, put, attach, clear, wantsFile, look, agrees, held,
   MARKETING, NoChoice, Wrong };

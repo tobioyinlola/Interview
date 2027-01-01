@@ -50,6 +50,7 @@ class Page:
     bad: int = 0  # boxes marked as wrong
     form: bool | None = None  # is the application form still there? None: not known
     challenge: bool = False  # a human check is on screen
+    checker: bool = False  # the page can run one, seen or not
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ class Verdict:
     outcome: str
     evidence: str = ""
     clear: bool = False  # certain that nothing arrived
-    why: str = ""  # challenge | code | flagged | already | accepted | conflict
+    why: str = ""  # challenge | checking | code | flagged | already | accepted | conflict
 
 
 @dataclass(frozen=True)
@@ -222,11 +223,12 @@ def judge(
         return Verdict(HUMAN_CHECK, "", clear, "challenge")
     # --- it says no
     broke = _has("went_wrong", said)
-    if no or broke:
-        words = no or broke
+    why = _declined(fresh)
+    if no or broke or why:
+        words = no or broke or why
         if strong:
             return Verdict(UNKNOWN, words, why="conflict")
-        if not here and settled and (why := _declined(fresh)):
+        if why and not here and settled:
             return Verdict(REFUSED, why, True, "declined")
         if here and (held or answered_no or (bool(no) and settled)):
             return Verdict(REFUSED, words, True)
@@ -250,6 +252,9 @@ def judge(
         return Verdict(REFUSED, "", True)
     if final and here and held and (stays := _has("complaint", after.errors)):
         return Verdict(REFUSED, stays, True)  # the same message as after the press before
+    # it was pressed long ago and nothing has left the browser: the page waits for its own check
+    if final and held and after.checker and after.form is not False and after.url == before.url:
+        return Verdict(HUMAN_CHECK, "", True, "checking")
     if already := _has("already", fresh):
         return Verdict(UNKNOWN, already, why="already")
     return Verdict(UNKNOWN, why="accepted" if took else "")
@@ -265,6 +270,7 @@ def page_from(state: dict[str, Any]) -> Page:
         bad=int(state.get("bad") or 0),
         form=form if isinstance(form, bool) else None,
         challenge=bool(state.get("challenge")),
+        checker=bool(state.get("checker")),
     )
 
 

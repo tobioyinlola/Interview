@@ -115,11 +115,11 @@ function judge(before, after, requests = null, { final = false } = {}) {
   if (code) return verdict("human_check", code, clear, "code");
   if (after.challenge && !before.challenge && !strong) return verdict("human_check", "", clear, "challenge");
   // --- it says no
-  const words = nope || has("went_wrong", said);
+  const why = declined(fresh);
+  const words = nope || has("went_wrong", said) || why;
   if (words) {
     if (strong) return verdict("unknown", words, false, "conflict");
-    const why = !here && settled ? declined(fresh) : "";
-    if (why) return verdict("refused", why, true, "declined");
+    if (why && !here && settled) return verdict("refused", why, true, "declined");
     if (here && (held || answeredNo || (nope && settled))) return verdict("refused", words, true);
     return verdict("unknown", words);
   }
@@ -142,6 +142,8 @@ function judge(before, after, requests = null, { final = false } = {}) {
   if (final && here && (turnedDown || (held && after.bad > 0))) return verdict("refused", "", true);
   const stays = final && here && held ? has("complaint", after.errors || []) : "";
   if (stays) return verdict("refused", stays, true); // the same message as after the press before
+  // it was pressed long ago and nothing has left the browser: the page waits for its own check
+  if (final && held && after.checker && after.form !== false && after.url === before.url) return verdict("human_check", "", true, "checking");
   const already = has("already", fresh);
   if (already) return verdict("unknown", already, false, "already");
   return verdict("unknown", "", false, took ? "accepted" : "");
@@ -165,7 +167,7 @@ function compact(before, after) {
   const old = fold(before.text);
   const errors = [...(after.errors || [])];
   const page = (p, text, errs) => ({ url: String(p.url || "").slice(0, 2000), text, errors: errs.slice(0, 24),
-    bad: p.bad || 0, form: p.form === undefined ? null : p.form, challenge: Boolean(p.challenge) });
+    bad: p.bad || 0, form: p.form === undefined ? null : p.form, challenge: Boolean(p.challenge), checker: Boolean(p.checker) });
   return {
     before: page(before, "", [...(before.errors || []), ...errors.filter((e) => old.includes(fold(e)))]),
     after: page(after, news(String(after.text || "").split(BREAK), old).join("\n").slice(0, 8000), errors),

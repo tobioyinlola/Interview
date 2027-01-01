@@ -86,6 +86,18 @@
    "want": "refused",
    "posts": 1,
    "final": true
+  },
+  {
+   "name": "sealed-check",
+   "script": "const s=document.createElement('script');s.src='/turnstile/api.js';document.head.append(s);document.querySelector('button').textContent='Submitting\u2026';document.querySelector('button').disabled=true;",
+   "want": "human_check",
+   "posts": 0
+  },
+  {
+   "name": "sealed-check-passes",
+   "script": "const s=document.createElement('script');s.src='/turnstile/api.js';document.head.append(s);document.querySelector('button').textContent='Submitting\u2026';document.querySelector('button').disabled=true;await new Promise(r=>setTimeout(r,2500));await send(200);done('Application submitted')",
+   "want": "confirmed",
+   "posts": 1
   }
  ]
 }
