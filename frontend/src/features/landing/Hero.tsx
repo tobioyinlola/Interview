@@ -62,9 +62,9 @@ export function Hero({
     <section className="overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16">
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
         <h1 className="text-[clamp(1.9rem,10.3vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-7xl lg:text-[6.2rem]">
-          <Rise>Wake up to jobs</Rise>{" "}
+          <Rise>We find the jobs</Rise>{" "}
           <Rise delay={0.12} className="text-muted">
-            already applied for.
+            and apply for you.
           </Rise>
         </h1>
         <m.div
@@ -73,8 +73,8 @@ export function Hero({
           transition={{ duration: 0.8, delay: 0.35, ease: EASE }}
         >
           <p className="mx-auto mt-6 max-w-lg text-lg text-muted sm:text-xl">
-            Add your CV once. We hunt every day, apply to the roles that fit,
-            and show you proof of every one.
+            Add your CV and say what you want. We search every day and apply to
+            the roles that fit.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link to="/signup" className="btn-primary btn-lg !px-8">
