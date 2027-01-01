@@ -1,5 +1,6 @@
 import {
-  domAnimation,
+  AnimatePresence,
+  domMax,
   LazyMotion,
   MotionConfig,
   useReducedMotion,
@@ -8,22 +9,21 @@ import {
   type MotionValue,
 } from "motion/react";
 import * as m from "motion/react-m";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { useIntroPreview } from "../founder/api";
-import { usePublicPlans } from "../site/plans";
+import { type Plans, usePublicPlans } from "../site/plans";
 import { SiteFooter, SiteHeader, SkipLink } from "../site/Site";
-import { Clips, Tour } from "./Clips";
 import { Downloads } from "./Downloads";
 import { Features } from "./Features";
+import { Free } from "./Free";
 import { Hero } from "./Hero";
-import { BIG, Rise, Still, useStill } from "./motion";
-import { PlanCards, type Plans } from "./PlanCards";
+import { BIG, EASE, Rise, Still, useStill } from "./motion";
 import { Story } from "./Story";
 import { Why } from "./Why";
 
-/** Goes to the part of the page a link asked for ("/#plans"). The plans arrive late and push down
+/** Goes to the part of the page a link asked for ("/#free"). Some parts arrive late and push down
  *  what is under them, so it goes there once more then, unless the person has already moved on. */
 function useJump(ready: unknown) {
   const { hash, key } = useLocation();
@@ -45,48 +45,44 @@ export function LandingPage() {
   const plans = usePublicPlans();
   useJump(plans);
   const intro = useIntroPreview("", "").data;
-  const [touring, setTouring] = useState(false);
-  const watch = useCallback(() => setTouring(true), []);
   const calm = useReducedMotion() === true;
   const [chosen, setChosen] = useState<boolean | null>(null);
   const still = chosen ?? calm;
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion={still ? "always" : "never"}>
         <Still.Provider value={still}>
           <div className="min-h-screen bg-canvas text-ink">
             <SkipLink />
+            <Progress />
             <SiteHeader />
             <main id="main">
               <Hero
                 free={plans?.free_daily_applications}
                 days={plans?.free_application_days}
-                onWatch={watch}
                 onStill={() => setChosen(!still)}
               />
               <Why />
               <Story />
-              <Clips onWatch={watch} />
               <Features
                 founderOpen={!intro || intro.open}
                 invite={
                   plans
                     ? {
                         friends: plans.referrals_per_reward,
-                        credits: plans.referral_reward_credits,
+                        applications: plans.referral_reward_credits,
                       }
                     : undefined
                 }
               />
               <Vow />
-              {plans && <PlanCards plans={plans} />}
+              <Free plans={plans} />
               <Questions plans={plans} />
               <Downloads />
               <Last />
             </main>
             <SiteFooter />
           </div>
-          <Tour open={touring} onClose={() => setTouring(false)} />
         </Still.Provider>
       </MotionConfig>
     </LazyMotion>
@@ -155,7 +151,7 @@ function Questions({ plans }: { plans?: Plans }) {
       ? [
           [
             "Is it really free?",
-            `${plans.free_application_days ? "To start, yes" : "Yes"}. Up to ${plans.free_daily_applications} applications a day are free${plans.free_application_days ? ` for ${plans.free_application_days} days, from the day you sign up` : ""}, with no card. Any more use 1 credit each, up to ${plans.max_daily_applications} a day.`,
+            `${plans.free_application_days ? "To start, yes" : "Yes"}. Up to ${plans.free_daily_applications} applications a day are free${plans.free_application_days ? ` for ${plans.free_application_days} days, from the day you sign up` : ""}, with no card.`,
           ],
         ]
       : []),
@@ -175,18 +171,9 @@ function Questions({ plans }: { plans?: Plans }) {
       </h2>
       <div className="divide-y divide-line-strong border-y border-line-strong">
         {all.map(([q, a]) => (
-          <details key={q} className="group">
-            <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold tracking-tight sm:text-xl [&::-webkit-details-marker]:hidden">
-              {q}
-              <span
-                aria-hidden="true"
-                className="text-2xl font-normal transition-transform duration-300 group-open:rotate-45"
-              >
-                +
-              </span>
-            </summary>
-            <p className="max-w-xl pb-6 text-lg text-muted">{a}</p>
-          </details>
+          <Question key={q} q={q}>
+            {a}
+          </Question>
         ))}
         <p className="py-6 text-muted">
           Something else?{" "}
@@ -196,6 +183,62 @@ function Questions({ plans }: { plans?: Plans }) {
         </p>
       </div>
     </section>
+  );
+}
+
+function Question({ q, children }: { q: string; children: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-[4.5rem] w-full items-center justify-between gap-4 text-left text-lg font-semibold tracking-tight sm:text-xl"
+        >
+          {q}
+          <m.span
+            aria-hidden="true"
+            className="text-2xl font-normal"
+            initial={false}
+            animate={{ rotate: open ? 45 : 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            +
+          </m.span>
+        </button>
+      </h3>
+      <div id={id}>
+        <AnimatePresence initial={false}>
+          {open && (
+            <m.div
+              className="overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.4, ease: EASE }}
+            >
+              <p className="max-w-xl pb-6 text-lg text-muted">{children}</p>
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/** How far down the page they are: a thin line along the top. */
+function Progress() {
+  const { scrollYProgress } = useScroll();
+  return (
+    <m.div
+      aria-hidden="true"
+      style={{ scaleX: scrollYProgress }}
+      className="fixed inset-x-0 top-0 z-40 h-[3px] origin-left bg-accent"
+    />
   );
 }
 

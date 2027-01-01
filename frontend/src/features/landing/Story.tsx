@@ -1,9 +1,8 @@
-import { Check, FileText, Reply } from "lucide-react";
+import { Check, FileText, Reply, Send } from "lucide-react";
 import { AnimatePresence, useMotionValueEvent, useScroll } from "motion/react";
 import * as m from "motion/react-m";
 import { useRef, useState } from "react";
 
-import { ExampleTag, JOBS, Mark } from "./Mockups";
 import { BIG, EASE, Rise, useStill } from "./motion";
 
 const STEPS = [
@@ -44,7 +43,7 @@ export function Story() {
       id="how"
       ref={track}
       aria-labelledby="how-h"
-      className="relative h-[330vh] bg-surface"
+      className="relative h-[280vh] bg-surface"
     >
       <div className="sticky top-0 flex h-screen items-center pt-[4.25rem] [height:100svh]">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
@@ -85,9 +84,6 @@ export function Story() {
             aria-hidden="true"
             className="relative order-first h-[36svh] max-lg:[@media(max-height:700px)]:h-[31svh] overflow-hidden rounded-[2rem] bg-canvas lg:order-none lg:h-[33rem]"
           >
-            <span className="absolute right-4 top-4 z-10">
-              <ExampleTag />
-            </span>
             <AnimatePresence initial={false}>
               <m.div
                 key={at}
@@ -141,7 +137,7 @@ function CvScene() {
         />
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        {["Product Designer", "5 years", "Figma", "User research"].map(
+        {["Your roles", "Your skills", "Your experience", "Your contacts"].map(
           (x, i) => (
             <m.span
               key={x}
@@ -159,10 +155,10 @@ function CvScene() {
 
 function WantScene() {
   const rows = [
-    ["Role", "Product Designer", true],
-    ["Place", "Anywhere in Africa", true],
-    ["Style", "Remote", false],
-    ["Pay", "₦800,000 a month", false],
+    ["Role", "Jobs you like", true],
+    ["Place", "Your country", true],
+    ["Style", "Remote or not", false],
+    ["Pay", "Your minimum", false],
   ] as const;
   return (
     <ul className="w-full max-w-md space-y-3">
@@ -185,50 +181,66 @@ function WantScene() {
   );
 }
 
+/** An application form filling itself in, then going. */
 function ApplyScene() {
+  const boxes = ["Your details", "Your CV", "Their questions"];
+  const sent = 0.5 + boxes.length * 0.45;
   return (
-    <ul className="w-full max-w-md space-y-3">
-      {JOBS.map((j, i) => (
-        <m.li
-          key={j.at}
-          {...pop(i, 0.1)}
-          className="flex items-center gap-4 rounded-2xl bg-surface p-3.5 pr-5 shadow-card"
-        >
-          <Mark name={j.at} tint={j.tint} small />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{j.role}</span>
-            <span className="block text-sm text-muted">{j.at}</span>
-          </span>
-          {i < 3 ? (
+    <div className="w-full max-w-sm rounded-3xl bg-surface p-6 shadow-lift">
+      <p className="font-semibold">Their application form</p>
+      <ul className="mt-4 space-y-3">
+        {boxes.map((b, i) => (
+          <li
+            key={b}
+            className="relative flex items-center justify-between overflow-hidden rounded-2xl bg-canvas px-4 py-3.5 font-medium"
+          >
             <m.span
+              className="absolute inset-0 origin-left bg-accent-soft"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.45, delay: 0.4 + i * 0.45, ease: EASE }}
+            />
+            <span className="relative">{b}</span>
+            <m.span
+              className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{
                 type: "spring",
-                stiffness: 300,
-                damping: 16,
-                delay: 0.7 + i * 0.3,
+                stiffness: 320,
+                damping: 17,
+                delay: 0.7 + i * 0.45,
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white"
             >
-              <Check className="h-4 w-4" strokeWidth={3} />
+              <Check className="h-3.5 w-3.5" strokeWidth={3} />
             </m.span>
-          ) : (
-            <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
-              Your call
-            </span>
-          )}
-        </m.li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      <m.p
+        className="mt-5 flex h-[3.25rem] items-center justify-center gap-2 rounded-full font-semibold"
+        initial={{ backgroundColor: "#E9E9EC" }}
+        animate={{ backgroundColor: "#FF4D1F" }}
+        transition={{ duration: 0.3, delay: sent + 0.35 }}
+      >
+        <m.span
+          initial={{ x: -10, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ delay: sent + 0.45, duration: 0.5, ease: EASE }}
+        >
+          <Send className="h-4 w-4" />
+        </m.span>
+        Applied
+      </m.p>
+    </div>
   );
 }
 
 function ReplyScene() {
   const news = [
-    ["Lumen Health", "Invited to interview"],
-    ["Northwind", "Sent you a test"],
-    ["Farmlane", "Asked for a call"],
+    ["Invited to interview", "Top of your list"],
+    ["A test to complete", "With the link, ready to open"],
+    ["They asked for a call", "Straight to your alerts"],
   ];
   return (
     <div className="relative h-72 w-full max-w-sm">

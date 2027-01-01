@@ -105,16 +105,20 @@ describe("the public page", () => {
     });
   });
 
-  it("promises nothing before it is open", async () => {
+  it("before it is open, says so and offers what is open today", async () => {
     mockApi({
       "GET /api/me": () => UNAUTH,
       "GET /api/intro/preview": preview(false),
     });
     renderApp(<App />, "/founders");
-    await userEvent.type(screen.getByLabelText("Role you want"), "Product");
-    expect(
-      await screen.findByRole("button", { name: "Opening soon" }),
-    ).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Role you want"), "Nurse");
+    expect(await screen.findByText(/opens soon/)).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Get started for free" }),
+    );
+    await screen.findByRole("heading", { name: "Create your account" });
+    expect(isWaiting()).toBe(false); // they came for jobs, not for this
+    expect(screen.getByText(/we look for Nurse jobs/)).toBeInTheDocument();
   });
 });
 

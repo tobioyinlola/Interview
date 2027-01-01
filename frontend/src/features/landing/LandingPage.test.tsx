@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
@@ -86,31 +86,158 @@ describe("landing page", () => {
     expect(text).not.toMatch(/no feature to hide/i); // not true of the apps
   });
 
-  it("marks every illustration as an example", async () => {
-    mockApi({ "GET /api/me": () => UNAUTH });
+  it("shows no made-up companies, people or examples, no film, and no prices", async () => {
+    site();
     const { container } = renderApp(<App />, "/");
     await screen.findByRole("heading", { level: 1 });
-    const windows = container.querySelectorAll('div[aria-hidden="true"]');
-    expect(windows.length).toBeGreaterThan(0);
-    windows.forEach((w) => expect(w.textContent).toMatch(/example/i));
+    await screen.findByText("Up to 3 applications a day");
+    const text = container.textContent ?? "";
+    for (const gone of [
+      /example(?! co)/i,
+      /northwind|lumen|farmlane|orbit|amara/i,
+      /credit/i,
+      /[$₦]\s?\d/,
+      /\bbuy\b|\bpay for\b/i,
+    ])
+      expect(text).not.toMatch(gone);
+    expect(container.querySelector("video")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
   });
 });
 
-describe("motion and film", () => {
-  const open = async () => {
-    mockApi({ "GET /api/me": () => UNAUTH });
-    const view = renderApp(<App />, "/");
-    await screen.findByRole("heading", { level: 1 });
-    return view;
-  };
+const PLANS = {
+  plans_enabled: true,
+  payments_enabled: true,
+  free_daily_applications: 3,
+  free_application_days: 0,
+  sessions_free: false,
+  max_daily_applications: 20,
+  referrals_per_reward: 5,
+  referral_reward_credits: 50,
+  prices: [],
+};
+const job = (title: string, over: object = {}) => ({
+  title,
+  company: `${title} Ltd`,
+  place: "Lagos, Nigeria",
+  arrangement: "hybrid",
+  days: 0,
+  via: null,
+  ...over,
+});
+const JOBS = ["Nurse", "Teacher", "Driver", "Chef"].map((t) => job(t));
 
-  it("lets a person hold the page still, and start it again", async () => {
-    await open();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Pause the animations" }),
+/** The website with a server behind it: what was asked for decides which jobs come back. */
+function site(over: Parameters<typeof mockApi>[0] = {}) {
+  return mockApi({
+    "GET /api/me": () => UNAUTH,
+    "GET /api/plans": () => ({ json: PLANS }),
+    "GET /api/auth/providers": () => ({
+      json: { google: false, country: "Nigeria" },
+    }),
+    "GET /api/open-jobs": ({ query }) => {
+      const role = query.get("role")!.toLowerCase();
+      const jobs = JOBS.filter((j) => j.title.toLowerCase().includes(role));
+      return { json: { open: 11964, today: 431, found: jobs.length, jobs } };
+    },
+    ...over,
+  });
+}
+
+describe("trying it before signing up", () => {
+  const start = async () => {
+    renderApp(<App />, "/");
+    return within(await screen.findByRole("region", { name: "Try it now." }));
+  };
+  const top = (t: ReturnType<typeof within>) =>
+    t
+      .findAllByRole("heading", { level: 3 })
+      .then((h: HTMLElement[]) => h.at(-1)!.textContent);
+  const want = (t: ReturnType<typeof within>) =>
+    userEvent.click(t.getAllByRole("button", { name: "I want this" }).at(-1)!);
+  afterEach(() => localStorage.clear());
+
+  it("says how many jobs are really open", async () => {
+    site();
+    await start();
+    expect((await screen.findAllByText("11,964")).length).toBeGreaterThan(0);
+  });
+
+  it("starts from where they are, and each choice brings the next job", async () => {
+    site();
+    const t = await start();
+    expect(await top(t)).toBe("Nurse");
+    expect(t.getByLabelText("Where you can work")).toHaveValue("Nigeria");
+    expect(t.getByText("Nurse Ltd")).toBeInTheDocument();
+    expect(t.getByText("Posted today")).toBeInTheDocument();
+    await userEvent.click(t.getByRole("button", { name: "Not for me" }));
+    await waitFor(async () => expect(await top(t)).toBe("Teacher"));
+  });
+
+  it("after three it shows the way in, and sign-up starts from what they said", async () => {
+    site();
+    const t = await start();
+    await userEvent.type(t.getByLabelText("The job you want"), "e");
+    await top(t);
+    for (let i = 0; i < 3; i++) await want(t);
+    expect(await t.findByText("That's a day's work.")).toBeInTheDocument();
+    await userEvent.type(t.getByLabelText("The job you want"), "x");
+    expect(
+      await t.findByText("No ex jobs in Nigeria right now."),
+    ).toBeInTheDocument();
+    await userEvent.clear(t.getByLabelText("The job you want"));
+    await userEvent.type(t.getByLabelText("The job you want"), "Teacher");
+    await userEvent.selectOptions(
+      t.getByLabelText("Where you can work"),
+      "Ghana",
     );
-    // held still, the picture shows the finished application
-    expect(screen.getByText("Applied")).toBeInTheDocument();
+    await waitFor(async () => expect(await top(t)).toBe("Teacher"));
+    await want(t);
+    await userEvent.click(
+      await t.findByRole("button", { name: "Get started for free" }),
+    );
+    expect(
+      await screen.findByText(/we look for Teacher jobs for you/),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Country")).toHaveValue("Ghana");
+  });
+
+  it("credits the job site a job was found on", async () => {
+    site({
+      "GET /api/open-jobs": () => ({
+        json: {
+          open: 1,
+          today: 1,
+          found: 1,
+          jobs: [job("Nurse", { via: "MyJobMag" })],
+        },
+      }),
+    });
+    const t = await start();
+    expect(await t.findByText("Found on MyJobMag")).toBeInTheDocument();
+  });
+
+  it("still leads to sign-up when jobs cannot be loaded", async () => {
+    site({ "GET /api/open-jobs": () => ({ status: 503, json: {} }) });
+    const t = await start();
+    expect(
+      await t.findByRole(
+        "button",
+        { name: "Get started for free" },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/jobs open right now/)).toBeNull();
+  });
+});
+
+describe("motion and questions", () => {
+  it("lets a person hold the page still, and start it again", async () => {
+    site();
+    renderApp(<App />, "/");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pause the animations" }),
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Play the animations" }),
     );
@@ -119,103 +246,37 @@ describe("motion and film", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows a clip for each part, and says they use an example account", async () => {
-    const { container } = await open();
-    const clip = () => container.querySelector("#tour video")!;
-    expect(clip().getAttribute("aria-label")).toMatch(/^Auto-Apply/);
-    expect(clip().getAttribute("preload")).toBe("none"); // nothing to download until it is seen
-    await userEvent.click(
-      screen.getByRole("button", { name: "Interview practice" }),
-    );
-    expect(clip().getAttribute("aria-label")).toMatch(/^Interview practice/);
-    expect(screen.getByText(/with an example account/)).toBeInTheDocument();
-  });
-
-  it("opens the full tour with captions, and closes it", async () => {
-    const { container } = await open();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Watch the tour" }),
-    );
-    expect(
-      container.querySelector('dialog track[kind="captions"]'),
-    ).not.toBeNull();
-    await userEvent.click(
-      screen.getByLabelText("Close the tour", { selector: "button" }),
-    );
-    expect(container.querySelector("dialog")).toBeNull();
-  });
-
-  it("answers what it costs only when there are plans", async () => {
-    await open();
-    expect(screen.getByText("Where do the jobs come from?")).toBeVisible();
-    expect(screen.queryByText("Is it really free?")).toBeNull();
-  });
-});
-
-describe("the plans", () => {
-  const PLANS = {
-    plans_enabled: true,
-    payments_enabled: true,
-    free_daily_applications: 3,
-    free_application_days: 0,
-    sessions_free: false,
-    max_daily_applications: 20,
-    referrals_per_reward: 5,
-    referral_reward_credits: 50,
-    prices: [
-      {
-        currency: "USD",
-        offers: [
-          { credits: 50, amount: 500 },
-          { credits: 250, amount: 2100 },
-        ],
-      },
-    ],
-  };
-  const at = (over: object) => {
-    mockApi({
-      "GET /api/me": () => UNAUTH,
-      "GET /api/plans": () => ({ json: { ...PLANS, ...over } }),
-    });
+  it("opens an answer, with the server's own free limit", async () => {
+    site();
     renderApp(<App />, "/");
-  };
-
-  it("are the server's own limits and prices", async () => {
-    at({});
-    const plans = within(
-      (await screen.findByRole("heading", { name: "Free to start." })).closest(
-        "section",
-      )!,
-    );
+    const q = await screen.findByRole("button", { name: /Is it really free/ });
+    expect(q).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(q);
+    expect(q).toHaveAttribute("aria-expanded", "true");
     expect(
-      plans.getByText(
-        "Up to 3 applications a day, and an interview on request. No card.",
+      screen.getByText(
+        "Yes. Up to 3 applications a day are free, with no card.",
       ),
     ).toBeInTheDocument();
-    expect(plans.getByText(/up to 20 a day/)).toBeInTheDocument();
-    expect(plans.getByText("$5")).toBeInTheDocument();
-    expect(plans.getByText("250 credits").parentElement).toHaveTextContent(
-      "$21 · $0.08 each",
-    );
-    expect(plans.getByRole("link", { name: "Get credits" })).toHaveAttribute(
-      "href",
-      "/signup",
-    );
-    expect(plans.getByText(/Invite 5 friends/)).toHaveTextContent("50 credits");
   });
 
-  it("say credits are opening soon while nobody can pay", async () => {
-    at({ payments_enabled: false });
-    await screen.findByRole("heading", { name: "Credits" });
-    expect(screen.queryByRole("link", { name: "Get credits" })).toBeNull();
-    expect(screen.getByText("Opening soon")).toBeInTheDocument();
-  });
-
-  it("are left out when they are off", async () => {
-    at({ plans_enabled: false });
-    await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByText("Free to start.")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Plans" })).toBeNull();
+  it("says when the free days end, and promises no number while limits are off", async () => {
+    site({
+      "GET /api/plans": () => ({
+        json: { ...PLANS, free_application_days: 7 },
+      }),
+    });
+    const { unmount } = renderApp(<App />, "/");
+    expect(
+      await screen.findByText("Up to 3 applications a day, for 7 days"),
+    ).toBeInTheDocument();
+    unmount();
+    site({
+      "GET /api/plans": () => ({ json: { ...PLANS, plans_enabled: false } }),
+    });
+    renderApp(<App />, "/");
+    await screen.findByText("Applications sent for you");
+    expect(screen.queryByText(/Is it really free/)).toBeNull();
   });
 });
 

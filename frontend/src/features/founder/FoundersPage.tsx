@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useMe } from "../../api/hooks";
 import { RoleInput } from "../../ui/Pickers";
+import { useSettled } from "../../ui/useSettled";
+import { saveHunt } from "../site/hunt";
 import { SitePage } from "../site/Site";
 import { REGIONS } from "../startups/outreach";
 import { useIntroPreview } from "./api";
@@ -13,16 +15,6 @@ const STEPS = [
   ["Read the message", "Written from your real experience. Change anything."],
   ["Send it", "From your own email. Replies come to you."],
 ];
-
-/** The words typed, once they stop changing for a moment. */
-function useSettled(value: string, ms = 400): string {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 /** The public page: say a role, see real startups that suit it, sign up to write to one. */
 export function FoundersPage() {
@@ -36,7 +28,15 @@ export function FoundersPage() {
   const mine = me?.founder_intro === true;
   const open = mine || found.data?.open === true;
 
+  // not open yet, and no account: they can still start with what is open today
+  const meanwhile = !!found.data && !open && !me;
+
   const go = () => {
+    if (meanwhile) {
+      saveHunt({ role: role.trim(), country: "" });
+      navigate("/signup");
+      return window.scrollTo(0, 0);
+    }
     saveStart({ role: role.trim(), region });
     navigate(me ? "/founder" : "/signup");
     window.scrollTo(0, 0); // the next page starts at its top
@@ -60,7 +60,7 @@ export function FoundersPage() {
           className="card mt-8 space-y-4 sm:p-6"
           onSubmit={(e) => {
             e.preventDefault();
-            if (open && role.trim().length >= 2) go();
+            if (meanwhile || (open && role.trim().length >= 2)) go();
           }}
         >
           <RoleInput
@@ -104,13 +104,19 @@ export function FoundersPage() {
           <button
             type="submit"
             className="btn-primary btn-lg w-full"
-            disabled={!open || role.trim().length < 2}
+            disabled={!meanwhile && (!open || role.trim().length < 2)}
           >
-            {found.data && !open ? "Opening soon" : "Write my message"}
+            {meanwhile
+              ? "Get started for free"
+              : found.data && !open
+                ? "Opening soon"
+                : "Write my message"}
           </button>
           {found.data && (
             <p className="text-center text-sm text-muted">
-              {found.data.label} startups. No card needed.
+              {open
+                ? `${found.data.label} startups. No card needed.`
+                : "Writing to founders opens soon. We can already find jobs and apply for you."}
             </p>
           )}
         </form>

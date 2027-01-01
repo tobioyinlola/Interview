@@ -1,8 +1,9 @@
+import { Check } from "lucide-react";
+import { AnimatePresence, useInView } from "motion/react";
+import * as m from "motion/react-m";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import auto from "./media/app-auto.webp";
-import home from "./media/app-home.webp";
-import saved from "./media/app-saved.webp";
 import {
   ANDROID_DOWNLOAD_URL,
   MAC_ARM_DOWNLOAD_URL,
@@ -11,7 +12,9 @@ import {
   TAURI_WINDOWS_DOWNLOAD_URL,
   WINDOWS_DOWNLOAD_URL,
 } from "./downloadLinks";
-import { BIG } from "./motion";
+import { Wordmark } from "./Logo";
+import { BIG, EASE, useStill } from "./motion";
+import { styleOf, useOpenJobs } from "./openJobs";
 
 export function Downloads() {
   return (
@@ -106,47 +109,67 @@ export function Downloads() {
             </ul>
           </details>
         </div>
-        <Phones />
+        <Phone />
       </div>
     </section>
   );
 }
 
-/** The real phone app, with an example account: one phone in front and one either side of it. */
-function Phones() {
-  const phone =
-    "w-[42%] max-w-[13.5rem] rounded-t-[1.6rem] border-[5px] border-b-0 border-ink bg-ink sm:rounded-t-[2.2rem] sm:border-[7px] sm:border-b-0";
+/** The phone app's own gesture, with jobs that are really open: one goes right, the next comes up. */
+function Phone() {
+  const still = useStill();
+  const jobs = useOpenJobs("", "").data?.jobs ?? [];
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useInView(box, { amount: 0.4 });
+  useEffect(() => {
+    if (still || !seen) return;
+    const t = setInterval(() => setAt((n) => n + 1), 2600);
+    return () => clearInterval(t);
+  }, [still, seen]);
+  const job = jobs.length ? jobs[at % jobs.length] : undefined;
   return (
-    <figure className="mt-10 self-end lg:mt-0">
-      <div className="relative flex h-[17rem] justify-center sm:h-[24rem]">
-        <img
-          src={auto}
-          alt=""
-          loading="lazy"
-          width={600}
-          height={1298}
-          className={`absolute left-0 top-12 h-auto ${phone}`}
-        />
-        <img
-          src={saved}
-          alt=""
-          loading="lazy"
-          width={600}
-          height={1298}
-          className={`absolute right-0 top-12 h-auto ${phone}`}
-        />
-        <img
-          src={home}
-          alt="The phone app: a job to pass on or apply to, with your day so far above it"
-          loading="lazy"
-          width={600}
-          height={1298}
-          className={`relative h-max shadow-lift ${phone}`}
-        />
-        <figcaption className="absolute bottom-3 right-1/2 z-10 translate-x-1/2 rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted shadow-lift">
-          Example account
-        </figcaption>
+    <div
+      ref={box}
+      aria-hidden="true"
+      className="relative mt-10 flex h-[23rem] justify-center self-end overflow-hidden lg:mt-0 lg:h-[27rem]"
+    >
+      <div className="absolute bottom-[-12%] h-[50%] w-[62%] rounded-[50%] bg-glow opacity-70 blur-[50px]" />
+      <div className="relative h-[34rem] w-[16.5rem] rounded-[2.6rem] border-[8px] border-ink bg-canvas p-4 pt-9 shadow-lift">
+        <span className="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-ink" />
+        <Wordmark className="h-3.5" />
+        <div className="relative mt-4 h-[15.5rem]">
+          <AnimatePresence initial={false}>
+            <m.div
+              key={at}
+              className="absolute inset-0 flex flex-col rounded-3xl bg-surface p-5 shadow-lift"
+              initial={{ scale: 0.9, y: 16, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ x: 260, rotate: 14, opacity: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
+            >
+              {job ? (
+                <>
+                  <p className="truncate text-sm text-muted">{job.company}</p>
+                  <p className="mt-1 line-clamp-3 text-xl font-semibold leading-tight tracking-tight">
+                    {job.title}
+                  </p>
+                  <p className="mt-2 truncate text-sm text-muted">
+                    {job.place ?? styleOf(job)}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xl font-semibold leading-tight tracking-tight">
+                  Swipe right and we apply.
+                </p>
+              )}
+              <span className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold">
+                <Check className="h-4 w-4" strokeWidth={3} /> Apply
+              </span>
+            </m.div>
+          </AnimatePresence>
+        </div>
       </div>
-    </figure>
+    </div>
   );
 }

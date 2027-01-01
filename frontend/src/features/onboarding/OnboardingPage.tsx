@@ -2,6 +2,7 @@ import { trackStep } from "../../analytics";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { forgetHunt, savedHunt } from "../site/hunt";
 import { useMe, useSaveOnboarding } from "../../api/hooks";
 import { CheckIcon } from "../../app/icons";
 import { Wordmark } from "../landing/Logo";
@@ -132,7 +133,7 @@ export function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(me?.full_name ?? "");
   const [goal, setGoal] = useState<Goal | null>(start?.goal ?? null);
-  const [role, setRole] = useState("");
+  const [role, setRole] = useState(() => savedHunt()?.role ?? "");
   const [level, setLevel] = useState<Level | null>(start?.level ?? null);
   const [timeline, setTimeline] = useState<Timeline | null>(
     start?.timeline ?? null,
@@ -183,6 +184,7 @@ export function OnboardingPage() {
       { ...answers, skipped: false },
       {
         onSuccess: () => {
+          forgetHunt();
           if (!help.includes("auto_apply")) return setStep(DONE);
           trackStep("onboarding", "done");
           navigate("/dashboard", { replace: true });

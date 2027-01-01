@@ -80,6 +80,11 @@ export const COOKIES: Group[] = [
                 "Until you clear it",
               ],
               [
+                "im-hunt",
+                "The job and country you tried on the home page, to fill in sign-up for you.",
+                "Until you finish signing up or clear it",
+              ],
+              [
                 "im-last-person, im-last-active",
                 "Your name and email on the sign-in page, and signing you out when you are away.",
                 "Until you clear it",

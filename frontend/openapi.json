@@ -8202,6 +8202,103 @@
         "title": "OnboardingIn",
         "type": "object"
       },
+      "OpenJob": {
+        "properties": {
+          "arrangement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrangement"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "title",
+          "company",
+          "place",
+          "arrangement",
+          "days",
+          "via"
+        ],
+        "title": "OpenJob",
+        "type": "object"
+      },
+      "OpenJobsOut": {
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/OpenJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "today": {
+            "title": "Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "today",
+          "found",
+          "jobs"
+        ],
+        "title": "OpenJobsOut",
+        "type": "object"
+      },
       "OpeningOut": {
         "properties": {
           "title": {
@@ -23867,6 +23964,62 @@
         "summary": "Save Onboarding",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/open-jobs": {
+      "get": {
+        "description": "A few open jobs for a role and a country, for someone who has not signed up. What employers\npublish themselves: the job, who is hiring and where.",
+        "operationId": "open_jobs_api_open_jobs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 80,
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 60,
+              "title": "Country",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenJobsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Jobs",
+        "tags": [
+          "open-jobs"
         ]
       }
     },
