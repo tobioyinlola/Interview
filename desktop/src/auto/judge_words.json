@@ -81,6 +81,14 @@
     "\\bniet (verzonden|verstuurd|ingediend)\\b",
     "\\b(corrigeer|verbeter) (de|het)\\b"
   ],
+  "declined": [
+    "^\\W*(sorry, )?we (could not|couldn't|cannot|can't|were unable to|are unable to) (submit|accept) (your|the|this) (job )?application\\W*$",
+    "^\\W*(desole, )?(nous n'avons pas pu|nous ne pouvons pas|impossible de) (envoyer|soumettre|accepter) (votre|ta|cette) candidature\\W*$",
+    "^\\W*wir (konnten|konnen) (ihre|deine|diese) bewerbung (leider )?nicht (senden|ubermitteln|einreichen|annehmen)\\W*$",
+    "^\\W*no (pudimos|podemos|hemos podido) (enviar|aceptar|presentar) (tu|su|esta) (solicitud|candidatura|postulacion)\\W*$",
+    "^\\W*nao (foi possivel|conseguimos|podemos) (enviar|aceitar|submeter) (a )?(sua|tua|esta) (candidatura|inscricao)\\W*$",
+    "^\\W*(we|wij) (konden|kunnen) (je|jouw|uw|deze) sollicitatie niet (verzenden|versturen|indienen|accepteren)\\W*$"
+  ],
   "went_wrong": [
     "\\b(could not|couldn't|cannot|can't|unable to|failed to|were not able to|weren't able to) (be )?(submit|submitted|send|sent|process|processed|save|saved|complete|completed)\\b",
     "\\b(error|problem|issue|trouble) (while |when )?(submitting|sending|processing|saving)\\b",

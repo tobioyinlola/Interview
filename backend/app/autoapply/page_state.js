@@ -37,5 +37,8 @@
     errors: [...new Set(errors)].slice(0, 12),
     form,
     challenge: [...document.querySelectorAll('iframe')].some(puzzle),
+    // the page can run a human check of its own (some are kept where a page cannot be read)
+    checker: [...document.scripts].some((s) => CHECK.test(s.src))
+      || Boolean(document.querySelector('[name=cf-turnstile-response], [name=h-captcha-response], [name=g-recaptcha-response]')),
   };
 }

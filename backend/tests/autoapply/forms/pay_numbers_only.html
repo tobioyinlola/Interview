@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><title>Product Manager</title><script src="/kit.js"></script></head><body>
+<h1>Product Manager</h1><form id="f">
+<label for="first_name">First name *</label><input id="first_name" name="first_name" required>
+<label for="resume">Resume *</label><input id="resume" name="resume" type="file" accept=".pdf" required>
+<label for="pay">Salary expectation</label><input id="pay" name="pay" inputmode="numeric">
+<label for="cost">Current salary *</label><input id="cost" name="cost" inputmode="numeric" required>
+<button type="submit">Submit application</button></form>
+<script>
+// keeps the number only, with commas, as a pay box does: the currency and period are lost
+for(const i of ["pay","cost"])document.getElementById(i).oninput=(e)=>{const d=e.target.value.replace(/\D/g,"");e.target.value=d?Number(d).toLocaleString("en-US"):""};
+document.getElementById("f").onsubmit=(e)=>{e.preventDefault();Kit.post(new FormData(e.target))};
+</script></body></html>

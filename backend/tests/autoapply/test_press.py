@@ -83,5 +83,7 @@ def test_what_a_press_leads_to(case, site, monkeypatch):
         with pytest.raises(AdapterError) as e:
             asyncio.run(go())
         want = {"refused": "rejected"}.get(case["want"], case["want"])
-        assert (e.value.code, e.value.refused) == (want, case["want"] == "refused"), e.value.message
+        # a form that went away with its "no" cannot be corrected and pressed again
+        fixable = case["want"] == "refused" and not case.get("final")
+        assert (e.value.code, e.value.refused) == (want, fixable), e.value.message
     assert len(POSTS) == case["posts"], "the button was pressed again"

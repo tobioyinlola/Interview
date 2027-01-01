@@ -19,7 +19,7 @@ const BANNER = read("banner.js");
 const SUBMIT = read("submit_button.js"); // which button sends the application (the server's own)
 const SUBMIT_AT = "[data-im-submit]";
 
-const CLOSED = /no longer (accepting|available|open)|position (has been |is )?(filled|closed)|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)|page (you are looking for )?(was )?not found|404/i;
+const CLOSED = /no longer (accepting|available|open)|position (has been |is )?(filled|closed)|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)|page (you are looking for )?(was )?not found|404|\b(job|position|role|posting|vacancy)( you (requested|are looking for))? (was |is |could )?not (be )?found|no longer exists/i;
 const BLOCK_TITLE = /just a moment|access denied|attention required|are you a robot/i;
 const LOGIN = /\b(sign in|log in|create an account) to (apply|continue)\b/i;
 const NOT_FORMS = /recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha|google\.com\/maps|youtube|doubleclick|googletagmanager/i;
@@ -170,7 +170,10 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
         return { status: "confirmed", provider, evidence: around(st.text, got.evidence), url: st.url, before_url: judged.before.url,
           steps, documents, sent: record(), message: got.evidence, pressed, seen: judged };
       }
+      // the form is gone with it: there is nothing to correct
+      if (got.why === "declined") throw out("failed", `The employer's site did not take it: ${got.evidence}`);
       // refused, and it is certain that nothing arrived: it can be put right and pressed again
+      if (!retried && (await lostFiles(got.evidence))) { await readBack(); continue; }
       let left = await missingNow(page, filled);
       if (left.length && !retried) {
         // the page names questions it did not mark as required: answer them once and press again
@@ -328,6 +331,13 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
       let wrong = now.filter((c, i) => planned(c) && hands.agrees(c, planned(c), got[i]) === false);
       // an empty box that need not be filled stops nothing
       if (again) wrong = wrong.filter((c) => c.required || c.kind === "file" || hands.held(c, got[now.indexOf(c)]));
+      // one that will not hold the answer, and need not be filled, is left empty
+      if (again) for (const c of [...wrong]) {
+        if (c.required || c.kind === "file" || !(await hands.clear(page, c))) continue;
+        wrong = wrong.filter((x) => x !== c);
+        Object.assign(got[now.indexOf(c)], { value: "", chosen: [] });
+        for (const [k, p] of placed) if (p.c === c || k === c.place) placed.set(k, { c, want: {} });
+      }
       if (!wrong.length) {
         now.forEach((c, i) => {
           const text = hands.held(c, got[i]);
@@ -336,8 +346,18 @@ async function runJob({ page, job, say, command, authorize, intervene, draft = n
         return;
       }
       if (again) throw out("failed", `The page would not keep the right answer in '${wrong[0].label}', so nothing was sent.`, { provider });
-      for (const c of wrong) if (c.kind !== "file") await place(c, true);
+      for (const c of wrong) await place(c, c.kind !== "file"); // a lost document is given once more
     }
+  }
+
+  /** A document the page dropped along the way, or says it has not got although its box looks
+   *  filled, is given again. True when one was. */
+  async function lostFiles(said) {
+    const files = (await onPage()).filter((c) => c.kind === "file");
+    const got = files.length ? await hands.look(page, files, documents.map((x) => x.name)) : [];
+    const gone = files.filter((c, i) => planned(c) && (hands.agrees(c, planned(c), got[i]) === false || hands.wantsFile(said, c.label)));
+    for (const c of gone) await place(c);
+    return gone.length > 0;
   }
 
   /** A frozen page never answers: do not wait for it for ever. */

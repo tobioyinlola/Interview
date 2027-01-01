@@ -3122,5 +3122,401 @@
   "want": "unknown",
   "clear": false,
   "why": "accepted"
+ },
+ {
+  "name": "the form is gone and the page says it was not submitted, and why",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We couldn't submit your application\nThanks for your interest in Cognition! We limit applications to two per role every 2 months to ensure a great experience for all candidates.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "We couldn't submit your application. Thanks for your interest in Cognition. We limit applications to two per role every 2 months to ensure a great experience for all candidates"
+ },
+ {
+  "name": "the same while an answer is still on its way",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We couldn't submit your application\nThanks for your interest in Cognition! We limit applications to two per role every 2 months to ensure a great experience for all candidates.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": null,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "the same with a thank you for applying beside it",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Thank you for applying!\nWe couldn't submit your application\nThanks for your interest in Cognition! We limit applications to two per role every 2 months to ensure a great experience for all candidates.",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "conflict"
+ },
+ {
+  "name": "could not be submitted in passing says nothing for sure",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "If we cannot submit your application we will email you",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "the same in French",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Nous n'avons pas pu envoyer votre candidature\nVous avez atteint la limite de deux candidatures",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "Nous n'avons pas pu envoyer votre candidature. Vous avez atteint la limite de deux candidatures"
+ },
+ {
+  "name": "the same in German",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Wir konnten Ihre Bewerbung leider nicht einreichen\nPro Person sind nur zwei erlaubt",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "Wir konnten Ihre Bewerbung leider nicht einreichen. Pro Person sind nur zwei erlaubt"
+ },
+ {
+  "name": "the same in Spanish",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "No pudimos enviar tu solicitud\nSolo aceptamos dos por persona",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "No pudimos enviar tu solicitud. Solo aceptamos dos por persona"
+ },
+ {
+  "name": "the same in Portuguese",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Não foi possível enviar a sua candidatura\nO limite é de duas por pessoa",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "Não foi possível enviar a sua candidatura. O limite é de duas por pessoa"
+ },
+ {
+  "name": "the same in Dutch",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "We konden je sollicitatie niet verzenden\nHet maximum is twee per persoon",
+   "errors": [],
+   "bad": 0,
+   "form": false,
+   "challenge": false
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://jobs.ashbyhq.com/api/non-user-graphql",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "want": "refused",
+  "clear": true,
+  "why": "declined",
+  "evidence": "We konden je sollicitatie niet verzenden. Het maximum is twee per persoon"
+ },
+ {
+  "name": "nothing left the browser and the page has a check of its own",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSubmitting…",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false,
+   "checker": true
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://challenges.cloudflare.com/x",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "final": true,
+  "want": "human_check",
+  "clear": true,
+  "why": "checking"
+ },
+ {
+  "name": "something did leave it",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSubmitting…",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false,
+   "checker": true
+  },
+  "requests": [
+   {
+    "method": "POST",
+    "url": "https://challenges.cloudflare.com/x",
+    "status": 200,
+    "kind": "fetch"
+   },
+   {
+    "method": "POST",
+    "url": "https://jobs.example.com/apply",
+    "status": 200,
+    "kind": "fetch"
+   }
+  ],
+  "final": true,
+  "want": "unknown",
+  "clear": false,
+  "why": "accepted"
+ },
+ {
+  "name": "nobody was watching what it sent",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSubmitting…",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false,
+   "checker": true
+  },
+  "requests": null,
+  "final": true,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
+ },
+ {
+  "name": "no check on that page",
+  "before": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false
+  },
+  "after": {
+   "url": "https://jobs.example.com/acme/apply",
+   "text": "Apply for Product Manager\nFirst name *\nEmail *\nSubmit application\nSubmitting…",
+   "errors": [],
+   "bad": 0,
+   "form": true,
+   "challenge": false,
+   "checker": false
+  },
+  "requests": [],
+  "final": true,
+  "want": "unknown",
+  "clear": false,
+  "why": ""
  }
 ]

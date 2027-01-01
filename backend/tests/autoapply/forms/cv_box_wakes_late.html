@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><title>Support Lead</title><script src="/kit.js"></script></head><body>
+<h1>Support Lead</h1><form id="f" novalidate>
+<label for="first_name">First name *</label><input id="first_name" name="first_name" required>
+<label for="resume">Resume *</label><input id="resume" type="file" accept=".pdf"><p id="bad" class="error" role="alert"></p>
+<label for="hear">Preferred office</label><select id="hear" name="hear"><option value="">Select</option><option>Lagos</option><option>London</option></select>
+<button type="submit">Submit application</button></form>
+<script>
+// Not any known hiring system: its box keeps the file, but the page only hears of files chosen after
+// it woke up. And its office list always jumps to London, whatever is chosen.
+const A=(n)=>document.getElementById(n);let file=null;
+setTimeout(()=>{A("resume").onchange=(e)=>{file=e.target.files[0]}},3000);
+A("hear").onchange=(e)=>{if(e.target.value)e.target.value="London"};
+A("f").onsubmit=(e)=>{e.preventDefault();A("bad").textContent=file?"":"Please attach your resume, it is required";if(!file)return;
+ const f=new FormData(e.target);f.append("resume",file);Kit.post(f)};
+</script></body></html>

@@ -14,6 +14,7 @@ const NEXT = read("next_button.js");
 const NEXT_AT = "[data-im-next]";
 const READY_MS = 15_000;
 const UPLOAD_MS = 40_000;
+const AWAKE_MS = 12_000; // the longest wait for a file box to be able to take a file
 const js = JSON.stringify;
 
 // Agreeing to be contacted about other things is the person's own choice: left unticked.
@@ -438,9 +439,18 @@ async function put(page, c, value, values, { lang = "", again = false, dialled =
 // ------------------------------------------------------------------ documents
 
 /** Give the form a document and wait until it has it. Tried once more when the site refuses it. */
+/** Some pages draw their file box before it works: a file given too early is lost. Wait until the page
+ *  has what it needs to send one. */
+async function awake(page, c) {
+  for (const end = Date.now() + AWAKE_MS; Date.now() < end; await page.sleep(200)) {
+    if (!(await look(page, [c]))[0].asleep) return;
+  }
+}
+
 async function attach(page, c, name, bytes, b64) {
   let trouble = "";
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < 3; k++) {
+    await awake(page, c);
     const began = Date.now();
     const clock = (await page.ev("performance.now()")) || 0;
     if (c.itype === "drop") await page.dropFile(c.selector, name, b64); else await page.setFile(c.selector, name, bytes);
@@ -448,7 +458,7 @@ async function attach(page, c, name, bytes, b64) {
     let got, failed = [];
     for (;;) {
       ({ controls: [got], failed } = await verify(page, [c], [name]));
-      if (!got.found || (!got.busy && !(await page.busy(UPLOAD_MS))) || Date.now() - began > UPLOAD_MS) break;
+      if ((!got.busy && !(await page.busy(UPLOAD_MS))) || Date.now() - began > UPLOAD_MS) break;
       await page.sleep(100);
     }
     if (got.wrong || failed.some((f) => f.at >= clock) || (await page.uploadRefused(began))) { trouble = String(got.error || "").slice(0, 120); continue; }
@@ -467,6 +477,46 @@ const plain = (t) => String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
 function sameWords(a, b) {
   const x = rules.norm(a) || plain(a), y = rules.norm(b) || plain(b);
   return !!x && !!y && (x === y || ` ${y} `.includes(` ${x} `) || ` ${x} `.includes(` ${y} `));
+}
+
+/** The one number in it ("1500 usd monthly"), or "" when there is none or more than one. */
+function onlyNumber(text) {
+  const found = String(text).match(/\d[\d,. ]*/g) || [];
+  return found.length === 1 ? found[0].replace(/^[ .,]+|[ .,]+$/g, "") : "";
+}
+
+/** The same number written another way: "1500", "1,500", "$1 500.00". */
+function sameNumber(a, b) {
+  const bare = (x) => {
+    const t = String(x).trim().replace(/^[$€£₦]\s*/, "");
+    if (!/^(\d{1,3}([ ,.]\d{3})+([.,]\d{1,2})?|\d+([.,]\d{1,2})?)$/.test(t)) return "";
+    const part = (t.match(/[.,](\d{1,2})$/) || [])[1] || "";
+    const whole = (part ? t.slice(0, -part.length - 1) : t).replace(/\D/g, "");
+    return whole + (/[1-9]/.test(part) ? `.${part}` : "");
+  };
+  return bare(a) !== "" && bare(a) === bare(b);
+}
+
+const FILE_WORDS = "(resume|cv|curriculum|lebenslauf|curriculo|hoja de vida|file|document|attachment)";
+const MISSING = "(required|missing|must|need|upload|attach|provide|obligatoire|requis|erforderlich|pflicht|obligatori|requerid|verplicht)";
+const WANTS_FILE = new RegExp(`\\b${FILE_WORDS}\\b.{0,60}${MISSING}|${MISSING}.{0,60}\\b${FILE_WORDS}\\b`, "i");
+
+/** Does what the form says is wrong mean this document ("Resume/CV is required")? */
+function wantsFile(said, label) {
+  const text = String(said || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cover = /\b(cover|letter|motivation)\b/i.test(label);
+  return cover === /cover|letter|motivation/i.test(text) && WANTS_FILE.test(text);
+}
+
+/** Empty a box that need not be filled. False when it will not go. */
+async function clear(page, c) {
+  if (!["text", "select"].includes(c.ctl)) return false;
+  try {
+    if (c.ctl === "select") await page.call("setValue", c.selector, ""); // back to its own "please choose"
+    else await page.type(c.selector, "");
+    await quiet(page, 80, 600);
+    return !held(c, (await look(page, [c]))[0]);
+  } catch { return false; }
 }
 
 /** Whether the box holds what was meant for it. null: the page does not say. */
@@ -502,6 +552,9 @@ function agrees(c, want, got) {
   if (want.kind === "number") return text !== "" && Number(text) === Number(want.text.replace(/[^0-9.-]/g, ""));
   if (want.kind === "place") { const city = rules.norm(want.said.split(",")[0]); return (!!city && rules.norm(text).includes(city)) || plain(text) === plain(want.text); }
   const bare = (t) => plain(t).replace(/^https?:\/\/(www\.)?|\/$/g, "");
+  if (sameNumber(want.text, text)) return true;
+  // a box that keeps numbers only: the number is all it can be told
+  if (c.required && sameNumber(onlyNumber(want.text), text)) return true;
   return plain(text) === plain(want.text) || bare(text) === bare(want.text);
 }
 
@@ -515,5 +568,5 @@ function held(c, got) {
   return Array.isArray(got.value) ? got.value.filter(Boolean).join(" ") : String(got.value || "");
 }
 
-module.exports = { controlsFrom, quiet, ready, findNext, goNext, cut, monthYear, readDate, dateOrders, shortlist, dialCode, dialChoice, openChoices, put, attach, look, agrees, held,
+module.exports = { controlsFrom, quiet, ready, findNext, goNext, cut, monthYear, readDate, dateOrders, shortlist, dialCode, dialChoice, openChoices, put, attach, clear, wantsFile, look, agrees, held,
   MARKETING, NoChoice, Wrong };

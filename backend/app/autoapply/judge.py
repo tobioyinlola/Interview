@@ -50,6 +50,7 @@ class Page:
     bad: int = 0  # boxes marked as wrong
     form: bool | None = None  # is the application form still there? None: not known
     challenge: bool = False  # a human check is on screen
+    checker: bool = False  # the page can run one, seen or not
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ class Verdict:
     outcome: str
     evidence: str = ""
     clear: bool = False  # certain that nothing arrived
-    why: str = ""  # challenge | code | flagged | already | accepted | conflict
+    why: str = ""  # challenge | checking | code | flagged | already | accepted | conflict
 
 
 @dataclass(frozen=True)
@@ -159,6 +160,28 @@ def proof(before: Page, after: Page) -> str:
     return after.url[:200] if not after.form and _arrived_at(before.url, after.url) else ""
 
 
+# What is kept of an employer's page that took the form away and said no, and what follows it.
+DECLINED = "The employer's site did not take it: "
+
+
+def _declined(sentences: Sequence[str]) -> str:
+    """The page says outright that the application was not submitted, and why, or ""."""
+    for i, s in enumerate(sentences):
+        if _RX["declined"].search(fold(s)):
+            rest = [x.strip().rstrip(".") for x in sentences[i + 1 : i + 3] if x.strip()]
+            # with no reason beside it, it may as well be a page that lost the answer
+            return ". ".join([s.strip().rstrip("."), *rest])[:240] if rest else ""
+    return ""
+
+
+def declined(text: str) -> str:
+    """The same for a kept page."""
+    said = _BREAK.split(text)
+    if _proof("confirmed", said) or _has("flagged", said):
+        return ""
+    return _declined([s for s in said if s.strip()])
+
+
 def turned_away(text: str) -> bool:
     """A kept page that says both: it took us for a robot, and it did not take the application."""
     said = _BREAK.split(text)
@@ -200,10 +223,13 @@ def judge(
         return Verdict(HUMAN_CHECK, "", clear, "challenge")
     # --- it says no
     broke = _has("went_wrong", said)
-    if no or broke:
-        words = no or broke
+    why = _declined(fresh)
+    if no or broke or why:
+        words = no or broke or why
         if strong:
             return Verdict(UNKNOWN, words, why="conflict")
+        if why and not here and settled:
+            return Verdict(REFUSED, why, True, "declined")
         if here and (held or answered_no or (bool(no) and settled)):
             return Verdict(REFUSED, words, True)
         return Verdict(UNKNOWN, words)
@@ -226,6 +252,9 @@ def judge(
         return Verdict(REFUSED, "", True)
     if final and here and held and (stays := _has("complaint", after.errors)):
         return Verdict(REFUSED, stays, True)  # the same message as after the press before
+    # it was pressed long ago and nothing has left the browser: the page waits for its own check
+    if final and held and after.checker and after.form is not False and after.url == before.url:
+        return Verdict(HUMAN_CHECK, "", True, "checking")
     if already := _has("already", fresh):
         return Verdict(UNKNOWN, already, why="already")
     return Verdict(UNKNOWN, why="accepted" if took else "")
@@ -241,6 +270,7 @@ def page_from(state: dict[str, Any]) -> Page:
         bad=int(state.get("bad") or 0),
         form=form if isinstance(form, bool) else None,
         challenge=bool(state.get("challenge")),
+        checker=bool(state.get("checker")),
     )
 
 

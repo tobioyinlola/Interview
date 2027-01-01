@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><title>Product Manager</title><style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style><script src="/kit.js"></script></head><body>
+<h1>Product Manager</h1><form id="application-form" novalidate><p>* indicates a required field</p>
+<div><label for="first_name">First Name<span aria-hidden="true">*</span></label><input id="first_name" aria-required="true"></div>
+<div><label for="email">Email<span aria-hidden="true">*</span></label><input id="email" aria-required="true"></div>
+<div id="cv"></div><button type="submit">Submit application</button></form>
+<script>
+// The CV box is drawn by the server first. It works only once the page is awake and has been told
+// where files go; one chosen before that stays in the hidden box and is never sent.
+const A=(n)=>document.getElementById(n);let awake=false,ready=false,name="",ref="",bad="",losing=true;
+const widget=(inner)=>`<div role="group" aria-labelledby="upload-label-resume" aria-required="true" class="file-upload" data-allow-s3="true"><div id="upload-label-resume" class="label">Resume/CV<span class="required">*</span></div><div class="file-upload__wrapper">${inner}</div>${bad?`<p id="resume-error" class="helper-text helper-text--error" aria-live="polite">${bad}</p>`:""}</div>`;
+const draw=(busy)=>{A("cv").innerHTML=widget(busy?'<div role="progressbar" class="file-upload__progressbar" style="width:90px;height:9px"></div>':name?`<div class="file-upload__filename"><p>${name}</p><button type="button" aria-label="Remove file">x</button></div>`:'<div class="button-container"><button type="button">Attach</button><label class="visually-hidden" for="resume">Attach</label><input id="resume" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf"><p class="file-upload__filetypes">Accepted file types: pdf, doc, docx, txt, rtf</p></div>');
+ if(awake&&A("resume"))A("resume").onchange=async(e)=>{const f=e.target.files[0];bad="";
+  if(!ready){bad="Resume/CV is required. Cannot read properties of undefined (reading 'uploadFile')";return draw()}
+  draw(true);const b=new FormData();b.append("file",f);const r=await(await fetch("/upload/x?wait=0.5",{method:"POST",body:b})).json();ref=r.id;name=f.name;draw()}};
+draw();
+setTimeout(()=>{awake=true;if(!A("resume").files[0])draw(); // one already in it stays there, unseen
+ fetch("/cities?q=x&at=/presigned_fields").then(r=>r.json()).then(()=>{ready=true})},1200);
+A("application-form").onsubmit=(e)=>{e.preventDefault();
+ if(losing){losing=false;name=ref="";}
+ if(!ref){bad="Resume/CV is required.";awake=true;ready=true;return draw()}
+ const f=new FormData();for(const i of ["first_name","email"])f.append(i,A(i).value);f.append("resume",ref);Kit.post(f)};
+</script></body></html>

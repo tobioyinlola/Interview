@@ -575,10 +575,12 @@ async def test_old_run_history_and_silent_computers_are_cleared(ada, maker):
 
 
 async def test_a_job_with_a_human_check_is_given_to_the_desktop_and_not_the_server(
-    ada, discovery_source, form, tick, live_forms
+    ada, discovery_source, form, tick, live_forms, clock
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
+    await register(ada)  # they use the desktop app, and it is closed now
+    clock.now += timedelta(hours=1)
     form.mode = "captcha"
     await tick()
     assert (await apps(ada))[0]["status"] == "queued"
@@ -596,6 +598,8 @@ async def test_a_waiting_job_goes_to_the_candidate_when_the_desktop_never_opens(
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
+    await register(ada)  # they use the desktop app, and it is closed now
+    clock.now += timedelta(hours=1)
     form.mode = "captcha"
     await tick()
     assert (await apps(ada))[0]["status"] == "queued"

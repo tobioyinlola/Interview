@@ -669,6 +669,9 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
         if ctx.prepare_room <= 0:
             return 0
     chosen = [Application.answers.has_key(PICKED)] if ctx.profile.pick_first else []
+    from app.autoapply.outbox import shut_hosts
+
+    shut = await shut_hosts(db, ctx.now)
     rows = (
         await db.execute(
             select(Application, JobPosting)
@@ -688,7 +691,11 @@ async def prepare_waiting(db: AsyncSession, ctx: Context) -> int:
                             JobPosting.source.in_(ats.BOARD_SOURCES),
                             JobPosting.apply_email.is_(None),
                         ),
-                        1,
+                        2,
+                    ),
+                    *(  # a site that only shows our servers human checks: theirs to finish
+                        (JobPosting.application_url.ilike(f"https://{h}/%"), 1)
+                        for h in sorted(shut)
                     ),
                     else_=0,
                 ),

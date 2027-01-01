@@ -540,10 +540,14 @@ async def test_a_form_that_now_asks_something_nothing_can_answer_waits_for_the_a
 
 
 async def test_a_captcha_waits_for_the_candidates_computer_and_nothing_is_sent(
-    ada, discovery_source, form, tick
+    ada, discovery_source, form, tick, clock
 ):
     discovery_source.postings = [job(1)]
     await start(ada)
+    from tests.autoapply.test_run import register
+
+    await register(ada)  # they use the desktop app, and it is closed now
+    clock.now += timedelta(hours=1)
     form.mode = "captcha"
     await tick()
     a = (await apps(ada))[0]

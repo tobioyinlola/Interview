@@ -443,7 +443,7 @@ for (const c of site.PRESS.cases) {
     assert.equal(out.status, want, out.message);
     assert.equal(out.pressed, ["confirmed", "ambiguous"].includes(c.want), "whether it may have arrived");
     assert.equal(server.received.length, c.posts, "the button was pressed again");
-    assert.equal(r.ctl.asked.length > 0, c.name.startsWith("puzzle") || c.name === "code");
+    assert.equal(r.ctl.asked.length > 0, c.name.startsWith("puzzle") || ["code", "sealed-check"].includes(c.name));
     if (c.want === "human_check") assert.equal(out.away, true);
     await close();
   });

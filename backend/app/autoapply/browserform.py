@@ -75,7 +75,9 @@ MAX_OPTIONS = 400  # a longer list is still matched against whole (Control.every
 CLOSED_TEXT = re.compile(
     r"no longer (accepting|available|open)|position (has been |is )?(filled|closed)"
     r"|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)"
-    r"|page (you are looking for )?(was )?not found|404",
+    r"|page (you are looking for )?(was )?not found|404"
+    r"|\b(job|position|role|posting|vacancy)( you (requested|are looking for))?"
+    r" (was |is |could )?not (be )?found|no longer exists",
     re.I,
 )
 BLOCK_TITLE = re.compile(r"just a moment|access denied|attention required|are you a robot", re.I)
@@ -850,6 +852,12 @@ class BrowserForm:
                     wrong = [
                         (c, g) for c, g in wrong if c.required or c.kind == "file" or ff.held(c, g)
                     ]
+                    for c, g in list(wrong):  # one that will not hold the answer is left empty
+                        if not c.required and c.kind != "file" and await ff.clear(page, c):
+                            wrong.remove((c, g))
+                            g["value"], g["chosen"] = "", []
+                            for at in [k for k, (p, _) in placed.items() if p is c or k == c.place]:
+                                placed[at] = (c, {})
                 if not wrong:
                     for c, g in zip(now, got, strict=True):
                         if text := ff.held(c, g):
@@ -867,12 +875,28 @@ class BrowserForm:
                         " so nothing was sent.",
                     )
                 for c, _ in wrong:
-                    if c.kind == "file":
+                    if c.kind == "file":  # the page lost it: given once more
+                        await fill(c)
                         continue
                     if way := used.get(c.place):  # pressed, and the page took no notice
                         ways.note(c.ctl, way, False)
                         no_use.setdefault(c.place, set()).add(way)
                     await fill(c, again=True)
+
+        async def lost_files(said: str) -> bool:
+            """A document the page dropped along the way, or says it has not got although its box
+            looks filled, is given again. True when one was."""
+            now = [c for c in controls_from(await page.evaluate(SCAN), names) if c.kind == "file"]
+            got = await ff.look(page, now, [d["name"] for d in documents])
+            gone = [
+                c
+                for c, g in zip(now, got, strict=True)
+                if (want := _planned(placed, c))
+                and (ff.agrees(c, want, g) is False or ff.wants_file(said, c.label))
+            ]
+            for c in gone:
+                await fill(c)
+            return bool(gone)
 
         hands = getattr(progress, "hands", None)
         step, back, corrected = 1, 0, False
@@ -958,14 +982,16 @@ class BrowserForm:
                         )
                         break
                     except AdapterError as stopped:
-                        stopped.sent = list(sent.values())
-                        raise
+                        if last or not stopped.refused or stopped.code != "rejected":
+                            stopped.sent = list(sent.values())
+                            raise
+                        exc = stopped  # noqa: PLW2901 - the code was fine; something else is not
                 # the page says what is wrong and is still there, so nothing was sent
-                if (
-                    last
-                    or not exc.refused
-                    or not await self._correct(page, values, ask, fill, say, names)
-                ):
+                fixed = False
+                if not last and exc.refused:
+                    fixed = await lost_files(exc.message)
+                    fixed = await self._correct(page, values, ask, fill, say, names) or fixed
+                if not fixed:
                     exc.sent = list(sent.values())
                     raise
                 await read_back(step)
@@ -1072,7 +1098,7 @@ class BrowserForm:
             await asyncio.sleep(0.5)
             waited += 500
             try:
-                state = await asyncio.wait_for(page.evaluate(STATE), STATE_S)
+                state = await asyncio.wait_for(_state(page), STATE_S)
             except TimeoutError:  # the page has frozen
                 waited += int(STATE_S * 1000)
                 continue
@@ -1107,6 +1133,8 @@ class BrowserForm:
                     raise await self._ended(  # its server did not take the code
                         page, state, before_text, "rejected", codes.ON_PAGE, refused=True
                     )
+            if got.why == "checking" and hands is None and waited < SUBMIT_MS:
+                got = judge.Verdict(judge.UNKNOWN)  # it may still pass by itself
             # a page still changing can look like a refusal for a moment: it has to say it twice
             sure = (got.outcome == last.outcome and waited >= 1500) or waited >= SUBMIT_MS
             last = got
@@ -1116,7 +1144,7 @@ class BrowserForm:
                 code, words = _human(got)
                 if got.clear:
                     wire.pressed = False
-                if hands is not None and got.why == "challenge" and rounds < 2:
+                if hands is not None and got.why in ("challenge", "checking") and rounds < 2:
                     rounds += 1
                     if await self._person_passes(page, hands, partial(_challenge_gone, page)):
                         wire.pressed = True  # the page sends it by itself from here
@@ -1125,6 +1153,10 @@ class BrowserForm:
                 raise await self._ended(page, state, before_text, code, words)
             if got.outcome == judge.REFUSED:
                 wire.pressed = False
+                if got.why == "declined":  # the form is gone with it: there is nothing to correct
+                    raise await self._ended(
+                        page, state, before_text, "rejected", judge.DECLINED + got.evidence[:240]
+                    )
                 raise await self._ended(
                     page,
                     state,
@@ -1243,6 +1275,8 @@ class BrowserForm:
                     r.status is None or r.status < 400 for r in judge.writes(wire.sent())
                 ):
                     raise  # it may have been taken: never pressed again
+                if exc.code == "rejected" and exc.refused and exc.message != codes.ON_PAGE:
+                    raise  # the code was fine: something else on the form is not
                 asked = exc  # it did not take that code: one more, then the person is asked
         if await page.evaluate(CODE_BOX) is None:
             raise asked
@@ -1368,7 +1402,7 @@ async def _read_state(page: Any) -> dict[str, Any] | None:
     """The page before the press; None when it does not answer."""
     for _ in range(5):
         try:
-            return dict(await asyncio.wait_for(page.evaluate(STATE), STATE_S))
+            return await asyncio.wait_for(_state(page), STATE_S)
         except Exception:  # noqa: BLE001 - the page is busy: look again
             await asyncio.sleep(0.5)
     return None
@@ -1414,8 +1448,17 @@ PASSED = """() => [...document.querySelectorAll('[name=g-recaptcha-response], ' 
   '[name=h-captcha-response], [name=cf-turnstile-response]')].some((e) => e.value)"""
 
 
+async def _state(page: Any) -> dict[str, Any]:
+    """The page as it is now. A check some pages keep where their own scripts cannot be asked about
+    it is found among the page's frames."""
+    state = dict(await page.evaluate(STATE))
+    if not state.get("challenge") and state.get("checker"):
+        state["challenge"] = await _check_box(page) is not None
+    return state
+
+
 async def _challenge_gone(page: Any) -> bool:
-    return not (await page.evaluate(STATE)).get("challenge")
+    return not (await _state(page)).get("challenge")
 
 
 async def _check_box(page: Any) -> dict[str, float] | None:

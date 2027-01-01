@@ -290,3 +290,17 @@ async def test_the_one_they_wait_for_goes_first(waiting, ada, discovery_source, 
     ).status_code == 200
     await tick()
     assert (await apps(ada))[0]["status"] == "submitted"
+
+
+def test_a_code_for_another_employer_is_never_taken_for_this_one():
+    """Several applications go out at once, all coded by the same hiring system."""
+    want = Wanted(8, True)
+    other = mail("Your code: aaaa1111", subject="Security code for your application to Motive")
+    mine = mail(
+        "Your code: bbbb2222",
+        subject="Security code for your application to Razorpay",
+        at=NOW - timedelta(seconds=5),
+    )
+    who = "Razorpay Software Private Limited"
+    assert find([other, mine], want, who, (), NOW) == "bbbb2222"  # though the other is newer
+    assert find([other], want, who, (), NOW, named=True) is None  # not this one: look on

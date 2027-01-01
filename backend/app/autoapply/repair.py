@@ -36,7 +36,7 @@ FIXES: tuple[tuple[re.Pattern[str], str], ...] = (
 # failures no retry can change
 FINAL = re.compile(
     r"no longer open|flagged|automated|sign in|too large|did not match what the server prepared"
-    r"|not a public https",
+    r"|not a public https|site did not take it",
     re.I,
 )
 
