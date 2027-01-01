@@ -25,8 +25,11 @@ from app.services.events import record_from
 router = APIRouter(prefix="/api", tags=["shares"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin"])
 
-TITLE = "Wake up to jobs already applied for"
-LINE = "Add your CV once. We find the jobs that fit, fill in the forms and apply. Free every day."
+TITLE = "We find the jobs and apply for you"
+LINE = (
+    "Add your CV and say what you want. We search every day and apply to the roles that fit. "
+    "Free every day."
+)
 # the number makes networks read a new picture instead of showing the one they kept
 PICTURE = "/share.png?v=2"
 
