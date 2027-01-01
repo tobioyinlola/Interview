@@ -1,315 +1,762 @@
 # RoleQuiver
 
-React + FastAPI app that researches a company before a practice interview, then listens to a Google Meet
-practice call (tab-audio sharing) and streams answer outlines grounded in the user's CV and a cited
-company brief. Also includes a stealth mode Tauri desktop overlay that syncs directly with the live session.
+**The job hunt, done for you.**
 
-## Layout
-- `backend/` (the API) FastAPI (async), SQLAlchemy 2, Alembic, Pydantic v2. Provider interfaces + fakes in `app/adapters/`.
-- `frontend/` (the web app) React, TypeScript, Vite, TanStack Query, Zustand, Tailwind. API types are generated from the OpenAPI schema.
-- `desktop/` (official desktop app) Electron app for Windows and macOS.
-- `Desktop app/` (AudioCore stealth client) Tauri (Rust + React) thin-client overlay excluded from screen capture.
-- `mobile/` (mobile client) Capacitor app for iOS and Android.
+RoleQuiver finds jobs that fit a person, fills in the employer's application form, sends it, and proves that it
+arrived. It also writes to startups on a person's behalf, and helps them prepare for and get through interviews.
 
-## Stealth Mode & Screen Capture Protection (Strict Requirement)
-> **Permanent Architecture Mandate**:
-> The app must be hidden from screen sharing, proctoring or monitoring tools at all times.
+Website: <https://www.rolequiver.com> · API: `https://api.rolequiver.com`
+
+## Contents
+
+1. [What it does](#what-it-does)
+2. [The system at a glance](#the-system-at-a-glance)
+3. [What is in this repository](#what-is-in-this-repository)
+4. [Screen capture protection (a rule that never changes)](#screen-capture-protection)
+5. [Auto-Apply](#auto-apply)
+6. [Startup outreach and founder introductions](#startup-outreach-and-founder-introductions)
+7. [Interviews and company research](#interviews-and-company-research)
+8. [Plans, credits, payments and referrals](#plans-credits-payments-and-referrals)
+9. [Accounts and sign-in](#accounts-and-sign-in)
+10. [The back office](#the-back-office)
+11. [The apps](#the-apps)
+12. [Background work](#background-work)
+13. [Data model](#data-model)
+14. [API](#api)
+15. [Security and privacy](#security-and-privacy)
+16. [Run it on your computer](#run-it-on-your-computer)
+17. [Settings](#settings)
+18. [Tests and checks](#tests-and-checks)
+19. [Hosting and releases](#hosting-and-releases)
+20. [Watching it run](#watching-it-run)
+21. [Known limits](#known-limits)
+22. [Further reading](#further-reading)
+
+---
+
+## What it does
+
+| Area | For the person |
+| --- | --- |
+| **Auto-Apply** | Upload a CV, say what you want, and matching jobs are applied to every day. Swipe to choose, or let it choose. Watch an application being filled in, live. |
+| **Jobs** | Jobs gathered from public boards and company career pages, including African tech companies. Search, filter, save. |
+| **Questions and quick checks** | When an employer asks something only the person can answer, or sends an emailed code, it asks once and remembers the answers it is allowed to reuse. |
+| **Startup outreach** | Finds startups, reads what they publish, writes a short note and sends it from the person's own mailbox. |
+| **Reach a founder** | One AI-written introduction to a startup a week (off unless `FOUNDER_INTRO_ENABLED=true`). |
+| **Interview help** | Live answer outlines during an interview, general or technical, based on the person's CV and a cited company brief. Afterwards: transcript, scores and gaps. |
+| **Company research** | A brief where every fact names its source. |
+| **Credits** | The first applications each day are free; more cost a credit. Paid in naira or dollars. |
+| **Invite and share** | Invite friends for credits. New people share RoleQuiver to unlock the free applications. |
+| **Support** | A help page, tickets with replies, and notices inside the app. |
+
+---
+
+## The system at a glance
+
+```mermaid
+flowchart TB
+  WEB["<b>Website</b><br/>React"] --> VERCEL["<b>Vercel</b><br/>serves the website,<br/>passes /api on"]
+  VERCEL --> API
+  APPS["<b>Apps</b><br/>Electron, Tauri,<br/>Capacitor, React Native"] --> API
+  API["<b>API</b> (Brimble)<br/>FastAPI"] <--> DB[("<b>PostgreSQL</b><br/>data, queue, timetable")]
+  DB <--> WORKER["<b>Worker</b> (Brimble)<br/>scheduler, queue, Chromium"]
+  API --> SHARED["<b>Used by both</b><br/>OpenAI: reading and writing<br/>Resend: our emails<br/>Bachs: payments"]
+  WORKER --> SHARED
+  API --> DG["<b>Deepgram</b><br/>speech to text"]
+  WORKER --> JOBS["<b>Job search</b><br/>job boards, career pages,<br/>application forms,<br/>the person's mailbox"]
+```
+
+Two paths are left out to keep it readable: live interview sound goes straight from the website to the API, not through
+Vercel; and the desktop apps can fill in application forms on the person's own computer.
+
+Three things explain most of the design:
+
+- **One database does everything.** It holds the data, the work queue and the timetable. There is no Redis and no
+  separate queue service.
+- **The API answers people; the worker does the slow work.** They share the same code and the same database.
+- **One website, many shells.** The Electron, Tauri and Capacitor apps carry the website's own interface. The React
+  Native app is separate, and reuses only the website's logic and types.
+
+| Part | Built with |
+| --- | --- |
+| API and worker | Python 3.13, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic 2, Playwright (worker only) |
+| Website | React 18, TypeScript, Vite, TanStack Query, Zustand, Tailwind |
+| Native phone app | Expo 58, React Native, Expo Router |
+| Desktop | Electron 39; Tauri 2 with Rust |
+| Older phone app | Capacitor 7 |
+| Database | PostgreSQL (16 locally and in tests, 18 in production) |
+
+---
+
+## What is in this repository
+
+```text
+backend/            API and worker (Python)
+  app/routers/        HTTP and WebSocket endpoints
+  app/autoapply/      finding, matching, filling in and sending applications
+  app/hunt/           startup outreach and founder introductions
+  app/workers/        queue, dispatcher, scheduler and task handlers
+  app/services/       sign-in, payments, plans, referrals, emails, interviews, statistics
+  app/adapters/       OpenAI, Deepgram, email, and pretend versions for tests
+  app/prompts/        what the models are told
+  app/models/         database tables
+  alembic/            database migrations
+  evals/ loadtest/    answer-quality checks and load tests
+frontend/           Website; also the interface inside the Electron, Tauri and Capacitor apps
+  src/features/       one folder per area (autoapply, session, plans, admin, ...)
+  e2e/                tests in a real browser
+native/             Native phone app (React Native)
+mobile/             Older phone app (Capacitor)
+desktop/            Desktop app (Electron)
+desktop-tauri/      Desktop app (Tauri, Rust)
+docs/               Detailed notes and runbooks
+ops/                Alert rules
+scripts/            App interface build, browser tests, load test, backup and database copy
+.github/workflows/  Checks and app builds
+brimble.toml        API, worker and database on Brimble
+vercel.json         Website on Vercel
+AGENTS.md           Rules every contributor and agent must follow
+```
+
+Some older names remain in the code (Interview Meet, Meet Practice) in package names, link addresses such as
+`interviewmeet://`, and settings. They are the same product. Installed apps depend on some of them, so do not rename
+them casually.
+
+---
+
+## Screen capture protection
+
+> **"App must be hidden from screen sharing, proctoring or monitoring tools at all times."**
 >
-> This requirement is permanently enforced across all client platforms:
-> - **Desktop (Electron — Windows & macOS)**: `win.setContentProtection(true)` is strictly enforced on windows. In Windows this binds `WDA_EXCLUDEFROMCAPTURE` / `WDA_MONITOR`, and on macOS it binds `NSWindowSharingNone`, preventing capture in Google Meet, Zoom, Microsoft Teams, Discord, OBS, and monitoring or proctoring suites.
-> - **Desktop (Tauri — Windows)**: OS-level `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` with click-through overlay styles.
-> - **Mobile (Android)**: `WindowManager.LayoutParams.FLAG_SECURE` set on the window prevents screenshots, screen recording, casting, and task switcher snapshots.
-> - **Mobile (iOS)**: Privacy snapshot shielding on blur and active screen recording/mirroring detection (`UIScreen.capturedDidChangeNotification`) obscure the interface during capture or monitoring attempts.
+> This is a non-negotiable architectural invariant. It must never be removed, disabled, bypassed or made optional.
+> The full rule is in [AGENTS.md](AGENTS.md).
 
+| App | How | Where |
+| --- | --- | --- |
+| Electron, Windows and Mac | `setContentProtection(true)` on every window | `desktop/src/main.js` |
+| Tauri, Windows | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`; hidden from Alt-Tab | `desktop-tauri/src-tauri/src/stealth.rs` |
+| Tauri, Mac | `NSWindowSharingNone`; no Dock icon | `desktop-tauri/src-tauri/src/stealth.rs` |
+| Capacitor, Android | `FLAG_SECURE` | `mobile/android/.../MainActivity.java` |
+| Capacitor, iPhone | A cover while the screen is recorded or the app is in the switcher | `mobile/ios/App/App/AppDelegate.swift` |
+| React Native, Android | `FLAG_SECURE`, added at build time; the build fails without it. Dialogs use `Modal`, never `Alert` | `native/plugins/with-screen-protection.js` |
+| React Native, iPhone | A cover window above everything, including alerts | `native/modules/screen-shield/` |
 
-## Local development
-```bash
-cp .env.example .env
-docker compose up          # API :8000, web :5173, Postgres :5432
-```
-Without Docker:
-```bash
-cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
-uvicorn app.main:app --reload
-cd frontend && npm ci && npm run dev
+Tests in `desktop/test/`, `mobile/test/` and `native/test/` fail if any of these is missing. A website in a browser
+cannot hide itself from capture; this protection belongs to the installed apps.
+
+---
+
+## Auto-Apply
+
+Every application ends in one of two ways: **proven to have arrived**, or **handed to the person with one clear step
+left**. Nothing is called sent without proof, and nothing is guessed.
+
+```mermaid
+flowchart LR
+  A["Find jobs"] --> B["Match<br/>against the person's rules"]
+  B -->|no| S["Skipped,<br/>with the reason"]
+  B -->|yes| C["Read the form<br/>ahead of time"]
+  C --> D["Plan every answer"]
+  D -->|"something only they know"| Q["Ask once"]
+  Q --> D
+  D -->|ready| E["Fill in, then<br/>read it back"]
+  E --> F["Send"]
+  F --> G["Judge the page"]
+  G -->|proof| OK["Sent"]
+  G -->|unclear| U["Not confirmed.<br/>Never sent again by itself"]
+  G -->|"certainly not sent"| L["Learn the cause,<br/>try again later"]
 ```
 
-## Checks (also run in CI)
-```bash
-cd backend && ruff check . && ruff format --check . && mypy app evals loadtest && pytest
-cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+### Where jobs come from
+
+- **Public boards:** Remotive, Arbeitnow, Remote OK, Jobicy, Himalayas, The Muse, Working Nomads, We Work Remotely,
+  MyJobMag (Nigeria).
+- **Company boards:** Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, including a built-in
+  list of African tech companies.
+- **Links** a person adds, and careers pages found while researching startups.
+
+`AUTOAPPLY_DISCOVERY_SOURCES` chooses which are read. In central mode each board is read once for everyone, more often
+when it changes and less often when it does not. LinkedIn and Indeed are never automated.
+
+### How a job is matched
+
+Each rule is judged pass, fail or unclear (`autoapply/matching.py`): role, place, contract, seniority, work
+arrangement, industry, pay, sponsorship. A job is skipped only for something it **states**. Each decision keeps its
+evidence, and the person can read why a job matched.
+
+### Answering questions
+
+Answers come from, in order: what the person confirmed from their CV, answers they saved, and then a model for open
+questions, using only those facts. Work permission, sponsorship, salary, notice, location, criminal record,
+clearance and qualifications come only from the person. A model may never supply them. Missing answers are grouped by
+meaning, so one reply can unlock several jobs.
+
+### Hiring systems
+
+| System | Forms | Notes |
+| --- | --- | --- |
+| Greenhouse | On by default | May email a code after sending |
+| Ashby | On by default | Often refuses automated applications as spam; works best on the person's own computer |
+| Lever | On by default | Usually shows a human check, which goes to the person |
+| SmartRecruiters, Workable, Recruitee, BambooHR, companies' own forms | Can be switched on | Less tested |
+| Workday | Handed to the person | It needs an account on each employer's site |
+
+Jobs whose advert asks for applications by email are sent from the person's own mailbox.
+
+### Where a form is filled in
+
+A form can be filled in by the worker's Chromium, or in the desktop app on the person's own computer. Both use the
+**same form-reading code**, and the server decides which one owns an application, so it cannot be sent twice.
+
+```mermaid
+sequenceDiagram
+  participant W as Worker or desktop app
+  participant S as Server rules and database
+  participant E as Employer's page
+  W->>S: Claim the next application
+  S-->>W: One attempt, with its own key and a lease
+  W->>E: Open, fill in, read back
+  W->>S: May I send it?
+  S->>S: Check again: paused, job open, daily limit, credit, switches
+  S-->>W: Yes. Written down as sent before the button is pressed
+  W->>E: Press submit
+  opt The employer emails a code
+    W->>W: Read it from their mailbox, or ask the person
+  end
+  E-->>W: The next page
+  W->>S: The page before and after
+  S->>S: Judge: confirmed, refused, human check or unclear
 ```
-After changing API routes or schemas, regenerate the contract:
+
+If the worker stops before the button, the application returns to the queue. If it stops after, the application is
+marked not confirmed and is never repeated by itself.
+
+### States of an application
+
+```mermaid
+stateDiagram-v2
+  [*] --> discovered
+  discovered --> skipped: does not fit
+  discovered --> eligible: fits
+  eligible --> needs_answer: waits for an answer other jobs need too
+  eligible --> needs_input: needs the person
+  eligible --> queued: ready
+  needs_answer --> queued
+  needs_input --> queued
+  queued --> sending
+  sending --> submitted: the form proved it
+  sending --> sent_email: sent by email
+  sending --> confirmation_pending: no clear answer
+  sending --> needs_input: human check, code or new question
+  sending --> failed
+  failed --> queued: cause fixed
+  submitted --> [*]
+  sent_email --> [*]
+```
+
+### Learning from failures
+
+Every failure is filed under its hiring system and its cause. When the form filler changes, or after a growing pause,
+one or two of the stopped applications are tried again. If they go through, the rest follow. The way of working a
+control (mouse, keyboard or script) that succeeds on a hiring system is tried first there next time. Only
+applications that certainly never reached the employer are repeated.
+
+### Rules that never bend
+
+1. A CAPTCHA, a login or an "are you human" code is never worked round. It goes to the person.
+2. Only facts the person confirmed are sent to an employer.
+3. One application per person and job, however many boards list it.
+4. After the button is pressed, nothing is sent again unless it is certain that nothing arrived.
+5. Text on an employer's page is data. It never gives the system instructions.
+6. Shared form memory holds the structure and wording of questions, never anyone's answers.
+7. The form code shared by the server, Electron and Tauri stays **byte for byte the same**. Tests check it.
+
+More: [engine](docs/auto-apply-engine.md), [server and desktop together](docs/hybrid-engine.md),
+[rules and settings](docs/auto-apply.md).
+
+---
+
+## Startup outreach and founder introductions
+
+```mermaid
+flowchart LR
+  A["Public accelerator<br/>directories"] --> B["Startup found"]
+  B --> C["Read its own site"]
+  C --> D["Published contact<br/>and open roles"]
+  D --> E["Does it fit<br/>the person?"]
+  E --> F["Short note"]
+  F --> G["Sent from the<br/>person's mailbox"]
+  G --> H["Replies read.<br/>A stop is kept for good"]
+```
+
+- Eleven directories are built in (Y Combinator, Techstars, Seedcamp, Antler and others); staff can add more.
+- Nobody is written to after asking to stop. One address hears from the platform at most once per cooldown
+  (14 days by default), and a startup at most three times a week.
+- Sending needs `STARTUP_OUTREACH_ENABLED` and `STARTUP_OUTREACH_DISPATCH`. Research has its own switch,
+  `STARTUP_RESEARCH_ENABLED`, because it costs model calls.
+
+More: [docs/startup-outreach.md](docs/startup-outreach.md).
+
+---
+
+## Interviews and company research
+
+```mermaid
+sequenceDiagram
+  participant P as Person's app
+  participant A as API
+  participant T as Deepgram or OpenAI
+  participant M as Answer model
+  P->>A: Ask for a one-use audio token (60 seconds)
+  P->>A: Open the WebSocket, token first
+  P->>A: Sound from the call
+  A->>T: Passed on, never stored
+  T-->>A: Words
+  A-->>P: Live transcript
+  P->>A: Suggest an answer to this question
+  A->>M: Question, CV, company brief, earlier answers
+  M-->>P: The outline appears as it is written
+  A->>A: Flag any name or number not in the CV or brief
+```
+
+- **How it listens:** a shared browser tab, the computer's own sound in the desktop apps, or the microphone. If the
+  live stream fails twice, it falls back to sending short pieces.
+- **Speech to text:** Deepgram first, OpenAI behind it (`STT_PROVIDER`).
+- **Technical interviews:** code, data structures, SQL, system design, debugging, front end and back end, from junior
+  to principal, with the chosen language and frameworks. Code is written by the model and **not run**.
+- **Afterwards:** transcript, outlines beside each question, scores with fixes, and a list of gaps.
+- **Access:** interviews are switched on for a person by staff. Each account has one free.
+- **Company research** reads the given links and searches the web. Facts without a valid source are dropped. Pages are
+  fetched safely: public addresses only, every redirect checked, robots.txt respected, size and time limits.
+
+More: [technical interviews](docs/technical-interviews.md), [speech to text](docs/speech-to-text.md),
+[privacy](docs/interview-meet-privacy.md).
+
+---
+
+## Plans, credits, payments and referrals
+
+These are the built-in values; each one is a setting.
+
+| | Free | With credits |
+| --- | --- | --- |
+| Applications a day | The first 3 | Up to 20; each one that is not free uses 1 credit |
+| Interviews | 1, once switched on by staff | Staff can add more; not for sale |
+
+| Pack | Naira | Dollars |
+| --- | --- | --- |
+| 50 credits | ₦5,000 | $5 |
+| 110 credits | ₦10,000 | $10 |
+| 250 credits | ₦21,000 | $21 |
+
+Credits do not expire. If nothing was sent, the credit comes back by itself.
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant A as API
+  participant B as Bachs
+  P->>A: Buy a pack
+  A->>B: Create a checkout at our price
+  B-->>P: Payment page
+  P->>B: Pays by card, transfer or OPay
+  B-->>A: Signed notice (only a nudge)
+  A->>B: Was this checkout paid, and how much?
+  B-->>A: Paid in full
+  A->>A: Add the credits once
+  Note over A,B: If the notice never comes, the worker keeps asking for 48 hours
+```
+
+- **Nothing a browser or a notice says is believed.** Credits are added only after Bachs itself confirms the exact
+  price was paid. Each ledger line has a unique reference, so nothing is added twice.
+- A full refund or a lost dispute takes the credits back, as far as they are still there.
+- **Sharing:** new people share on X, WhatsApp and LinkedIn before their free applications start. It does not apply
+  to the iPhone app or to older accounts.
+- **Referrals:** five friends who start using Auto-Apply earn 50 credits. Suspicious sign-ups are held for staff.
+- **The iPhone app never offers payment**, because of Apple's rules.
+
+More: [docs/plans.md](docs/plans.md). The sharing and plan rules live in `services/shares.py` and `services/plans.py`.
+
+---
+
+## Accounts and sign-in
+
+- **Email and password.** The address is confirmed by an emailed link. Passwords are hashed with scrypt.
+- **Google sign-in** and **sign-in by emailed link** are built but off (`GOOGLE_SIGNIN_ENABLED`,
+  `EMAIL_LINK_SIGN_IN`).
+- **The website** uses a secure cookie. **The apps** use a token sent with each request.
+- People are signed out after 20 minutes without activity (`IDLE_LOGOUT_MINUTES`).
+- A person can download interview transcripts, turn off usage statistics, and delete their account and its data.
+
+### Connecting a mailbox
+
+Job emails and startup notes go out from the person's own mailbox, so they appear in their Sent folder.
+
+- **Gmail through Google:** set `AUTOAPPLY_MAILBOX_PROVIDER=gmail`; enable the Gmail API; allow `gmail.send` and
+  `gmail.readonly`; add `<API_PUBLIC_URL>/api/autoapply/mailbox/callback` as a redirect address.
+- **Gmail, Outlook or Yahoo with an app password:** set `SMTP_MAILBOX_ENABLED=true`.
+
+Both need `MAILBOX_ENCRYPTION_KEY`. Access is stored encrypted.
+
+---
+
+## The back office
+
+Staff only, at a long private address that is not in the website's code, with its own sign-in. Staff are listed in
+`ADMIN_EMAILS`. Keep the address out of this repository.
+
+| Page | What it shows |
+| --- | --- |
+| Overview | Applications sent by everyone, sign-ups, activity, cost |
+| Users | Everyone, with their applications, credits and access |
+| Engagement and Activity | Visits, screens, time spent, places, downloads, and the event log |
+| Auto-Apply and Forms | Queue, failures and their causes, hiring systems, job boards, off switches |
+| Startups | Directories, startups found, roles |
+| Marketing | Email campaigns, groups of people, tags, notices in the app |
+| Referrals, Support, Quality, Emails, Usage | Held referrals, tickets, answer ratings, email health, model cost |
+
+Event logs hold who, what and plain facts. They never hold CV text, transcripts or answers.
+
+---
+
+## The apps
+
+| App | Folder | Platforms | Interface | Download |
+| --- | --- | --- | --- | --- |
+| Website | `frontend/` | Any modern browser | | <https://www.rolequiver.com> |
+| Desktop | `desktop/` | Windows, Mac | The website's | [Windows](https://github.com/tobioyinlola/Interview/releases/download/desktop-latest/RoleQuiver-Setup.exe) · [Mac (Apple chip)](https://github.com/tobioyinlola/Interview/releases/download/desktop-latest/RoleQuiver-mac-arm64.dmg) · [Mac (Intel)](https://github.com/tobioyinlola/Interview/releases/download/desktop-latest/RoleQuiver-mac-x64.dmg) |
+| Desktop, newer | `desktop-tauri/` | Windows, Mac | The website's | [Windows](https://github.com/tobioyinlola/Interview/releases/download/tauri-latest/RoleQuiver-Tauri-Setup.exe) · [Mac (Apple chip)](https://github.com/tobioyinlola/Interview/releases/download/tauri-latest/RoleQuiver-Tauri-mac-arm64.dmg) |
+| Phone | `mobile/` | Android, iPhone | The website's | [Android](https://github.com/tobioyinlola/Interview/releases/download/android-latest/RoleQuiver-android.apk) |
+| Native phone | `native/` | Android, iPhone | Its own, fully native | [Android](https://github.com/tobioyinlola/Interview/releases/download/native-latest/RoleQuiver-next.apk) |
+
+- Auto-Apply on the person's own computer works in the Electron app and in the Tauri app on Windows. The Tauri app on
+  a Mac uses our servers.
+- The iPhone apps are built but are not in the App Store.
+- Because older copies of the apps stay installed, **the API may only add fields, never remove or rename them**.
+
+Each app has its own notes: [desktop](desktop/README.md), [Tauri](desktop-tauri/README.md),
+[Capacitor](mobile/README.md), [React Native](native/README.md).
+
+---
+
+## Background work
+
+```mermaid
+flowchart LR
+  T["Timetable<br/>bg_schedules"] --> S["Scheduler"]
+  S -->|"one task per person"| Q[("Queue<br/>bg_tasks")]
+  API["API"] -->|"new work"| Q
+  Q --> D["Dispatcher<br/>most urgent first, within limits"]
+  D --> L["Light"]
+  D --> H["Web requests"]
+  D --> AI["Model calls"]
+  D --> EM["Email"]
+  D --> BR["Browser"]
+```
+
+| Work | Task kinds | Urgency |
+| --- | --- | --- |
+| Settle unclear sends, close finished searches | `autoapply.reconcile`, `autoapply.campaigns`, `hunt.reconcile` | Critical |
+| Send applications, read replies, check payments | `autoapply.send`, `mailbox.sync`, `billing.wallets` | High |
+| Find and match jobs, send startup notes | `autoapply.prepare`, `hunt.user_pass` | Normal |
+| Read forms ahead, learn, remind | `autoapply.forms`, `autoapply.pages`, `autoapply.improve`, `autoapply.remind` | Low |
+| Read job boards and directories | `discovery.registry`, `discovery.sync_source`, `hunt.directories`, `hunt.research` | Low |
+| Campaign emails, tags, clean-up | `marketing.emails`, `marketing.tags`, `maintenance.housekeeping` | Low |
+
+- Tasks are claimed with `FOR UPDATE SKIP LOCKED`, and each claim has a lease. If the worker dies, its tasks return
+  to the queue.
+- Failures retry with a growing wait. A kind of work that fails five times in a row pauses for five minutes.
+- Browser and model work waits while memory or processor use is high.
+- `BACKGROUND_MODE=worker` is how production runs. `api` does everything inside the API, which suits a small test
+  server.
+
+More: [docs/worker.md](docs/worker.md), [docs/scaling.md](docs/scaling.md).
+
+---
+
+## Data model
+
+The main tables. All of them are in `backend/app/models/tables.py`.
+
+**Job hunt**
+
+```mermaid
+erDiagram
+  users ||--o| aa_candidate_facts : "CV facts"
+  users ||--o{ aa_answers : "saved answers"
+  users ||--o| aa_profiles : "what they want"
+  users ||--o{ aa_mailboxes : connects
+  users ||--o{ aa_applications : has
+  aa_postings ||--o{ aa_applications : "applied to"
+  aa_applications ||--o{ aa_attempts : tries
+  aa_applications ||--o{ aa_application_events : history
+  aa_applications ||--o{ aa_interviews : "leads to"
+```
+
+**Startups and interviews**
+
+```mermaid
+erDiagram
+  users ||--o{ aa_hunt_targets : "writes to"
+  aa_startups ||--o{ aa_hunt_targets : receives
+  aa_startups ||--o{ aa_startup_contacts : has
+  users ||--o{ companies : researches
+  companies ||--o{ company_briefs : has
+  users ||--o{ sessions : interviews
+  sessions ||--o{ utterances : "what was said"
+  sessions ||--o{ suggestions : outlines
+```
+
+**Money and growth**
+
+```mermaid
+erDiagram
+  users ||--o| wallets : has
+  users ||--o{ wallet_entries : ledger
+  users ||--o{ payments : makes
+  users ||--o{ referrals : invites
+  users ||--o{ share_links : shares
+```
+
+| Group | Tables |
+| --- | --- |
+| Accounts | `users`, `auth_sessions`, `login_tokens`, `login_failures`, `user_devices`, `person_keys` |
+| Auto-Apply | `aa_*` for facts, answers, jobs, forms, applications, attempts, codes, lessons and live views |
+| Startup outreach | `aa_startups`, `aa_startup_contacts`, `aa_hunt_*`, `aa_directories`, `aa_suppressions` |
+| Interviews | `companies`, `company_*`, `research_jobs`, `sessions`, `utterances`, `suggestions`, `scores` |
+| Money | `wallets`, `wallet_entries`, `payments`, `referrals`, `session_credits`, `share_links` |
+| Marketing and support | `segments`, `user_tags`, `email_campaigns`, `announcements`, `support_*`, `testimonials` |
+| Running the service | `bg_tasks`, `bg_schedules`, `events`, `client_events`, `usage`, `visit_counts` |
+
+---
+
+## API
+
+About 250 operations, all described in [`frontend/openapi.json`](frontend/openapi.json). The website's types are
+generated from it.
+
+| Area | Starts with |
+| --- | --- |
+| Sign-in and account | `/api/auth`, `/api/me`, `/api/account` |
+| Auto-Apply | `/api/autoapply`; live run and desktop app under `/api/autoapply/run` and `/api/autoapply/desktop` |
+| Founder introductions | `/api/intro` |
+| Interviews | `/api/sessions`; live sound at `wss://…/api/sessions/{id}/audio` |
+| Company research | `/api/companies` |
+| Credits and payments | `/api/plans`, `/api/billing`; notices from Bachs at `/api/billing/bachs/webhook` |
+| Sharing | `/api/shares`, and public links `/s/{token}` |
+| Back office | `/api/admin` |
+| Health | `/healthz` (running), `/readyz` (running with its database), `/metrics` (with a token) |
+
+Live answers and live run updates arrive as server-sent events. Errors have a fixed code and a sentence a person can
+read.
+
+After changing an endpoint or a schema, update the contract. The checks fail if it is out of date.
+
 ```bash
 cd backend && python scripts/export_openapi.py ../frontend/openapi.json && cd ../frontend && npm run gen:api
 ```
 
-## Sign-in (local)
-Separate `/signup` and `/login` pages: email and password (confirmed by an emailed link, with reset by email), an
-emailed single-use sign-in link, or "Continue with Google" when
-`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are set (see docs/deploy.md). Email-link sign-in. With `ENVIRONMENT=local` the API logs the sign-in link to its console instead of
-emailing it. Other environments send it through Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
+---
 
-Sign-up asks for a full name (the dashboard greets the first name: "Hello, Jordan 👋"). A new account then
-goes through four onboarding questions (goal, experience, timeline, what to work on); they can be skipped and
-are changed later from the dashboard. Answers are stored on the user (`users.onboarding`).
+## Security and privacy
 
-Emails (sign-up confirmation, sign-in link, password reset, welcome, password-changed and account-deleted
-notices) come from `backend/app/services/email_templates.py`: one HTML layout with a plain-text twin, dark-mode
-styles and a fallback link. They use `SUPPORT_EMAIL` as the reply/contact address and the logo at
-`frontend/public/email-logo.png` (served from `WEB_ORIGIN`).
+**Keeping accounts safe**
 
-Tests need Postgres: `TEST_DATABASE_URL` (default `postgresql+asyncpg://postgres:postgres@localhost:5432/meetpractice_test`).
-Create the database once with `createdb meetpractice_test`.
+- Session tokens are random and stored only as keyed hashes. Passwords use scrypt with a salt for each one.
+- Cross-site request protection, limits per visitor (stricter for sign-in), body-size limits, and a strict
+  Content Security Policy.
+- The server refuses to start in staging or production with unsafe settings.
+- The back office has its own sign-in, cookie and private address.
 
-## CV upload
-The Notes page is a CV upload: PDF, Word (.docx) or plain text, up to 5 MB, 20 pages for a PDF. The server reads the
-text (`backend/app/services/cv.py`), keeps that text and the file name, and discards the file. The type is decided from
-the file's bytes, not its name; password-protected PDFs, scans with no text, old `.doc` files, oversized files, and
-zip or XML bombs are refused with a plain-language reason. A CV longer than 16,000 characters is cut at a word and the
-page says so. Outlines, the grounding check, scoring and the gap finder all work from this text. There is no OCR.
+**Keeping data safe**
 
-## Company research
-Add a company (name, website, job posting link, up to 3 extra links, role, "what I already know"). A
-background job reads the links, searches the web and writes a brief where **every fact cites a source**.
-Facts with no valid source are dropped and empty sections say "Not found". Pages that can't be read
-(blocked, sign-in, too large, timed out) are reported per link, and the user can paste the text instead.
+- Mailbox access and waiting codes are encrypted. Email bodies are read in memory and not stored.
+- Interview sound is passed on and never stored; the written transcript is.
+- The CV's text and the file itself are kept, because employers' forms ask for the file. Both go when the account is
+  deleted.
+- A picture of the employer's page after each attempt is kept for a month, as proof for the person.
+- Usage statistics are ours only, with no third party. They hold names from a fixed list and numbers, never anything
+  a person typed.
+- Text from web pages and emails is treated as data, never as instructions to a model.
 
-- Fetching is SSRF-safe (`backend/app/services/url_guard.py`, `fetcher.py`): public http(s) on ports 80/443
-  only, every resolved address must be public, connections go to the checked IP with TLS verified against
-  the real host name, every redirect is re-validated, 10 s / 2 MB limits, robots.txt, 1 request/s per host.
-- Page text is passed to the model as quoted data; the output is schema-validated and cited against the
-  sources the job actually collected.
-- Needs `OPENAI_API_KEY` to research. Without it a job fails with a clear message.
+**Keeping other people safe**
 
-## Tour and Help
-The first time the dashboard opens, a nine-step tour rings the real sidebar items, the search box and the
-account button, and explains the live panel. It can be skipped (Escape or Skip tour) and is remembered on the
-account (`users.tour_done_at`, `PUT /api/tour`). Take it again from the account menu or the Help page. On a
-phone, where the menu is a drawer, a step whose item is hidden is shown in the middle of the screen with the
-same words. `/help` has a quick start, how the live panel works, and common questions. The steps are in
-`frontend/src/features/tour/steps.ts`; each target is a `data-tour` attribute.
+- Every real sending channel has its own off switch. Outside production, mailboxes can write only to addresses on an
+  allowed list.
+- CAPTCHAs, logins and human checks are never bypassed.
 
-## Sessions, the free trial and invites
-Every account gets one free practice session. Each session after that will be pay per session; **payments
-are not built yet**, so a person with no session left is told so (HTTP 402, `payment_required`) and pointed to
-the invite page. Invite three people who sign up with your link (`/signup?ref=CODE`, and who confirm their
-email) and you earn a free session, which you **redeem** on the Invite friends page before you can use it.
-The code survives email-link, password and Google sign-up. Inviting yourself (including `+tag` and Gmail dot
-variants of your own address) does not count, and neither does a sign-up from the inviter's own device
-(a device-id cookie; or the same coarse device fingerprint from the same network address, in another
-browser or a private window), nor a second account made on the same device as another invited one. Those
-are recorded as "held" and the inviter is told. Only keyed hashes are kept, deleted with the account. Settings: `REFERRALS_PER_FREE_SESSION` (default 3) and
-`ENFORCE_SESSION_CREDITS` (default true: everyone gets one free interview, once an admin switches interviews on for them, and an admin can add more; set false to make every interview free while testing).
+Never commit keys or `.env`. They belong in the hosting dashboard.
 
-## Live practice session
-Sign in, upload your CV, optionally add a company, then **Practice**: start a
-session (the partner-consent agreement is the box ticked once, at sign-up; the app does not ask again), join Google Meet in another tab, and press **Share Meet tab** (pick the Meet tab and tick *Also
-share tab audio*). The app transcribes the partner and streams an answer outline for each question.
+---
 
-- **Audio path:** browser AudioWorklet (1,024-sample frames) -> WebSocket -> API relay -> speech-to-text.
-  The token is single-use, 60 s, sent as the first message (never in a URL). Audio is relayed and
-  discarded; only finished utterances (text) are saved. A stalled provider is cut off after 5 s of
-  buffered audio, a missed ping closes the socket, and the browser reconnects (1 s, 2 s, then 3 s apart,
-  while the outage stays within 10 s).
-- **Answers:** `POST /api/sessions/{id}/suggest` streams server-sent events. One model call decides
-  whether the turn is a question (`NO_QUESTION`) and writes the outline (TYPE/OPENER/POINTS/CLOSE) from the
-  CV snapshot and the company brief. Each bullet cites `[note: ...]` or `[brief: ...]`; a grounding
-  check flags numbers or names that are in neither. A newer question cancels an unfinished one.
-- **Limits:** daily caps on transcription seconds and tokens (`CAP_*`), enforced mid-session.
+## Run it on your computer
 
-### Try it without OpenAI
-`USE_FAKE_PROVIDERS=true` runs the whole live path with scripted transcription and answers (refused when
-`ENVIRONMENT=production`). `scripts/e2e-live.sh` uses it to drive the real app in Chromium (see
-`frontend/e2e/README.md`).
+You need Docker, or Python 3.12 or newer, Node 22 and PostgreSQL 16 or newer.
 
-### Evaluations (need a valid key)
+With Docker:
+
 ```bash
-cd backend && python -m evals.run detection   # 100 labelled utterances, pass at 90%
-cd backend && python -m evals.run grounding   # 30 questions x 3 note sets x with/without brief, pass at 95%
+cp .env.example .env
 ```
-Re-run whenever a prompt or model changes. `--model` picks the live answer model.
 
-## Beta features (M4)
-- **Edit the brief:** pin, edit, delete or add your own facts (labelled *From you*). A refresh keeps your
-  pins, edits and added facts and the search results they cite. Removing a source drops researched facts
-  that cited only it, so no unsourced claim stays.
-- **Microphone:** optionally transcribe your own voice (echo cancellation on). Lines are labelled *You*,
-  never answered, and they end the partner's current turn.
-- **Fallback transcription:** if live streaming fails twice in a row, the browser cuts speech into
-  sentences and sends each to `POST /api/sessions/{id}/segment`; the user is told it is slower.
-- **Floating panel:** the answer panel can move to a small always-on-top window (Document
-  Picture-in-Picture, Chromium) so the capture tab stays visible.
-- **Review:** session list, replay with outlines beside questions, thumbs on outlines, answer scoring
-  (five 0-100 scores and two or three fixes per answer; needs the microphone so answers are recorded),
-  and the gap finder (question types and company topics with nothing to draw on).
-- **Dashboard:** readiness checklist, companies, recent sessions.
+```bash
+docker compose up
+```
 
-## Status
-- M0 scaffolding, M1 foundation: done.
-- M2 company research, M3 live session, M4 beta features: done in code and tests, and the live path is
-  verified in a real browser with scripted providers (`scripts/e2e-live.sh`).
-- **Verified live (Railway dev deployment, 2026-11-17):** the realtime transcription protocol
-  (`backend/app/adapters/openai_realtime.py`, protocol `ga`): synthesized speech streamed through the deployed
-  stack came back word for word, and the answer outline streamed from the answer model.
-- **Not yet verified against OpenAI:** the research adapters, the fallback transcription call, answer scoring
-  quality, real latency under a real Meet call, and the evaluation scores.
-- Not done: release hardening (observability, load test, staging, runbooks, legal review of the consent
-  wording), the Railway deploy, and a sign-in email provider.
+The website opens at <http://localhost:5173> and the API at <http://localhost:8000>.
 
-## Landing page and brand
-`/` shows a public landing page to signed-out visitors (signed-in users go to `/dashboard`). It works in any
-browser; the app itself works in any browser, and only a live interview needs desktop Chromium. Brand: Plus Jakarta Sans (self-hosted via `@fontsource-variable/plus-jakarta-sans`,
-so the strict CSP holds) and the same quiet colours as the phone app, in `frontend/tailwind.config.js`: `#F4F4F5` canvas, `#FFFFFF`
-surface, `#1A1A1C` ink for the main action. The purple is the logo's. The page leads with Auto-Apply, then
-Reach a founder, then interview practice, and shows the plans from `GET /api/plans` (public, the server's own limits and
-prices; "Opening soon" until payments are set up). It states only what the product does: no invented statistics, ratings,
-logos or testimonials, and every illustration is labelled "Example".
+Without Docker, start the API (create the `meetpractice` database first):
 
-The signed-in app uses a dark sidebar (Menu, Account, Support) with a greeting header, stat cards, quick actions,
-a practice chart and a recent-sessions column. Every number comes from the user's own sessions; with fewer than
-two sessions the chart says so instead of drawing a trend. On phones the sidebar becomes a menu drawer.
+```bash
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]" && alembic upgrade head && uvicorn app.main:app --reload
+```
 
-## Mobile
-The form pages (sign up, log in, forgot and reset password, link check, terms, privacy) sit straight on the page
-with no box around the form. Every control is at least 44 px tall (fields 48 px), form text is 16 px so iPhones do
-not zoom on focus, the terms checkbox has a large tap area, and the layout respects the notch and home bar.
-`frontend/e2e/responsive.cjs` checks 98 page and screen-size combinations (280 px up to tablet, plus landscape) for
-sideways scrolling and undersized controls, and runs with the other browser tests in `scripts/e2e-live.sh`.
+and, in another window, the website:
 
-## Release hardening
-- **Security:** startup refuses unsafe staging/production configuration; security headers on every response;
-  body-size limits, per-client rate limits (stricter for sign-in); a 3 s database statement timeout;
-  strict Content-Security-Policy for the web app (`frontend/nginx.conf.template`), verified in Chromium against the
-  production build (`E2E_PROD=1 scripts/e2e-live.sh`).
-- **Observability:** Prometheus `/metrics` (route templates only, never content), alert rules in
-  `ops/alerts.yml` with a runbook each (`docs/runbooks/`), optional scrubbed Sentry, Auto-Apply (off by default; see `docs/auto-apply.md`), a staff-only back office at `/admin` with its own sign-in (users, activity log, referrals, marketing, quality, emails, cost); it is separate from the customer app and has no link inside it.
-- **Reliability:** circuit breaker with a fallback answer model, stale research-job recovery, graceful
-  shutdown that tells browsers to reconnect.
-- **Checks you can run:** `scripts/loadtest.sh` (synthetic sessions, fake providers) and
-  `scripts/restore_drill.sh` (backup restore check). Results and thresholds: [docs/operations.md](docs/operations.md).
-- **Deploying:** [docs/deploy.md](docs/deploy.md).
+```bash
+cd frontend && npm ci && npm run dev
+```
 
-## Status
-Built and tested: sign-in, CV upload, company research, live sessions, review and scoring, hardening.
-**Deployed:** a Railway dev environment (Postgres, backend, frontend) runs this branch; sign-up, password
-login, CV upload, consent, the live audio socket and OpenAI transcription were checked on it.
-**Not yet verified against the real world:** answer quality and the evaluation scores (evals above),
-research adapters, a real Google Meet call, the GitHub Actions workflow, Google sign-in against real Google.
-**Open decisions:** transcript retention policy, daily budget figure.
+- **Emails** are not sent locally. Links to confirm an address appear in the API's log.
+- **Without an OpenAI key**, set `USE_FAKE_PROVIDERS=true` for scripted transcription and answers.
+- **Auto-Apply** is off until `AUTOAPPLY_ENABLED=true`. By default it uses pretend forms and mailboxes that touch
+  nobody. `AUTOAPPLY_SAMPLE_JOBS=true` adds sample jobs.
+- **The worker**, if you set `BACKGROUND_MODE=worker` on both:
 
-## Sending from the person's own Gmail
+```bash
+cd backend && python -m app.workers.main
+```
 
-Startup pitches and job emails can go out from the person's own Gmail, so each one shows in their Sent
-folder. It uses the same Google client as "Continue with Google" (`GOOGLE_CLIENT_ID` and
-`GOOGLE_CLIENT_SECRET`); set `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` only to use a different one.
+---
 
-1. In Google Cloud, enable the **Gmail API** for the project and add the scopes `gmail.send` and
-   `gmail.readonly` to the consent screen (while the app is in testing, add the test users).
-2. Add the redirect address `<API_PUBLIC_URL>/api/autoapply/mailbox/callback` to the Google client.
-3. Set `AUTOAPPLY_MAILBOX_PROVIDER=gmail` on the server. Real sending still needs the dispatch switches
-   (`AUTOAPPLY_EMAIL_DISPATCH`, `AUTOAPPLY_OUTREACH_DISPATCH`); until then nothing reaches a real inbox.
+## Settings
 
-## How a job is matched
+All settings are environment variables. [`backend/app/config.py`](backend/app/config.py) lists every one with its
+default and what it does. These matter most:
 
-Each wanted detail is judged pass, fail or unclear (`autoapply/matching.py`). A job is skipped only for
-something it **states**: a listing that does not say where it is, its contract type, seniority, work
-arrangement, industry or pay passes those rules (shown as met, "so it is not held against the job", and
-counting for nothing in the ranking). **Location** skips a job only when the listing says the role is for
-people in one region or country ("US only", "must be based in...", "residents of...", an on-site or hybrid
-role, or a feed that reports the candidate's required location); a place named only as where the company is
-passes. **Roles** need the wanted words together in the title: Senior Product Manager, Payments is a Product
-Manager; Product Marketing Manager is not. Still asked: pay in another currency than the candidate's floor,
-and visa sponsorship when the candidate needs it and the listing is silent.
+| Setting | What it does |
+| --- | --- |
+| `ENVIRONMENT` | `local`, `staging` or `production`. The last two turn on the safety checks |
+| `DATABASE_URL` | The PostgreSQL address |
+| `WEB_ORIGIN`, `API_PUBLIC_URL` | The public addresses of the website and the API |
+| `COOKIE_SECRET`, `MAILBOX_ENCRYPTION_KEY` | Secrets. Changing them signs people out, or disconnects mailboxes |
+| `OPENAI_API_KEY`, `OPENAI_DISABLED` | Model access, and a switch that stops every call |
+| `OPENAI_ANSWER_MODEL`, `OPENAI_LIGHT_MODEL`, `OPENAI_CODE_MODEL` | The models for answers, background work and code |
+| `DEEPGRAM_API_KEY`, `STT_PROVIDER` | Speech to text |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `SUPPORT_EMAIL` | Our own emails |
+| `BACHS_SECRET_KEY`, `BACHS_WEBHOOK_SECRET`, `PAY_CURRENCIES` | Payments |
+| `ADMIN_EMAILS`, `ADMIN_PATH` | Who can use the back office, and where it is |
+| `BACKGROUND_MODE` | `worker` or `api` |
+| `AUTOAPPLY_ENABLED` | The main Auto-Apply switch |
+| `AUTOAPPLY_FORM_ADAPTER`, `AUTOAPPLY_FORM_HOSTS` | `browser` uses real forms; which sites it may open |
+| `AUTOAPPLY_FORM_DISPATCH`, `AUTOAPPLY_EMAIL_DISPATCH`, `STARTUP_OUTREACH_DISPATCH` | Off switches for real sending |
+| `AUTOAPPLY_DISCOVERY_SOURCES`, `AUTOAPPLY_DISCOVERY_MODE` | Which job boards, and whether they are read once for everyone |
+| `FREE_DAILY_APPLICATIONS`, `MAX_DAILY_APPLICATIONS`, `CREDIT_PACKS_KOBO`, `CREDIT_PACKS_USD_CENTS` | Plans and prices |
+| `SHARE_TO_UNLOCK`, `REFERRALS_PER_REWARD`, `REFERRAL_REWARD_CREDITS` | Sharing and referrals |
+| `METRICS_TOKEN`, `SENTRY_DSN` | Monitoring |
 
-## Filling in employers' application forms (browser)
+A new setting the worker needs must also be listed under the worker in [`brimble.toml`](brimble.toml).
 
-`AUTOAPPLY_FORM_ADAPTER=browser` swaps the pretend form handler for one that opens the employer's own
-application page in a real browser (`autoapply/browserform.py`), reads the form as it is right now, fills
-it from the candidate's confirmed CV facts and from answers they typed for that application, uploads
-their CV, presses submit and judges the result from the page.
+---
 
-- **Only approved sites.** `AUTOAPPLY_FORM_HOSTS` (default: Greenhouse's own job boards,
-  `boards.greenhouse.io` and `job-boards.greenhouse.io`, and Ashby's, `jobs.ashbyhq.com`). Anything else is not
-  "supported", so the job goes by email or is skipped with the reason (no email, and a link on a site we cannot
-  fill in yet). A job can be applied for by **email or by an application link on a supported site**. Add a
-  site only after reading and filling its form in a real browser.
-- **Ashby** is built from its public page structure (field names such as `_systemfield_email`, Yes/No drawn as
-  buttons) and tested on a copy of it; it has not been seen in a real browser from this repo, and its form
-  may run a spam check that flags automated submissions (reported, never worked around). Its own `/api/` is
-  disallowed by its robots.txt, so nothing here calls it: the page is read in the browser only.
-- **Nothing guessed.** A question nobody has answered goes back to the candidate (with the form's own
-  choices as a list); an answer that matches no choice stops the application before anything is sent.
-- **Handed back, never worked around:** CAPTCHA, a sign-in wall, a closed job, a form that wants a file
-  we do not have.
-- **Never twice.** The thank-you page is a success; the form's own errors mean nothing was sent; anything
-  else is "ambiguous", so the candidate is asked what happened and the application cannot be sent again
-  by mistake. The same intent run twice sends once.
-- **Switches.** It needs the browser build (`WITH_BROWSER=1` build argument, which installs Playwright and
-  Chromium) and, for real submissions, `AUTOAPPLY_FORM_DISPATCH=true`, like every real channel.
+## Tests and checks
 
-Checked in a real browser by *reading* live Greenhouse application pages (names, required fields, choices);
-no real application was submitted while building it. Not yet checked on a live page: filling the script-drawn
-dropdowns Greenhouse uses, and the confirmation page, which need a first supervised submission.
+| Part | Command |
+| --- | --- |
+| Server | `cd backend && ruff check . && ruff format --check . && mypy app && pytest` |
+| Website | `cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build` |
+| Native app | `cd native && npm run typecheck && npm test` |
+| Electron | `cd desktop && npm test` |
+| Tauri | `cd desktop-tauri && npm test` |
+| Capacitor | `cd mobile && npm test` |
+| Whole live path in a real browser | `./scripts/e2e-live.sh` |
+| Answer quality (needs an OpenAI key) | `cd backend && python -m evals.run grounding` |
+| Load | `./scripts/loadtest.sh` |
+| Backup restore | `./scripts/restore_drill.sh` |
 
-## Startup outreach is by invitation
+Server tests need a PostgreSQL database called `meetpractice_test` (or set `TEST_DATABASE_URL`). Tests never apply for
+a real job: they use pages served from the test machine.
 
-Auto-Apply is for jobs from public job boards. Startup outreach (`STARTUP_OUTREACH_ENABLED`) is separate
-and invite-only: a person asks for access on the Startups page, and the operator switches it on (or off)
-for that person under **Back office, Startups, Who can use startup outreach**. Until then the whole
-`/api/hunt` API answers 403 for them. Once in, they must connect Gmail before anything else. Switching
-someone off stops their pitches at once.
+---
 
-## Signing out after inactivity
+## Hosting and releases
 
-A session unused for 20 minutes (`IDLE_LOGOUT_MINUTES`, 0 turns it off) is ended on its next request, and
-the apps sign out by themselves: any touch, key or movement counts, a prompt appears a minute before, and
-a live interview never counts as idle. The back office has its own, longer session.
+```mermaid
+flowchart LR
+  DEV["Working branch"] -->|push| BR["Brimble<br/>builds API and worker"]
+  DEV -->|"pull request"| CI["GitHub checks"]
+  CI --> STG["Staging branch"]
+  STG --> V["Vercel<br/>publishes the website"]
+  STG --> GA["GitHub Actions<br/>builds changed apps"]
+  GA --> REL["GitHub Releases<br/>downloads and updates"]
+```
 
-## Startup directories
+| Part | Where | Set up in |
+| --- | --- | --- |
+| Website | Vercel, from `Staging` | `vercel.json` |
+| API | Brimble | `backend/Dockerfile` |
+| Worker, with Chromium | Brimble, **exactly one** | `backend/Dockerfile.browser` |
+| Database, with daily backups kept 7 days | Brimble | `brimble.toml` |
+| Apps | GitHub Releases | `.github/workflows/` |
 
-About 30 accelerator and fund portfolio pages are built in, plus a list of more places that are tried
-two a day (`hunt/directory.py`, `CANDIDATES`). A candidate is switched on only if a trial read finds at
-least three startups on it; otherwise it stays off with the reason, which the back-office page shows.
-Every directory is read again weekly.
+**Before you push or merge**
 
-### Or with an app password (Gmail, Outlook, Yahoo)
+- `Staging` is the live branch for the website and the apps, despite its name.
+- Brimble deploys from the branch connected in its dashboard. At the moment that is the working branch, so **a push
+  there changes the live API before any pull request is merged**. Run the tests first.
+- The API applies database migrations when it starts.
+- When a website change needs new API fields, let the API go live first.
 
-Set `SMTP_MAILBOX_ENABLED=true` to let people connect an email address with an **app password** instead
-of the Google button. The server logs in once to check it (nothing is sent), keeps it encrypted
-(`MAILBOX_ENCRYPTION_KEY` must be set), sends over SMTP so the provider files each message in the
-person's Sent folder, and reads replies over IMAP. It only reads new mail since the connection, and only
-the headers and the first few hundred characters, to match replies to notes we sent. Only Gmail,
-Outlook and Yahoo are allowed, with fixed server names. This makes sending real, so the dispatch
-switches and recipient allow-list rules apply exactly as for any real mailbox.
+| Workflow | Runs for | Publishes |
+| --- | --- | --- |
+| `ci.yml` | Every pull request | Nothing. Server, website, images and browser tests |
+| `desktop.yml` | `desktop/`, `frontend/` | `desktop-latest` |
+| `desktop-tauri.yml` | `desktop-tauri/`, `frontend/` | `tauri-latest` |
+| `mobile.yml` | `mobile/`, `frontend/` | `android-latest` |
+| `native.yml` | `native/`, shared website code | `native-latest` |
 
-### Checking the directories in a browser
+Apps are not published while the API is down.
 
-`node scripts/check-directories.cjs` opens each built-in directory page in a real browser and prints its
-status, how much text it has, and how many companies' own websites it links to. Use it after adding or
-changing a directory. A page with no text (built only in the browser) cannot be read by the server; paste
-its companies in on the back-office page instead.
+---
 
-### Directories from around the world, and how a company's website is found
+## Watching it run
 
-About 45 built-in directories now include accelerators and funds from Africa, Asia, Latin America, Australia,
-Canada and the Gulf (Dubai, Abu Dhabi, Saudi Arabia), plus the YC list of companies that are hiring, read as a
-data feed (`yc-oss.github.io`). A company's own website comes from, in order: the directory page's links
-(given to the model with the page text), or the company's profile page on the directory (opened a few at a
-time, only when an outside link is named like the company or labelled "Visit website"), or a data feed. A
-company with no website found is never stored.
+- **Health:** `https://api.rolequiver.com/readyz` should answer 200.
+- **Numbers:** Prometheus at `/metrics`, with alert rules in [`ops/alerts.yml`](ops/alerts.yml).
+- **Errors:** Sentry, if `SENTRY_DSN` is set, with personal details removed.
+- **Queue and failures:** the back office, under Auto-Apply.
 
-Startups outside the US, Europe and the UK are listed, researched, and their open roles are shown in the back
-office, but nobody is emailed there (`policy.REGIONS`). Gulf places carry a region label (`uae`, `ksa`, and
-`mena` for a directory that covers the whole region) so they can be filtered.
+When something goes wrong: [Auto-Apply](docs/runbooks/auto-apply.md) ·
+[high cost](docs/runbooks/cost-spike.md) · [database connections](docs/runbooks/db-connection-exhaustion.md) ·
+[slowness](docs/runbooks/latency-spike.md) · [a provider is down](docs/runbooks/provider-outage.md) ·
+[stuck research](docs/runbooks/stuck-research-jobs.md)
 
-A directory page that draws its grid from a list inside the page (a `window.x = [...]` assignment, or a JSON
-script tag such as `__NEXT_DATA__`) is read from that list as data (`fetcher.embedded_json`,
-`directory.parse_feed`). Andreessen Horowitz works this way: 891 companies with websites and descriptions in
-one 3.7 MB page. A directory read that failed is tried again after 6 hours instead of a week.
+---
 
-A logo that links out to a company's site (an `<a>` around an `<img>`, with no words) is kept by the page reader
-when it leads to another site (`fetcher.page_links`): that is how many portfolio pages, and each company's profile
-page, link to the company. A name in the page's text is matched to such a link only when the address is the
-name itself, or the name with a common ending or beginning (deep.sa, deephq.com, tryspare.com), and the model also
-sees these links when it reads the page.
+## Known limits
+
+- **Not every application can be finished alone.** Human checks, logins and some codes need the person. Some hiring
+  systems refuse applications sent from a server.
+- **Some applications stay "not confirmed"**, because the employer's page never clearly said yes or no.
+- **iPhone:** built, not in the App Store. An iPhone never lets an app hear another app's call.
+- **Scanned CVs** with no text cannot be read.
+- **Google** limits Gmail access and Google sign-in to 100 people until it approves the app.
+- **One worker, one API copy** for now. [docs/scaling.md](docs/scaling.md) says what to raise first.
+
+---
+
+## Further reading
+
+| Topic | Document |
+| --- | --- |
+| Auto-Apply | [Overview](docs/auto-apply.md) · [engine](docs/auto-apply-engine.md) · [version 2](docs/auto-apply-v2.md) · [server and desktop](docs/hybrid-engine.md) · [in Tauri](docs/desktop-tauri-autoapply.md) |
+| Outreach | [Startup outreach](docs/startup-outreach.md) |
+| Interviews | [Technical interviews](docs/technical-interviews.md) · [speech to text](docs/speech-to-text.md) · [privacy](docs/interview-meet-privacy.md) |
+| Money | [Plans and payments](docs/plans.md) · [OpenAI costs](docs/openai-costs.md) |
+| Running it | [Operations](docs/operations.md) · [worker](docs/worker.md) · [scaling](docs/scaling.md) · [benchmarks](docs/benchmarks.md) · [Brimble](docs/move-to-brimble.md) |
+| Growth | [Marketing](docs/marketing.md) · [statistics](docs/analytics.md) · [support](docs/support.md) |
+| Apps | [Moving from Electron to Tauri](docs/desktop-cutover.md) |
+| Planning | [Feature research](docs/feature-research.md) · [gap analysis](docs/gap-analysis.md) |
+
+Some of these were written while the service ran on Railway, including [docs/deploy.md](docs/deploy.md). It now runs
+on Brimble and Vercel. Where a document and this page disagree about hosting, this page is right.
