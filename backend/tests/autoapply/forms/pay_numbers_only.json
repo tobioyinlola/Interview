@@ -1,0 +1,17 @@
+{
+ "values": {
+  "salary_expectation": "1500 usd monthly"
+ },
+ "answers": {
+  "current salary": "1200 usd monthly",
+  "salary expectation": "1500 usd monthly"
+ },
+ "expect": {
+  "first_name": "Ada",
+  "resume": {
+   "file": "pdf"
+  },
+  "pay": "",
+  "cost": "1,200"
+ }
+}

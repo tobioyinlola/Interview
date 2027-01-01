@@ -61,6 +61,7 @@ from app.models import (
     Application,
     AttemptPage,
     Campaign,
+    Executor,
     JobPosting,
     SearchProfile,
     SubmissionAttempt,
@@ -283,6 +284,62 @@ NEEDS_DESKTOP = Application.match["needs_desktop"].as_string()
 LOOK_AT = 200  # how far down the queue one claim looks for something that may go now
 
 
+SHUT_AFTER = 8  # checks in a row, from everyone, with nothing taken in between
+SHUT_LOOK = timedelta(days=3)
+SHUT_PROBE = timedelta(hours=6)  # then one more is tried, to see whether it has changed
+SHUT_A_DAY = 5
+SHUT = "The employer's site asks for a human check every time."
+
+
+async def shut_hosts(db: AsyncSession, now: datetime) -> frozenset[str]:
+    """Sites that have shown our servers nothing but human checks lately: sending more there only
+    keeps people waiting, so theirs goes to them at once and other jobs go first. Every few hours
+    one is tried again, and the first that is taken opens the site."""
+    mine = (
+        SubmissionAttempt.executor == "cloud",
+        SubmissionAttempt.claimed_at >= now - SHUT_LOOK,
+        SubmissionAttempt.dispatched_at.is_not(None),
+        SubmissionAttempt.host.is_not(None),
+    )
+    taken = (
+        select(SubmissionAttempt.host, func.max(SubmissionAttempt.claimed_at).label("at"))
+        .where(*mine, SubmissionAttempt.state == "confirmed")
+        .group_by(SubmissionAttempt.host)
+        .subquery()
+    )
+    rows = await db.execute(
+        select(SubmissionAttempt.host)
+        .outerjoin(taken, taken.c.host == SubmissionAttempt.host)
+        .where(
+            *mine,
+            or_(
+                SubmissionAttempt.failure_message.ilike("%human check%"),
+                SubmissionAttempt.failure_message == FLAGGED,
+            ),
+            or_(taken.c.at.is_(None), SubmissionAttempt.claimed_at > taken.c.at),
+        )
+        .group_by(SubmissionAttempt.host)
+        .having(
+            func.count() >= SHUT_AFTER,
+            func.max(SubmissionAttempt.claimed_at) > now - SHUT_PROBE,
+        )
+    )
+    return frozenset(h for h in rows.scalars() if h)
+
+
+async def _shut_today(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> int:
+    """How many went to this person in the last day because the site is shut to us."""
+    since = (now - timedelta(days=1)).isoformat()
+    return int(
+        await db.scalar(
+            select(func.count()).where(
+                Application.user_id == user_id, Application.match["shut_at"].as_string() > since
+            )
+        )
+        or 0
+    )
+
+
 async def _in_order(db: AsyncSession, may_go: list[Any], now: datetime) -> AsyncIterator[Any]:
     """(application, posting), about to close first, then best first, a few at a time: ones that
     cannot go now (a busy site, a computer that is not open) never stand in the way of the ones
@@ -319,7 +376,8 @@ async def _tired_of_waiting(db: AsyncSession, user_id: uuid.UUID, now: datetime)
             .with_for_update(skip_locked=True)
         )
     ).scalars()
-    old = [a for a in rows if now - _desktop_wait_since(a) > DESKTOP_WAIT]
+    waits = await _has_computer(db, user_id, now)
+    old = [a for a in rows if not waits or now - _desktop_wait_since(a) > DESKTOP_WAIT]
     for app in old:
         await _give_up_waiting(db, app, now)
     return bool(old)
@@ -443,6 +501,8 @@ async def claim_next(
             # those waiting for the person's computer do not stand in front of the others
             may_go.append(func.coalesce(NEEDS_DESKTOP, "false") != "true")
         resting: dict[str, bool] = {}
+        shut = await shut_hosts(db, now) if executor != "desktop" else frozenset()
+        given_back = await _shut_today(db, user_id, now) if shut else 0
         async for app, posting in _in_order(db, may_go, now):
             is_form = (app.channel or "form") == "form"
             if executor == "desktop" and not is_form:
@@ -470,6 +530,18 @@ async def claim_next(
             ):
                 continue  # this employer site has had its share this minute, from everyone
             if host and real and executor != "desktop" and app.id not in here:
+                if host in shut:
+                    if given_back >= max(prof.daily_application_cap, SHUT_A_DAY):
+                        continue  # a day's worth for them to do by hand is enough
+                    given_back += 1
+                    _your_turn(app, now, check=True)
+                    app.match = {
+                        **(app.match or {}), "needs_desktop": False, "shut_at": now.isoformat()
+                    }  # fmt: skip
+                    app.status, app.channel, app.needs_input = "apply_yourself", "manual", []
+                    await pipeline.log(db, app, "handed_over", reason=SHUT)
+                    moved = True
+                    continue
                 if host not in resting:
                     resting[host] = await _site_resting(db, host, now)
                 if resting[host]:
@@ -1065,6 +1137,18 @@ FLAGGED = "The employer's site took this for an automated application."
 DESKTOP_WAIT = timedelta(hours=24)  # how long a job waits for the candidate's computer to be open
 
 
+COMPUTER_USED = timedelta(days=7)  # the desktop app was opened this lately: worth waiting for
+
+
+async def _has_computer(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> bool:
+    """Do they use the desktop app? Without it there is no computer to wait for."""
+    if (await runlog.state_for(db, user_id)).execution_mode == "desktop":
+        return True  # they chose it
+    seen = select(func.max(Executor.last_seen)).where(Executor.user_id == user_id)
+    last = (await db.execute(seen)).scalar_one()
+    return last is not None and last >= now - COMPUTER_USED
+
+
 def waiting_for_desktop(app: Application) -> bool:
     return bool((app.match or {}).get("needs_desktop"))
 
@@ -1151,8 +1235,13 @@ async def _to_desktop(
     """The form asks for a human check. The server never passes one, but the candidate can at their
     own computer: the application goes back in the queue marked for the desktop, which fills the
     form in and waits for them to tick the box. Nothing was sent, so this costs no quota. Someone
-    who chose "our servers only" has no desktop to send it to: it goes to them as before."""
-    if mode == "cloud" or codes.person_is_here(app, now):  # they were here for it already
+    who chose "our servers only", or does not use the desktop app, has no desktop to send it to: it
+    goes to them straight away."""
+    if (
+        mode == "cloud"
+        or codes.person_is_here(app, now)  # they were here for it already
+        or not await _has_computer(db, app.user_id, now)
+    ):
         _your_turn(app, now, check=True)
         return await _hand_over(db, attempt, app, "The form asks for a human check.", now)
     attempt.state, attempt.finished_at = "cancelled", now
@@ -1463,6 +1552,18 @@ async def _ask_for_code(
     await _event(db, attempt, app, "review_required", now, reason="the employer emailed you a code")
 
 
+async def _declined(
+    db: AsyncSession, attempt: SubmissionAttempt, app: Application, why: str, now: datetime
+) -> None:
+    attempt.state, attempt.finished_at = "failed", now
+    await plans.give_back(db, attempt, now)
+    attempt.failure_class, attempt.failure_message = "rejected", why[:300]
+    app.status, app.needs_input = "failed", []
+    await pipeline.log(db, app, "failed", reason=why)
+    await _event(db, attempt, app, "application_failed", now, reason=why)
+    await db.commit()
+
+
 async def _turned_away(db: AsyncSession, now: datetime) -> int:
     """Kept as unclear, though the page we kept says it was not taken: theirs to send themselves."""
     rows = await db.execute(
@@ -1472,20 +1573,27 @@ async def _turned_away(db: AsyncSession, now: datetime) -> int:
         .where(
             SubmissionAttempt.state == "ambiguous",
             Application.status == "confirmation_pending",
-            SubmissionAttempt.failure_message == FLAGGED,
+            or_(
+                SubmissionAttempt.failure_message == FLAGGED,
+                AttemptPage.text.op("~*")(r"(could ?n.t|could not|cannot|not) submit"),
+            ),
         )
         .limit(50)
         .with_for_update(of=(SubmissionAttempt, Application), skip_locked=True)
     )
     n = 0
     for attempt, app, text in rows.all():
-        if judge.turned_away(text or ""):
+        why = judge.declined(text or "")
+        if why or (attempt.failure_message == FLAGGED and judge.turned_away(text or "")):
             await db.refresh(attempt, with_for_update=True)  # each one is committed by itself
             await db.refresh(app, with_for_update=True)
             if attempt.state != "ambiguous" or app.status != "confirmation_pending":
                 continue
-            _refused(app, now)
-            await _hand_over(db, attempt, app, FLAGGED, now)
+            if why:  # it said no, and why: nothing is waited for any more
+                await _declined(db, attempt, app, judge.DECLINED + why, now)
+            else:
+                _refused(app, now)
+                await _hand_over(db, attempt, app, FLAGGED, now)
             n += 1
     return n
 

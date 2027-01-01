@@ -75,7 +75,9 @@ MAX_OPTIONS = 400  # a longer list is still matched against whole (Control.every
 CLOSED_TEXT = re.compile(
     r"no longer (accepting|available|open)|position (has been |is )?(filled|closed)"
     r"|job (is |has been )?(closed|removed)|this (job|position|role) (is|has been) (closed|filled)"
-    r"|page (you are looking for )?(was )?not found|404",
+    r"|page (you are looking for )?(was )?not found|404"
+    r"|\b(job|position|role|posting|vacancy)( you (requested|are looking for))?"
+    r" (was |is |could )?not (be )?found|no longer exists",
     re.I,
 )
 BLOCK_TITLE = re.compile(r"just a moment|access denied|attention required|are you a robot", re.I)
@@ -850,6 +852,12 @@ class BrowserForm:
                     wrong = [
                         (c, g) for c, g in wrong if c.required or c.kind == "file" or ff.held(c, g)
                     ]
+                    for c, g in list(wrong):  # one that will not hold the answer is left empty
+                        if not c.required and c.kind != "file" and await ff.clear(page, c):
+                            wrong.remove((c, g))
+                            g["value"] = ""
+                            for at in [k for k, (p, _) in placed.items() if p is c or k == c.place]:
+                                placed[at] = (c, {})
                 if not wrong:
                     for c, g in zip(now, got, strict=True):
                         if text := ff.held(c, g):
@@ -867,12 +875,26 @@ class BrowserForm:
                         " so nothing was sent.",
                     )
                 for c, _ in wrong:
-                    if c.kind == "file":
+                    if c.kind == "file":  # the page lost it: given once more
+                        await fill(c)
                         continue
                     if way := used.get(c.place):  # pressed, and the page took no notice
                         ways.note(c.ctl, way, False)
                         no_use.setdefault(c.place, set()).add(way)
                     await fill(c, again=True)
+
+        async def lost_files() -> bool:
+            """A document the page dropped along the way is given again. True when one was."""
+            now = [c for c in controls_from(await page.evaluate(SCAN), names) if c.kind == "file"]
+            got = await ff.look(page, now, [d["name"] for d in documents])
+            gone = [
+                c
+                for c, g in zip(now, got, strict=True)
+                if (want := _planned(placed, c)) and ff.agrees(c, want, g) is False
+            ]
+            for c in gone:
+                await fill(c)
+            return bool(gone)
 
         hands = getattr(progress, "hands", None)
         step, back, corrected = 1, 0, False
@@ -958,14 +980,16 @@ class BrowserForm:
                         )
                         break
                     except AdapterError as stopped:
-                        stopped.sent = list(sent.values())
-                        raise
+                        if last or not stopped.refused or stopped.code != "rejected":
+                            stopped.sent = list(sent.values())
+                            raise
+                        exc = stopped  # noqa: PLW2901 - the code was fine; something else is not
                 # the page says what is wrong and is still there, so nothing was sent
-                if (
-                    last
-                    or not exc.refused
-                    or not await self._correct(page, values, ask, fill, say, names)
-                ):
+                fixed = False
+                if not last and exc.refused:
+                    fixed = await lost_files()
+                    fixed = await self._correct(page, values, ask, fill, say, names) or fixed
+                if not fixed:
                     exc.sent = list(sent.values())
                     raise
                 await read_back(step)
@@ -1125,6 +1149,10 @@ class BrowserForm:
                 raise await self._ended(page, state, before_text, code, words)
             if got.outcome == judge.REFUSED:
                 wire.pressed = False
+                if got.why == "declined":  # the form is gone with it: there is nothing to correct
+                    raise await self._ended(
+                        page, state, before_text, "rejected", judge.DECLINED + got.evidence[:240]
+                    )
                 raise await self._ended(
                     page,
                     state,
@@ -1243,6 +1271,8 @@ class BrowserForm:
                     r.status is None or r.status < 400 for r in judge.writes(wire.sent())
                 ):
                     raise  # it may have been taken: never pressed again
+                if exc.code == "rejected" and exc.refused and exc.message != codes.ON_PAGE:
+                    raise  # the code was fine: something else on the form is not
                 asked = exc  # it did not take that code: one more, then the person is asked
         if await page.evaluate(CODE_BOX) is None:
             raise asked

@@ -243,7 +243,7 @@ async def test_a_check_nobody_passed_waits_at_the_computer_and_keeps_its_first_t
 
 @pytest.mark.parametrize("code", ["human_check", "rejected"])
 async def test_a_check_met_on_the_press_goes_to_the_persons_computer(
-    code, ada, discovery_source, tick, form, monkeypatch, maker
+    code, ada, discovery_source, tick, form, monkeypatch, maker, clock
 ):
     async def submit(*a, **k):
         raise AdapterError(code, "The form asks for a human check (CAPTCHA) before it sends.")
@@ -251,6 +251,8 @@ async def test_a_check_met_on_the_press_goes_to_the_persons_computer(
     monkeypatch.setattr(form, "submit", submit)
     discovery_source.postings = [job(1)]
     await start(ada)
+    await register(ada)  # they use the desktop app, and it is closed now
+    clock.now += timedelta(hours=1)
     await tick()
     (a,) = await apps(ada, "queued")
     async with maker() as db:
@@ -301,6 +303,114 @@ async def test_a_site_that_shows_a_check_is_left_alone_for_a_while(maker):
         await db.flush()
         assert await outbox._site_resting(db, "jobs.ashbyhq.com", now + timedelta(minutes=3))
         await db.rollback()
+
+
+async def test_a_site_that_only_shows_checks_is_shut_until_one_is_taken(maker):
+    from datetime import UTC, datetime
+
+    now = datetime(2026, 12, 30, 12, tzinfo=UTC)
+    async with maker() as db:
+        u, app = await _one(db, now)
+
+        def met(hours: float, state="cancelled", said="The form asks for a human check."):
+            at = now - timedelta(hours=hours)
+            db.add(SubmissionAttempt(user_id=u, application_id=app, channel="form", state=state,
+                                     idempotency_key=f"{hours}{state}", local_day=now.date(),
+                                     claimed_at=at, dispatched_at=at, finished_at=at,
+                                     host="jobs.ashbyhq.com", failure_message=said))  # fmt: skip
+
+        for i in range(outbox.SHUT_AFTER - 1):
+            met(20 - i)
+        await db.flush()
+        assert not await outbox.shut_hosts(db, now)
+        met(1)
+        await db.flush()
+        assert await outbox.shut_hosts(db, now) == {"jobs.ashbyhq.com"}
+        assert not await outbox.shut_hosts(db, now + timedelta(hours=6))  # one more is tried
+        met(0.5, "confirmed", None)
+        await db.flush()
+        assert not await outbox.shut_hosts(db, now)  # it was taken: open again
+        await db.rollback()
+
+
+async def test_a_job_on_a_shut_site_goes_to_its_person_and_the_next_one_is_sent(
+    ada, discovery_source, maker, outbox_adapters, clock, monkeypatch
+):
+    discovery_source.postings = [job(1), job(2, company="Beta")]
+    await start(ada)
+    await run(ada)
+    first, second = await apps(ada, "queued")
+    async with maker() as db:
+        from app.models import JobPosting
+
+        for a, p in (
+            await db.execute(
+                select(Application, JobPosting).join(
+                    JobPosting, JobPosting.id == Application.posting_id
+                )
+            )
+        ).all():
+            if str(a.id) == first["id"]:
+                a.score, p.application_url = 99.0, "https://jobs.shut.example/1/application"
+        await db.commit()
+
+    async def shut(db, now):
+        return frozenset({"jobs.shut.example"})
+
+    monkeypatch.setattr(outbox, "shut_hosts", shut)
+    monkeypatch.setattr(type(outbox_adapters.form), "real", True, raising=False)
+    monkeypatch.setattr(outbox, "dispatch_allowed", lambda *a: True)
+    got = await outbox.claim_next(maker, await user_id(maker), outbox_adapters, clock.now)
+    assert got is not None and str(got.application_id) == second["id"]
+    (theirs,) = await apps(ada, "apply_yourself")
+    assert theirs["id"] == first["id"] and theirs["can_finish_there"] is True
+
+
+async def test_someone_without_the_desktop_app_is_told_of_a_check_at_once(
+    ada, discovery_source, tick, form, monkeypatch
+):
+    async def submit(*a, **k):
+        raise AdapterError("human_check", "The form asks for a human check (CAPTCHA).")
+
+    monkeypatch.setattr(form, "submit", submit)
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    await tick()
+    assert not await apps(ada, "queued")
+    (a,) = await apps(ada, "apply_yourself")
+    assert a["can_finish_there"] is True
+
+
+async def test_an_unclear_one_whose_page_says_no_is_settled_with_its_reason(
+    ada, discovery_source, tick, form, monkeypatch, maker, clock
+):
+    from app.models import AttemptPage
+
+    async def submit(*a, **k):
+        raise AdapterError("ambiguous", "The form did not show a confirmation in time.")
+
+    monkeypatch.setattr(form, "submit", submit)
+    discovery_source.postings = [job(1)]
+    await start(ada)
+    await tick()
+    async with maker() as db:
+        t = (await db.execute(select(SubmissionAttempt))).scalar_one()
+        page = (
+            await db.execute(select(AttemptPage).where(AttemptPage.attempt_id == t.id))
+        ).scalar_one_or_none()
+        said = "We couldn't submit your application\nWe limit applications to two per role."
+        if page is None:
+            db.add(AttemptPage(attempt_id=t.id, text=said))
+        else:
+            page.text = said
+        await db.flush()
+        assert await outbox._turned_away(db, clock.now) == 1
+        await db.commit()
+    (a,) = await apps(ada, "failed")
+    async with maker() as db:
+        t = (await db.execute(select(SubmissionAttempt))).scalar_one()
+        assert t.state == "failed" and "two per role" in t.failure_message
+        assert pipeline and outbox.repair.plan(t.failure_message) is None  # never tried again
 
 
 async def _one(db, now):
@@ -405,7 +515,7 @@ async def test_the_person_is_told_at_once_and_can_finish_it_themselves(
     await tick()
     d = (await ada.get(f"{API}/dashboard")).json()
     (a,) = d["checks"]
-    assert a["waits_for_check"] is True and a["status"] == "queued"
+    assert a["can_finish_there"] is True and a["status"] == "apply_yourself"
     assert (await view(ada))["current"]["stage"] == "Waiting for you"
     r = await ada.post(f"{API}/applications/{a['id']}/applied")
     assert r.json()["status"] == "applied_by_you"

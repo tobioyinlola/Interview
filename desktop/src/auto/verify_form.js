@@ -70,12 +70,20 @@
     r.disabled = !!el.disabled;
     if (it.ctl === 'file') {
       r.files = [...(el.files || [])].map(f => f.name);
+      // Greenhouse: a file given before the page is awake stays in the hidden box and is never sent.
+      // Its own widget is what counts, and it can take one once it has the addresses to send it to.
+      const own = el.closest('.file-upload[aria-labelledby^="upload-label-"][data-allow-s3]');
+      if (own) {
+        r.files = all(own, '.file-upload__filename').filter(shown).map(x => tidy(x.innerText)).filter(Boolean);
+        r.asleep = !performance.getEntriesByType('resource').some(e => /\/presigned_fields\b/.test(e.name) && e.responseEnd > 0);
+      }
       let box = up(el);
       for (let i = 0; i < 4 && up(box) && box !== document.body; i++) { if (all(up(box), 'input:not([type=hidden]):not([type=file]), select, textarea').some(x => !unseen(x)) || all(up(box), 'input[type=file]').length > 1) break; box = up(box); }
       const t = tidy(box.innerText);
       r.shows = (it.names || []).some(n => t.includes(n) || n.length > 12 && t.includes(n.slice(0, 10)));
       r.kept = /\b(uploaded|attached|file added|remove|replace|delete|entfernen|supprimer|eliminar|hochgeladen)\b/i.test(t);
       r.busy = WORKING.test(t) || all(box, 'progress, [role=progressbar], [aria-busy=true]').some(shown);
+      if (own) { r.shows = r.files.length > 0; r.kept = false; }
       const m = t.match(FAILED);
       r.error = m ? t.slice(Math.max(0, m.index - 20), m.index + 140) : '';
       r.wrong = !!m;

@@ -159,6 +159,28 @@ def proof(before: Page, after: Page) -> str:
     return after.url[:200] if not after.form and _arrived_at(before.url, after.url) else ""
 
 
+# What is kept of an employer's page that took the form away and said no, and what follows it.
+DECLINED = "The employer's site did not take it: "
+
+
+def _declined(sentences: Sequence[str]) -> str:
+    """The page says outright that the application was not submitted, and why, or ""."""
+    for i, s in enumerate(sentences):
+        if _RX["declined"].search(fold(s)):
+            rest = [x.strip().rstrip(".") for x in sentences[i + 1 : i + 3] if x.strip()]
+            # with no reason beside it, it may as well be a page that lost the answer
+            return ". ".join([s.strip().rstrip("."), *rest])[:240] if rest else ""
+    return ""
+
+
+def declined(text: str) -> str:
+    """The same for a kept page."""
+    said = _BREAK.split(text)
+    if _proof("confirmed", said) or _has("flagged", said):
+        return ""
+    return _declined([s for s in said if s.strip()])
+
+
 def turned_away(text: str) -> bool:
     """A kept page that says both: it took us for a robot, and it did not take the application."""
     said = _BREAK.split(text)
@@ -204,6 +226,8 @@ def judge(
         words = no or broke
         if strong:
             return Verdict(UNKNOWN, words, why="conflict")
+        if not here and settled and (why := _declined(fresh)):
+            return Verdict(REFUSED, why, True, "declined")
         if here and (held or answered_no or (bool(no) and settled)):
             return Verdict(REFUSED, words, True)
         return Verdict(UNKNOWN, words)

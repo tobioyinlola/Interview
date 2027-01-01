@@ -29,6 +29,7 @@ SETTLE = HERE.with_name("settle_form.js").read_text()
 
 READY_S = 15.0  # the longest wait for a page to draw its form
 UPLOAD_S = 40.0  # the longest wait for a file to go up
+AWAKE_S = 12.0  # the longest wait for a page's file box to be able to take one
 LONG = 400  # screens of a long list looked through
 MIME = {
     "pdf": "application/pdf",
@@ -785,6 +786,16 @@ async def _give(page: Any, c: bf.Control, data: bytes, name: str, mime: str) -> 
             await where.dispatch_event(kind, {"dataTransfer": held})
 
 
+async def _awake(page: Any, c: bf.Control) -> None:
+    """Some pages draw their file box before it works: a file given too early is lost. Wait until
+    the page has what it needs to send one."""
+    end = time.monotonic() + AWAKE_S
+    while time.monotonic() < end:
+        if not (await look(page, [c]))[0].get("asleep"):
+            return
+        await asyncio.sleep(0.2)
+
+
 def file_kept(got: dict[str, Any]) -> bool:
     return bool(got.get("files") or got.get("shows") or got.get("kept"))
 
@@ -793,15 +804,15 @@ async def attach(page: Any, c: bf.Control, data: bytes, name: str, mime: str) ->
     """Give the form a document and wait until it has it. A site that refuses it is tried once more;
     then the application stops, because an application without its CV is worth nothing."""
     trouble = ""
-    for _ in range(2):
+    for _ in range(3):
+        await _awake(page, c)
         began = time.monotonic()
         await _give(page, c, data, name, mime)
         await quiet(page, 120, 1500)
         got: dict[str, Any] = {}
         while time.monotonic() - began < UPLOAD_S:
             got = (await look(page, [c], [name]))[0]
-            if not got["found"]:
-                break  # the site has put its own "CV received" in place of the box
+            # (no longer found: the site has put its own "CV received" in place of the box)
             if not got["busy"] and not _busy(page, "xhr", "fetch", oldest=UPLOAD_S):
                 break
             await asyncio.sleep(0.1)
@@ -839,6 +850,39 @@ def _plain(text: str) -> str:
 def _same_words(a: str, b: str) -> bool:
     x, y = bf.norm(a) or _plain(a), bf.norm(b) or _plain(b)
     return bool(x and y) and (x == y or f" {x} " in f" {y} " or f" {y} " in f" {x} ")
+
+
+def only_number(text: str) -> str:
+    """The one number in it ("1500 usd monthly"), or "" when there is none or more than one."""
+    found = re.findall(r"\d[\d,. ]*", text)
+    return found[0].strip(" .,") if len(found) == 1 else ""
+
+
+def same_number(a: str, b: str) -> bool:
+    """The same number written another way: "1500", "1,500", "$1 500.00"."""
+
+    def bare(t: str) -> str:
+        t = re.sub(r"^[$€£₦]\s*", "", t.strip())
+        if not re.fullmatch(r"\d{1,3}([ ,.]\d{3})+([.,]\d{1,2})?|\d+([.,]\d{1,2})?", t):
+            return ""
+        m = re.search(r"[.,](\d{1,2})$", t)
+        part = m[1] if m else ""
+        whole = re.sub(r"\D", "", t[: m.start()] if m else t)
+        return whole + (f".{part}" if part.strip("0") else "")
+
+    return bool(bare(a)) and bare(a) == bare(b)
+
+
+async def clear(page: Any, c: bf.Control) -> bool:
+    """Empty a box that need not be filled. False when it will not go."""
+    if c.ctl != "text":
+        return False
+    try:
+        await page.locator(c.selector).first.fill("", timeout=3000)
+        await quiet(page, 80, 600)
+        return not held(c, (await look(page, [c]))[0])
+    except Exception:  # noqa: BLE001 - it stays as it is, and the application stops
+        return False
 
 
 def agrees(c: bf.Control, want: dict[str, Any], got: dict[str, Any]) -> bool | None:
@@ -895,8 +939,10 @@ def agrees(c: bf.Control, want: dict[str, Any], got: dict[str, Any]) -> bool | N
         city = bf.norm(want["said"].split(",")[0])
         return bool(city) and city in bf.norm(text) or _plain(text) == _plain(want["text"])
     a, b = _plain(want["text"]), _plain(text)
-    if a == b:
+    if a == b or same_number(a, b):
         return True
+    if c.required and same_number(only_number(a), b):
+        return True  # a box that keeps numbers only: the number is all it can be told
     bare = [re.sub(r"^https?://(www\.)?|/$", "", x) for x in (a, b)]
     return bare[0] == bare[1]
 

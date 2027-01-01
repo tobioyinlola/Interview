@@ -36,6 +36,7 @@ log = logging.getLogger("app.autoapply.codes")
 READ_FOR = timedelta(seconds=45)  # how long the mailbox alone is looked at
 PERSON_FOR = timedelta(minutes=4)  # how long the page waits for a person who said they are there
 EVERY_S = 3.0
+NAMED_FOR = timedelta(seconds=20)  # until then only an email that names the employer counts
 HERE = timedelta(minutes=20)  # how long "I am here" holds
 SKEW = timedelta(seconds=90)  # clocks differ
 ASKED = "code"  # the kind of thing the person is asked for
@@ -121,6 +122,14 @@ def code_in(subject: str, text: str, length: int | None) -> set[str]:
     return out
 
 
+def _names(m: InboundMessage, company: str) -> bool:
+    """Does the email name this employer? ("Razorpay" for Razorpay Software Private Limited)"""
+    said = _plain(f"{m.from_addr} {m.subject} {m.snippet[:600]}")
+    first = next((w for w in re.split(r"[^\w]+", _LEGAL.sub(" ", company.lower())) if w), "")
+    who = [_plain(company), _plain(first) if len(first) >= 4 else ""]
+    return any(len(w) >= 3 and w in said for w in who)
+
+
 def find(
     messages: Iterable[InboundMessage],
     want: Wanted,
@@ -128,6 +137,7 @@ def find(
     sites: Iterable[str],
     after: datetime,
     used: Iterable[str] = (),
+    named: bool = False,
 ) -> str | None:
     """The one code in the newest email that has one, or None when it is not certain."""
     sites, spent = list(sites), set(used)
@@ -136,6 +146,11 @@ def find(
         for m in messages
         if m.received_at >= after - SKEW and from_them(m.from_addr, m.subject, company, sites)
     ]
+    # several sent at once from one hiring system: another company's code opens nothing here
+    if theirs := [m for m in ours if _names(m, company)]:
+        ours = theirs
+    elif named:
+        return None
     for m in sorted(ours, key=lambda m: m.received_at, reverse=True):
         got = code_in(m.subject, m.snippet, want.length) - spent
         if len(got) == 1:
@@ -222,7 +237,8 @@ class Desk:
                         if not exc.transient:
                             token = ""
                         mail = []
-                    code = find(mail, want, self.company, (), pressed, self.used)
+                    early = datetime.now().astimezone() - start < NAMED_FOR
+                    code = find(mail, want, self.company, (), pressed, self.used, named=early)
                     if code and not want.person:
                         got = code
                         break

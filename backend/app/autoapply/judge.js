@@ -118,6 +118,8 @@ function judge(before, after, requests = null, { final = false } = {}) {
   const words = nope || has("went_wrong", said);
   if (words) {
     if (strong) return verdict("unknown", words, false, "conflict");
+    const why = !here && settled ? declined(fresh) : "";
+    if (why) return verdict("refused", why, true, "declined");
     if (here && (held || answeredNo || (nope && settled))) return verdict("refused", words, true);
     return verdict("unknown", words);
   }
@@ -143,6 +145,18 @@ function judge(before, after, requests = null, { final = false } = {}) {
   const already = has("already", fresh);
   if (already) return verdict("unknown", already, false, "already");
   return verdict("unknown", "", false, took ? "accepted" : "");
+}
+
+/** The page took the form away and says outright that the application was not submitted: its words and
+ *  the reason after them, or "". */
+function declined(sentences) {
+  for (let i = 0; i < sentences.length; i++) {
+    if (!has1("declined", fold(sentences[i]))) continue;
+    const rest = sentences.slice(i + 1, i + 3).map((x) => x.trim()).filter(Boolean);
+    if (!rest.length) return ""; // it may as well be a page that lost the answer
+    return [sentences[i].trim(), ...rest].map((x) => x.replace(/\.+$/, "")).join(". ").slice(0, 240);
+  }
+  return "";
 }
 
 /** The same two pages with only what the verdict needs, small enough to send to the server, which
