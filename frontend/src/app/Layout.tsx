@@ -77,8 +77,8 @@ const linkClass = (collapsed: boolean, isActive: boolean) =>
     collapsed ? "lg:justify-center lg:px-0" : ""
   } ${
     isActive
-      ? "bg-surface/10 font-medium text-surface [&>svg]:text-accent"
-      : "text-surface/75 hover:bg-surface/10 hover:text-surface"
+      ? "bg-canvas font-medium text-ink lg:bg-surface/10 lg:text-surface [&>svg]:text-accent"
+      : "text-muted hover:bg-canvas hover:text-ink lg:text-surface/75 lg:hover:bg-surface/10 lg:hover:text-surface"
   }`;
 
 function Group({
@@ -94,7 +94,7 @@ function Group({
   return (
     <div className="mt-6">
       <p
-        className={`px-3 pb-2 text-xs text-surface/50 ${collapsed ? "lg:sr-only" : ""}`}
+        className={`px-3 pb-2 text-xs text-muted lg:text-surface/50 ${collapsed ? "lg:sr-only" : ""}`}
       >
         {title}
       </p>
@@ -233,7 +233,11 @@ export function Layout() {
 
   return (
     <TourProvider>
-      <div className={hud ? undefined : "flex min-h-screen flex-col bg-ink"}>
+      <div
+        className={
+          hud ? undefined : "flex min-h-screen flex-col bg-canvas lg:bg-ink"
+        }
+      >
         {!hud && <DesktopTitleBar />}
         <div
           className={
@@ -242,7 +246,7 @@ export function Layout() {
         >
           {/* Mobile top bar */}
           {!hud && (
-            <div className="flex items-center justify-between bg-ink px-4 py-3 text-surface lg:hidden">
+            <div className="flex items-center justify-between bg-surface px-4 py-3 text-ink lg:hidden">
               <Link
                 to="/dashboard"
                 className="flex items-center gap-2 font-semibold"
@@ -255,7 +259,7 @@ export function Layout() {
                 aria-expanded={open}
                 aria-controls="sidebar"
                 onClick={() => setOpen((v) => !v)}
-                className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-surface/10"
+                className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-canvas"
               >
                 {open ? <CloseIcon /> : <MenuIcon />}
               </button>
@@ -267,7 +271,7 @@ export function Layout() {
               id="sidebar"
               className={`${
                 open ? "flex" : "hidden"
-              } flex-col bg-ink px-4 py-5 text-surface transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:shrink-0 ${
+              } flex-col bg-surface px-4 pb-5 pt-1 text-ink transition-[width] duration-200 lg:sticky lg:top-0 lg:bg-ink lg:py-5 lg:text-surface lg:flex lg:h-screen lg:shrink-0 ${
                 collapsed ? "lg:w-[84px] lg:px-3" : "lg:w-64"
               }`}
             >
@@ -325,14 +329,14 @@ export function Layout() {
               </nav>
               <div className="mt-6 pt-4">
                 <p
-                  className={`truncate px-3 text-xs text-surface/60 ${collapsed ? "lg:sr-only" : ""}`}
+                  className={`truncate px-3 text-xs text-muted lg:text-surface/60 ${collapsed ? "lg:sr-only" : ""}`}
                 >
                   {me?.email}
                 </p>
                 <button
                   type="button"
                   title={collapsed ? "Sign out" : undefined}
-                  className={`mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-surface/75 hover:bg-surface/10 hover:text-surface ${
+                  className={`mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-canvas hover:text-ink lg:text-surface/75 lg:hover:bg-surface/10 lg:hover:text-surface ${
                     collapsed ? "lg:justify-center lg:px-0" : ""
                   }`}
                   onClick={signOut.ask}
