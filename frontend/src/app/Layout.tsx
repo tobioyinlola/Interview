@@ -1,6 +1,12 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Loading } from "../ui/Loading";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router-dom";
 
 import { Bookmark, Handshake, Wallet } from "lucide-react";
 
@@ -161,6 +167,14 @@ export function Layout() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const location = useLocation();
+  // a page opened from a link or a button starts at its top; going back keeps the place
+  const moved = useNavigationType();
+  const from = useRef(location.pathname);
+  useEffect(() => {
+    if (from.current === location.pathname) return;
+    from.current = location.pathname;
+    if (moved !== "POP" && !location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash, moved]);
   const home = location.pathname === "/dashboard";
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);

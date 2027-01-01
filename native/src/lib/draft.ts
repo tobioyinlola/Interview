@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { AAProfile, Me, Notes } from "@web/api/types";
-import { type Draft, fromProfile, toProfileIn } from "@web/features/autoapply/setup/draft";
+import { type Draft, startingDraft, toProfileIn } from "@web/features/autoapply/setup/draft";
 
 import { api } from "./api";
 import { aa, client } from "./data";
@@ -23,17 +23,8 @@ export function useDraft() {
         api<Me>("/api/me"),
         api<Notes>("/api/notes"),
       ]);
-      const d = fromProfile(profile);
-      if (profile.version === 0) {
-        // a first search starts from what they said when they signed up
-        if (!d.arrangement.length) d.arrangement = [...(me.onboarding?.arrangement ?? [])];
-        // near misses are still worth seeing, so their level only puts better matches first
-        const level = me.onboarding?.level;
-        if (!d.seniority.length && level) d.seniority = [level === "entry" ? "junior" : level];
-        d.pickFirst = true;
-        if (!d.roles.length && notes.role.trim()) d.roles = [notes.role.trim()];
-      }
-      return d;
+      const d = startingDraft(profile, me, notes.role);
+      return profile.version === 0 ? { ...d, pickFirst: true } : d;
     },
   });
   const set = (patch: Partial<Draft>) =>

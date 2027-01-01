@@ -597,7 +597,9 @@ describe("the job-search side", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /Remote/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: /Hybrid/ }));
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
-    await screen.findByRole("heading", { name: /You're all set/ });
+    // straight to the dashboard, which shows their steps: no list of the same things first
+    await screen.findByRole("heading", { name: /^Hi/ });
+    expect(screen.queryByText(/You're all set/)).toBeNull();
     expect(
       calls.find((c) => c.key === "PUT /api/onboarding")!.body,
     ).toMatchObject({
@@ -606,13 +608,6 @@ describe("the job-search side", () => {
       arrangement: ["remote", "hybrid"],
       skipped: false,
     });
-    // the next steps follow what they asked for: Auto-Apply first, no mock-interview plan
-    const links = screen
-      .getAllByRole("link")
-      .map((l) => l.getAttribute("href"));
-    expect(links).toContain("/auto-apply/setup");
-    expect(links).not.toContain("/session/new");
-    expect(screen.queryByText(/We'll keep in view/)).toBeNull();
   });
 
   it("sends startup outreach and interviews together, and points to each", async () => {

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { passed } from "./setup/seen";
+import { fromProfile, startingDraft } from "./setup/draft";
 import { App } from "../../app/App";
 import {
   BILLING,
@@ -1432,14 +1433,17 @@ describe("setting up: the guided flow", () => {
     expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
   });
 
-  it("starts a first search from what they said at sign-up: the role and how they want to work", async () => {
-    setup({
+  it("starts a first search from what they said at sign-up, and asks for none of it again", async () => {
+    const calls = setup({
+      "PUT /api/autoapply/profile": () => ({ json: profile() }),
       "GET /api/autoapply/profile": () => ({ json: empty() }),
       "GET /api/me": () => ({
         json: {
           ...me,
+          country: "Nigeria",
           onboarding: {
             help: ["auto_apply"],
+            level: "entry",
             arrangement: ["remote", "hybrid"],
           },
         },
@@ -1449,6 +1453,8 @@ describe("setting up: the guided flow", () => {
       }),
     });
     renderApp(<App />, "/auto-apply/setup");
+    await screen.findByRole("heading", { name: "Review and start" });
+    await userEvent.click(await done(/Role & place/));
     expect(
       await screen.findByRole("heading", { name: "What you want" }),
     ).toBeInTheDocument();
@@ -1465,6 +1471,74 @@ describe("setting up: the guided flow", () => {
       "aria-pressed",
       "false",
     );
+    await next();
+    // what was filled in for them is saved like anything they chose themselves
+    await waitFor(() =>
+      expect(saved(calls)[0]).toMatchObject({
+        criteria: {
+          locations: [{ value: "Nigeria", required: true }],
+          seniority: [{ value: "junior", required: false }],
+        },
+        channels: { form: true, email: false, outreach: false },
+      }),
+    );
+  });
+
+  it("never changes the choices of a search that was saved before", () => {
+    const old = profile({
+      criteria: {},
+      channels: { form: false, email: false, outreach: false },
+    }) as never;
+    const d = startingDraft(
+      old,
+      { country: "Ghana", onboarding: { level: "senior" } } as never,
+      "Designer",
+    );
+    expect(d).toEqual(fromProfile(old));
+  });
+
+  it("leaves the place to them when the sign-up country is not one it knows", () => {
+    const at = (country: string | null) =>
+      startingDraft(empty() as never, { country } as never, "").locations;
+    expect(at("Atlantis")).toEqual([]);
+    expect(at(null)).toEqual([]);
+    expect(at("Kenya")).toEqual(["Kenya"]);
+  });
+
+  it("reads a CV as soon as it is added in setup", async () => {
+    let cv = "";
+    const calls = setup({
+      "GET /api/autoapply/facts": () => ({ json: null }),
+      "GET /api/notes": () => ({
+        json: { role: "", content: cv, updated_at: null },
+      }),
+      "POST /api/notes/cv": () => {
+        cv = "Ada Okoye";
+        return {
+          json: {
+            role: "",
+            content: cv,
+            updated_at: null,
+            cv_filename: "Ada.pdf",
+          },
+        };
+      },
+      "POST /api/autoapply/facts/extract": () => ({
+        json: { data: facts, version: 0, verified_at: null, from_model: true },
+      }),
+    });
+    const { container } = renderApp(<App />, "/auto-apply/setup");
+    await screen.findByText(/Upload it here to carry on/);
+    await userEvent.upload(
+      container.querySelector<HTMLInputElement>("input[type=file]")!,
+      new File(["x"], "Ada.pdf", { type: "application/pdf" }),
+    );
+    expect(await screen.findByLabelText("Full name")).toHaveValue("Ada Okoye");
+    expect(
+      calls.filter((c) => c.key === "POST /api/autoapply/facts/extract"),
+    ).toHaveLength(1);
+    // read, but nothing is confirmed for them
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
   it("starts at the first step when the CV details are not confirmed yet", async () => {

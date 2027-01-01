@@ -1,5 +1,6 @@
+import { COUNTRIES } from "../../../data/countries";
 import { BASICS_FIRST } from "./quick";
-import type { AAProfile, AAProfileIn } from "../../../api/types";
+import type { AAProfile, AAProfileIn, Me } from "../../../api/types";
 
 /** Everything the setup flow edits, held as one draft so every step sees the same picture. */
 export interface Draft {
@@ -70,7 +71,8 @@ export function fromProfile(p: AAProfile): Draft {
     roles: roles.values,
     rolesReq: p.version === 0 ? true : roles.required,
     locations: locs.values,
-    locationsReq: p.version === 0 ? true : locs.required,
+    // a strict place is the usual choice until one is chosen
+    locationsReq: locs.values.length ? locs.required : true,
     arrangement: arr.values,
     arrangementReq: arr.required,
     seniority: sen.values,
@@ -99,6 +101,30 @@ export function fromProfile(p: AAProfile): Draft {
       outreach: !!p.channels.outreach,
     },
   };
+}
+
+/** The draft for a person's search. A first search starts from what they said when they signed up,
+ *  so nothing is asked twice; every choice is still theirs to change before it starts. */
+export function startingDraft(
+  p: AAProfile,
+  me: Pick<Me, "country" | "onboarding"> | null | undefined,
+  role: string | undefined,
+): Draft {
+  const d = fromProfile(p);
+  if (p.version !== 0) return d;
+  const told = me?.onboarding;
+  if (!d.arrangement.length) d.arrangement = [...(told?.arrangement ?? [])];
+  // near misses are still worth seeing, so their level only puts better matches first
+  if (!d.seniority.length && told?.level)
+    d.seniority = [told.level === "entry" ? "junior" : told.level];
+  if (!d.roles.length && role?.trim()) d.roles = [role.trim()];
+  const country = me?.country;
+  if (!d.locations.length && country && COUNTRIES.includes(country))
+    d.locations = [country];
+  // filling in employers' forms is what Auto-Apply is for; the review says so before it starts
+  if (!Object.values(d.channels).some(Boolean))
+    d.channels = { ...d.channels, form: true };
+  return d;
 }
 
 /** The whole profile, ready to save. Sent complete each time, so a step never loses another's work. */

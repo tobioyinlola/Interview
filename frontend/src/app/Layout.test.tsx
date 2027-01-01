@@ -527,3 +527,24 @@ describe("desktop stealth HUD", () => {
     expect(unmounts).not.toHaveBeenCalled();
   });
 });
+
+describe("moving between pages", () => {
+  it("opens the next page at its top, and keeps the place when going back", async () => {
+    stubSupportedBrowser();
+    mockApi({
+      "GET /api/me": () => ({ json: { ...ME, onboarded: true } }),
+    });
+    const top = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    renderApp(<App />, "/help");
+    await userEvent.click(
+      (await screen.findAllByRole("link", { name: "Settings" }))[0],
+    );
+    await waitFor(() => expect(top).toHaveBeenCalledWith(0, 0));
+    top.mockClear();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to the previous page" }),
+    );
+    await screen.findByRole("button", { name: "Take the tour" });
+    expect(top).not.toHaveBeenCalled();
+  });
+});

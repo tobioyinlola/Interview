@@ -205,6 +205,26 @@ describe("DashboardPage (FR-33)", () => {
     );
   });
 
+  it("sends someone who wants Auto-Apply and has no CV to setup, whose first step takes it", async () => {
+    withApply(dash({ campaign: { state: "none" } }), {
+      "GET /api/me": () => ({
+        json: {
+          ...ME,
+          onboarded: true,
+          autoapply: true,
+          onboarding: { help: ["auto_apply"] },
+        },
+      }),
+      "GET /api/notes": () => ({
+        json: { role: "", content: "", updated_at: null },
+      }),
+    });
+    renderApp(<App />, "/dashboard");
+    expect(
+      await screen.findByRole("link", { name: "Add your CV" }),
+    ).toHaveAttribute("href", "/auto-apply/setup");
+  });
+
   it("shows who answered, and opens everything that is waiting", async () => {
     withApply(
       dash({
